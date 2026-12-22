@@ -23,6 +23,8 @@ public partial class PetPanelWindow : Window
         vm.Closed += Finish;
         Loaded += (_, _) => { Activate(); Box.Focus(); };
         Deactivated += (_, _) => Finish();
+        // Also when something else closes it, such as Alt+F4: losing the focus then must not close it again.
+        Closing += (_, _) => _closing = true;
         PreviewKeyDown += OnKey;
         List.PreviewMouseLeftButtonUp += (_, e) =>
         {
@@ -120,11 +122,11 @@ public partial class PetPanelWindow : Window
     private void OnMenu(object sender, ContextMenuEventArgs e)
     {
         if (Inside<Button>(e.OriginalSource) is not { DataContext: PanelTile { IsOwn: true } tile } button) return;
-        MenuItem Item(string key, RelayCommand command) => new() { Header = Localizer.T(key), Command = command, CommandParameter = tile };
-        var menu = new ContextMenu { PlacementTarget = button, Placement = e.CursorLeft < 0 ? PlacementMode.Bottom : PlacementMode.MousePoint };
+        MenuItem Item(string key, RelayCommand command) => new() { Header = Localizer.T(key), Command = command, CommandParameter = tile, Style = (Style)FindResource("ThemedMenuItem") };
+        var menu = new ContextMenu { Style = (Style)FindResource("ThemedContextMenu"), PlacementTarget = button, Placement = e.CursorLeft < 0 ? PlacementMode.Bottom : PlacementMode.MousePoint };
         menu.Items.Add(Item("panel.back", _vm.BackCommand));
         menu.Items.Add(Item("panel.forward", _vm.ForwardCommand));
-        menu.Items.Add(new Separator());
+        menu.Items.Add(new Separator { Style = (Style)FindResource("ThemedSeparator") });
         menu.Items.Add(Item("panel.remove", _vm.RemoveCommand));
         menu.IsOpen = true;
         e.Handled = true;

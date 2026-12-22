@@ -43,6 +43,18 @@ public class PageReachabilityTests
         }
     }
 
+    /// <summary>A menu without the themed style is white in the dark theme, with nearly white text.</summary>
+    [Fact]
+    public void EveryContextMenu_FollowsTheTheme()
+    {
+        foreach (var file in Directory.EnumerateFiles(AppDir, "*.*", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]") && (f.EndsWith(".xaml") || f.EndsWith(".cs"))))
+        {
+            var source = File.ReadAllText(file);
+            foreach (Match menu in Regex.Matches(source, @"<ContextMenu\b[^>]*>|new ContextMenu\b.{0,160}|<MenuItem\s[^>]*>|new MenuItem\b.{0,200}", RegexOptions.Singleline))
+                Assert.True(menu.Value.Contains("Themed"), $"{Path.GetFileName(file)}: {menu.Value}");
+        }
+    }
+
     [Fact]
     public void EveryNavEntry_HasAUniquePageKey()
     {
