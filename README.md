@@ -1,13 +1,7 @@
 # OwO! Win Deployer (owo-win-deployer)
 
-> [!CAUTION]
-> # ⛔ Please Do Not Fork This Repository ⛔
->
-> **This project is in an unstable active-development phase. Git history may be rewritten and files may be added or removed at any time.**
->
-> - 🚫 **Do NOT submit Pull Requests** — unsolicited PRs will not be accepted.
-> - ✅ If you encounter a problem, please [open an Issue](../../issues) instead.
-> - ⚠️ Forks may permanently diverge from upstream due to history rewrites.
+> [!NOTE]
+> Found a problem? Please [open an Issue](../../issues). Unsolicited Pull Requests are not accepted.
 
 ---
 
