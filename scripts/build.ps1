@@ -87,6 +87,48 @@ function Invoke-Publish($proj, $v, $outDir) {
     if ($LASTEXITCODE -ne 0) { throw "发布失败: $proj [$($v.Key)]" }
 }
 
+# 发行包里的数据目录只放 git 跟踪的文件：本地这些目录里还有 .gitignore 排除的私钥、令牌和个人配置
+# （「采集本机配置」会写进 configs/），整目录复制会把它们打进 ZIP。
+$useGit = $false
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $ErrorActionPreference = 'Continue'   # 非 git 目录时 git 写 stderr，PS 5.1 在 Stop 下会直接中止。
+    $useGit = [bool](git -C $root ls-files -- catalog/catalog.json 2>$null)
+    $ErrorActionPreference = 'Stop'
+}
+
+function Get-GitFiles {
+    $files = git -C $root -c core.quotepath=off ls-files @args
+    if ($LASTEXITCODE -ne 0) { throw "git ls-files 失败: $args" }
+    return @($files)
+}
+
+function Copy-PackageData($stage) {
+    if (-not $useGit) {
+        # 没有跟踪清单就分不出哪些是私人文件：configs/ 整个不带，绝不回退到整目录复制。
+        Write-Warning '取不到 git 跟踪清单（不是 git 仓库或未装 git）：本次打包不带 configs/。'
+        Copy-Item (Join-Path $root 'catalog')      (Join-Path $stage 'catalog')      -Recurse -Force
+        Copy-Item (Join-Path $root 'assets\icons') (Join-Path $stage 'assets\icons') -Recurse -Force
+        Copy-Item (Join-Path $root 'tools')        (Join-Path $stage 'tools')        -Recurse -Force
+        Remove-Item (Join-Path $stage 'catalog\hosts.json') -Force -ErrorAction SilentlyContinue   # 本机主机名映射
+        return
+    }
+
+    # configs/ 取 git 索引里的版本：已跟踪的模板文件也可能在本机被导出的个人配置覆盖过。
+    $configs = Get-GitFiles -- configs
+    git -C $root checkout-index -f "--prefix=$($stage -replace '\\', '/')/" -- $configs
+    if ($LASTEXITCODE -ne 0) { throw 'git checkout-index 失败: configs' }
+
+    # 其余数据取工作区内容（含未提交的修改），但只限已跟踪的文件。tools/ 随附 smartctl.exe（USB SMART）。
+    foreach ($rel in (Get-GitFiles -- catalog assets/icons tools)) {
+        $dst = Join-Path $stage $rel
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $root $rel) -Destination $dst -Force
+    }
+
+    $skipped = Get-GitFiles --others --exclude-standard -- catalog assets/icons tools configs
+    if ($skipped) { Write-Warning ("以下文件未被 git 跟踪，没有打进包（需要的话先 git add）: " + ($skipped -join ', ')) }
+}
+
 foreach ($v in $variants) {
     $appOut = Join-Path $dist "$($v.Key)\app"
     $cliOut = Join-Path $dist "$($v.Key)\cli"
@@ -116,10 +158,7 @@ foreach ($v in $variants) {
         Copy-Item (Join-Path $cliDir 'owowindeployer.exe') (Join-Path $cliDir 'owodeploy.exe') -Force
     }
 
-    Copy-Item (Join-Path $root 'catalog')      (Join-Path $stage 'catalog')      -Recurse -Force
-    Copy-Item (Join-Path $root 'assets\icons') (Join-Path $stage 'assets\icons') -Recurse -Force
-    Copy-Item (Join-Path $root 'configs')      (Join-Path $stage 'configs')      -Recurse -Force
-    Copy-Item (Join-Path $root 'tools')        (Join-Path $stage 'tools')        -Recurse -Force   # 随附 smartctl.exe（USB SMART）
+    Copy-PackageData $stage
     Copy-Item (Join-Path $root 'LICENSE')      (Join-Path $stage 'LICENSE')      -Force
     Copy-Item (Join-Path $root 'README.md')    (Join-Path $stage 'README.md')    -Force
 

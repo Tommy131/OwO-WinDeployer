@@ -30,6 +30,6 @@ dotnet test OwOWinDeployer.sln
 dotnet run --project src/OwOWinDeployer.App
 ```
 
-Package with `scripts/build.ps1`. Note that it copies your whole local `configs/` folder into the ZIP; if it holds keys or credentials, **do not share a locally built package**.
+Package with `scripts/build.ps1`. The data folders in the ZIP (`catalog/`, `configs/`, `assets/icons/`, `tools/`) contain only files tracked by git.
 
 Design: [DESIGN.md](https://github.com/Tommy131/OwO-WinDeployer/blob/main/docs/DESIGN.md) (Chinese). Release notes: [CHANGELOG](https://github.com/Tommy131/OwO-WinDeployer/blob/main/docs/CHANGELOG.md).

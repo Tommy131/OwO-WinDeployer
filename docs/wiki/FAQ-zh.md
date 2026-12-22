@@ -30,6 +30,6 @@ dotnet test OwOWinDeployer.sln
 dotnet run --project src/OwOWinDeployer.App
 ```
 
-打包用 `scripts/build.ps1`。注意：它会把本地 `configs/` 整个放进 ZIP，里面如果有你的密钥或凭据，**不要把本地打的包发给别人**。
+打包用 `scripts/build.ps1`。ZIP 里的数据目录（`catalog/`、`configs/`、`assets/icons/`、`tools/`）只包含 git 跟踪的文件。
 
 设计与约定见 [DESIGN.md](https://github.com/Tommy131/OwO-WinDeployer/blob/main/docs/DESIGN.md)，版本变化见 [CHANGELOG](https://github.com/Tommy131/OwO-WinDeployer/blob/main/docs/CHANGELOG.md)。
