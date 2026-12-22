@@ -10,16 +10,39 @@ public enum KeyZone { Left, Middle, Right, Space }
 
 /// <summary>One key press. <paramref name="Press"/> is a running number that says which release belongs to it.
 /// <paramref name="IsText"/> tells keys that write something from shortcuts and control keys, for measuring the typing
-/// speed. <paramref name="Label"/> is null unless labels were asked for.</summary>
-public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label, bool IsText = false);
+/// speed. <paramref name="Label"/> is null unless labels were asked for. <paramref name="Spot"/> is the same number when
+/// the same key is pressed again within a few seconds, and says nothing about which key it is; 0 is unknown.</summary>
+public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label, bool IsText = false, int Spot = 0);
+
+/// <summary>Numbers for the keys in use, so that pressing one again can be shown in the same place. The numbers just
+/// count up, and a key that rests is forgotten: with a lasting number for every key, somebody watching long enough
+/// could work out what is being typed.</summary>
+public sealed class KeySpots
+{
+    public const int ForgetAfterMs = 3000;
+    private readonly Dictionary<int, (int Spot, long UsedAt)> _spots = new();
+    private int _last;
+
+    /// <summary>The number of a key that is pressed, or let go, at this time.</summary>
+    public int Use(int key, long now)
+    {
+        foreach (var old in _spots.Where(s => now - s.Value.UsedAt > ForgetAfterMs).Select(s => s.Key).ToList()) _spots.Remove(old);
+        var spot = _spots.TryGetValue(key, out var known) ? known.Spot : ++_last;
+        _spots[key] = (spot, now);
+        return spot;
+    }
+
+    public int Count => _spots.Count;
+    public void Clear() => _spots.Clear();
+}
 
 public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 
 /// <summary>Notices key presses in every program, for the keyboard widget. It uses Raw Input rather than a
 /// keyboard hook: it cannot delay, change or block what the user types.
 ///
-/// Privacy: a press is turned into one of four <see cref="KeyZone"/>s and forgotten when it is released. Which key it
-/// was leaves this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere.
+/// Privacy: a press is turned into one of four <see cref="KeyZone"/>s and forgotten three seconds after its release at
+/// the latest (<see cref="KeySpots"/>). Which key it was leaves this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere.
 /// Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
 {
@@ -32,6 +55,7 @@ public sealed class KeyboardMonitor : IDisposable
     private readonly DispatcherTimer _lockPoll, _releaseCheck;
     /// <summary>The keys held right now, with the time they went down. Needed to skip repeats and find modifiers.</summary>
     private readonly Dictionary<int, (long Since, int Press)> _held = new();
+    private readonly KeySpots _spots = new();
     private HwndSource? _sink;
     private int _presses;
 
@@ -71,6 +95,7 @@ public sealed class KeyboardMonitor : IDisposable
         _lockPoll.Stop();
         _releaseCheck.Stop();
         _held.Clear();
+        _spots.Clear();
     }
 
     public void Dispose() => Stop();
@@ -101,7 +126,7 @@ public sealed class KeyboardMonitor : IDisposable
             ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
             : null;
         var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
-        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk)));
+        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), _spots.Use(key, now)));
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
@@ -113,6 +138,7 @@ public sealed class KeyboardMonitor : IDisposable
     {
         if (!_held.Remove(key, out var held)) return;
         if (_held.Count == 0) _releaseCheck.Stop();
+        _spots.Use(key, Environment.TickCount64);   // counts from the release, however long it was held
         Released?.Invoke(held.Press);
     }
 

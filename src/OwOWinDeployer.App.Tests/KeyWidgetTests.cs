@@ -30,6 +30,71 @@ public class KeyWidgetTests
     }
 
     [Fact]
+    public void AKeyInUse_KeepsItsNumber_AndARestingOneIsForgotten()
+    {
+        var spots = new KeySpots();
+        var a = spots.Use(0x1E, 1000);
+        var s = spots.Use(0x1F, 1200);
+        Assert.NotEqual(a, s);
+        for (var t = 1400; t < 9000; t += 400) Assert.Equal(a, spots.Use(0x1E, t));
+        Assert.Equal(1, spots.Count);                                   // the other one rested
+        Assert.NotEqual(s, spots.Use(0x1F, 9000));
+        Assert.NotEqual(a, spots.Use(0x1E, 9000 + KeySpots.ForgetAfterMs));
+    }
+
+    [Fact]
+    public void TheSameKey_StrikesTheSameCap_AndOthersTheirOwn() => OnUiThread(() =>
+    {
+        var board = new KeyboardBoard();
+        var press = 0;
+        System.Windows.Point Strike(KeyZone zone, int spot)
+        {
+            var at = board.Press(zone, ++press, spot);
+            board.Advance(40);
+            Assert.Equal(1, board.PushedCount);                         // one key, one cap
+            board.Release(press);
+            board.Advance(300);
+            board.Advance(300);
+            Assert.Equal(0, board.PushedCount);
+            return at;
+        }
+        for (var round = 0; round < 20; round++)
+        {
+            // Four keys of one hand in turn, as in a game.
+            var spots = Enumerable.Range(1 + 10 * round, 4).ToArray();
+            var places = spots.Select(s => Strike(KeyZone.Left, s)).ToArray();
+            Assert.Equal(4, places.Distinct().Count());
+            for (var again = 0; again < 5; again++) Assert.Equal(places, spots.Select(s => Strike(KeyZone.Left, s)));
+        }
+        Assert.True(Enumerable.Range(1000, 40).Select(s => Strike(KeyZone.Middle, s)).Distinct().Count() > 5);   // otherwise anywhere in the area
+    });
+
+    [Fact]
+    public void QuickStrokes_CanBeSeenOneByOne() => OnUiThread(() =>
+    {
+        var board = new KeyboardBoard();
+        for (var press = 1; press < 10; press++)
+        {
+            board.Press(KeyZone.Left, press, spot: 1);
+            Assert.Equal(0, board.PushedCount);                         // up for a moment
+            board.Advance(40);
+            Assert.Equal(1, board.PushedCount);
+            board.Release(press);
+            board.Advance(20);
+        }
+    });
+
+    private static void OnUiThread(Action test)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() => { try { test(); } catch (Exception e) { failure = e; } });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure != null) throw new Xunit.Sdk.XunitException(failure.ToString());
+    }
+
+    [Fact]
     public void Label_ListsModifiersOnce()
     {
         Assert.Equal("Ctrl + Shift + S", KeyLayout.Label('S', ctrl: true, alt: false, shift: true, win: false, 0));

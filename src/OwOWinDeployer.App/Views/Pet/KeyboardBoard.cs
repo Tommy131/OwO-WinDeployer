@@ -5,8 +5,8 @@ using OwOWinDeployer.App.Services.Sys;
 namespace OwOWinDeployer.App.Views.Pet;
 
 /// <summary>The little keyboard in front of the pet, facing it: the space bar is next to the pet, and what the user
-/// types with the left hand is on the right. It knows areas, not keys: a press pushes down one or two random caps of
-/// its area.</summary>
+/// types with the left hand is on the right. It knows areas, not keys: a press pushes down a random cap of its area,
+/// and the same one again while the same key stays in use.</summary>
 public sealed class KeyboardBoard : FrameworkElement
 {
     public const double BoardWidth = 196, BoardHeight = 72;
@@ -25,11 +25,14 @@ public sealed class KeyboardBoard : FrameworkElement
         public double Pushed;                      // 0 up … 1 down
         public double DownFor;                     // ms since it was pressed
         public readonly HashSet<int> HeldBy = new();
+        public int Spot;                           // the key it stands for at the moment, see KeyTap.Spot
+        public long UsedAt;                        // running number of the last press
         public bool ShouldBeDown => HeldBy.Count > 0 || DownFor < MinDownMs;
     }
 
     private readonly List<Cap> _caps = new();
     private readonly Random _random = new();
+    private long _presses;
 
     public KeyboardBoard()
     {
@@ -42,16 +45,24 @@ public sealed class KeyboardBoard : FrameworkElement
                     column < 3 ? KeyZone.Right : column < 6 ? KeyZone.Middle : KeyZone.Left) { DownFor = MinDownMs });
     }
 
-    /// <summary>Push down random caps of the area until <see cref="Release"/> is called with the same number. Returns
-    /// where a wing should hit, in this element's coordinates.</summary>
-    public Point Press(KeyZone zone, int press)
+    /// <summary>Push down a cap of the area until <see cref="Release"/> is called with the same number. The same
+    /// <paramref name="spot"/> means the same cap. Returns where a wing should hit, in this element's coordinates.</summary>
+    public Point Press(KeyZone zone, int press, int spot = 0)
     {
-        var free = _caps.Where(c => c.Zone == zone && c.HeldBy.Count == 0).OrderBy(_ => _random.Next()).ToList();
-        if (free.Count == 0) free = _caps.Where(c => c.Zone == zone).ToList();
-        var chosen = free.Take(_random.Next(3) == 0 ? 2 : 1).ToList();
-        foreach (var cap in chosen) { cap.HeldBy.Add(press); cap.DownFor = 0; }
-        var target = chosen[0].Place;
-        return new Point(target.X + target.Width / 2, target.Y - 3);
+        var cap = spot != 0 ? _caps.FirstOrDefault(c => c.Zone == zone && c.Spot == spot) : null;
+        if (cap == null)
+        {
+            // One of those that rested longest, so that keys used together get caps of their own.
+            var resting = _caps.Where(c => c.Zone == zone).OrderBy(c => c.HeldBy.Count).ThenBy(c => c.UsedAt).ToList();
+            cap = resting[_random.Next((resting.Count + 1) / 2)];
+            cap.Spot = spot;
+        }
+        cap.UsedAt = ++_presses;
+        cap.HeldBy.Add(press);
+        cap.DownFor = 0;
+        // Struck again before it came up: start higher, so that every stroke can be seen.
+        cap.Pushed = Math.Min(cap.Pushed, 0.3);
+        return new Point(cap.Place.X + cap.Place.Width / 2, cap.Place.Y - 3);
     }
 
     public void Release(int press) { foreach (var cap in _caps) cap.HeldBy.Remove(press); }
