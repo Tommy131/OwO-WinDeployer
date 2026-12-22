@@ -14,6 +14,18 @@
       <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
+    <!-- The window is as wide as its content and the pet sits in the middle, so a chip that changed its size would
+         push the pet aside. Whatever these show, their size stays the same. -->
+    <Style x:Key="StateChip" TargetType="Border" BasedOn="{StaticResource Chip}">
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Padding" Value="6,0,8,0" />
+    </Style>
+    <Style x:Key="Dot" TargetType="TextBlock">
+      <Setter Property="Width" Value="15" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource MiniButton}">
       <Setter Property="Width" Value="28" />
       <Setter Property="Height" Value="26" />
@@ -26,18 +38,33 @@
     <Grid.LayoutTransform><ScaleTransform x:Name="Zoom" /></Grid.LayoutTransform>
     <StackPanel>
       <!-- room for the pressed keys and for what the pet says -->
-      <Grid x:Name="TopRow" MinWidth="190">
-        <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" Visibility="Collapsed">
-          <TextBlock x:Name="KeyText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+      <Grid x:Name="TopRow" MinWidth="240">
+        <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" MaxWidth="240" Visibility="Collapsed">
+          <TextBlock x:Name="KeyText" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
         </Border>
       </Grid>
       <pet:DeskPet x:Name="Buddy" HorizontalAlignment="Center" Margin="16,0" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,4">
-        <Border x:Name="CapsChip" Style="{StaticResource Chip}"><TextBlock x:Name="CapsText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=CapsChip}" /></Border>
-        <Border x:Name="NumChip" Style="{StaticResource Chip}"><TextBlock x:Name="NumText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" /></Border>
-        <Border x:Name="ScrollChip" Style="{StaticResource Chip}"><TextBlock x:Name="ScrollText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=ScrollChip}" /></Border>
-        <Border x:Name="SpeedChip" Style="{StaticResource Chip}" MinWidth="62" Cursor="Hand" Background="{DynamicResource CardBg}">
-          <TextBlock x:Name="SpeedText" FontSize="12" TextAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+        <Border x:Name="CapsChip" Style="{StaticResource StateChip}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="CapsDot" Style="{StaticResource Dot}" Foreground="{Binding (TextElement.Foreground), ElementName=CapsChip}" />
+            <TextBlock x:Name="CapsText" Text="Caps" FontSize="12" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), ElementName=CapsChip}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="NumChip" Style="{StaticResource StateChip}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="NumDot" Style="{StaticResource Dot}" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" />
+            <TextBlock x:Name="NumText" Text="Num" FontSize="12" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="ScrollChip" Style="{StaticResource StateChip}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ScrollDot" Style="{StaticResource Dot}" Foreground="{Binding (TextElement.Foreground), ElementName=ScrollChip}" />
+            <TextBlock x:Name="ScrollText" Text="Scroll" FontSize="12" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), ElementName=ScrollChip}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="SpeedChip" Style="{StaticResource StateChip}" Width="78" Padding="4,0" Cursor="Hand" Background="{DynamicResource CardBg}">
+          <TextBlock x:Name="SpeedText" FontSize="12" TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
         </Border>
       </StackPanel>
     </StackPanel>

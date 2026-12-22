@@ -155,14 +155,14 @@ public partial class KeyWidgetWindow : Window
         Buddy.CapsLock = live && now.Caps;
         Buddy.IsLive = live;
         Buddy.Opacity = live ? 1 : 0.55;
-        Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
-        Chip(NumChip, NumText, "Num", "pet.num", now.Num);
-        Chip(ScrollChip, ScrollText, "Scroll", "pet.scroll", now.Scroll);
+        Chip(CapsChip, CapsDot, CapsText, "pet.caps", now.Caps);
+        Chip(NumChip, NumDot, NumText, "pet.num", now.Num);
+        Chip(ScrollChip, ScrollDot, ScrollText, "pet.scroll", now.Scroll);
 
-        void Chip(Border chip, TextBlock text, string name, string key, bool on)
+        void Chip(Border chip, TextBlock dot, TextBlock text, string key, bool on)
         {
             on &= live;
-            text.Text = $"{(live ? on ? "●" : "○" : "–")} {name}";   // not by colour alone
+            dot.Text = live ? on ? "●" : "○" : "–";   // not by colour alone
             chip.SetResourceReference(Border.BackgroundProperty, on ? "AccentBg" : "CardBg");
             chip.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "BorderStrong");
             chip.SetResourceReference(TextElement.ForegroundProperty, on ? "Accent" : "TextSecondary");
