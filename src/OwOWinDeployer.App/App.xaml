@@ -774,6 +774,13 @@
         <vnet:PortScanTabView />
       </DataTemplate>
 
+      <DataTemplate DataType="{x:Type vmtools:TypingTestViewModel}">
+        <vtools:TypingTestView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:QuotaViewModel}">
+        <vtools:QuotaView />
+      </DataTemplate>
+
       <!-- 字符串工具 (String Tools) -->
       <DataTemplate DataType="{x:Type vmtools:StringToolsViewModel}">
         <vtools:StringToolsView />

@@ -9,8 +9,9 @@ namespace OwOWinDeployer.App.Services.Sys;
 public enum KeyZone { Left, Middle, Right, Space }
 
 /// <summary>One key press. <paramref name="Press"/> is a running number that says which release belongs to it.
-/// <paramref name="Label"/> is null unless labels were asked for.</summary>
-public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label);
+/// <paramref name="IsText"/> tells keys that write something from shortcuts and control keys, for measuring the typing
+/// speed. <paramref name="Label"/> is null unless labels were asked for.</summary>
+public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label, bool IsText = false);
 
 public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 
@@ -99,7 +100,8 @@ public sealed class KeyboardMonitor : IDisposable
         var label = IncludeLabels
             ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
             : null;
-        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label));
+        var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
+        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk)));
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
@@ -187,6 +189,9 @@ public static class KeyLayout
 
     /// <summary>The virtual key that tells left and right modifiers apart, for asking whether the key is down.</summary>
     public static int VirtualKeyOf(int key) => key == 0x21D ? 0x13 : (int)MapVirtualKey((uint)(key & 0xFF | ((key & 0x100) != 0 ? 0xE000 : 0)), 3);
+
+    /// <summary>Letters, digits, punctuation and the space bar.</summary>
+    public static bool WritesText(int vk) => vk is 0x20 or (>= 0x30 and <= 0x5A) or (>= 0x60 and <= 0x6F) or (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2;
 
     /// <summary>The area the key is in. Scan codes name positions, so this holds for QWERTZ and AZERTY too.</summary>
     public static KeyZone ZoneOf(int key) => key switch

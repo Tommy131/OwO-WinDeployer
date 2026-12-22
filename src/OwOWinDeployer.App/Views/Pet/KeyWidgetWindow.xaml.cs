@@ -17,6 +17,12 @@ public partial class KeyWidgetWindow : Window
     /// <summary>The user clicked the close button; the owner turns the setting off.</summary>
     public event Action? CloseRequested;
 
+    /// <summary>The user right-clicked the widget; the owner shows the panel.</summary>
+    public event Action? PanelRequested;
+    public event Action? TypingTestRequested;
+
+    private readonly TypingMeter _meter = new();
+    private readonly DispatcherTimer _showSpeed;
     private readonly KeyboardMonitor _keyboard = new();
     private readonly DispatcherTimer _hideKeys, _hideTools;
     private bool _paused, _failed;
@@ -30,13 +36,17 @@ public partial class KeyWidgetWindow : Window
         // The gap between the owl and the buttons is see-through and does not count as "over the window".
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
 
+        _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _showSpeed.Tick += (_, _) => ShowSpeed();
+        SpeedChip.MouseLeftButtonDown += (_, e) => { e.Handled = true; TypingTestRequested?.Invoke(); };
+        MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
         _keyboard.Released += Owl.Release;
         _keyboard.LocksChanged += _ => ShowLocks();
         Owl.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
         Owl.Leaving += GoOut;
         Owl.Recalled += reason => _trip?.CallHome(reason);
-        PauseButton.Click += (_, _) => { _paused = !_paused; Listen(); };
+        PauseButton.Click += (_, _) => TogglePause();
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
         MouseEnter += (_, _) => { _hideTools.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
@@ -52,7 +62,7 @@ public partial class KeyWidgetWindow : Window
         Loaded += (_, _) => Place();
         IsVisibleChanged += (_, _) => Listen();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); };
+        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
         ApplySettings();
     }
 
@@ -67,6 +77,7 @@ public partial class KeyWidgetWindow : Window
         Tools.Orientation = s.KeyWidgetShowPet ? Orientation.Vertical : Orientation.Horizontal;
         Tools.HorizontalAlignment = s.KeyWidgetShowPet ? HorizontalAlignment.Right : HorizontalAlignment.Center;
         Tools.Margin = new Thickness(0, s.KeyWidgetShowPet ? 58 : 0, 0, 0);
+        SpeedChip.Visibility = s.KeyWidgetShowSpeed ? Visibility.Visible : Visibility.Collapsed;
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
         _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
         if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
@@ -78,6 +89,8 @@ public partial class KeyWidgetWindow : Window
     {
         if (IsVisible && !_paused) _failed = !_keyboard.Start();
         else { _keyboard.Stop(); Owl.ReleaseAll(); EndTrip(); }
+        if (IsVisible && !_paused) _showSpeed.Start(); else _showSpeed.Stop();
+        ShowSpeed();
         KeyText.Text = "";
         KeyChip.Visibility = Visibility.Collapsed;
         PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
@@ -90,12 +103,30 @@ public partial class KeyWidgetWindow : Window
     private void OnTap(KeyTap tap)
     {
         Owl.Tap(tap);
+        if (tap.IsText) _meter.Tap(DateTime.UtcNow);
         if (tap.Label == null || Tools.IsVisible) return;
         KeyText.Text = tap.Label;
         KeyChip.Visibility = Visibility.Visible;
         _hideKeys.Stop();
         _hideKeys.Start();
     }
+
+    /// <summary>Key presses say nothing about how many Chinese characters come out of an input method, so for Chinese the
+    /// widget shows keys per minute; the typing test counts real characters.</summary>
+    private void ShowSpeed()
+    {
+        var speed = _keyboard.IsRunning ? _meter.PerMinute(DateTime.UtcNow) : null;
+        var keys = TypingUnits.CountsCharacters(Localizer.Current);
+        var unit = Localizer.T(keys ? "typing.unit.keys" : "typing.unit.words");
+        SpeedText.Text = speed is { } s ? $"{(keys ? s : s / 5):0} {unit}" : $"– {unit}";
+        SpeedChip.ToolTip = Localizer.T("pet.speedTip");
+        AutomationProperties.SetName(SpeedText, $"{Localizer.T("pet.showSpeed")}: {SpeedText.Text}");
+    }
+
+    public bool IsPaused => _paused;
+    public void TogglePause() { _paused = !_paused; Listen(); }
+    public void SendOut() => Owl.SendOut();
+    public void Cheer(string words) => Owl.Cheer(words);
 
     private void ShowLocks()
     {

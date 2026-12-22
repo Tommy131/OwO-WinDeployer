@@ -85,5 +85,9 @@
   "pet.say.back.4": "That was fun!",
   "pet.away": "Back soon",
   "pet.trips": "Go out when you are away",
-  "pet.tripsDesc": "After a while without keyboard or mouse input it dozes off, flies away, walks along the taskbar or peeks at you, and returns when you do. It stays home during full-screen videos, games and presentations."
+  "pet.tripsDesc": "After a while without keyboard or mouse input it dozes off, flies away, walks along the taskbar or peeks at you, and returns when you do. It stays home during full-screen videos, games and presentations.",
+  "pet.showSpeed": "Show the typing speed",
+  "pet.showSpeedDesc": "Counts only how many keys are pressed and when. English and German show words per minute, Chinese shows keys per minute. Click it to open the typing test.",
+  "pet.speedTip": "Typing speed right now. Click for the typing test",
+  "pet.cheer": "Wow, {0}! Amazing!"
 }

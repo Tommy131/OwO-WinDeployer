@@ -30,5 +30,7 @@
   "nav.forward": "前进 (Alt+→)",
   "nav.group.tools": "工具箱",
   "nav.networkTools": "网络工具",
-  "nav.stringTools": "字符串工具"
+  "nav.stringTools": "字符串工具",
+  "nav.typingTest": "打字测速",
+  "nav.quota": "AI 额度"
 }

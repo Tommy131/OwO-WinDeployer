@@ -90,7 +90,8 @@ public static class Proc
         }
     }
 
-    private static ProcessStartInfo BuildPsi(string file, IEnumerable<string> args, string? cwd,
+    /// <summary>For callers that talk to the process while it runs. Output is redirected, input is not.</summary>
+    public static ProcessStartInfo BuildPsi(string file, IEnumerable<string> args, string? cwd,
         IReadOnlyDictionary<string, string>? env = null)
     {
         // Resolve a bare command name (e.g. "winget") to a full path on PATH.

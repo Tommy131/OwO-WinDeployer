@@ -30,5 +30,7 @@
   "nav.forward": "Vor (Alt+Rechts)",
   "nav.group.tools": "Werkzeuge",
   "nav.networkTools": "Netzwerk-Tools",
-  "nav.stringTools": "String-Werkzeuge"
+  "nav.stringTools": "String-Werkzeuge",
+  "nav.typingTest": "Tipptest",
+  "nav.quota": "KI-Kontingente"
 }

@@ -34,6 +34,7 @@ public partial class OwlPet : UserControl
     private TypingMood _typing;
     private Wing _lastWing;
     private bool _warned, _still;
+    private DateTime? _sentOutUntil;
 
     /// <summary>One wing, left and right as the user sees them, in the coordinates of the scene.</summary>
     private sealed class Wing(Point outer, Point inner, Point rest)
@@ -84,7 +85,7 @@ public partial class OwlPet : UserControl
         _pace.Tap(_now);
         _nextThought = default;   // notice at once that the user is back
         var target = Board.Press(tap.Zone, tap.Press) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
-        if (IsAway) { Recalled?.Invoke(Recall.Typing); return; }
+        if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }
 
         // The owl faces the user, so the keys of the left hand are on the right. Each wing keeps to its side of the
         // middle, so they never cross; the space bar is for both in turn.
@@ -149,8 +150,25 @@ public partial class OwlPet : UserControl
         Say(Lines.Pick("back"));
     }
 
+    /// <summary>Sent out by the user: a trip that typing does not interrupt.</summary>
+    public void SendOut()
+    {
+        if (IsAway || !Animate) return;
+        _sentOutUntil = DateTime.UtcNow.AddSeconds(50);
+        SetAway(true);
+        Leaving?.Invoke((Trip)_random.Next(1, 3));   // one that can be watched
+    }
+
+    public void Cheer(string words)
+    {
+        if (IsAway) return;
+        Play(OwlActs.Dance);
+        Say(words);
+    }
+
     private void SetAway(bool away)
     {
+        if (!away) _sentOutUntil = null;
         IsAway = away;
         Bubble.Hush();
         _act = null;
@@ -163,6 +181,11 @@ public partial class OwlPet : UserControl
     {
         _typing = _pace.At(_now);
         _still = idle > IdlePlan.StillAfter;
+        if (_sentOutUntil is { } until)
+        {
+            if (_now >= until) { _sentOutUntil = null; Recalled?.Invoke(Recall.Enough); }
+            return;
+        }
         // Dizzy or in the middle of something: finish that first.
         if (_act != null && !IsAway && Doing == Doing.Awake) return;
 

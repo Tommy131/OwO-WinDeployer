@@ -85,5 +85,9 @@
   "pet.say.back.4": "Das war lustig!",
   "pet.away": "Bin gleich da",
   "pet.trips": "Ausflüge machen, wenn Sie weg sind",
-  "pet.tripsDesc": "Nach einer Weile ohne Tastatur- oder Mauseingaben döst sie ein, fliegt weg, spaziert über die Taskleiste oder lugt hervor und kommt mit Ihnen zurück. Bei Vollbildvideos, Spielen und Präsentationen bleibt sie zu Hause."
+  "pet.tripsDesc": "Nach einer Weile ohne Tastatur- oder Mauseingaben döst sie ein, fliegt weg, spaziert über die Taskleiste oder lugt hervor und kommt mit Ihnen zurück. Bei Vollbildvideos, Spielen und Präsentationen bleibt sie zu Hause.",
+  "pet.showSpeed": "Tippgeschwindigkeit anzeigen",
+  "pet.showSpeedDesc": "Zählt nur, wie viele Tasten wann gedrückt werden. Englisch und Deutsch zeigen Wörter pro Minute, Chinesisch Anschläge pro Minute. Ein Klick öffnet den Tipptest.",
+  "pet.speedTip": "Aktuelle Tippgeschwindigkeit. Klick für den Tipptest",
+  "pet.cheer": "Wow, {0}! Stark!"
 }

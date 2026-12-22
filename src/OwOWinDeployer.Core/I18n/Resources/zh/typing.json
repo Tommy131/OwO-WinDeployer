@@ -1,0 +1,17 @@
+{
+  "typing.title": "打字测速",
+  "typing.subtitle": "照着文字输入，从第一个字开始计时。中文按每分钟字数计算，英文和德文按每 5 个字符算一个词。",
+  "typing.language": "测试语言",
+  "typing.duration": "时长",
+  "typing.time": "剩余时间",
+  "typing.accuracy": "正确率",
+  "typing.best": "最好成绩",
+  "typing.input": "在这里输入",
+  "typing.hint": "打错的字可以退格修改，但仍计入正确率。不支持粘贴。",
+  "typing.restart": "换一段",
+  "typing.result": "完成：{0}，正确率 {1}",
+  "typing.resultRecord": "新纪录！{0}，正确率 {1}",
+  "typing.unit.characters": "字/分",
+  "typing.unit.words": "WPM",
+  "typing.unit.keys": "键/分"
+}

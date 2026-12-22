@@ -54,6 +54,8 @@ public sealed class MainViewModel : LocalizedObject
     public LaunchCenterViewModel QuickLaunch { get; } = new();
     public NetworkToolsViewModel NetworkTools { get; } = new();
     public StringToolsViewModel StringTools { get; } = new();
+    public TypingTestViewModel TypingTest { get; } = new();
+    public QuotaViewModel Quota { get; } = new();
 
     // ── shell chrome ──
     public NavRail Rail { get; } = new(SettingsStore.Load().NavCollapsed, SettingsStore.SetNavCollapsed);
@@ -241,6 +243,17 @@ public sealed class MainViewModel : LocalizedObject
         Current = page;
     }
 
+    /// <summary>What the panel of the owl offers. <paramref name="showMainWindow"/> is called before anything that opens a page.</summary>
+    public OwlPanelViewModel CreateOwlPanel(Action showMainWindow, IReadOnlyList<PanelTile> owlActions)
+    {
+        PanelTile Page(object page) => AllNavItems.First(n => ReferenceEquals(n.Page, page)) is var n ? new(n.Glyph, n.Label, () => { showMainWindow(); NavigateTo(page); }) : null!;
+        var tiles = new List<PanelTile> { new("\uE80F", Localizer.T("panel.open"), showMainWindow), new("\uE8FD", Localizer.T("panel.install"), () => { showMainWindow(); NavigateTo(Install); }) };
+        tiles.AddRange(new object[] { SystemOverview, QuickLaunch, TypingTest, Quota, IsPageAvailable(Terminal) ? Terminal : Logs, Settings }.Select(Page));
+        return new OwlPanelViewModel(CollectSearchEntries, showMainWindow, tiles, owlActions, Quota);
+    }
+
+    public void GoToTypingTest() => NavigateTo(TypingTest);
+
     /// <summary>Everything the global search can open right now. Hidden pages (developer mode off, Windows too
     /// old) contribute nothing, including the shortcuts into them.</summary>
     private IEnumerable<SearchEntry> CollectSearchEntries()
@@ -276,13 +289,13 @@ public sealed class MainViewModel : LocalizedObject
         }
 
         SearchEntry Theme(string key, Action apply)
-            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key, apply);
+            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key, apply) { OpensWindow = false };
         yield return Theme("light", () => Settings.IsThemeLight = true);
         yield return Theme("dark", () => Settings.IsThemeDark = true);
         yield return Theme("system", () => Settings.IsThemeSystem = true);
         yield return new(SearchKind.Action, Localizer.T(Rail.IsCollapsed ? "shell.rail.expand" : "shell.rail.collapse"), "", "\uE700", "sidebar", Rail.Toggle);
         yield return new(SearchKind.Action, Localizer.T("pet.title"), Localizer.T(Settings.ShowKeyWidget ? "pet.turnOff" : "pet.turnOn"), "\uE765", "keyboard caps num lock owl pet",
-            () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget);
+            () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget) { OpensWindow = false };
         yield return new(SearchKind.Action, Localizer.T("shell.search.checkUpdate"), "", "\uE895", "update",
             () => { NavigateTo(About); About.CheckUpdateCommand.Execute(null); });
 
@@ -388,6 +401,8 @@ public sealed class MainViewModel : LocalizedObject
         misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings"));
 
         var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
+        tools.Items.Add(new("\uE765", "nav.typingTest", TypingTest, pageKey: "nav.typingTest"));
+        tools.Items.Add(new("\uEC4A", "nav.quota", Quota, pageKey: "nav.quota"));
         tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, advanced: true, pageKey: "nav.networkTools"));
         tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, advanced: true, pageKey: "nav.stringTools"));
 

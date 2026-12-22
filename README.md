@@ -175,6 +175,8 @@ All milestones are complete:
 - **Global search**: press `Ctrl+K` to open any page, tool or software
 - **Collapsible sidebar and status bar**: more room for the page, and running tasks visible everywhere
 - **Keyboard widget**: floating Caps/Num/Scroll Lock indicators with an owl that types along; keys are never stored
+- **Typing test**: speed and accuracy in Chinese, English and German
+- **AI quotas**: what is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter accounts
 
 ### System Tray (M5)
 

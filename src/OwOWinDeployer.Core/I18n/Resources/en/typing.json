@@ -1,0 +1,17 @@
+{
+  "typing.title": "Typing test",
+  "typing.subtitle": "Type the text below. The clock starts with your first character. A word counts as five characters.",
+  "typing.language": "Test language",
+  "typing.duration": "Duration",
+  "typing.time": "Time left",
+  "typing.accuracy": "Accuracy",
+  "typing.best": "Best",
+  "typing.input": "Type here",
+  "typing.hint": "You can correct mistakes, but they still count towards accuracy. Pasting is disabled.",
+  "typing.restart": "New text",
+  "typing.result": "Done: {0}, {1} accuracy",
+  "typing.resultRecord": "New record! {0}, {1} accuracy",
+  "typing.unit.characters": "characters/min",
+  "typing.unit.words": "WPM",
+  "typing.unit.keys": "keys/min"
+}

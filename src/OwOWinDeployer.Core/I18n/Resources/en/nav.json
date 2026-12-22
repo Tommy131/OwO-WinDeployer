@@ -30,5 +30,7 @@
   "nav.forward": "Forward (Alt+Right)",
   "nav.group.tools": "Toolbox",
   "nav.networkTools": "Network Tools",
-  "nav.stringTools": "String Tools"
+  "nav.stringTools": "String Tools",
+  "nav.typingTest": "Typing Test",
+  "nav.quota": "AI Quotas"
 }

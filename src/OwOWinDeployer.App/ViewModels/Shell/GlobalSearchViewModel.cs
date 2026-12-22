@@ -9,6 +9,9 @@ public enum SearchKind { Page, Action, App }
 /// <summary>Something the global search can open. <paramref name="Keywords"/> is matched but never shown.</summary>
 public sealed record SearchEntry(SearchKind Kind, string Title, string Detail, string Glyph, string Keywords, Action Run, ImageSource? Icon = null)
 {
+    /// <summary>Whether running it only makes sense with the main window on screen.</summary>
+    public bool OpensWindow { get; init; } = true;
+
     public string KindText => Localizer.T(Kind switch
     {
         SearchKind.Page => "shell.search.page",

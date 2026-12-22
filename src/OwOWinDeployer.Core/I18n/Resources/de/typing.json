@@ -1,0 +1,17 @@
+{
+  "typing.title": "Tipptest",
+  "typing.subtitle": "Tippen Sie den Text ab. Die Zeit läuft ab dem ersten Zeichen. Ein Wort zählt fünf Zeichen.",
+  "typing.language": "Testsprache",
+  "typing.duration": "Dauer",
+  "typing.time": "Restzeit",
+  "typing.accuracy": "Genauigkeit",
+  "typing.best": "Bestwert",
+  "typing.input": "Hier tippen",
+  "typing.hint": "Fehler können korrigiert werden, zählen aber für die Genauigkeit. Einfügen ist deaktiviert.",
+  "typing.restart": "Neuer Text",
+  "typing.result": "Fertig: {0}, {1} Genauigkeit",
+  "typing.resultRecord": "Neuer Rekord! {0}, {1} Genauigkeit",
+  "typing.unit.characters": "Zeichen/min",
+  "typing.unit.words": "WPM",
+  "typing.unit.keys": "Anschläge/min"
+}

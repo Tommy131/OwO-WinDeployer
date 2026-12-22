@@ -517,6 +517,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
+    public bool KeyWidgetShowSpeed { get => _s.KeyWidgetShowSpeed; set => SetKeyWidget(() => _s.KeyWidgetShowSpeed = value); }
     public bool KeyWidgetTrips { get => _s.KeyWidgetTrips; set => SetKeyWidget(() => _s.KeyWidgetTrips = value); }
     public bool KeyWidgetClickThrough { get => _s.KeyWidgetClickThrough; set => SetKeyWidget(() => _s.KeyWidgetClickThrough = value); }
 
