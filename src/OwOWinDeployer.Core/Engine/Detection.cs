@@ -83,12 +83,21 @@ public static class Detection
     /// <summary>Is the winget package installed? Answered from the single cached `winget list` — winget
     /// correlates ARP entries to their package id, so apps installed outside winget still match.</summary>
     private static async Task<bool> WingetHasAsync(string id)
-        => !string.IsNullOrEmpty(id) && (await WingetIdsAsync()).Contains(id);
+        => await InstalledIdAsync(id) != null;
+
+    /// <summary>The id the package is installed under, which may be a variant of <paramref name="id"/>; null if absent.</summary>
+    public static async Task<string?> InstalledIdAsync(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        var have = await WingetIdsAsync();
+        return have.Contains(id) ? id : have.FirstOrDefault(other => WingetPackages.IsSamePackage(id, other));
+    }
 
     private static async Task<bool> AllWingetHaveAsync(IEnumerable<string> ids)
     {
-        var have = await WingetIdsAsync();
-        return ids.All(have.Contains);
+        foreach (var id in ids)
+            if (!await WingetHasAsync(id)) return false;
+        return true;
     }
 
     /// <summary>Matches a display-name prefix against the full `winget list` (which enumerates ARP,

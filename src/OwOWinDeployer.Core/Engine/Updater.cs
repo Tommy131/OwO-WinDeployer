@@ -7,36 +7,32 @@ using OwOWinDeployer.Core.Util;
 namespace OwOWinDeployer.Core.Engine;
 
 /// <summary>Updates an already-installed item to the latest version.
+/// Packages the update check matched are upgraded under the id and source they are installed with; otherwise
 /// winget → <c>winget upgrade</c>; git → <c>git pull</c>; portable/vscode-ext → re-run the installer
 /// (idempotent, fetches the latest). "No applicable upgrade" is reported as success, not failure.</summary>
 public static class Updater
 {
     public static readonly string[] SupportedMethods = { "winget", "winget-bundle", "git", "portable", "vscode-ext" };
 
-    public static bool CanUpdate(CatalogItem item) => SupportedMethods.Contains(item.Install.Method);
+    public static bool CanUpdate(CatalogItem item)
+        => SupportedMethods.Contains(item.Install.Method) || item.PendingUpgrades.Count > 0;
 
     public static async Task<StepOutcome> UpdateAsync(CatalogItem item, EngineContext ctx)
     {
         var ins = item.Install;
         ctx.Step(Localizer.T("engine.update.checking"));
+        if (item.PendingUpgrades is { Count: > 0 } pending)
+            return pending.Count == 1
+                ? Interpret(await Upgrade(pending[0].Id, pending[0].Source, ctx))
+                : await UpgradeAll(pending.Select(p => (p.Id, p.Source)), ctx);
+
         switch (ins.Method)
         {
             case "winget" when ins.Id != null:
-                return Interpret(await Upgrade(ins.Id, ctx));
+                return Interpret(await Upgrade(await Detection.InstalledIdAsync(ins.Id) ?? ins.Id, null, ctx));
 
             case "winget-bundle" when ins.Ids is { Count: > 0 } ids:
-            {
-                var failed = new List<string>();
-                var changed = 0;
-                foreach (var id in ids)
-                {
-                    var o = Interpret(await Upgrade(id, ctx));
-                    if (o.Status == StepStatus.Failed) failed.Add(id);
-                    else if (o.Message == Updated) changed++;
-                }
-                if (failed.Count > 0) return StepOutcome.Fail(Localizer.Format("engine.update.failed", string.Join(", ", failed)));
-                return StepOutcome.Done(changed > 0 ? Localizer.Format("engine.update.updatedCount", changed) : UpToDate);
-            }
+                return await UpgradeAll(ids.Select(id => (id, "")), ctx);
 
             case "git" when ins.Repo != null && ins.Dest != null:
             {
@@ -86,23 +82,42 @@ public static class Updater
     private static string Updated => Localizer.T("engine.update.updated");
     private static string UpToDate => Localizer.T("engine.update.upToDate");
 
-    private static Task<ProcResult> Upgrade(string id, EngineContext ctx)
+    private static async Task<StepOutcome> UpgradeAll(IEnumerable<(string Id, string Source)> packages, EngineContext ctx)
+    {
+        var failed = new List<string>();
+        var changed = 0;
+        foreach (var (id, source) in packages)
+        {
+            var o = Interpret(await Upgrade(id, source, ctx));
+            if (o.Status == StepStatus.Failed) failed.Add(id);
+            else if (o.Message == Updated) changed++;
+        }
+        if (failed.Count > 0) return StepOutcome.Fail(Localizer.Format("engine.update.failed", string.Join(", ", failed)));
+        return StepOutcome.Done(changed > 0 ? Localizer.Format("engine.update.updatedCount", changed) : UpToDate);
+    }
+
+    private static Task<ProcResult> Upgrade(string id, string? source, EngineContext ctx)
     {
         var sw = Stopwatch.StartNew();
         string? last = null;
-        return Proc.RunStreamingAsync("winget", new[]
+        // --include-unknown: upgrade packages whose installed version winget can't determine
+        // (e.g. Sublime Merge), which winget otherwise refuses to touch.
+        var args = new List<string>
         {
-            // --include-unknown: upgrade packages whose installed version winget can't determine
-            // (e.g. Sublime Merge), which winget otherwise refuses to touch.
             "upgrade", "--id", id, "-e", "--include-unknown",
             "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity",
-        }, tok => last = WingetProgress.Handle(tok, ctx, sw, last), ct: ctx.Ct);
+        };
+        if (!string.IsNullOrEmpty(source)) args.AddRange(new[] { "--source", source });
+        return Proc.RunStreamingAsync("winget", args.ToArray(), tok => last = WingetProgress.Handle(tok, ctx, sw, last), ct: ctx.Ct);
     }
 
     /// <summary>winget upgrade exits non-zero when nothing applies; treat that as "已是最新", not failure.</summary>
     private static StepOutcome Interpret(ProcResult r)
     {
         if (r.Ok) return StepOutcome.Done(Updated);
+        // winget will not switch installer types (say MSI to EXE) in place. Also MATCHED against its stdout.
+        if (r.StdOut.Contains("安装技术", StringComparison.Ordinal) || r.StdOut.Contains("install technology", StringComparison.OrdinalIgnoreCase))
+            return StepOutcome.Fail(Localizer.T("engine.update.differentInstaller"));
         // MATCHED: winget's own stdout (EN + zh-CN localized). These literals are compared against external
         // tool output — do NOT localize them or update detection breaks on Chinese Windows.
         var noUpgrade =

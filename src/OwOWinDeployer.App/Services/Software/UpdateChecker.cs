@@ -4,8 +4,8 @@ using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Software;
 
-/// <summary>Checks which winget packages have an available upgrade by parsing one `winget upgrade`
-/// run, cached per process. Update availability for an item = its package id appears in that output.</summary>
+/// <summary>One cached `winget upgrade` run per check; <see cref="WingetPackages"/> reads and matches its rows.
+/// Also compares GitHub release tags for the items winget does not know.</summary>
 public static class UpdateChecker
 {
     private static string? _cache;
@@ -52,15 +52,13 @@ public static class UpdateChecker
         return 0;
     }
 
-    /// <summary>True if the item (winget / winget-bundle) has an available upgrade in <paramref name="output"/>.</summary>
-    public static bool HasUpgrade(CatalogItem item, string output)
+    /// <summary>Whether a release tag ("v2.1.0", "release-2.1") is newer than an installed version. False when
+    /// either side carries no version number, so an unreadable tag never claims an update.</summary>
+    public static bool IsNewerRelease(string tag, string installed)
     {
-        if (string.IsNullOrEmpty(output)) return false;
-        var ins = item.Install;
-        if (ins.Method == "winget" && !string.IsNullOrEmpty(ins.Id))
-            return output.Contains(ins.Id, StringComparison.OrdinalIgnoreCase);
-        if (ins.Method == "winget-bundle" && ins.Ids is { Count: > 0 } ids)
-            return ids.Any(id => output.Contains(id, StringComparison.OrdinalIgnoreCase));
-        return false;
+        static string Number(string s) => new(s.SkipWhile(c => !char.IsDigit(c)).ToArray());
+        var latest = Number(tag);
+        var current = Number(installed);
+        return latest.Length > 0 && current.Length > 0 && CompareSemver(latest, current) > 0;
     }
 }

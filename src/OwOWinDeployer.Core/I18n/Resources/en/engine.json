@@ -136,6 +136,7 @@
   "engine.update.downgraded": "Downgraded to {0}",
   "engine.update.failed": "Failed: {0}",
   "engine.update.gitPullExit": "git pull exit code {0}",
+  "engine.update.differentInstaller": "The new version ships a different installer type, so winget cannot upgrade in place. Update inside the app, or uninstall and install again.",
   "engine.update.hashMismatch": "winget source package hash mismatch (upstream manifest stale); please update manually from the official site",
   "engine.update.noRepo": "Local repository does not exist, please install first",
   "engine.update.noTargetVersion": "No target version selected",

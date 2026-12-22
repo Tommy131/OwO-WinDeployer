@@ -136,6 +136,7 @@
   "engine.update.downgraded": "Auf {0} zurückgestuft",
   "engine.update.failed": "Fehlgeschlagen: {0}",
   "engine.update.gitPullExit": "git pull Exit-Code {0}",
+  "engine.update.differentInstaller": "Die neue Version nutzt einen anderen Installer-Typ, winget kann nicht darüber installieren. In der App aktualisieren oder neu installieren.",
   "engine.update.hashMismatch": "Hash des winget-Quellpakets stimmt nicht überein (Upstream-Manifest veraltet); bitte manuell von der offiziellen Website aktualisieren",
   "engine.update.noRepo": "Lokales Repository existiert nicht, bitte zuerst installieren",
   "engine.update.noTargetVersion": "Keine Zielversion ausgewählt",

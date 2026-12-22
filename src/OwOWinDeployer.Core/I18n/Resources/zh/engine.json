@@ -136,6 +136,7 @@
   "engine.update.downgraded": "已降级到 {0}",
   "engine.update.failed": "失败: {0}",
   "engine.update.gitPullExit": "git pull 退出码 {0}",
+  "engine.update.differentInstaller": "当前安装方式与新版本的安装包类型不同，winget 无法直接覆盖。请在软件内更新，或先卸载再安装。",
   "engine.update.hashMismatch": "winget 源安装包哈希不匹配（上游清单过期），请前往官网手动更新",
   "engine.update.noRepo": "本地仓库不存在，请先安装",
   "engine.update.noTargetVersion": "未选择目标版本",

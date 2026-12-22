@@ -270,7 +270,7 @@
                             <Border CornerRadius="8" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
                                     Background="{DynamicResource AccentBg}"
                                     Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}"
-                                    ToolTip="{DynamicResource S.install.updateAvailTip}">
+                                    ToolTip="{Binding UpdateHint}">
                               <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="10" Foreground="{DynamicResource Accent}" />
                             </Border>
                             <Button Style="{StaticResource CardIconButton}" Content="▶" Margin="0,0,6,0"

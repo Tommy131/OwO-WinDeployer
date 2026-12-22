@@ -243,11 +243,12 @@ public sealed class AppItemViewModel : LocalizedObject
     {
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(UpdateHint));
     }
 
     // Right-click context-menu gating.
     public bool NotInstalled => _installed == false;
-    public bool CanUpdate => IsInstalled && OwOWinDeployer.Core.Engine.Updater.CanUpdate(Model);
+    public bool CanUpdate => IsInstalled && (OwOWinDeployer.Core.Engine.Updater.CanUpdate(Model) || _releaseTag != null);
     public bool CanUninstall => IsInstalled && Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git";
     public bool HasHomepage => !string.IsNullOrWhiteSpace(Model.Homepage);
 
@@ -273,6 +274,25 @@ public sealed class AppItemViewModel : LocalizedObject
         get => _hasUpdate;
         set { if (Set(ref _hasUpdate, value)) OnPropertyChanged(nameof(ShowUpdateBadge)); }
     }
+
+    private string? _releaseTag;
+    /// <summary>A newer GitHub release of an item winget does not know; updating opens the release picker.</summary>
+    public string? ReleaseTag { get => _releaseTag; private set => Set(ref _releaseTag, value); }
+
+    /// <summary>Take over what the update check found.</summary>
+    public void ShowUpdate(IReadOnlyList<OwOWinDeployer.Core.Engine.WingetUpgrade> upgrades, string? releaseTag)
+    {
+        Model.PendingUpgrades = upgrades;
+        ReleaseTag = releaseTag;
+        HasUpdate = IsInstalled && (upgrades.Count > 0 || releaseTag != null);
+        OnPropertyChanged(nameof(CanUpdate));
+        OnPropertyChanged(nameof(UpdateHint));
+    }
+
+    /// <summary>Which version is waiting, for the badge tooltip.</summary>
+    public string UpdateHint => Model.PendingUpgrades.Count > 0
+        ? string.Join(Environment.NewLine, Model.PendingUpgrades.Select(u => $"{u.Id}  {u.Version} → {u.Available}"))
+        : _releaseTag != null ? Localizer.Format("install.releaseAvailTip", _releaseTag) : Localizer.T("install.updateAvailTip");
 
     private bool _badgeHidden;
     /// <summary>User toggled "忽略可更新" — hides the badge without clearing HasUpdate.</summary>

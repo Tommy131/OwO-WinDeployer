@@ -78,6 +78,7 @@
   "install.subtitle": "Select software to deploy to this machine · {0} selected",
   "install.updateAllUpgradable": "Update all upgradable ({0})",
   "install.updateAllUpgradableTip": "Update every installed item with an available update (no need to select them first), and jump to the Progress page",
+  "install.releaseAvailTip": "New release {0} available",
   "install.updateAvailTip": "Update available",
   "install.updateSelected": "Update selected ({0})",
   "install.updateSelectedTip": "Update the selected, installed software (winget upgrade / git pull / re-fetch portable), and jump to the Progress page",

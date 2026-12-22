@@ -768,10 +768,32 @@ public sealed class MainViewModel : LocalizedObject
     private async Task RunUpdateCheckAsync(IReadOnlyList<AppItemViewModel>? items = null)
     {
         items ??= Install.Groups.SelectMany(g => g.Items).ToList();
-        var output = await UpdateChecker.WingetUpgradeOutputAsync(force: true);
+        var upgrades = WingetPackages.ParseUpgrades(await UpdateChecker.WingetUpgradeOutputAsync(force: true));
+        var releases = new List<(AppItemViewModel Vm, string Repo, string Installed)>();
         foreach (var vm in items)
-            vm.HasUpdate = vm.IsInstalled && UpdateChecker.HasUpgrade(vm.Model, output);
+        {
+            var matched = WingetPackages.Match(vm.Model, upgrades);
+            // An upgrade row proves the app is there, even one detection missed (a Store install, say).
+            if (matched.Count > 0) vm.Installed = true;
+            vm.ShowUpdate(matched, null);
+            if (matched.Count == 0 && vm.IsInstalled && _githubReleaseIds.Contains(vm.Id)
+                && (GitHubRepoFromUrl(vm.Model.Install.Repo) ?? GitHubRepoFromUrl(vm.Model.Homepage)) is { } repo
+                && Arp.Find(vm.Model.Detect?.Arp, vm.Model.Name)?.DisplayVersion is { } installed)
+                releases.Add((vm, repo, installed));
+        }
         Install.RefreshUpdateState();
+        // Not awaited: an unreachable GitHub must not hold up the install center.
+        _ = CheckReleasesAsync(releases);
+    }
+
+    /// <summary>GitHub allows 60 anonymous requests an hour, so only installed items winget does not cover are asked.</summary>
+    private async Task CheckReleasesAsync(List<(AppItemViewModel Vm, string Repo, string Installed)> releases)
+    {
+        var latest = await Task.WhenAll(releases.Select(r => GitHub.LatestReleaseAsync(r.Repo)));
+        for (var i = 0; i < releases.Count; i++)
+            if (latest[i] is { } release && UpdateChecker.IsNewerRelease(release.Tag, releases[i].Installed))
+                releases[i].Vm.ShowUpdate(Array.Empty<WingetUpgrade>(), release.Tag);
+        if (releases.Count > 0) Install.RefreshUpdateState();
     }
 
     /// <summary>Cache registry detail for every item. <c>winget show</c> stays on the card the user actually opens.</summary>
@@ -948,6 +970,8 @@ public sealed class MainViewModel : LocalizedObject
 
     private async Task ConfirmUpdateAndRun(CatalogItem item)
     {
+        // The release picker asks which file to take, so it is its own confirmation.
+        if (NeedsReleasePick(item)) { await InstallFromGitHubReleaseAsync(item); return; }
         if (Dialogs.Show(Localizer.Format("ops.update.confirmBody", item.Name),
                 Localizer.T("verb.update"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         await RunOpAsync(item, "update");
@@ -1493,15 +1517,27 @@ public sealed class MainViewModel : LocalizedObject
     {
         if (_catalog == null) return;
         var items = Install.Groups.SelectMany(g => g.Items)
-            .Where(i => i.IsSelected && i.IsInstalled && Updater.CanUpdate(i.Model))
+            .Where(i => i.IsSelected && i.CanUpdate)
             .Select(i => i.Model).ToList();
         if (items.Count == 0) return;
         if (Dialogs.Show(Localizer.Format("ops.update.confirmManyBody", items.Count), Localizer.T("verb.update"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
-        _ = RunUpdatesAsync(items);
+        _ = UpdateManyAsync(items);
     }
+
+    /// <summary>Items that update silently run as one batch; a GitHub release needs the user to pick a file, so
+    /// those open their picker one after another afterwards.</summary>
+    private async Task UpdateManyAsync(List<CatalogItem> items)
+    {
+        var silent = items.Where(i => !NeedsReleasePick(i)).ToList();
+        var picked = items.Where(NeedsReleasePick).ToList();
+        if (silent.Count > 0) await RunUpdatesAsync(silent);
+        foreach (var item in picked) await InstallFromGitHubReleaseAsync(item);
+    }
+
+    private bool NeedsReleasePick(CatalogItem item) => item.PendingUpgrades.Count == 0 && _githubReleaseIds.Contains(item.Id);
 
     /// <summary>更新全部可更新：忽略当前勾选，直接更新每一个已检测到有可用更新的已安装软件。</summary>
     private void OnUpdateAllRequested()
@@ -1515,7 +1551,7 @@ public sealed class MainViewModel : LocalizedObject
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
-        _ = RunUpdatesAsync(items);
+        _ = UpdateManyAsync(items);
     }
 
     private async Task RunUpdatesAsync(List<CatalogItem> items)

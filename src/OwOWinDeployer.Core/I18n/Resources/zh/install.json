@@ -78,6 +78,7 @@
   "install.subtitle": "勾选要部署到本机的软件 · 已选 {0} 项",
   "install.updateAllUpgradable": "更新全部可更新 ({0})",
   "install.updateAllUpgradableTip": "更新全部已安装且有可用更新的软件（无需先勾选），跳转到运行进度页",
+  "install.releaseAvailTip": "有新的发布版 {0}",
   "install.updateAvailTip": "有可用更新",
   "install.updateSelected": "更新选中 ({0})",
   "install.updateSelectedTip": "更新选中且已安装的软件（winget upgrade / git pull / 便携包重拉），跳转到运行进度页",

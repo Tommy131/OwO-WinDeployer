@@ -78,6 +78,7 @@
   "install.subtitle": "Software zum Bereitstellen auf diesem Gerät auswählen · {0} ausgewählt",
   "install.updateAllUpgradable": "Alle aktualisierbaren aktualisieren ({0})",
   "install.updateAllUpgradableTip": "Jede installierte Software mit verfügbarem Update aktualisieren (keine vorherige Auswahl nötig) und zur Fortschrittsseite springen",
+  "install.releaseAvailTip": "Neues Release {0} verfügbar",
   "install.updateAvailTip": "Update verfügbar",
   "install.updateSelected": "Auswahl aktualisieren ({0})",
   "install.updateSelectedTip": "Die ausgewählte, installierte Software aktualisieren (winget upgrade / git pull / portable neu laden) und zur Fortschrittsseite springen",

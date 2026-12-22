@@ -131,7 +131,7 @@ public sealed class DetailViewModel : LocalizedObject
     public bool ShowInstall => !Item.IsInstalled && !IsManual;
     public bool ShowDowngrade => Item.IsInstalled && CanChooseVersion && _selectedVersion != Latest
                                  && _version != "—" && CompareVersions(_selectedVersion, _version) < 0;
-    public bool ShowUpdate => Item.IsInstalled && Updater.CanUpdate(Item.Model) && !ShowDowngrade;
+    public bool ShowUpdate => Item.CanUpdate && !ShowDowngrade;
     public bool CanUninstall => Item.IsInstalled && Item.Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git";
     public bool CanLaunch => Item.IsInstalled;
     public bool CanStop => Item.IsInstalled && _isRunningProc;   // hide 结束进程 when not running

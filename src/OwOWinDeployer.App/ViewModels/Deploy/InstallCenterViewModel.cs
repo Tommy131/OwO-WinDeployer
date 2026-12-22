@@ -262,7 +262,7 @@ public sealed class InstallCenterViewModel : LocalizedObject
 
     /// <summary>Selected items that are installed and support updating — gates 更新选中.</summary>
     public int UpdatableSelectedCount => Groups.Sum(g => g.Items.Count(
-        i => i.IsSelected && i.IsInstalled && OwOWinDeployer.Core.Engine.Updater.CanUpdate(i.Model)));
+        i => i.IsSelected && i.CanUpdate));
 
     private bool _isLoading = true;
     public bool IsLoading
