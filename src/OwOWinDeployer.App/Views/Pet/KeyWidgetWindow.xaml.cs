@@ -32,7 +32,9 @@ public partial class KeyWidgetWindow : Window
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
 
         _keyboard.Tapped += OnTap;
+        _keyboard.Released += Owl.Release;
         _keyboard.LocksChanged += _ => ShowLocks();
+        _keyboard.LayoutChanged += ShowLayout;
         PauseButton.Click += (_, _) => { _paused = !_paused; Listen(); };
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
@@ -57,7 +59,13 @@ public partial class KeyWidgetWindow : Window
     public void ApplySettings()
     {
         var s = SettingsStore.Load();
-        Owl.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
+        // Without the owl the keyboard is worth its space only if it shows the keys.
+        Owl.Visibility = s.KeyWidgetShowPet || s.KeyWidgetMapKeys ? Visibility.Visible : Visibility.Collapsed;
+        Owl.ShowOwl = s.KeyWidgetShowPet;
+        // The owl does not sit in the middle; keep the row above its head.
+        (TopRow.Width, TopRow.HorizontalAlignment) = s.KeyWidgetShowPet ? (254, HorizontalAlignment.Left) : (double.NaN, HorizontalAlignment.Center);
+        _keyboard.IncludeKeys = s.KeyWidgetMapKeys;
+        if (!s.KeyWidgetMapKeys) Owl.ReleaseAll();
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
         _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
         if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
@@ -68,7 +76,7 @@ public partial class KeyWidgetWindow : Window
     private void Listen()
     {
         if (IsVisible && !_paused) _failed = !_keyboard.Start();
-        else _keyboard.Stop();
+        else { _keyboard.Stop(); Owl.ReleaseAll(); }
         KeyText.Text = "";
         KeyChip.Visibility = Visibility.Collapsed;
         PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
@@ -76,11 +84,23 @@ public partial class KeyWidgetWindow : Window
         PauseButton.ToolTip = action;
         AutomationProperties.SetName(PauseButton, action);
         ShowLocks();
+        ShowLayout();
     }
+
+    private void ShowLayout()
+        => Owl.Keyboard.SetLayout(_keyboard.Layout, SettingsStore.Load().KeyWidgetIsoKeyboard || KeyMap.IsUsuallyIso(_keyboard.Layout));
 
     private void OnTap(KeyTap tap)
     {
-        Owl.Tap(tap.Hand);
+        if (tap.Key == KeyMap.IsoOnlyKey && !SettingsStore.Load().KeyWidgetIsoKeyboard)
+        {
+            // Proof that this keyboard has the European form, whatever the language of the layout suggests.
+            var s = SettingsStore.Load();
+            s.KeyWidgetIsoKeyboard = true;
+            SettingsStore.Save(s);
+            ShowLayout();
+        }
+        Owl.Tap(tap.Hand, tap.Key);
         if (tap.Label == null || Tools.IsVisible) return;
         KeyText.Text = tap.Label;
         KeyChip.Visibility = Visibility.Visible;
@@ -93,6 +113,7 @@ public partial class KeyWidgetWindow : Window
         var live = _keyboard.IsRunning;
         var now = _keyboard.Locks;
         Owl.CapsLock = live && now.Caps;
+        Owl.Keyboard.SetLocks(live ? now : default);
         Owl.Opacity = live ? 1 : 0.55;
         Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
         Chip(NumChip, NumText, "Num", "pet.num", now.Num);

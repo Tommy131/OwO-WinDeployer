@@ -6,8 +6,9 @@ namespace OwOWinDeployer.App.Services.Sys;
 
 public enum KeyHand { Left, Right }
 
-/// <summary>One key press. <paramref name="Label"/> is null unless labels were asked for.</summary>
-public readonly record struct KeyTap(KeyHand Hand, string? Label);
+/// <summary>One key press. <paramref name="Label"/> and <paramref name="Key"/> (a <see cref="KeyCap.Id"/>) are null
+/// unless they were asked for.</summary>
+public readonly record struct KeyTap(KeyHand Hand, string? Label, int? Key);
 
 public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 
@@ -15,19 +16,21 @@ public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 /// keyboard hook: it cannot delay, change or block what the user types.
 ///
 /// Privacy: a press is turned into "left or right half of the keyboard" and forgotten. Which key it was leaves
-/// this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere. Keep it
-/// that way.</summary>
+/// this class only while <see cref="IncludeLabels"/> or <see cref="IncludeKeys"/> is on, and is never stored, logged
+/// or sent anywhere. Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
 {
     public event Action<KeyTap>? Tapped;
     public event Action<LockKeys>? LocksChanged;
 
-    /// <summary>Longest gap between two repeats of a key that is held down. A longer one means its release was
-    /// missed, for example because a window running as administrator had the focus.</summary>
-    private const long RepeatGapMs = 1100;
+    /// <summary>A key went up. Raised only while <see cref="IncludeKeys"/> is on.</summary>
+    public event Action<int>? Released;
+    /// <summary>The program in front uses another keyboard layout now.</summary>
+    public event Action? LayoutChanged;
 
-    private readonly DispatcherTimer _lockPoll;
-    private readonly long[] _downAt = new long[256];   // 0 = up; only used to skip repeats and find modifiers
+    private readonly DispatcherTimer _lockPoll, _releaseCheck;
+    /// <summary>The keys held right now, with the time they went down. Needed to skip repeats and find modifiers.</summary>
+    private readonly Dictionary<int, long> _held = new();
     private HwndSource? _sink;
     private KeyHand _lastHand = KeyHand.Right;
 
@@ -35,10 +38,16 @@ public sealed class KeyboardMonitor : IDisposable
     {
         // Lock keys can also change without a key press here, e.g. from a remote desktop session.
         _lockPoll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _lockPoll.Tick += (_, _) => ReadLocks();
+        _lockPoll.Tick += (_, _) => { ReadLocks(); ReadLayout(); };
+        // A release is missed when a window running as administrator comes to the front while the key is held.
+        _releaseCheck = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _releaseCheck.Tick += (_, _) => DropReleased();
     }
 
     public bool IncludeLabels { get; set; }
+    public bool IncludeKeys { get; set; }
+    /// <summary>Layout (HKL) of the program in front.</summary>
+    public IntPtr Layout { get; private set; }
     public LockKeys Locks { get; private set; }
     public bool IsRunning => _sink != null;
 
@@ -52,6 +61,7 @@ public sealed class KeyboardMonitor : IDisposable
         _sink = sink;
         _lockPoll.Start();
         ReadLocks();
+        ReadLayout();
         return true;
     }
 
@@ -62,7 +72,8 @@ public sealed class KeyboardMonitor : IDisposable
         _sink.Dispose();
         _sink = null;
         _lockPoll.Stop();
-        Array.Clear(_downAt);
+        _releaseCheck.Stop();
+        _held.Clear();
     }
 
     public void Dispose() => Stop();
@@ -73,28 +84,52 @@ public sealed class KeyboardMonitor : IDisposable
         var size = (uint)Marshal.SizeOf<RawKeyboardInput>();
         if (GetRawInputData(lParam, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
             || input.Header.Type != RimTypeKeyboard) return IntPtr.Zero;
-        OnKey(input.VirtualKey, input.ScanCode, (input.Flags & RiKeyE0) != 0, (input.Flags & RiKeyBreak) != 0);
+        OnKey(input.VirtualKey, KeyLayout.IdOf(input.ScanCode, (input.Flags & RiKeyE0) != 0, (input.Flags & RiKeyE1) != 0), (input.Flags & RiKeyBreak) != 0);
         return IntPtr.Zero;   // DefWindowProc must still see WM_INPUT to clean up
     }
 
-    private void OnKey(int vk, int scan, bool extended, bool released)
+    private void OnKey(int vk, int key, bool released)
     {
         if (vk is <= 0 or >= 255) return;   // 255: part of an escape sequence, not a key
-        if (released) { _downAt[vk] = 0; return; }
+        if (released) { Release(key); return; }
 
         var now = Environment.TickCount64;
-        var repeat = _downAt[vk] != 0 && now - _downAt[vk] < RepeatGapMs;
-        _downAt[vk] = now;
-        if (repeat) return;
+        if (!_held.TryAdd(key, now)) return;   // auto-repeat
+        _releaseCheck.Start();
+        // AltGr arrives as left Ctrl immediately followed by right Alt; the Ctrl was never pressed.
+        if (key == KeyLayout.RightAlt && _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl < 20) Release(KeyLayout.LeftCtrl);
 
-        _lastHand = KeyLayout.HandFor(scan, extended, _lastHand);
-        Tapped?.Invoke(new KeyTap(_lastHand, IncludeLabels ? KeyLayout.Label(vk, Down(VkControl), Down(VkAlt), Down(VkShift), Down(VkLeftWin) || Down(VkRightWin)) : null));
+        _lastHand = KeyLayout.HandFor(key, _lastHand);
+        var label = IncludeLabels ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), Layout) : null;
+        Tapped?.Invoke(new KeyTap(_lastHand, label, IncludeKeys ? key : null));
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
     }
 
-    private bool Down(int vk) => _downAt[vk] != 0 && Environment.TickCount64 - _downAt[vk] < 10_000;
+    private bool Held(int left, int right) => _held.ContainsKey(left) || _held.ContainsKey(right);
+
+    private void Release(int key)
+    {
+        if (!_held.Remove(key)) return;
+        if (_held.Count == 0) _releaseCheck.Stop();
+        if (IncludeKeys) Released?.Invoke(key);
+    }
+
+    private void DropReleased()
+    {
+        var before = Environment.TickCount64 - 100;
+        foreach (var (key, since) in _held.ToArray())
+            if (since < before && (GetAsyncKeyState(KeyLayout.VirtualKeyOf(key)) & 0x8000) == 0) Release(key);
+    }
+
+    private void ReadLayout()
+    {
+        var now = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero));
+        if (now == IntPtr.Zero || now == Layout) return;
+        Layout = now;
+        LayoutChanged?.Invoke();
+    }
 
     private void ReadLocks()
     {
@@ -106,9 +141,9 @@ public sealed class KeyboardMonitor : IDisposable
     }
 
     // ── Win32 ────────────────────────────────────────────────────────────────
-    private const int WmInput = 0x00FF, VkShift = 0x10, VkControl = 0x11, VkAlt = 0x12, VkCaps = 0x14, VkLeftWin = 0x5B, VkRightWin = 0x5C, VkNum = 0x90, VkScroll = 0x91;
+    private const int WmInput = 0x00FF, VkCaps = 0x14, VkNum = 0x90, VkScroll = 0x91;
     private const uint RidInput = 0x10000003, RimTypeKeyboard = 1, RidevRemove = 0x1, RidevInputSink = 0x100;
-    private const ushort RiKeyBreak = 1, RiKeyE0 = 2;
+    private const ushort RiKeyBreak = 1, RiKeyE0 = 2, RiKeyE1 = 4;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RawInputDevice { public ushort UsagePage, Usage; public uint Flags; public IntPtr Target; }
@@ -137,19 +172,38 @@ public sealed class KeyboardMonitor : IDisposable
 
     [DllImport("user32.dll")]
     private static extern short GetKeyState(int vk);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vk);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr processId);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetKeyboardLayout(uint thread);
 }
 
 /// <summary>Facts about keys that need no live keyboard.</summary>
 public static class KeyLayout
 {
+    public const int LeftCtrl = 0x1D, RightAlt = 0x138;
+
+    /// <summary>The <see cref="KeyCap.Id"/> of a key event. Num Lock may or may not be reported as extended.</summary>
+    public static int IdOf(int scan, bool e0, bool e1) => scan == 0x45 ? scan : scan | (e0 ? 0x100 : 0) | (e1 ? 0x200 : 0);
+
+    /// <summary>The virtual key that tells left and right modifiers apart, for asking whether the key is down.</summary>
+    public static int VirtualKeyOf(int key) => key == 0x21D ? 0x13 : (int)MapVirtualKey((uint)(key & 0xFF | ((key & 0x100) != 0 ? 0xE000 : 0)), 3);
+
     /// <summary>Which half of a standard keyboard the key is on. Scan codes name positions, so this holds for
     /// QWERTZ and AZERTY too. The space bar belongs to both and goes to the other hand.</summary>
-    public static KeyHand HandFor(int scan, bool extended, KeyHand previous)
+    public static KeyHand HandFor(int key, KeyHand previous)
     {
-        if (scan == 0x39) return previous == KeyHand.Left ? KeyHand.Right : KeyHand.Left;
-        if (extended) return scan == 0x5B ? KeyHand.Left : KeyHand.Right;   // left Windows key; the rest is arrows, right Ctrl/Alt…
-        return scan is (>= 0x01 and <= 0x06) or (>= 0x0F and <= 0x14) or 0x1D or (>= 0x1E and <= 0x22) or 0x29 or 0x2A
-            or (>= 0x2C and <= 0x30) or 0x38 or 0x3A or (>= 0x3B and <= 0x3F) or 0x56 ? KeyHand.Left : KeyHand.Right;
+        if (key == 0x39) return previous == KeyHand.Left ? KeyHand.Right : KeyHand.Left;
+        return key is (>= 0x01 and <= 0x06) or (>= 0x0F and <= 0x14) or 0x1D or (>= 0x1E and <= 0x22) or 0x29 or 0x2A
+            or (>= 0x2C and <= 0x30) or 0x38 or 0x3A or (>= 0x3B and <= 0x3F) or 0x56 or 0x15B ? KeyHand.Left : KeyHand.Right;
     }
 
     private static readonly Dictionary<int, string> Names = new()
@@ -161,25 +215,24 @@ public static class KeyLayout
     };
 
     /// <summary>What to show for a key together with the held modifiers, such as "Ctrl + Shift + S".</summary>
-    public static string Label(int vk, bool ctrl, bool alt, bool shift, bool win)
+    public static string Label(int vk, bool ctrl, bool alt, bool shift, bool win, IntPtr layout)
     {
         var parts = new List<string>(5);
         if (ctrl) parts.Add("Ctrl");
         if (win) parts.Add("Win");
         if (alt) parts.Add("Alt");
         if (shift) parts.Add("Shift");
-        if (Name(vk) is var name && !parts.Contains(name)) parts.Add(name);
+        if (Name(vk, layout) is var name && !parts.Contains(name)) parts.Add(name);
         return string.Join(" + ", parts);
     }
 
-    private static string Name(int vk)
+    private static string Name(int vk, IntPtr layout)
     {
         if (vk is (>= 'A' and <= 'Z') or (>= '0' and <= '9')) return ((char)vk).ToString();
         if (vk is >= 0x60 and <= 0x69) return ((char)('0' + vk - 0x60)).ToString();
         if (vk is >= 0x70 and <= 0x87) return $"F{vk - 0x6F}";
         if (Names.TryGetValue(vk, out var name)) return name;
-        var c = MapVirtualKey((uint)vk, 2) & 0x7FFF;   // VK → character of the current layout, without the dead-key bit
-        return c > 32 ? char.ToUpperInvariant((char)c).ToString() : "•";
+        return KeyMap.Character((uint)vk, layout) is { Length: > 0 } character ? character : "•";
     }
 
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]

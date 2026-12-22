@@ -252,6 +252,8 @@
             <TextBlock Text="{DynamicResource S.pet.showDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <StackPanel IsEnabled="{Binding ShowKeyWidget}">
               <CheckBox Content="{DynamicResource S.pet.showPet}" IsChecked="{Binding KeyWidgetShowPet}" FontSize="13" Margin="0,12,0,0" />
+              <CheckBox Content="{DynamicResource S.pet.mapKeys}" IsChecked="{Binding KeyWidgetMapKeys}" FontSize="13" Margin="0,8,0,0" />
+              <TextBlock Text="{DynamicResource S.pet.mapKeysDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <CheckBox Content="{DynamicResource S.pet.showKeys}" IsChecked="{Binding KeyWidgetShowKeys}" FontSize="13" Margin="0,8,0,0" />
               <TextBlock Text="{DynamicResource S.pet.showKeysDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <CheckBox Content="{DynamicResource S.settings.audiowave.clickThrough}" IsChecked="{Binding KeyWidgetClickThrough}" FontSize="13" Margin="0,8,0,0" />

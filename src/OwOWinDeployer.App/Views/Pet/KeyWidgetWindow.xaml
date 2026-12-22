@@ -25,8 +25,8 @@
   <Grid x:Name="Root" Cursor="SizeAll">
     <Grid.LayoutTransform><ScaleTransform x:Name="Zoom" /></Grid.LayoutTransform>
     <StackPanel>
-      <!-- one row for both: the buttons appear under the pointer, the keys while typing -->
-      <Grid Height="32" MinWidth="190">
+      <!-- one row for both, above the owl: the buttons appear under the pointer, the keys while typing -->
+      <Grid x:Name="TopRow" Height="32" MinWidth="190">
         <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
           <TextBlock x:Name="KeyText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
         </Border>
