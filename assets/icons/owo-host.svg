@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="OwO! Host">
+  <title>OwO! Host</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14404a"/>
+      <stop offset="1" stop-color="#071a1f"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="0.6" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="30" fill="url(#tile)"/>
+  <circle cx="64" cy="66" r="50" fill="#14b8a6" fill-opacity=".16"/>
+
+  <!-- 耳羽 -->
+  <g fill="#14b8a6" stroke="#14b8a6" stroke-width="7" stroke-linejoin="round">
+    <path d="M35 30 53 42 36 55Z"/>
+    <path d="M93 30 75 42 92 55Z"/>
+  </g>
+
+  <!-- 翅膀 -->
+  <path d="M30 64c-7 18-2 33 12 41 1-15-1-29-5-41Z" fill="#0b5e57"/>
+  <path d="M98 64c7 18 2 33-12 41-1-15 1-29 5-41Z" fill="#0b5e57"/>
+
+  <!-- 身体与头 -->
+  <ellipse cx="64" cy="68" rx="36" ry="40" fill="url(#body)"/>
+
+  <!-- 肚子：两层机架服务器 -->
+  <rect x="44" y="78" width="40" height="29" rx="7" fill="#dcfaf4"/>
+  <rect x="48" y="81.500" width="32" height="10" rx="3" fill="#14404a"/>
+  <rect x="48" y="93.500" width="32" height="10" rx="3" fill="#14404a"/>
+  <circle cx="53.500" cy="86.500" r="2" fill="#a3e635"/>
+  <circle cx="53.500" cy="98.500" r="2" fill="#a3e635"/>
+  <g stroke="#5eead4" stroke-width="2" stroke-linecap="round">
+    <path d="M62 86.500h13M62 98.500h13"/>
+  </g>
+
+  <!-- 眼睛 -->
+  <circle cx="47.500" cy="56" r="14" fill="#fff"/>
+  <circle cx="80.500" cy="56" r="14" fill="#fff"/>
+  <circle cx="49.500" cy="57.500" r="7.200" fill="#082226"/>
+  <circle cx="78.500" cy="57.500" r="7.200" fill="#082226"/>
+  <circle cx="51.800" cy="55" r="2.600" fill="#fff"/>
+  <circle cx="80.800" cy="55" r="2.600" fill="#fff"/>
+
+  <!-- 喙 -->
+  <path d="M59.500 64.500h9L64 73Z" fill="#ffc83d" stroke="#082226" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- 脚 -->
+  <ellipse cx="53" cy="110" rx="7" ry="3.500" fill="#dcfaf4"/>
+  <ellipse cx="75" cy="110" rx="7" ry="3.500" fill="#dcfaf4"/>
+</svg>

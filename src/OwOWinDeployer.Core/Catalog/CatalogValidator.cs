@@ -100,6 +100,12 @@ public static class CatalogValidator
             case "vscode-ext":
                 if (string.IsNullOrWhiteSpace(ins.Extensions)) issues.Add(new(IssueLevel.Error, id, Localizer.T("engine.validate.vscodeNoExtensions")));
                 break;
+            case "github-setup":
+                if (string.IsNullOrWhiteSpace(ins.Repo) || string.IsNullOrWhiteSpace(ins.Asset)
+                    || string.IsNullOrWhiteSpace(ins.Sums) || string.IsNullOrWhiteSpace(ins.Run)
+                    || string.IsNullOrWhiteSpace(it.Detect?.Path))
+                    issues.Add(new(IssueLevel.Error, id, Localizer.T("engine.setup.incomplete")));
+                break;
             case "script":
                 if (string.IsNullOrWhiteSpace(ins.Run)) issues.Add(new(IssueLevel.Error, id, Localizer.T("engine.validate.scriptNoRun")));
                 break;

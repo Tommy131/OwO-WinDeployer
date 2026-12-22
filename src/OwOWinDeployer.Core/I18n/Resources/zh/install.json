@@ -1,4 +1,10 @@
 {
+  "install.view.cards": "平铺",
+  "install.view.cardsTip": "按分类平铺卡片",
+  "install.view.list": "列表",
+  "install.view.listTip": "每行一个软件，显示完整说明",
+  "install.loading": "正在加载软件列表 …",
+  "install.empty": "没有符合当前搜索和筛选条件的软件",
   "cat.ai": "AI 工具",
   "cat.browser": "浏览器",
   "cat.db-api": "数据库 / API",

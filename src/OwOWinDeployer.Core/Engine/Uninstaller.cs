@@ -1,3 +1,4 @@
+using OwOWinDeployer.Core.Engine.Installers;
 using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Models;
 using OwOWinDeployer.Core.Util;
@@ -11,6 +12,10 @@ public static class Uninstaller
         CancellationToken ct = default, Action<string>? report = null)
     {
         var ins = item.Install;
+        // The program's own uninstaller also handles its data, so there is nothing to delete here.
+        if (ins.Method == GithubSetupInstaller.Name)
+            return await new GithubSetupInstaller().UninstallAsync(item, pr, purgeData, ct, report);
+
         switch (ins.Method)
         {
             case "winget" when ins.Id != null:

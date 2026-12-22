@@ -249,7 +249,7 @@ public sealed class AppItemViewModel : LocalizedObject
     // Right-click context-menu gating.
     public bool NotInstalled => _installed == false;
     public bool CanUpdate => IsInstalled && (OwOWinDeployer.Core.Engine.Updater.CanUpdate(Model) || _releaseTag != null);
-    public bool CanUninstall => IsInstalled && Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git";
+    public bool CanUninstall => IsInstalled && Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
     public bool HasHomepage => !string.IsNullOrWhiteSpace(Model.Homepage);
 
     private bool _hasRunningProc;

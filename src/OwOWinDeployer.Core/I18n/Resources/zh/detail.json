@@ -35,6 +35,7 @@
   "detail.source.local": "本地安装包",
   "detail.source.portable": "便携包（zip）",
   "detail.source.script": "脚本",
+  "detail.source.githubSetup": "GitHub 发行版（一键部署）",
   "detail.source.vscodeExt": "VS Code 扩展",
   "detail.source.wingetBundle": "winget（合集）",
   "detail.status.installed": "已安装",

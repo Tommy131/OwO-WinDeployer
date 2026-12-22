@@ -1,4 +1,10 @@
 {
+  "install.view.cards": "Tiles",
+  "install.view.cardsTip": "Tiles grouped by category",
+  "install.view.list": "List",
+  "install.view.listTip": "One program per line with its description",
+  "install.loading": "Loading the software list…",
+  "install.empty": "No software matches the current search and filters",
   "cat.ai": "AI Tools",
   "cat.browser": "Browsers",
   "cat.db-api": "Database / API",

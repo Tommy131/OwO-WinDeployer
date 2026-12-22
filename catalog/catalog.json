@@ -788,6 +788,16 @@
         "extractTo": "${ToolsDir}/tomcat", "strip": 1 },
       "detect": { "path": "${ToolsDir}/tomcat/bin/catalina.bat", "envVar": "CATALINA_HOME" } },
 
+    { "id": "owo-host", "name": "OwO! Host", "summary": "主机管理面板：浏览器查看本机状态、管理 VMware 虚拟机（一键部署，仅局域网）", "icon": "assets/icons/owo-host.svg",
+      "category": "server", "default": false,
+      "homepage": "https://github.com/OwOTeam/OwO-Host",
+      "install": { "method": "github-setup", "repo": "OwOTeam/OwO-Host",
+        "asset": "owo-host-*-windows-x64.zip", "sums": "SHA256SUMS.txt", "run": "owohostctl.exe",
+        "args": "install -source vmware -manage-vmrest", "fallbackArgs": "install -source none",
+        "requires": "%ProgramFiles(x86)%/VMware/VMware Workstation/vmrest.exe",
+        "updateArgs": "update -yes", "uninstallArgs": "uninstall -yes", "purgeArgs": "uninstall -yes -purge" },
+      "detect": { "path": "%LOCALAPPDATA%/OwOHost/bin/owohostctl.exe" } },
+
     // ══════════════════════════════════════════════════════════════════
     // ══ 国内外主流软件扩充（生产力 / 娱乐 / 常用） ════════════════════════
     // 统一走 winget（detect 省略时由 install.id 兜底识别）；CLI 工具用 cmd 判据。

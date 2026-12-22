@@ -1,6 +1,11 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Deploy.InstallCenterView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:OwOWinDeployer.App.ViewModels"
+             xmlns:deploy="clr-namespace:OwOWinDeployer.App.ViewModels.Deploy">
+  <UserControl.Resources>
+    <ResourceDictionary Source="/OwOWinDeployer;component/Views/Deploy/InstallItemTemplates.xaml" />
+  </UserControl.Resources>
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -84,6 +89,13 @@
               </StackPanel>
             </Border>
           </Popup>
+          <Border Width="1" Background="{DynamicResource BorderSoft}" Margin="2,2,10,8" />
+          <ToggleButton Content="{DynamicResource S.install.view.cards}" Style="{StaticResource MiniToggle}" Margin="0,0,6,6"
+                        IsChecked="{Binding IsCardView, Mode=OneWay}" Command="{Binding ShowCardsCommand}"
+                        ToolTip="{DynamicResource S.install.view.cardsTip}" />
+          <ToggleButton Content="{DynamicResource S.install.view.list}" Style="{StaticResource MiniToggle}" Margin="0,0,8,6"
+                        IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
+                        ToolTip="{DynamicResource S.install.view.listTip}" />
         </WrapPanel>
 
         <TextBlock Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
@@ -164,152 +176,64 @@
                  HorizontalAlignment="Center" Margin="0,12,0,0" />
     </StackPanel>
 
-    <!-- Category groups -->
-    <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,4,18,18"
-                  ScrollChanged="Scroller_ScrollChanged"
-                  Visibility="{Binding IsReady, Converter={StaticResource BoolToVis}}">
-      <ItemsControl ItemsSource="{Binding Groups}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <StackPanel Margin="0,0,0,6"
-                        Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
-              <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
-                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                           Margin="10,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+    <!-- Category headings and software, one row each. Only the rows on screen are built: building every item on
+         each visit froze the page for more than a second. -->
+    <ListBox x:Name="List" Grid.Row="1" BorderThickness="0" Background="Transparent"
+             Visibility="{Binding IsReady, Converter={StaticResource BoolToVis}}"
+             SizeChanged="List_SizeChanged" ScrollViewer.ScrollChanged="List_ScrollChanged"
+             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+             VirtualizingPanel.ScrollUnit="Pixel">
+      <ListBox.Template>
+        <ControlTemplate TargetType="ListBox">
+          <ScrollViewer x:Name="Scroller" Padding="24,4,18,18" Focusable="False" CanContentScroll="True"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsPresenter />
+          </ScrollViewer>
+        </ControlTemplate>
+      </ListBox.Template>
+      <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="Focusable" Value="False" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem"><ContentPresenter /></ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.Resources>
+        <DataTemplate DataType="{x:Type vm:CategoryGroupViewModel}">
+          <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
+            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
+                       Margin="10,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type deploy:CardRow}">
+          <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource AppCard}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AppItemViewModel}">
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AppLine}" Focusable="False" />
+        </DataTemplate>
+      </ListBox.Resources>
+    </ListBox>
 
-              <ItemsControl ItemsSource="{Binding Items}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Style="{StaticResource Card}" Width="188" MinHeight="150" Margin="0,0,10,10" Padding="12"
-                            Cursor="Hand"
-                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
-                      <Border.InputBindings>
-                        <MouseBinding MouseAction="LeftClick"
-                                      Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                      CommandParameter="{Binding}" />
-                      </Border.InputBindings>
-                      <Border.ContextMenu>
-                        <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                          <MenuItem Header="{DynamicResource S.install.ctx.install}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.InstallCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.checkUpdate}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.UpdateCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.launch}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.LaunchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.stop}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.StopCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.restart}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.RestartCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <Separator Style="{StaticResource ThemedSeparator}" />
-                          <MenuItem Header="{DynamicResource S.install.ctx.openDir}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.OpenDirCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.homepage}" Style="{StaticResource ThemedMenuItem}"
-                                    ToolTip="{DynamicResource S.install.ctx.homepageTip}"
-                                    Command="{Binding PlacementTarget.Tag.OpenHomepageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{DynamicResource S.install.ctx.detail}" Style="{StaticResource ThemedMenuItem}"
-                                    Command="{Binding PlacementTarget.Tag.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                          <Separator Style="{StaticResource ThemedSeparator}" />
-                          <MenuItem Header="{DynamicResource S.install.ctx.uninstall}" Style="{StaticResource ThemedMenuItem}"
-                                    Visibility="{Binding CanUninstall, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding PlacementTarget.Tag.UninstallCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                          </MenuItem>
-                        </ContextMenu>
-                      </Border.ContextMenu>
-                      <StackPanel>
-                        <Grid>
-                          <Grid Width="36" Height="36" HorizontalAlignment="Left">
-                            <Border CornerRadius="8" Background="{Binding ChipBackground}"
-                                    Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
-                              <TextBlock Text="{Binding Badge}" FontSize="17" FontWeight="SemiBold"
-                                         Foreground="{Binding ChipForeground}"
-                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="2"
-                                   Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                          </Grid>
-                          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                            <Border CornerRadius="8" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
-                                    Background="{DynamicResource AccentBg}"
-                                    Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}"
-                                    ToolTip="{Binding UpdateHint}">
-                              <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="10" Foreground="{DynamicResource Accent}" />
-                            </Border>
-                            <Button Style="{StaticResource CardIconButton}" Content="▶" Margin="0,0,6,0"
-                                    Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}" ToolTip="{DynamicResource S.install.launchTip}" />
-                            <Button Style="{StaticResource CardStopButton}" Content="■" Margin="0,0,6,0"
-                                    Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}"
-                                    Command="{Binding DataContext.StopCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}" ToolTip="{DynamicResource S.install.stopProcTip}" />
-                            <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
-                          </StackPanel>
-                        </Grid>
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,0"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
-                                   TextWrapping="Wrap" Height="32" Margin="0,2,0,0" />
-                        <WrapPanel Margin="0,8,0,0">
-                          <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="6,2" Margin="0,0,5,4">
-                            <TextBlock Text="{Binding Method}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
-                          </Border>
-                          <Border CornerRadius="6" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource OkBg}"
-                                  Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource OkFg}" />
-                          </Border>
-                          <Border CornerRadius="6" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource AccentBg}"
-                                  Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="11" Foreground="{DynamicResource Accent}" />
-                          </Border>
-                        </WrapPanel>
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+    <TextBlock Grid.Row="1" Text="{DynamicResource S.install.empty}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+
+    <!-- Covers the page until the first rows are on screen, so nothing can be clicked half-built. -->
+    <Border x:Name="Overlay" Grid.RowSpan="2" Background="{DynamicResource PageBg}">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <ProgressBar IsIndeterminate="True" Width="220" Height="4" Foreground="{DynamicResource Accent}"
+                     Background="{DynamicResource CardBg}" BorderThickness="0" />
+        <TextBlock Text="{DynamicResource S.install.loading}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
+                   HorizontalAlignment="Center" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </Border>
   </Grid>
 </UserControl>

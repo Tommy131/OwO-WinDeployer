@@ -57,9 +57,9 @@
 
 ### 软件安装中心（M1 · M3）
 
-- **356 个软件**（15 类别）以图标卡片展示，逐项勾选或整组选择
+- **357 个软件**（15 类别）以图标卡片展示，逐项勾选或整组选择
 - **搜索**过滤 + **预设 Profile** 一键切换（`dev` / `full` / `ai-station`）
-- **安装方式**：winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · local · manual
+- **安装方式**：winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **幂等安装**：检测已装则自动跳过，支持 dry-run 预演
 - 右键菜单：安装 / 卸载 / 启动 / 停止 / 重启 / 更新 / 查看日志
 - 实时进度：下载速度、ETA、单项状态、滚动日志尾
@@ -132,9 +132,14 @@
 
 - **修复工具**：一键 SFC · DISM /RestoreHealth · chkdsk（按需 UAC 提权）
 - **网络重置**：重置 TCP/IP 栈 · Winsock · DNS 缓存
-- **缓存清理**：Temp · Windows Update 缓存 · 缩略图 · Windows.old
 - **图标缓存重建**
 - **事件速诊**：最近 7 天严重 / 错误事件摘要
+
+### 磁盘清理（系统维护）
+
+- **缓存与残留**：Windows 临时文件与更新缓存、回收站、浏览器与编辑器缓存、npm / pip / NuGet / Gradle / Cargo / Go 等开发缓存、Claude Code / Codex / Gemini CLI 的日志与历史、模型与自动化浏览器缓存
+- **项目构建产物**：扫描任意文件夹或整个盘，列出 `node_modules`、`.venv`、`bin/obj`、`target`、`dist` 等，以及编码 Agent 留下的 git worktree
+- 先扫描、后勾选、确认后删除；默认只勾选会自动重建的缓存。git 跟踪的文件、有未提交改动的 worktree、目录链接指向的内容不会被删除
 
 ### WSL（M5 · 开发与运维）
 
@@ -377,7 +382,7 @@ owodeploy <命令> [选项]
 
 ## 软件目录 Catalog
 
-`catalog/catalog.json` 包含 **356 个软件条目**，覆盖 15 个类别。标注 `★` 的条目在 `dev` / `full` 预设中默认选中。
+`catalog/catalog.json` 包含 **357 个软件条目**，覆盖 15 个类别。标注 `★` 的条目在 `dev` / `full` 预设中默认选中。
 
 ### 安装方式分布
 
@@ -392,6 +397,7 @@ owodeploy <命令> [选项]
 | `vscode-ext` | VS Code 扩展批量安装 | 1 |
 | `exe` | 直接下载安装包运行 | 1 |
 | `local` | 预置本地安装包 | 1 |
+| `github-setup` | 下载最新发行版、校验 SHA-256，运行程序自带的安装命令 | 1 |
 
 ### 完整软件列表
 
@@ -650,6 +656,7 @@ owodeploy <命令> [选项]
 | nginx | nginx | 高性能 Web 服务器 / 反向代理（便携版，可在「服务配置」管理） | portable |
 | apache | Apache HTTP Server | Apache 2.4 Web 服务器（Apache Lounge 官方 Win64 构建，需 VC++ 2026/VS18 x64 运行库） | portable |
 | tomcat | Apache Tomcat 10 | Java Servlet 容器（便携版，自动设置 CATALINA_HOME） | portable |
+| owo-host | OwO! Host | 主机管理面板：浏览器查看本机状态、管理 VMware 虚拟机（一键部署，仅局域网） | github-setup |
 | caddy | Caddy | 自动 HTTPS 的 Web 服务器 | winget |
 | mariadb | MariaDB | MySQL 兼容数据库 | winget |
 | mysql | MySQL Server | 关系型数据库 | winget |
@@ -940,7 +947,7 @@ owodeploy <命令> [选项]
 | 场景 | 增加的页面 | 增加的软件分类 |
 |---|---|---|
 | 日常使用（默认） | 软件安装中心、配置同步、运行进度、导出、系统概览、快速启动、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公 / 通讯、媒体、游戏平台 |
-| 系统维护 | 能效管理、系统维护、进程管理、启动项、环境变量、系统调优、Hosts 代理、网络工具、字符串工具 | 实用工具、硬件监控、浏览器 |
+| 系统维护 | 能效管理、系统维护、磁盘清理、进程管理、启动项、环境变量、系统调优、Hosts 代理、网络工具、字符串工具 | 实用工具、硬件监控、浏览器 |
 | 开发与运维 | 终端、GNOME 远程桌面、服务配置、FTP 传输、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
 
 没显示的页面仍可用 `Ctrl+K` 搜到：应用先说明用途和风险，可以只打开这一次，或切换场景。场景只决定显示什么，不改变账户权限。升级后保持原来看到的内容（开着开发人员模式的记为“开发与运维”）。

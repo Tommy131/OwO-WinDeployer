@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.ViewModels.Deploy;
 public enum InstallStateFilter { All, Installed, NotInstalled }
 
 /// <summary>The "软件安装中心" page: grouped, icon-forward, per-item selectable software cards.</summary>
-public sealed class InstallCenterViewModel : LocalizedObject
+public sealed partial class InstallCenterViewModel : LocalizedObject
 {
     private UsageLevel _level = UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic;
 
@@ -268,7 +268,12 @@ public sealed class InstallCenterViewModel : LocalizedObject
     public bool IsLoading
     {
         get => _isLoading;
-        set { if (Set(ref _isLoading, value)) OnPropertyChanged(nameof(IsReady)); }
+        set
+        {
+            if (!Set(ref _isLoading, value)) return;
+            OnPropertyChanged(nameof(IsReady));
+            OnPropertyChanged(nameof(IsEmpty));
+        }
     }
     public bool IsReady => !_isLoading;
 
@@ -469,6 +474,7 @@ public sealed class InstallCenterViewModel : LocalizedObject
             }
             g.IsVisible = catVisible && CategoryFilterOn(g.Key) && any;
         }
+        RebuildRows();
         RefreshCounts();
     }
 

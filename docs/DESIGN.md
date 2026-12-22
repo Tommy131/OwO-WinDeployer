@@ -387,6 +387,8 @@ WPF 主界面采用「左侧导航 + 顶栏 + 内容区」布局（类 WinUI Nav
 
 → 完全可见、可逐项开关，满足 FR-1 与「安装中心导航页」诉求。
 
+首页有“平铺”和“列表”两种显示方式，选择保存在设置里（`InstallListView`）。分类标题和软件行放进同一个虚拟化 `ListBox`（平铺时每行若干卡片，列数随宽度变化），只生成屏幕上的行：356 项整页生成时每次进入约 1.2 秒，现在首帧不到 0.1 秒。行附加到列表之前页面盖一层加载提示，避免点到半成品。
+
 ### 9.3 运行进度
 
 - **总览**：总进度条 + 总体预计剩余时间 + 计数（成功 / 进行中 / 排队 / 失败）。
@@ -719,3 +721,36 @@ GNOME Remote Desktop 没有原始 USB 通道，连接页的勾选不能让远程
 | 托盘 | 终端、服务、FTP、DDNS 菜单只在“开发与运维”显示，环境变量从“系统维护”起 |
 
 验证：`UsageLevelTests`（升级规则、分类级别、每个隐藏页面都有说明文案、导览翻页）。
+
+## 20. 磁盘清理（FR-22）
+
+引擎在 `OwOWinDeployer.Core/DiskClean`，页面是 `DiskCleanView`。原系统维护页的“垃圾清理”并入此页。
+
+| 规则 | 说明 |
+|---|---|
+| 流程 | 扫描 → 勾选 → 确认 → 删除，不进回收站；没有后台或定时清理 |
+| 默认勾选 | 只有 `Safe`（自动重建）。`Redownload`（要重新下载或编译）和 `Personal`（历史、回收站、本地 Maven 仓库、Windows.old）默认不勾，`Personal` 在确认框里单独点名 |
+| 目录链接 | 统计和删除都不穿过 junction / 目录符号链接；缓存根目录本身是链接时照常处理（缓存被挪到别的盘） |
+| 保护路径 | 盘符根、用户目录、Windows、Program Files 及其上级一律拒绝清空（防环境变量写错） |
+| 时间下限 | 临时目录和历史记录只处理超过指定天数的文件，创建时间和修改时间都要早于下限 |
+| 缓存位置 | 优先读 `npm_config_cache`、`NUGET_PACKAGES`、`GRADLE_USER_HOME`、`CARGO_HOME`、`HF_HOME`、`CLAUDE_CONFIG_DIR`、`CODEX_HOME` 等环境变量 |
+| 项目产物 | 要有旁边的项目文件作证（`*.csproj`、`Cargo.toml`、`package.json` 加锁文件或 git 仓库等）；git 跟踪了其中任何文件就不列出；删除前重新判定一次 |
+| 已装软件 | 跳过 AppData、Program Files、工具目录、编辑器扩展目录和解包应用的 `resources`，避免删掉程序自带的 `node_modules` |
+| Agent worktree | 只认 `.claude` / `.codex` / `.cursor` 下的 `worktrees`；有未提交改动、有别处找不到的提交或被锁定的不可选；删除走 `git worktree remove`（不带 `--force`），分支保留 |
+| 扫描用 git | 关闭 `core.fsmonitor` 和 hooks，避免被扫描仓库的配置执行命令 |
+
+新增一个缓存项：在 `CacheCatalog.Build` 加一条，并在三语 `diskclean.json` 补 `clean.item.<id>.name/desc`。验证：`DiskCleanTests`。
+
+## 21. 发行版一键部署（`github-setup`，FR-23）
+
+用于“以 GitHub 发行版压缩包发布、自带安装命令”的程序。首个条目是 OwO! Host（`owo-host`）。实现：`GithubSetupInstaller`，清单字段见 `InstallSpec`。
+
+| 步骤 | 规则 |
+|---|---|
+| 安装 | 取 `repo` 的最新发行版 → 下载匹配 `asset` 的包和 `sums` 清单 → SHA-256 不一致或清单里没有就拒绝运行 → 解压到临时目录 → 运行 `run`（参数 `args`）→ `detect.path` 存在才算成功 |
+| 条件参数 | `requires` 指向的文件不存在时改用 `fallbackArgs`（没装 VMware 时 `-manage-vmrest` 会让安装失败） |
+| 幂等 / 更新 | 已是最新就什么都不做；旧版本运行已装程序的 `updateArgs`（OwO! Host 自行校验发行签名） |
+| 卸载 | 把已装程序复制到临时目录再运行 `uninstallArgs` / `purgeArgs`：Windows 不能删除正在运行的文件 |
+| 输出 | 含网址的行不显示也不记录：面板地址带登录入口 |
+
+完整性校验只能发现下载损坏或被替换的单个文件；首次安装没有验证发行签名（.NET 没有内置 Ed25519），信任基础是 GitHub 发行版本身。验证：`GithubSetupTests`（假的 GitHub 和程序，不联网、不安装）。

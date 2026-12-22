@@ -59,9 +59,9 @@ All milestones are complete:
 
 ### Software Install Center (M1 · M3)
 
-- **356 software packages** (15 categories) displayed as icon cards — check individually or select by group
+- **357 software packages** (15 categories) displayed as icon cards — check individually or select by group
 - **Search** filter + **Profile** switcher (`dev` / `full` / `ai-station`) in one click
-- **Install methods**: winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · local · manual
+- **Install methods**: winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **Idempotent**: detects already-installed items and skips them; supports dry-run preview
 - Right-click menu: Install / Uninstall / Launch / Stop / Restart / Update / View log
 - Live progress: download speed, ETA, per-item status, scrolling log tail
@@ -134,9 +134,14 @@ All milestones are complete:
 
 - **Repair tools**: one-click SFC · DISM /RestoreHealth · chkdsk (UAC elevated on demand)
 - **Network reset**: TCP/IP stack · Winsock · DNS cache
-- **Cache cleanup**: Temp · Windows Update cache · thumbnails · Windows.old
 - Icon cache rebuild
 - **Event log digest**: last 7 days of critical/error events summarized
+
+### Disk Cleanup (System maintenance)
+
+- **Caches and leftovers**: Windows temp and update caches, Recycle Bin, browser and editor caches, npm / pip / NuGet / Gradle / Cargo / Go caches, Claude Code / Codex / Gemini CLI logs and history, model and automation-browser caches
+- **Project build output**: scan any folder or a whole drive for `node_modules`, `.venv`, `bin/obj`, `target`, `dist` and the git worktrees coding agents leave behind
+- Scan, tick, confirm; only caches that rebuild themselves are ticked by default. Files tracked by git, worktrees with uncommitted changes and whatever a junction points to are left alone
 
 ### WSL (M5 · Development & operations)
 
@@ -260,7 +265,7 @@ owo-win-deployer/
 │       │   └── Infra/           # Theme, toast, tray, DPAPI, audit log, settings
 │       └── Behaviors/           # Custom WPF input behaviors (InputFilter, MenuTidy)
 ├── catalog/
-│   ├── catalog.json             # 356-item software manifest (JSONC)
+│   ├── catalog.json             # 357-item software manifest (JSONC)
 │   ├── i18n/{en,de}.json        # Catalog summary translations
 │   ├── profiles/                # Install presets (dev · full · ai-station)
 │   └── hosts.example.json       # Hostname → preset mapping template
@@ -387,7 +392,7 @@ owodeploy <command> [options]
 
 ## Software Catalog
 
-`catalog/catalog.json` contains **356 software packages** across 15 categories. Items marked `★` are selected by default in the `dev` / `full` presets.
+`catalog/catalog.json` contains **357 software packages** across 15 categories. Items marked `★` are selected by default in the `dev` / `full` presets.
 
 ### Install Method Distribution
 
@@ -402,6 +407,7 @@ owodeploy <command> [options]
 | `vscode-ext` | VS Code extension bulk install | 1 |
 | `exe` | Download and run installer directly | 1 |
 | `local` | Pre-staged local installer package | 1 |
+| `github-setup` | Latest release, SHA-256 check, then the program's own setup command | 1 |
 
 ### Full Software List
 
@@ -660,6 +666,7 @@ owodeploy <command> [options]
 | nginx | nginx | High-performance web server / reverse proxy (portable, manageable under Service Config) | portable |
 | apache | Apache HTTP Server | Apache 2.4 web server (Apache Lounge official Win64 build, needs VC++ 2026/VS18 x64 runtimes) | portable |
 | tomcat | Apache Tomcat 10 | Java Servlet container (portable, CATALINA_HOME set automatically) | portable |
+| owo-host | OwO! Host | Host management panel: watch this machine and manage VMware VMs from a browser (one-click deploy, LAN only) | github-setup |
 | caddy | Caddy | Web server with automatic HTTPS | winget |
 | mariadb | MariaDB | MySQL-compatible database | winget |
 | mysql | MySQL Server | Relational database | winget |
@@ -951,7 +958,7 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 | Level | Pages added | Software categories added |
 |---|---|---|
 | Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
-| System maintenance | Power, Maintenance, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
+| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 
 Pages above your level can still be found with `Ctrl+K`: the app explains what the page does and what can go wrong, then lets you open it once or switch levels. A level only controls what is shown; it does not change what your account may do. Upgrading keeps what you saw before (Developer Mode on becomes Development & operations).
