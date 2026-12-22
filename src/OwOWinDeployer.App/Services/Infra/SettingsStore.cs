@@ -36,8 +36,12 @@ public sealed class AppSettings
     /// <summary>始终在系统托盘显示常驻图标：开启后无论窗口是否最小化都常驻一个托盘图标。默认关闭。</summary>
     public bool AlwaysShowTray { get; set; }
 
-    /// <summary>启动应用时自动打开「快速启动」页（否则落在默认首页）。默认开启。</summary>
+    /// <summary>启动应用时自动打开「快速启动」页（否则回到上次停留的页面）。默认开启。</summary>
     public bool ShowLauncherOnStartup { get; set; } = true;
+
+    /// <summary>上次停留的导航页，存的是页面的稳定键（见 <c>MainViewModel</c>）。下次启动、且未要求打开
+    /// 「快速启动」页时回到这一页。null 表示还没记过，落在默认首页。</summary>
+    public string? LastPage { get; set; }
 
     /// <summary>在桌面显示「快速启动」毛玻璃小组件（类 Win7 桌面 gadget）。默认关闭（opt-in）。</summary>
     public bool ShowDesktopWidget { get; set; }
@@ -165,6 +169,13 @@ public static class SettingsStore
     public static void SetCloseAction(string action)
     {
         try { var s = Load(); s.CloseAction = action; Save(s); } catch { /* best effort */ }
+    }
+
+    /// <summary>Persist the navigation page the user was last on, so the next launch can return to it.</summary>
+    public static void SetLastPage(string? page)
+    {
+        try { var s = Load(); if (s.LastPage == page) return; s.LastPage = page; Save(s); }
+        catch { /* best effort */ }
     }
 
     /// <summary>Persist the UI language (zh | en | de). Load-modify-save.</summary>

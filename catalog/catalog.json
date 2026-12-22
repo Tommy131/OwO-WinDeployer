@@ -620,6 +620,12 @@
       "install": { "method": "winget", "id": "TeamViewer.TeamViewer" },
       "detect": { "arp": "TeamViewer" } },
 
+    { "id": "usbipd", "name": "usbipd-win", "summary": "把本机 USB 设备共享给远程 Linux",
+      "category": "tools", "default": false,
+      "homepage": "https://github.com/dorssel/usbipd-win",
+      "install": { "method": "winget", "id": "dorssel.usbipd-win" },
+      "detect": { "cmd": "usbipd" } },
+
     { "id": "qq-browser", "name": "QQ浏览器", "summary": "网页浏览器", "icon": "assets/icons/qq-browser.svg",
       "category": "browser", "default": false,
       "homepage": "https://browser.qq.com",

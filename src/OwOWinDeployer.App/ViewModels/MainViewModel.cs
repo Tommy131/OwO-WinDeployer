@@ -44,10 +44,12 @@ public sealed class MainViewModel : LocalizedObject
     public WslViewModel Wsl { get; } = new();
     public TweaksViewModel Tweaks { get; } = new();
     public AdvancedToolsViewModel AdvancedTools { get; } = new();
+    public GnomeRemoteDesktopViewModel GnomeRemoteDesktop { get; } = new();
     public ServiceConfigViewModel ServiceConfig { get; } = new();
     public FtpViewModel Ftp { get; } = new();
     public ClipSyncViewModel ClipSync { get; } = new();
     public CloudflareDdnsViewModel Cloudflare { get; } = new();
+    public HostsViewModel Hosts { get; } = new();
     // Named QuickLaunch (not Launcher) to avoid shadowing the Core `Launcher` type referenced elsewhere in this VM.
     public LaunchCenterViewModel QuickLaunch { get; } = new();
 
@@ -96,12 +98,15 @@ public sealed class MainViewModel : LocalizedObject
         _ = CheckSelfUpdateAsync();
     }
 
-    /// <summary>If 「启动时打开快速启动页」 is on, land on the 快速启动 page instead of the default first nav item.
-    /// Runs after RebuildNav (which selects the first visible item), overriding its choice.</summary>
+    /// <summary>Where to land after the nav is built. 「启动时打开快速启动页」 wins; otherwise return to the page
+    /// that was open last time, when it still exists and is visible. Runs after RebuildNav, which has already
+    /// selected the first visible item as the fallback.</summary>
     private void ApplyStartupPage()
     {
-        if (!SettingsStore.Load().ShowLauncherOnStartup) return;
-        var item = AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, QuickLaunch));
+        var settings = SettingsStore.Load();
+        var item = settings.ShowLauncherOnStartup
+            ? AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, QuickLaunch))
+            : AllNavItems.FirstOrDefault(n => n.PageKey == settings.LastPage);
         if (item is { IsVisible: true }) SelectedNav = item;
     }
 
@@ -267,34 +272,36 @@ public sealed class MainViewModel : LocalizedObject
         NavGroups.Clear();
 
         var deploy = new NavGroupViewModel("", "nav.group.deploy");
-        deploy.Items.Add(new("", "nav.installCenter", Install));
-        deploy.Items.Add(new("", "nav.configSync", ConfigSync));
-        deploy.Items.Add(new("", "nav.progress", Progress));
-        deploy.Items.Add(new("", "nav.export", Export));
+        deploy.Items.Add(new("", "nav.installCenter", Install, pageKey: "nav.installCenter"));
+        deploy.Items.Add(new("", "nav.configSync", ConfigSync, pageKey: "nav.configSync"));
+        deploy.Items.Add(new("", "nav.progress", Progress, pageKey: "nav.progress"));
+        deploy.Items.Add(new("", "nav.export", Export, pageKey: "nav.export"));
 
         var system = new NavGroupViewModel("", "nav.group.system");
-        system.Items.Add(new("", "nav.systemOverview", SystemOverview));
-        system.Items.Add(new("", "nav.power", Power, advanced: true));
-        system.Items.Add(new("", "nav.maintenance", Maintenance, advanced: true));
-        system.Items.Add(new("", "nav.processes", Processes, advanced: true));
-        system.Items.Add(new("", "nav.startup", Startup, advanced: true));
-        system.Items.Add(new("", "nav.envVars", EnvVars, advanced: true));
+        system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
+        system.Items.Add(new("", "nav.power", Power, advanced: true, pageKey: "nav.power"));
+        system.Items.Add(new("", "nav.maintenance", Maintenance, advanced: true, pageKey: "nav.maintenance"));
+        system.Items.Add(new("", "nav.processes", Processes, advanced: true, pageKey: "nav.processes"));
+        system.Items.Add(new("", "nav.startup", Startup, advanced: true, pageKey: "nav.startup"));
+        system.Items.Add(new("", "nav.envVars", EnvVars, advanced: true, pageKey: "nav.envVars"));
 
         var dev = new NavGroupViewModel("", "nav.group.dev");
-        dev.Items.Add(new("", "nav.terminal", Terminal, advanced: true));
-        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, advanced: true));
-        dev.Items.Add(new("", "nav.ftp", Ftp, advanced: true));
-        dev.Items.Add(new("", "nav.clip", ClipSync, advanced: true));
-        dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, advanced: true));
-        dev.Items.Add(new("", "nav.wsl", Wsl, advanced: true, minBuild: OsInfo.Win10_1607));
-        dev.Items.Add(new("", "nav.tweaks", Tweaks, advanced: true));
-        dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, advanced: true));
+        dev.Items.Add(new("", "nav.terminal", Terminal, advanced: true, pageKey: "nav.terminal"));
+        dev.Items.Add(new("", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, advanced: true, pageKey: "nav.gnomeRemoteDesktop"));
+        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, advanced: true, pageKey: "nav.serviceConfig"));
+        dev.Items.Add(new("", "nav.ftp", Ftp, advanced: true, pageKey: "nav.ftp"));
+        dev.Items.Add(new("", "nav.clip", ClipSync, advanced: true, pageKey: "nav.clip"));
+        dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, advanced: true, pageKey: "nav.cloudflare"));
+        dev.Items.Add(new("", "nav.wsl", Wsl, advanced: true, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
+        dev.Items.Add(new("", "nav.tweaks", Tweaks, advanced: true, pageKey: "nav.tweaks"));
+        dev.Items.Add(new("\uE774", "nav.hosts", Hosts, advanced: true, pageKey: "nav.hosts"));
+        dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, advanced: true, pageKey: "nav.advancedTools"));
 
         var misc = new NavGroupViewModel("", "nav.group.misc");
-        misc.Items.Add(new("", "nav.launcher", QuickLaunch));
-        misc.Items.Add(new("", "nav.logs", Logs));
-        misc.Items.Add(new("\uE946", "nav.about", About));
-        misc.Items.Add(new("", "nav.settings", Settings));
+        misc.Items.Add(new("", "nav.launcher", QuickLaunch, pageKey: "nav.launcher"));
+        misc.Items.Add(new("", "nav.logs", Logs, pageKey: "nav.logs"));
+        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about"));
+        misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings"));
 
         foreach (var g in new[] { deploy, system, dev, misc }) NavGroups.Add(g);
     }
@@ -323,6 +330,9 @@ public sealed class MainViewModel : LocalizedObject
             if (!Set(ref _selectedNav, value)) return;
             foreach (var n in AllNavItems) n.IsSelected = ReferenceEquals(n, value);
             if (value != null) Current = value.Page;
+            // Remember the page so the next launch can return to it. Only keyed pages count; a transient
+            // page (a software detail opened from a card) must not overwrite the one the user navigated to.
+            if (value?.PageKey != null) SettingsStore.SetLastPage(value.PageKey);
         }
     }
 

@@ -21,6 +21,7 @@
              xmlns:vtools="clr-namespace:OwOWinDeployer.App.Views.Tools"
              xmlns:vshell="clr-namespace:OwOWinDeployer.App.Views.Shell"
              xmlns:vlaunch="clr-namespace:OwOWinDeployer.App.Views.Launch"
+             xmlns:vnet="clr-namespace:OwOWinDeployer.App.Views.Net"
              xmlns:app="clr-namespace:OwOWinDeployer.App"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <!-- No StartupUri: App.OnStartup creates MainWindow manually so the single-instance guard
@@ -29,6 +30,7 @@
     <ResourceDictionary>
 
       <BooleanToVisibilityConverter x:Key="BoolToVis" />
+      <app:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
       <app:ZeroToVisibilityConverter x:Key="ZeroToVis" />
 
       <!-- Palette — replaced wholesale by ThemeManager on theme change; all usages are DynamicResource -->
@@ -634,6 +636,9 @@
       <DataTemplate DataType="{x:Type vmtools:AdvancedToolsViewModel}">
         <vtools:AdvancedToolsView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:GnomeRemoteDesktopViewModel}">
+        <vtools:GnomeRemoteDesktopView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vmnet:ServiceConfigViewModel}">
         <vsrv:ServiceConfigView />
       </DataTemplate>
@@ -669,6 +674,9 @@
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmnet:CloudflareDdnsViewModel}">
         <vcf:CloudflareDdnsView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmnet:HostsViewModel}">
+        <vnet:HostsView />
       </DataTemplate>
 
     </ResourceDictionary>

@@ -155,6 +155,7 @@
   "anydesk": "Remote desktop",
   "todesk": "Remote desktop",
   "teamviewer": "Remote desktop",
+  "usbipd": "Share local USB devices with a remote Linux machine",
   "qq-browser": "Web browser",
   "firefox": "Web browser",
   "edge": "Web browser",

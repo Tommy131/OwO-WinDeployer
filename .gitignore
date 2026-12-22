@@ -35,3 +35,10 @@ configs/git/.gitconfig
 configs/vscode/settings.json
 configs/vscode/keybindings.json
 configs/vscode/extensions.txt
+
+# WPF temporary project files generated during build
+*_wpftmp.csproj
+*_wpftmp.sln
+
+# Local Claude Code settings
+.claude/settings.local.json

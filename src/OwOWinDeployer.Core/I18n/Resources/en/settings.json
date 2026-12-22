@@ -38,7 +38,7 @@
   "settings.autostart.tray": "Always show a resident system-tray icon",
   "settings.autostart.trayDesc": "Keep an icon in the notification area at all times, whether or not the window is minimized. Double-click to bring up the main window, right-click for quick management and exit.",
   "settings.autostart.launcher": "Open the Quick Launch page on startup",
-  "settings.autostart.launcherDesc": "Land on the Quick Launch page when the app starts; when off, land on the default home page. Takes effect next launch.",
+  "settings.autostart.launcherDesc": "Land on the Quick Launch page when the app starts; when off, return to the page that was open last time. Takes effect next launch.",
   "settings.widget.show": "Show the Quick Launch desktop widget",
   "settings.widget.showDesc": "Float a frosted-glass, rounded widget on the desktop (Windows 7 gadget style); click an item to open it in one click. Draggable, remembers its position.",
   "settings.widget.opacity": "Background see-through",

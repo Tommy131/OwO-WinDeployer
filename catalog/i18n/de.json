@@ -155,6 +155,7 @@
   "anydesk": "Remote-Desktop",
   "todesk": "Remote-Desktop",
   "teamviewer": "Remote-Desktop",
+  "usbipd": "Lokale USB-Geräte an ein entferntes Linux freigeben",
   "qq-browser": "Webbrowser",
   "firefox": "Webbrowser",
   "edge": "Webbrowser",

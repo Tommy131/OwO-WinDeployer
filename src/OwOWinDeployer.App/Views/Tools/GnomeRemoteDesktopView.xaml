@@ -1,0 +1,352 @@
+<UserControl x:Class="OwOWinDeployer.App.Views.Tools.GnomeRemoteDesktopView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <Style x:Key="Lbl" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+
+    <Style x:Key="GnomePasswordBox" TargetType="PasswordBox">
+      <Setter Property="Background" Value="{DynamicResource CardBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="PasswordBox">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+              <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="UsbIpDeviceButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,3" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentBg}" />
+              </Trigger>
+              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentBg}" />
+              </DataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="GnomeProfileItem" TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="9,8" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="Background" Value="{DynamicResource PageBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="ProfileRow" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6" Padding="{TemplateBinding Padding}">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ProfileRow" Property="Background" Value="{DynamicResource AccentBg}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="ProfileRow" Property="Background" Value="{DynamicResource AccentBg}" />
+                <Setter TargetName="ProfileRow" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="ProfileRow" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="ProfileRow" Property="Opacity" Value="0.45" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <Grid Margin="24,18,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0">
+      <TextBlock Text="{DynamicResource S.gnomerdp.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.gnomerdp.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
+                 Margin="0,3,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="280" />
+        <ColumnDefinition Width="14" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.profiles}" FontWeight="SemiBold" FontSize="13" Margin="2,0,0,8" />
+
+          <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
+                   Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemContainerStyle="{StaticResource GnomeProfileItem}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Endpoint}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding UserName}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                  <TextBlock Text="{Binding PasswordStatus}" FontSize="10.5" Foreground="{DynamicResource TextTertiary}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+            <Button Content="{DynamicResource S.common.new}" Style="{StaticResource MiniButton}" Command="{Binding NewCommand}" />
+            <Button Content="{DynamicResource S.gnomerdp.openData}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" Command="{Binding OpenDataCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- The card is only a background. Scrolling content stays rectangular so WPF can blit it;
+           a rounded clip on the scrolled tree forces a full redraw on every wheel notch. -->
+      <Grid Grid.Column="2" Margin="0,0,-24,0">
+        <Border Style="{StaticResource Card}" Margin="0,0,24,0" IsHitTestVisible="False" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      CanContentScroll="False" Padding="16,16,40,16">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.connection}" FontSize="15" FontWeight="SemiBold" />
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.name}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,14,0" />
+              <TextBlock Grid.Column="2" Text="{DynamicResource S.gnomerdp.port}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="3" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" />
+            </Grid>
+            <Grid Grid.Row="2" Margin="0,10,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.host}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" />
+            </Grid>
+            <Grid Grid.Row="3" Margin="0,10,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.user}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,14,0" />
+              <TextBlock Grid.Column="2" Text="{DynamicResource S.gnomerdp.password}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <PasswordBox x:Name="PasswordBox" Grid.Column="3" Padding="8,5"
+                           Style="{StaticResource GnomePasswordBox}"
+                           PasswordChanged="PasswordBox_PasswordChanged" />
+            </Grid>
+            <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="110,8,0,0">
+              <CheckBox Content="{DynamicResource S.gnomerdp.savePassword}" IsChecked="{Binding SavePassword}" />
+              <TextBlock Text="{DynamicResource S.gnomerdp.passwordHint}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="12,2,0,0" />
+            </StackPanel>
+            <Grid Grid.Row="5" Margin="0,18,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.resolution}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBox Width="80" Text="{Binding DesktopWidth}" Padding="8,5" />
+                <TextBlock Text="×" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource TextSecondary}" />
+                <TextBox Width="80" Text="{Binding DesktopHeight}" Padding="8,5" />
+                <CheckBox Content="{DynamicResource S.gnomerdp.fullScreen}" IsChecked="{Binding FullScreen}"
+                          Margin="18,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="6" Margin="0,18,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.resources}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="{DynamicResource S.gnomerdp.usb.refresh}" Style="{StaticResource MiniButton}"
+                        Margin="12,0,0,0" Command="{Binding RefreshDevicesCommand}" />
+              </Grid>
+              <TextBlock Text="{DynamicResource S.gnomerdp.resources.hint}" TextWrapping="Wrap" FontSize="12"
+                         Foreground="{DynamicResource TextTertiary}" Margin="0,6,0,0" />
+
+              <TextBlock Text="{DynamicResource S.gnomerdp.drives}" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4" />
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="8,4">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource S.gnomerdp.drives.empty}" FontSize="12"
+                             Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
+                             Visibility="{Binding HasDrives, Converter={StaticResource InverseBoolToVis}}" />
+                  <ItemsControl ItemsSource="{Binding Drives}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding KindText}" Margin="8,0,0,0" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextTertiary}" />
+                          </StackPanel>
+                        </CheckBox>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <CheckBox Content="{DynamicResource S.gnomerdp.drives.dynamic}" IsChecked="{Binding ShareDynamicDrives}" Margin="0,8,0,0" />
+
+              <TextBlock Text="{DynamicResource S.gnomerdp.usb}" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextSecondary}" Margin="0,14,0,4" />
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="8,4">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource S.gnomerdp.usb.empty}" FontSize="12"
+                             Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
+                             Visibility="{Binding HasUsbDevices, Converter={StaticResource InverseBoolToVis}}" />
+                  <ItemsControl ItemsSource="{Binding UsbDevices}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
+                          <TextBlock TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Name, Mode=OneWay}" />
+                            <Run Text="  " />
+                            <Run Text="{Binding Detail, Mode=OneWay}" Foreground="{DynamicResource TextTertiary}" />
+                          </TextBlock>
+                        </CheckBox>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <Border Background="{DynamicResource WarnBg}" Padding="10" Margin="0,8,0,0"
+                      Visibility="{Binding UsbRedirectionReady, Converter={StaticResource InverseBoolToVis}}">
+                <StackPanel>
+                  <TextBlock Text="{Binding UsbPolicyNote}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnFg}" />
+                  <Button Content="{DynamicResource S.gnomerdp.usb.enable}" Style="{StaticResource WarnButton}"
+                          HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding EnableUsbRedirectionCommand}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel Grid.Row="7" Margin="0,22,0,0">
+              <TextBlock Text="{DynamicResource S.gnomerdp.usbip.title}" FontSize="15" FontWeight="SemiBold" />
+              <TextBlock Text="{DynamicResource S.gnomerdp.usbip.steps}" TextWrapping="Wrap" FontSize="12"
+                         Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
+              <TextBlock Text="{Binding UsbIp.Status}" FontSize="12" Margin="0,10,0,0" Foreground="{DynamicResource TextPrimary}" />
+              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="{DynamicResource S.gnomerdp.usbip.install}" Style="{StaticResource OkButton}"
+                        Command="{Binding UsbIp.InstallCommand}"
+                        Visibility="{Binding UsbIp.IsInstalled, Converter={StaticResource InverseBoolToVis}}" />
+                <Button Content="{DynamicResource S.gnomerdp.usbip.refresh}" Style="{StaticResource MiniButton}" Margin="8,0,0,0"
+                        Command="{Binding UsbIp.RefreshCommand}" />
+                <Button Content="{DynamicResource S.gnomerdp.usbip.bind}" Style="{StaticResource InfoButton}" Margin="8,0,0,0"
+                        Command="{Binding UsbIp.BindCommand}" />
+                <Button Content="{DynamicResource S.gnomerdp.usbip.unbind}" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
+                        Command="{Binding UsbIp.UnbindCommand}" />
+              </StackPanel>
+              <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="110" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{DynamicResource S.gnomerdp.usbip.address}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding UsbIp.Addresses}" SelectedItem="{Binding UsbIp.SelectedAddress}"
+                          MinHeight="28" />
+              </Grid>
+              <TextBlock Text="{DynamicResource S.gnomerdp.usbip.devices}" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4" />
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="4">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource S.gnomerdp.usbip.empty}" FontSize="12"
+                             Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
+                             Visibility="{Binding UsbIp.HasDevices, Converter={StaticResource InverseBoolToVis}}" />
+                  <ItemsControl ItemsSource="{Binding UsbIp.Devices}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Style="{StaticResource UsbIpDeviceButton}"
+                                Command="{Binding DataContext.UsbIp.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{Binding StateText}" Margin="12,0,0,0" FontSize="11"
+                                       Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <Grid Margin="0,12,0,0">
+                <TextBlock Text="{DynamicResource S.gnomerdp.usbip.commands}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                <Button Content="{DynamicResource S.common.copy}" Style="{StaticResource MiniButton}"
+                        HorizontalAlignment="Right" Command="{Binding UsbIp.CopyCommand}" />
+              </Grid>
+              <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                      Padding="8" Margin="0,6,0,0">
+                <TextBlock Text="{Binding UsbIp.Commands}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+              </Border>
+              <TextBlock Text="{Binding UsbIp.Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
+                         Margin="0,8,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Grid.Row="8" Background="{DynamicResource AccentBg}" Padding="12" Margin="0,18,0,0">
+              <TextBlock Text="{DynamicResource S.gnomerdp.compatibility}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Accent}" />
+            </Border>
+            <StackPanel Grid.Row="9" Margin="0,16,0,0">
+              <StackPanel Orientation="Horizontal">
+                <Button Content="{DynamicResource S.gnomerdp.test}" Style="{StaticResource MiniButton}" Command="{Binding TestCommand}" VerticalAlignment="Top" />
+                <Button Content="{DynamicResource S.common.save}" Style="{StaticResource InfoButton}" Margin="8,0,0,0" Command="{Binding SaveCommand}" VerticalAlignment="Top" />
+                <Button Content="{DynamicResource S.gnomerdp.connect}" Style="{StaticResource OkButton}" Margin="8,0,0,0" Command="{Binding ConnectCommand}" VerticalAlignment="Top" />
+                <Button Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Command="{Binding DeleteCommand}" VerticalAlignment="Top" />
+              </StackPanel>
+              <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
+                         Margin="0,8,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

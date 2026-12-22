@@ -48,8 +48,9 @@
 - **FR-8 SSH 每台新生成**：生成 ed25519 新密钥，经 `gh` 自动登记 GitHub，其它服务器给出公钥登记清单。
 - **FR-9 多机同步闭环**：A 机导出→push；B 机 pull→apply；GUI 提供「同步」入口。
 - **FR-10 幂等重入 + 报告**：检测已装状态，结束给出安装/跳过/失败汇总，支持 dry-run。
-- **FR-11 局域网剪贴板同步**：发现局域网内同样运行本应用的设备，经发起方提供的 PIN 配对后，端到端加密共享剪贴板内容（文本 + 图片）——双向同步、预览、集中管理（新增 / 删除即时同步）。开源版默认 2 台上限；传输层抽象，付费版可经服务器中转解除上限并跨网。详见 §15。
+- **FR-11 局域网剪贴板同步**：发现局域网内同样运行本应用的设备，经发起方提供的 PIN 配对后，端到端加密共享剪贴板内容（文本 + 图片）——双向同步、预览、集中管理（新增 / 删除即时同步）。社区版默认 2 台上限；传输层抽象，可扩展为经服务器中转以解除上限并跨网。详见 §15。
 - **FR-12 FTP 后台传输队列**：客户端支持多文件并行上传/下载、大文件分段下载、目录流式扫描、单项/全部取消与后台队列预览；连接后以紧凑状态条替代连接表单。详见 §16。
+- **FR-14 Ubuntu GNOME 远程桌面**：Windows 客户端保存 GNOME RDP 站点、优先使用支持 GDM handover 的 mstsc 并以 FreeRDP 兼容回退；密码进入 Windows 凭据管理器，避免每次重复填写。详见 §17。
 
 ### 2.2 非功能性需求（NFR）
 
@@ -61,6 +62,7 @@
 - **NFR-6 离线支持**：便携包可走 GitHub Release / 局域网离线包。
 - **NFR-7 提权最小化**：需要管理员的操作集中，一次性提权（elevate-once）。
 - **NFR-8 FTP 响应性**：浏览控制连接与传输连接隔离；文件和连接并发有界；客户端/服务端协议日志及连接列表合并刷新，数千文件传输不得阻塞 UI 或监听服务。
+- **NFR-9 远程桌面凭据安全**：RDP 配置不得包含明文密码；连接元数据与 Windows Credential Manager 分离存储，站点删除时同步删除对应凭据。
 
 ---
 
@@ -502,9 +504,9 @@ owo-win-deployer/
 - 默认**不自动写入本机剪贴板**（避免覆盖当前内容），由「自动镜像」开关开启。
 - 仅监听 LAN；图片设大小上限，超限丢弃；坏帧 / 认证失败静默丢弃，后台线程不崩。
 
-### 15.5 设备上限与付费版预留
+### 15.5 设备上限与扩展预留
 
-开源版 `ClipEdition.MaxPeers = 2`（即 1 条远程链路），配对时强制。传输抽象使未来 `RelayTransport`（经服务器中转）可替换 LAN 直连，从而解除上限并支持跨局域网/跨网段——板与 UI 逻辑无需改动。
+社区版 `ClipEdition.MaxPeers = 2`（即 1 条远程链路），配对时强制。传输抽象使未来 `RelayTransport`（经服务器中转）可替换 LAN 直连，从而解除上限并支持跨局域网/跨网段——板与 UI 逻辑无需改动。
 
 ### 15.6 开放问题
 
@@ -541,6 +543,41 @@ FTP 客户端将目录浏览与文件传输视为两类独立通道。页面持�
 - 未连接时显示完整站点/凭据表单；已连接时仅显示 44 px 状态条，包含保存昵称、账号与服务器地址、TLS 模式和断开按钮。
 - 双栏文件浏览占据主要高度。底部传输队列默认展开，可折叠，展示方向、文件、目标、大小、进度、速度、剩余时间、状态和单项取消。
 - 客户端协议日志先写入并发队列，每 250 ms 合并更新 UI；服务端协议日志最多保留 500 行，每 1 秒生成一次快照。连接变化只标记脏状态，在同一定时器内重建列表，禁止每条 FTP 命令向 Dispatcher 投递 UI 工作。
+
+---
+
+## 17. Ubuntu GNOME 远程桌面（FR-14 · M5）
+
+Windows 自带 `mstsc.exe` 能够连接 Ubuntu GNOME Remote Desktop，但其站点信息和凭据保存行为容易受到 RDP 协商模式影响。本应用提供一个站点管理页：保存非敏感连接元数据，按站点生成 `.rdp` 文件，并在连接前将密码写入当前 Windows 用户的 Credential Manager。GNOME system remote-login 需要客户端完成一次 RDP server-redirection handover 才能进入 GDM 多用户登录界面，因此优先由 `mstsc.exe` 打开生成的 `.rdp` 文件；只有系统客户端不可用或无法启动时，才回退到应用目录、FreeRDP 安装目录或 `PATH` 中的 `wfreerdp.exe` / `wlfreerdp.exe`。
+
+### 17.1 连接与兼容性
+
+- 默认端口为 `3389`，连接前可以执行 TCP 端口探测；探测只验证网络可达性，不伪装成完整身份验证。
+- 生成的 RDP 文件启用 `enablecredsspsupport:i:1`、`negotiate security layer:i:1` 和 `authentication level:i:2`，让 `mstsc.exe` 使用 GNOME Remote Desktop 当前常见的 CredSSP / NLA 路径。
+- 生成的 RDP 文件固定包含 `use redirection server name:i:1`。这是 GNOME Remote Desktop 官方 system remote-login handover 所要求的配置：服务端发送 Server Redirection 后，`mstsc.exe` 才会重新连接到 GDM 的远程显示并呈现多用户登录界面。
+- FreeRDP 启动时不强制指定单一安全层，交给其协议协商覆盖 GNOME 的 NLA/CredSSP 与 TLS/RDSTLS 变体；密码通过标准输入传递，不出现在命令行参数中。由于当前 FreeRDP 命令行客户端不会把 `use redirection server name:i:1` 映射为对应的 RDSTLS handover 行为，它仅作为无 `mstsc.exe` 环境的兼容回退。RDP 文件只保存主机、端口、用户名、分辨率和兼容参数，不包含密码。
+- 站点可以启动全屏或固定分辨率，支持 IPv4、DNS 主机名和 IPv6（生成 `full address` 时自动保留方括号）。
+- 连接页在打开桌面前列出当前已就绪的本地硬盘（含 USB 存储卷）和已连接的 USB 设备，由用户勾选。未勾选时不重定向。硬盘写入 `drivestoredirect`（盘符，可选 `DynamicDrives`）；USB 设备写入 `usbdevicestoredirect` 的实例路径。键鼠不列入清单，避免把本机输入设备交出去。
+- `mstsc` 只有在本机策略 `fUsbRedirectionEnableMode` 允许时才执行 USB 重定向。页面在策略关闭时说明这一点，并可由用户确认后为所有用户写入该策略（需要管理员）。硬盘共享不依赖该策略。
+- FreeRDP 回退把已选盘符映射为 `/drive:`，把已选 USB 的 VID/PID 映射为 `/usb:id:`。`DynamicDrives` 仅对 `mstsc` 生效。
+- 截至 GNOME Remote Desktop 49，服务端实现了剪贴板、音频和显示通道，没有 RDP 驱动器重定向（RDPDR）和原始 USB 通道（URBDRC）。因此勾选的硬盘和 USB 设备会被 Windows 客户端发起重定向，但当前 Ubuntu GNOME 远程桌面不会把它们挂进会话；存储设备仍按盘符写入配置，以便服务端日后支持或连接其它接受这些通道的 RDP 服务。
+
+### 17.2 存储与生命周期
+
+- 站点元数据存放在运行时数据目录的 `gnome-remote-desktop.json`，密码不进入 JSON、RDP 文件、日志或审计正文。
+- `.rdp` 文件写入运行时数据目录的 `gnome-rdp/`，每个站点使用稳定 ID 命名，便于诊断和重新打开。
+- 勾选保存密码时按 `mstsc`/`cmdkey` 规则写入 `CRED_TYPE_GENERIC` 的 `TERMSRV/<host>`（默认 3389）或 `TERMSRV/<host>:<port>` 凭据；应用会兼容旧版本写入的带端口 Generic 凭据和 Domain 凭据。取消勾选或删除站点时删除对应凭据。未保存密码的连接由客户端在启动时询问。
+- 服务层只负责生成配置、凭据和启动 FreeRDP/mstsc 进程；桌面会话生命周期由远程桌面客户端管理，应用退出不强制终止已打开的远程桌面。
+
+### 17.3 把 USB 设备交给远程 Linux（USB/IP）
+
+GNOME Remote Desktop 没有原始 USB 通道，连接页的勾选不能让远程 Ubuntu 出现 `/dev/ttyUSB0` 这类设备节点。需要把插在 Windows 上的 USB 设备交给远程 Linux 时，使用 usbipd-win。
+
+- 软件清单增加可选条目 `usbipd`（winget `dorssel.usbipd-win`，不预选）。同一页面也可以直接安装。安装程序为本机局域网放行 TCP `3240`。
+- 页面执行 `usbipd list` 并列出已连接设备。共享执行 `usbipd bind --busid=`，停止共享执行 `usbipd unbind --busid=`。两者需要管理员。`bind` 会把设备从 Windows 卸下，并在重启后仍然保持可被接入。
+- 页面按所选本机 IPv4 和 BUSID 生成 Debian/Ubuntu 命令：安装 `linux-tools-generic` 与当前内核的 `linux-tools`，加载 `usbip-core` 和 `vhci-hcd`，然后 `usbip list` / `usbip attach`。用完后的 `usbip detach` 写在命令末尾的注释里。Fedora 只更换安装包名。
+- 远程 Linux 必须能访问所选 Windows 地址的 TCP `3240`。该端口只应留在可信局域网或 VPN 内。
+- 批量传输设备（串口、开发板、加密狗）适合这条路径。等时设备（摄像头、麦克风）不保证可用。
 
 ---
 

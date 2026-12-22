@@ -14,6 +14,10 @@ public sealed class NavItemViewModel : LocalizedObject
     public string Label => Localizer.T(_labelKey);
     public object Page { get; }
 
+    /// <summary>Stable id for this page, used to remember which page was open across launches.
+    /// Null for pages that should not be restored (a per-click detail page, for instance).</summary>
+    public string? PageKey { get; }
+
     /// <summary>Advanced / professional page — only shown in the nav when 开发人员模式 is on.</summary>
     public bool Advanced { get; }
 
@@ -21,13 +25,14 @@ public sealed class NavItemViewModel : LocalizedObject
     /// hidden from the nav (e.g. WSL on pre-Windows 10).</summary>
     public int MinBuild { get; }
 
-    public NavItemViewModel(string glyph, string labelKey, object page, bool advanced = false, int minBuild = 0)
+    public NavItemViewModel(string glyph, string labelKey, object page, bool advanced = false, int minBuild = 0, string? pageKey = null)
     {
         Glyph = glyph;
         _labelKey = labelKey;
         Page = page;
         Advanced = advanced;
         MinBuild = minBuild;
+        PageKey = pageKey;
     }
 
     protected override void OnCultureChanged() => OnPropertyChanged(nameof(Label));
