@@ -150,12 +150,35 @@ public class KeyWidgetTests
     public void EveryReaction_HasLines_AndTheyDoNotRepeat()
     {
         var lines = new PetLines(new Random(1));
-        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover" }))
+        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover" }))
         {
             var said = Enumerable.Range(0, 20).Select(_ => lines.Pick(group)).ToList();
             Assert.DoesNotContain("", said);
             Assert.All(said.Zip(said.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
         }
+    }
+
+    [Theory]
+    [InlineData("23:29", false)]
+    [InlineData("23:30", true)]
+    [InlineData("00:00", true)]
+    [InlineData("05:59", true)]
+    [InlineData("06:00", false)]
+    [InlineData("14:00", false)]
+    public void Bedtime_GoesPastMidnight(string time, bool asleep)
+    {
+        var s = new AppSettings();
+        Assert.True(s.KeyWidgetBedtime);
+        Assert.Equal(asleep, Bedtime.IsIt(DateTime.Parse("2026-01-01 " + time), s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo));
+    }
+
+    [Fact]
+    public void Bedtime_CanBeWithinOneDay_OrEmpty()
+    {
+        var one = new DateTime(2026, 1, 1, 1, 0, 0);
+        Assert.True(Bedtime.IsIt(one, 30, 120));
+        Assert.False(Bedtime.IsIt(one, 120, 300));
+        Assert.False(Bedtime.IsIt(one, 60, 60));
     }
 
     [Fact]

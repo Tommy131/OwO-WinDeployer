@@ -109,6 +109,10 @@ public sealed class AppSettings
     public bool KeyWidgetShowPet { get; set; } = true;
     /// <summary>桌宠的 id：内置的 owl / budgie / budgie-blue / hamster / cat，或宠物文件夹里的。找不到时用猫头鹰。</summary>
     public string KeyWidgetPet { get; set; } = "owl";
+    /// <summary>就寝时间：到点后桌宠睡觉、不回应，只提醒用户休息。按电脑本地时间，从零点起的分钟数，可跨零点。</summary>
+    public bool KeyWidgetBedtime { get; set; } = true;
+    public int KeyWidgetBedtimeFrom { get; set; } = 23 * 60 + 30;
+    public int KeyWidgetBedtimeTo { get; set; } = 6 * 60;
     /// <summary>桌宠面板中间的快捷方式（页面 nav.*，软件 app:&lt;id&gt;），最多 6 个；null 为默认。</summary>
     public List<string>? PanelShortcuts { get; set; }
     /// <summary>桌宠跟着电脑正在播放的音乐动。默认关闭：需要读取系统的声音输出（只在本机计算节拍，不保存）。</summary>

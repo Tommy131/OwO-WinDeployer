@@ -34,6 +34,20 @@ public sealed class TypingPace
 /// <summary>What the pet does with itself. <c>Bored</c> means small antics at the keyboard.</summary>
 public enum Doing { Awake, Bored, Drowsy, Asleep, Away, Dancing }
 
+/// <summary>When the pet sleeps for the night, whatever the user does. Minutes since midnight, on the clock of the computer.</summary>
+public static class Bedtime
+{
+    /// <summary>By the user's settings.</summary>
+    public static bool IsNow => SettingsStore.Load() is { KeyWidgetBedtime: true } s && IsIt(DateTime.Now, s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo);
+
+    /// <summary>The time from the first to the last minute may go past midnight. The same minute twice means never.</summary>
+    public static bool IsIt(DateTime local, int from, int to)
+    {
+        var minute = local.Hour * 60 + local.Minute;
+        return from < to ? minute >= from && minute < to : from > to && (minute >= from || minute < to);
+    }
+}
+
 public enum Trip { FlyOff, Walk, Peek }
 
 /// <summary>Plans how the pet passes the time while the user does nothing: first small antics, then naps and trips in

@@ -114,5 +114,15 @@
   "pet.say.musicsad.3": "A hug for you. It will get better",
   "pet.say.musictender.1": "This song seems to hold on to someone…",
   "pet.say.musictender.2": "It tugs at my heart",
-  "pet.say.musictender.3": "Thinking of someone? I’ll listen with you"
+  "pet.say.musictender.3": "Thinking of someone? I’ll listen with you",
+  "pet.bedtime": "Sleep at bedtime and remind me to rest",
+  "pet.bedtimeDesc": "By the clock of your computer, the pet puts on a nightcap and sleeps. Typing, clicks and music do not wake it. While you are still up, it talks in its sleep now and then to send you to bed. It stays silent during full-screen videos, games and presentations.",
+  "pet.bedtimeFrom": "From",
+  "pet.bedtimeTo": "to",
+  "pet.say.bedtime.1": "Your pet is asleep. Why aren’t you?",
+  "pet.say.bedtime.2": "It’s {time}. Are you still working?",
+  "pet.say.bedtime.3": "It’s this late. What are you up to?",
+  "pet.say.bedtime.4": "What happens if you do it tomorrow?",
+  "pet.say.bedtime.5": "When did you last go to bed early?",
+  "pet.say.bedtime.6": "The screen isn’t tired. Aren’t you?"
 }

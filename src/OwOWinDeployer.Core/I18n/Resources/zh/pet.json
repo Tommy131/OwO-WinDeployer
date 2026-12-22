@@ -114,5 +114,15 @@
   "pet.say.musicsad.3": "抱抱你，会好起来的",
   "pet.say.musictender.1": "这首歌里，好像藏着舍不得……",
   "pet.say.musictender.2": "听着心里酸酸的",
-  "pet.say.musictender.3": "想起谁了吗？我陪你听完"
+  "pet.say.musictender.3": "想起谁了吗？我陪你听完",
+  "pet.bedtime": "到点就睡，提醒我休息",
+  "pet.bedtimeDesc": "按电脑的时间，到点后桌宠会戴上睡帽睡觉，打字、点击和音乐都叫不醒它。你还在用电脑时，它会隔一阵说句梦话，催你去睡。看全屏视频、玩游戏或演示时不会说话。",
+  "pet.bedtimeFrom": "从",
+  "pet.bedtimeTo": "到",
+  "pet.say.bedtime.1": "你的宠物都睡了，你怎么还不睡？",
+  "pet.say.bedtime.2": "已经 {time} 了，你还在工作？",
+  "pet.say.bedtime.3": "这么晚了，你要干什么？",
+  "pet.say.bedtime.4": "这件事，明天做会怎样？",
+  "pet.say.bedtime.5": "你上次早睡是什么时候？",
+  "pet.say.bedtime.6": "屏幕不困，你也不困吗？"
 }

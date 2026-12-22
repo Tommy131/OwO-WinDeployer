@@ -99,6 +99,11 @@
       "en": ["Still up? You’re in my bed", "I’m not worried. Just… go to bed"],
       "de": ["Noch wach? Du blockierst mein Bett", "Ich mach mir keine Sorgen. Nur… geh schlafen"]
     },
+    "bedtime": {
+      "zh": ["本喵都睡了，你在忙什么？", "{time} 了，明天谁给我开罐头？", "你老板给你加罐头了吗？没有？那还不睡", "键盘声吵死了……不是心疼你，快睡"],
+      "en": ["I’m already asleep. What are you so busy with?", "It’s {time}. Who’ll open my can tomorrow?", "Did your boss pay in cans? No? Then sleep", "Your keys are loud… I’m not worried. Go to bed"],
+      "de": ["Ich schlafe schon. Was treibst du da noch?", "Es ist {time}. Wer macht mir morgen die Dose auf?", "Zahlt dein Chef in Dosen? Nein? Dann schlaf", "Deine Tasten nerven… ich sorge mich nicht. Schlaf"]
+    },
     "caps": {
       "zh": ["吼什么吼，我听得见", "大写锁定开着，笨"],
       "en": ["Why shout? I can hear you", "Caps Lock is on, silly"],

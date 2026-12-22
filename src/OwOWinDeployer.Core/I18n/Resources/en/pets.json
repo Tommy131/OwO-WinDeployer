@@ -54,5 +54,6 @@
   "pets.teach.song": "Wrong about “{0}”? Click the right mood and it will remember the song:",
   "pets.teach.known": "“{0}”: you taught it this one. Change it, or go back to guessing.",
   "pets.teach.noName": "Wrong? Click the right mood. The name of this song cannot be read, so it counts only this once:",
-  "pets.teach.forget": "Go back to guessing"
+  "pets.teach.forget": "Go back to guessing",
+  "pets.hear.asleep": "It is asleep and listens again in the morning."
 }

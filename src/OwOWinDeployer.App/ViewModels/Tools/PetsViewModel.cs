@@ -103,7 +103,7 @@ public sealed class PetsViewModel : LocalizedObject
         var ear = MusicEar.Shared;
         if (on) ear.AskForSong();
         var music = on ? ear.Now : null;
-        Hearing = on ? Describe(music) : Localizer.T("pets.hear.wait");
+        Hearing = !on ? Localizer.T("pets.hear.wait") : Bedtime.IsNow ? Localizer.T("pets.hear.asleep") : Describe(music);
         CanTeach = music != null;
         IsTaught = music?.IsTaught == true;
         TeachText = ear.Song is { } song ? Localizer.Format(IsTaught ? "pets.teach.known" : "pets.teach.song", song) : Localizer.T("pets.teach.noName");

@@ -96,6 +96,11 @@
       "en": ["It’s dark! Birds sleep! You too!", "Chirp… I’ll whisper… good night…"],
       "de": ["Es ist dunkel! Vögel schlafen! Du auch!", "Piep… ich flüstere… gute Nacht…"]
     },
+    "bedtime": {
+      "zh": ["还不睡？还不睡？还不睡？", "啾……连我都闭嘴了，你还不闭眼？", "{time} 了！{time} 了！你听见没有？", "明早谁来听我说话呀？你起得来吗？"],
+      "en": ["Still up? Still up? Still up?", "Chirp… even I stopped talking. Close your eyes!", "It’s {time}! It’s {time}! Did you hear me?", "Who’ll listen to me tomorrow? Can you get up?"],
+      "de": ["Noch wach? Noch wach? Noch wach?", "Piep… sogar ich bin still. Mach die Augen zu!", "Es ist {time}! Es ist {time}! Hast du gehört?", "Wer hört mir morgen früh zu? Kommst du aus dem Bett?"]
+    },
     "caps": {
       "zh": ["大写！大写！大写！好大声！", "你也喜欢大声说话！我也是！"],
       "en": ["CAPS! CAPS! CAPS! So loud!", "You like being loud! ME TOO!"],

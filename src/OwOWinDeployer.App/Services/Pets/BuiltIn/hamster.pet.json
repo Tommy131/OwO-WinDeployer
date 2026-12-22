@@ -93,6 +93,11 @@
       "en": ["I’m nocturnal. You’re not!", "Midnight is for counting seeds. Off to bed", "Midnight snack? …I mean, good night!"],
       "de": ["Ich bin nachtaktiv. Du nicht!", "Nachts zähle ich Kerne. Du gehst ins Bett", "Mitternachtssnack? …Ich meine, gute Nacht!"]
     },
+    "bedtime": {
+      "zh": ["这么晚不睡，是想偷我的瓜子吗？", "{time} 了，你囤的觉还够用吗？", "呼……工作又不能吃，明天再啃不行吗？", "吱……你的黑眼圈，是跟熊猫借的吗？"],
+      "en": ["Still up? Are you after my seeds?", "It’s {time}. Got enough sleep in store?", "Zzz… you can’t eat work. Can’t it wait?", "Squeak… did a panda lend you those eyes?"],
+      "de": ["Noch wach? Willst du etwa meine Kerne klauen?", "Es ist {time}. Hast du genug Schlaf gehamstert?", "Zzz… Arbeit kann man nicht essen. Geht das nicht morgen?", "Quiek… hat dir ein Panda die Augenringe geliehen?"]
+    },
     "caps": {
       "zh": ["吱！字好大，别凶我", "大写的瓜子，会更大颗吗？"],
       "en": ["Squeak! Big letters. Don’t yell at me", "Are capital SEEDS bigger?"],

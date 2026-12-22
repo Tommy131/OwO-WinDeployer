@@ -499,6 +499,11 @@ public sealed class SettingsViewModel : ObservableObject
     public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
     public string KeyWidgetPet { get => _s.KeyWidgetPet; set => SetKeyWidget(() => _s.KeyWidgetPet = value); }
     public bool KeyWidgetMusic { get => _s.KeyWidgetMusic; set => SetKeyWidget(() => _s.KeyWidgetMusic = value); }
+    public bool KeyWidgetBedtime { get => _s.KeyWidgetBedtime; set => SetKeyWidget(() => _s.KeyWidgetBedtime = value); }
+    /// <summary>Every half hour of the day.</summary>
+    public IReadOnlyList<string> HalfHours { get; } = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{i % 2 * 30:00}").ToList();
+    public int BedtimeFromIndex { get => Math.Clamp(_s.KeyWidgetBedtimeFrom / 30, 0, 47); set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetBedtimeFrom = value * 30); } }
+    public int BedtimeToIndex { get => Math.Clamp(_s.KeyWidgetBedtimeTo / 30, 0, 47); set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetBedtimeTo = value * 30); } }
     /// <summary>Opens the page where the pet is chosen; set by the shell.</summary>
     public RelayCommand? ChoosePetCommand { get; set; }
     public bool KeyWidgetShowSpeed { get => _s.KeyWidgetShowSpeed; set => SetKeyWidget(() => _s.KeyWidgetShowSpeed = value); }

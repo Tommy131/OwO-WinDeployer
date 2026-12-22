@@ -44,7 +44,7 @@ public sealed class PetDesign
     /// <summary>The occasions a pet can speak on; the common lines are in the language files as <c>pet.say.*</c>.</summary>
     public static readonly string[] Occasions =
     {
-        "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
+        "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>

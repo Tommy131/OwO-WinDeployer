@@ -211,9 +211,9 @@ public partial class MainWindow : Window
         if (!widget.IsPaused && SettingsStore.Load().KeyWidgetShowPet)
         {
             var music = vm.Settings.KeyWidgetMusic;
-            actions.Insert(0, new("\uE805", Localizer.T("panel.sendOut"), widget.SendOut));
-            actions.Insert(1, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
-            actions.Insert(2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
+            if (!Bedtime.IsNow) actions.Insert(0, new("\uE805", Localizer.T("panel.sendOut"), widget.SendOut));
+            actions.Insert(actions.Count - 2, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
+            actions.Insert(actions.Count - 2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
         }
         var dpi = PresentationSource.FromVisual(widget)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
         _ = vm.Quota.RefreshAsync(force: false);

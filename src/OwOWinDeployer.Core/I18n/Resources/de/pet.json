@@ -114,5 +114,15 @@
   "pet.say.musicsad.3": "Fühl dich umarmt. Es wird wieder gut",
   "pet.say.musictender.1": "Dieses Lied will jemanden nicht loslassen…",
   "pet.say.musictender.2": "Das geht mir ans Herz",
-  "pet.say.musictender.3": "Denkst du an jemanden? Ich höre mit dir zu"
+  "pet.say.musictender.3": "Denkst du an jemanden? Ich höre mit dir zu",
+  "pet.bedtime": "Zur Schlafenszeit schlafen und mich ans Ausruhen erinnern",
+  "pet.bedtimeDesc": "Nach der Uhr Ihres Computers setzt das Tier eine Schlafmütze auf und schläft. Tippen, Klicks und Musik wecken es nicht. Solange Sie noch wach sind, spricht es ab und zu im Schlaf und schickt Sie ins Bett. Bei Vollbildvideos, Spielen und Präsentationen bleibt es still.",
+  "pet.bedtimeFrom": "Von",
+  "pet.bedtimeTo": "bis",
+  "pet.say.bedtime.1": "Dein Tier schläft schon. Warum du nicht?",
+  "pet.say.bedtime.2": "Es ist {time}. Arbeitest du etwa noch?",
+  "pet.say.bedtime.3": "So spät noch. Was hast du vor?",
+  "pet.say.bedtime.4": "Was passiert, wenn du es morgen machst?",
+  "pet.say.bedtime.5": "Wann bist du zuletzt früh ins Bett gegangen?",
+  "pet.say.bedtime.6": "Der Bildschirm ist nicht müde. Du auch nicht?"
 }

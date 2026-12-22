@@ -54,5 +54,6 @@
   "pets.teach.song": "《{0}》猜错了？点正确的情绪，它会记住这首歌：",
   "pets.teach.known": "《{0}》：你教过它。可以改，也可以恢复自动判断。",
   "pets.teach.noName": "猜错了？点正确的情绪。读不到这首歌的名字，所以只对这一次有效：",
-  "pets.teach.forget": "恢复自动判断"
+  "pets.teach.forget": "恢复自动判断",
+  "pets.hear.asleep": "它睡着了，天亮再听。"
 }

@@ -54,5 +54,6 @@
   "pets.teach.song": "„{0}“ falsch eingeschätzt? Klicken Sie auf die richtige Stimmung, dann merkt es sich das Lied:",
   "pets.teach.known": "„{0}“: Das haben Sie ihm beigebracht. Ändern Sie es oder lassen Sie es wieder schätzen.",
   "pets.teach.noName": "Falsch? Klicken Sie auf die richtige Stimmung. Der Name des Lieds ist nicht lesbar, daher gilt es nur dieses Mal:",
-  "pets.teach.forget": "Wieder schätzen"
+  "pets.teach.forget": "Wieder schätzen",
+  "pets.hear.asleep": "Es schläft und hört morgen früh wieder zu."
 }

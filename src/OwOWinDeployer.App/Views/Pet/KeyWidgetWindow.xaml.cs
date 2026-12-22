@@ -48,6 +48,8 @@ public partial class KeyWidgetWindow : Window
         _keyboard.LocksChanged += _ => ShowLocks();
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
         Buddy.Music = () => _ear.Now;
+        Buddy.IsBedtime = () => Bedtime.IsNow;
+        Buddy.MayTalk = () => UserPresence.MayDisturb;
         Buddy.Leaving += GoOut;
         Buddy.Recalled += reason => _trip?.CallHome(reason);
         PauseButton.Click += (_, _) => TogglePause();
@@ -99,7 +101,7 @@ public partial class KeyWidgetWindow : Window
     private void Listen()
     {
         var s = SettingsStore.Load();
-        _ear.IsOn = IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+        _ear.IsOn = IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
     }
 
     private void Watch()

@@ -96,6 +96,11 @@
       "en": ["Even the moon is tired. Go to sleep", "Good night. Dream of the sea", "The night is long. Don’t stay up alone"],
       "de": ["Selbst der Mond ist müde. Schlaf auch du", "Gute Nacht. Träum vom Meer", "Die Nacht ist lang. Bleib nicht allein wach"]
     },
+    "bedtime": {
+      "zh": ["夜这么深，你在等谁？", "{time}，连星星都在打哈欠，你呢？", "这一页，可以留给明天吗？", "啾……你的梦，也在等你呀……"],
+      "en": ["The night is deep. Who are you waiting for?", "{time}. Even the stars are yawning. And you?", "Could this page wait for tomorrow?", "Chirp… your dreams are waiting for you…"],
+      "de": ["Die Nacht ist tief. Auf wen wartest du?", "{time}. Sogar die Sterne gähnen. Und du?", "Darf diese Seite bis morgen warten?", "Piep… deine Träume warten auf dich…"]
+    },
     "caps": {
       "zh": ["字都变大了……有点吓人", "那个……大写锁定，好像开着"],
       "en": ["The letters got big… it’s a little scary", "Um… I think Caps Lock is on"],

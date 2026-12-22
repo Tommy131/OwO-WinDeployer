@@ -80,6 +80,11 @@
       "en": ["Owls may stay up. You may not!", "I’ll keep watch. You go to bed", "Tomorrow you’ll be glad you slept"],
       "de": ["Eulen dürfen wach bleiben. Du nicht!", "Ich halte Wache. Geh du schlafen", "Morgen bist du froh, dass du geschlafen hast"]
     },
+    "bedtime": {
+      "zh": ["连猫头鹰都睡了，你想证明什么？", "现在 {time}，这个点写的东西，明天你看得懂吗？", "熬夜省下的时间，都去哪儿了？", "呼……知识会等你，身体不会……"],
+      "en": ["Even the owl is asleep. What are you trying to prove?", "It’s {time}. Will you understand this tomorrow?", "Where does all the time saved by staying up go?", "Zzz… knowledge can wait, your body can’t…"],
+      "de": ["Sogar die Eule schläft. Was willst du beweisen?", "Es ist {time}. Verstehst du das morgen noch?", "Wo bleibt die Zeit, die du durchs Wachbleiben sparst?", "Zzz… Wissen kann warten, dein Körper nicht…"]
+    },
     "caps": {
       "zh": ["大写锁定开着呢，是在写标题吗？", "小声点，图书馆里不能喊"],
       "en": ["Caps Lock is on. Writing a headline?", "Quiet, no shouting in the library"],

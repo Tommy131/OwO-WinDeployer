@@ -5,6 +5,7 @@ A pet types along with you, follows the pointer with its eyes, reacts to clicks,
 - **Built in**: an owl, a green and a blue budgie, a hamster and a ginger cat.
 - **Character**: the owl is gentle and minds your bedtime, the green budgie never stops talking, the blue one is a shy poet, the hamster is timid and greedy, and the cat is proud and sleepy. This shows in what they say, how much they talk, how soon they nap and how many pokes they take.
 - **Move to the music**: off by default. About five seconds after music starts, the pet puts on headphones and dances. A few seconds later it guesses whether the song is cheerful, intense, calm, sentimental or sad, and moves and talks accordingly; the Pet House shows the guess. It does not understand lyrics and is sometimes wrong; click the right mood in the Pet House or in the right-click panel, and it remembers the song (as a fingerprint, not by name). It only reads what the computer plays, never the microphone, and nothing is saved or uploaded.
+- **Bedtime**: on by default. From 23:30 to 6:00 the pet sleeps in its nightcap and nothing wakes it. While you are still up, it talks in its sleep now and then to send you to bed. Turn it off or change the times in the settings.
 - **Right-click panel**: the six shortcuts in the middle are yours. Hold one to drag or remove it; search for a page or installed software and click + to add it.
 
 ## Make your own
@@ -104,7 +105,7 @@ For example: `"temper": { "chatty": 0.8, "sleepy": 2, "patience": 0.6, "likes": 
 
 `lines` are grouped by occasion, with up to 20 lines of up to 80 characters per language. With two or more lines for an occasion, the pet says only yours; occasions you leave out use the common lines.
 
-`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`.
+`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`.
 
 ## Share it
 

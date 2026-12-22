@@ -13,6 +13,8 @@ namespace OwOWinDeployer.App.Views.Pet;
 public partial class DeskPet : UserControl
 {
     private static readonly TimeSpan ThinkEvery = TimeSpan.FromSeconds(0.4), HandRests = TimeSpan.FromSeconds(1.2);
+    /// <summary>At night: how often it asks, and until when after the last input somebody counts as still up.</summary>
+    private static readonly TimeSpan AskEvery = TimeSpan.FromMinutes(8), StillUp = TimeSpan.FromMinutes(2);
     /// <summary>Not a word about every song.</summary>
     private static readonly TimeSpan SongPause = TimeSpan.FromSeconds(20);
     private const double TurnsToWarn = 2, TurnsToDizzy = 4;
@@ -37,7 +39,8 @@ public partial class DeskPet : UserControl
     private DateTime _now, _nextThought, _nextBlink, _nextAntic, _nextDream;
     private TypingMood _typing;
     private Wing _lastWing;
-    private bool _warned, _still;
+    private bool _warned, _still, _night;
+    private DateTime _nextQuestion;
     private Groove? _music;
     private DateTime _musicSaid, _nextMoodLine;
     private MusicMood _saidMood;
@@ -93,6 +96,10 @@ public partial class DeskPet : UserControl
     /// <summary>Off while the widget is paused: the pet then neither reacts to the pointer nor gets bored.</summary>
     public bool IsLive { get; set; } = true;
     public bool CapsLock { get; set; }
+    /// <summary>Whether it is time to sleep. The pet then ignores everything; now and then it asks why the user is still up.</summary>
+    public Func<bool> IsBedtime { get; set; } = () => false;
+    /// <summary>Whether it may talk by itself right now, for example not during a presentation.</summary>
+    public Func<bool> MayTalk { get; set; } = () => true;
     /// <summary>The music that plays right now, if the pet may listen.</summary>
     public Func<Groove?> Music { get; set; } = () => null;
     /// <summary>Whether going out is allowed right now.</summary>
@@ -111,6 +118,7 @@ public partial class DeskPet : UserControl
         _pace.Tap(_now);
         _nextThought = default;   // notice at once that the user is back
         var target = Board.Press(tap.Zone, tap.Press) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
+        if (_night) return;
         if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }
 
         // The pet faces the user, so the keys of the left hand are on the right. Each wing keeps to its side of the
@@ -140,6 +148,7 @@ public partial class DeskPet : UserControl
 
     public Poke? Click()
     {
+        if (_night) return null;
         var now = DateTime.UtcNow;
         var poke = _pokes.At(now, Doing is Doing.Drowsy or Doing.Asleep, _typing != TypingMood.None);
         if (poke is not { } reaction) return null;
@@ -166,7 +175,7 @@ public partial class DeskPet : UserControl
     /// <summary>Whether it feels like talking; an average pet does with this probability.</summary>
     private bool Feels(double probability) => _random.NextDouble() < probability * Design.Temper.Chatty;
 
-    private void Say(string words) => Bubble.Say(words, new Point(PetFigure.CenterX, Figure.Design.HeadTop), Scene.Width);
+    private void Say(string words) => Bubble.Say(words.Replace("{time}", DateTime.Now.ToString("HH:mm")), new Point(PetFigure.CenterX, Figure.Design.HeadTop - (_night ? 16 : 0)), Scene.Width);
 
     // ── leaving and coming back ──────────────────────────────────────────────
     /// <summary>The trip is over and the pet sits at its desk again.</summary>
@@ -182,7 +191,7 @@ public partial class DeskPet : UserControl
     /// <summary>Sent out by the user: a trip that typing does not interrupt.</summary>
     public void SendOut()
     {
-        if (IsAway || !Animate) return;
+        if (IsAway || _night || !Animate) return;
         _sentOutUntil = DateTime.UtcNow.AddSeconds(50);
         SetAway(true);
         Leaving?.Invoke((Trip)_random.Next(1, 3));   // one that can be watched
@@ -190,7 +199,7 @@ public partial class DeskPet : UserControl
 
     public void Cheer(string words)
     {
-        if (IsAway) return;
+        if (IsAway || _night) return;
         Play(PetActs.Dance);
         Say(words);
     }
@@ -210,18 +219,28 @@ public partial class DeskPet : UserControl
     {
         _typing = _pace.At(_now);
         _still = idle > IdlePlan.StillAfter;
+        var night = IsLive && IsBedtime();
+        if (night && !_night)
+        {
+            _sentOutUntil = null;
+            _nextQuestion = _now.AddSeconds(4);
+            _music = null;
+            if (!IsAway && Doing is not (Doing.Asleep or Doing.Drowsy)) Play(PetActs.Yawn);
+        }
+        _night = night;
         if (_sentOutUntil is { } until)
         {
             if (_now >= until) { _sentOutUntil = null; Recalled?.Invoke(Recall.Enough); }
             return;
         }
         // Dizzy or in the middle of something: finish that first.
-        if (_act != null && !IsAway && Doing == Doing.Awake) return;
+        if (_act != null && !IsAway && Doing == Doing.Awake && !_night) return;
 
         var before = Doing;
         Doing = IsLive ? _plan.At(idle, IsAway || Animate && MayLeave()) : Doing.Awake;
         // Nobody sleeps or leaves during a good song, until probably nobody is listening either.
         if (_music != null && !IsAway && !_still) Doing = Doing.Dancing;
+        if (_night) Doing = Doing.Asleep;
         if (Doing != before)
         {
             _doingTime = 0;
@@ -232,7 +251,7 @@ public partial class DeskPet : UserControl
                 Play(PetActs.WakeUp);
                 if (Feels(0.35)) Say(Lines.Pick("wake"));
             }
-            if (!IsAway && (Doing == Doing.Dancing || before == Doing.Dancing && _music == null) && _now - _musicSaid > SongPause)
+            if (!IsAway && !_night && (Doing == Doing.Dancing || before == Doing.Dancing && _music == null) && _now - _musicSaid > SongPause)
             {
                 _musicSaid = _now;
                 Say(Lines.Pick(Doing == Doing.Dancing ? "music" : "musicover"));
@@ -256,6 +275,14 @@ public partial class DeskPet : UserControl
             _nextAntic = _now.AddSeconds((8 + _random.Next(6)) / Design.Temper.Playful);
             Play(PetActs.Antic(Design, _random));
             if (Feels(0.35)) Say(Lines.Pick("bored"));
+        }
+        if (_night)
+        {
+            // Only somebody who is still up needs to hear it.
+            if (_now < _nextQuestion || idle > StillUp || !MayTalk()) return;
+            _nextQuestion = _now + AskEvery + TimeSpan.FromMinutes(_random.Next(5));
+            Say(Lines.Pick("bedtime"));
+            return;
         }
         if (Doing == Doing.Asleep && !_still && _now >= _nextDream)
         {
@@ -297,7 +324,7 @@ public partial class DeskPet : UserControl
         _now = DateTime.UtcNow;
         var ms = Math.Min(elapsed, 60);   // after a pause continue instead of jumping
         Board.Advance(ms);
-        _music = IsLive && IsVisible ? Music() : null;
+        _music = IsLive && IsVisible && !_night ? Music() : null;
         if (_now >= _nextThought && IsVisible) { _nextThought = _now + ThinkEvery; Think(Idle()); }
         if (IsAway) { _loop.Rate = Board.IsMoving ? FrameRate.Full : FrameRate.Calm; return; }
 
@@ -328,6 +355,7 @@ public partial class DeskPet : UserControl
         if ((look - _gaze).Length > 0.05) _gaze += (look - _gaze) * (Animate ? Step(ms, 60) : 1);
         Figure.Frowning = CapsLock;
         Figure.Listening = _music != null;
+        Figure.WearsNightcap = _night && _act == null;
         Figure.Blushing = _typing == TypingMood.Excited;
         Figure.Display(pose, _gaze, _act != null ? _actTime : _seconds);
 
