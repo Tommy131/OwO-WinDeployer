@@ -1,5 +1,6 @@
 using OwOWinDeployer.App.Services.Net;
 using OwOWinDeployer.App.Services.Sys;
+using OwOWinDeployer.App.ViewModels.Tools;
 using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
@@ -99,9 +100,52 @@ public class TypingAndQuotaTests
     [Fact]
     public void Balances_AreReadFromTheDocumentedAnswers()
     {
-        Assert.Equal("¥110.00", AgentQuota.ParseDeepSeek("""{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"110.00","granted_balance":"10.00","topped_up_balance":"100.00"}]}""").Balances[0]);
-        Assert.Equal("¥49.59", AgentQuota.ParseKimi("""{"code":0,"data":{"available_balance":49.58894,"voucher_balance":46.58893,"cash_balance":3.00001},"scode":"0x0","status":true}""", "¥").Balances[0]);
-        Assert.Equal("$74.75", AgentQuota.ParseOpenRouter("""{"data":{"total_credits":100.5,"total_usage":25.75}}""").Balances[0]);
+        Assert.Equal(new QuotaBalance("¥", 110m), AgentQuota.ParseDeepSeek("""{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"110.00","granted_balance":"10.00","topped_up_balance":"100.00"}]}""").Balances[0]);
+        Assert.Equal(49.58894m, AgentQuota.ParseKimi("""{"code":0,"data":{"available_balance":49.58894,"voucher_balance":46.58893,"cash_balance":3.00001},"scode":"0x0","status":true}""", "¥").Balances[0].Left);
+        Assert.Equal(new QuotaBalance("$", 74.75m, 100.5m), AgentQuota.ParseOpenRouter("""{"data":{"total_credits":100.5,"total_usage":25.75}}""").Balances[0]);
+    }
+
+    [Fact]
+    public void Total_IsTheBalanceAfterTheLastTopUp()
+    {
+        SeenBalance? seen = null;
+        foreach (var balance in new[] { 100m, 80m, 30m }) seen = SeenBalance.Next(seen, balance);
+        Assert.Equal(100, seen!.Full);
+        seen = SeenBalance.Next(seen, 60);        // topped up by 30
+        Assert.Equal(60, seen.Full);
+        Assert.Equal(60, SeenBalance.Next(seen, 45).Full);
+    }
+
+    [Fact]
+    public void Meters_ShowWhatIsLeft()
+    {
+        Assert.Equal(88, new QuotaMeterViewModel(new QuotaWindow("5 h", 12, "")).Left);
+        Assert.True(new QuotaMeterViewModel(new QuotaWindow("5 h", 85, "")).IsLow);
+        var balance = new QuotaMeterViewModel(new QuotaBalance("¥", 25), 100);
+        Assert.Equal(25, balance.Left);
+        Assert.All(new[] { "¥25.00", "¥100.00", "¥75.00" }, amount => Assert.Contains(amount, balance.Detail));
+        Assert.Equal(100, new QuotaMeterViewModel(new QuotaBalance("¥", 25), 10).Left);   // more than the total that was set
+        Assert.Equal(0, new QuotaMeterViewModel(new QuotaBalance("¥", 0), 0).Left);
+        Assert.Equal(0, new QuotaMeterViewModel(new QuotaBalance("¥", -3), 100).Left);     // in debt
+        Assert.Equal("<1%", new QuotaMeterViewModel(new QuotaBalance("¥", 0.2m), 100).PercentText);
+    }
+
+    [Fact]
+    public void Accounts_WithoutPermission_HaveNothingToShow_ButKeepNumbersWhenOffline()
+    {
+        var account = new QuotaAccountViewModel(new QuotaAccount { Provider = QuotaProvider.DeepSeek });
+        Assert.False(account.HasData);
+        account.Take(QuotaReport.Failed("bad key"));
+        Assert.False(account.HasData);
+        account.Take(AgentQuota.ParseDeepSeek("""{"balance_infos":[{"currency":"CNY","total_balance":"40.00"}]}"""));
+        account.Take(AgentQuota.ParseDeepSeek("""{"balance_infos":[{"currency":"CNY","total_balance":"10.00"}]}"""));
+        Assert.Equal(25, account.Meters[0].Left);
+        account.SetTotal(20);
+        Assert.Equal(50, account.Meters[0].Left);
+        account.Take(QuotaReport.Failed("offline", isTemporary: true));
+        Assert.True(account.HasData);
+        account.Take(QuotaReport.Failed("bad key"));
+        Assert.False(account.HasData);
     }
 
     [Fact]

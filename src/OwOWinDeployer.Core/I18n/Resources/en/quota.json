@@ -17,7 +17,6 @@
   "quota.kimiChina": "Kimi (China)",
   "quota.kimiGlobal": "Kimi (international)",
   "quota.balance": "Balance",
-  "quota.used": "{0}% used",
   "quota.resets": "resets {0}",
   "quota.readAt": "Updated {0}",
   "quota.session": "Current session",
@@ -33,5 +32,14 @@
   "quota.offline": "The service cannot be reached",
   "quota.timeout": "The query timed out. Try again later",
   "quota.unknownAnswer": "The answer was not understood",
-  "quota.noSubscription": "No subscription limits were returned. Run claude in a terminal, sign in with your subscription, then refresh"
+  "quota.noSubscription": "No subscription limits were returned. Run claude in a terminal, sign in with your subscription, then refresh",
+  "quota.left": "{0}% left",
+  "quota.leftTitle": "AI quota left",
+  "quota.usedPercent": "{0}% used",
+  "quota.balanceDetail": "{0} left of {1} · {2} used ({3}%)",
+  "quota.setTotal": "Set total",
+  "quota.setTotalBody": "What is the full amount of “{0}”?\nLeave empty to count from the balance after the last top-up.",
+  "quota.badTotal": "Enter a number greater than 0",
+  "quota.totalSeen": "This service only tells the balance. The total is the balance after the last top-up this app has seen.",
+  "quota.totalOwn": "You set the total."
 }

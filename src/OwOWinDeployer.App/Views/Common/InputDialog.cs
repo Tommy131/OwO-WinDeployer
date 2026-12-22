@@ -11,7 +11,7 @@ public sealed class InputDialog : Window
     private readonly TextBox _box;
     public string Value => _box.Text.Trim();
 
-    public InputDialog(string title, string prompt, string placeholder = "", string initial = "")
+    public InputDialog(string title, string prompt, string placeholder = "", string initial = "", bool allowEmpty = false)
     {
         Title = title;
         Width = 460;
@@ -37,7 +37,7 @@ public sealed class InputDialog : Window
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, IsCancel = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style okS) ok.Style = okS;
         if (Application.Current.TryFindResource("MiniButton") is Style caS) cancel.Style = caS;
-        ok.Click += (_, _) => { if (Value.Length > 0) DialogResult = true; };
+        ok.Click += (_, _) => { if (allowEmpty || Value.Length > 0) DialogResult = true; };
         cancel.Click += (_, _) => DialogResult = false;
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);

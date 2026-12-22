@@ -69,31 +69,32 @@
                 </DockPanel>
                 <ProgressBar Height="2" Margin="0,8,0,0" BorderThickness="0" IsIndeterminate="{Binding IsBusy}" Background="Transparent" Foreground="{DynamicResource Accent}"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{DynamicResource S.quota.refresh}" />
-                <ItemsControl ItemsSource="{Binding Windows}" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Meters}" Focusable="False">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <StackPanel Margin="0,10,0,0">
                         <DockPanel>
-                          <TextBlock DockPanel.Dock="Right" Text="{Binding UsedText}" FontSize="12" FontWeight="SemiBold" />
-                          <TextBlock Text="{Binding Label}" FontSize="13" />
-                          <TextBlock Text="{Binding ResetsText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                          <TextBlock x:Name="LeftText" DockPanel.Dock="Right" Text="{Binding LeftText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                          <TextBlock Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" />
                         </DockPanel>
-                        <ProgressBar Value="{Binding Used, Mode=OneWay}" Height="6" Margin="0,5,0,0" BorderThickness="0" Background="{DynamicResource BorderSoft}" AutomationProperties.Name="{Binding Label}">
-                          <ProgressBar.Style>
-                            <Style TargetType="ProgressBar">
-                              <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                              <Style.Triggers><DataTrigger Binding="{Binding IsLow}" Value="True"><Setter Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger></Style.Triggers>
-                            </Style>
-                          </ProgressBar.Style>
-                        </ProgressBar>
+                        <ProgressBar x:Name="Bar" Value="{Binding Left, Mode=OneWay}" Height="8" Margin="0,5,0,0" BorderThickness="0" Background="{DynamicResource BorderSoft}" Foreground="{DynamicResource Accent}"
+                                     AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding LeftText}" />
+                        <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0" />
                       </StackPanel>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsLow}" Value="True">
+                          <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource WarnFg}" />
+                          <Setter TargetName="LeftText" Property="Foreground" Value="{DynamicResource WarnFg}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding HasBalance, Converter={StaticResource BoolToVis}}">
-                  <TextBlock Text="{DynamicResource S.quota.balance}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Balance}" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,0" />
-                </StackPanel>
+                <DockPanel Margin="0,8,0,0" Visibility="{Binding CanSetTotal, Converter={StaticResource BoolToVis}}">
+                  <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Padding="8,3" Content="{DynamicResource S.quota.setTotal}"
+                          Command="{Binding DataContext.SetTotalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                  <TextBlock Text="{Binding TotalNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                </DockPanel>
                 <TextBlock Text="{Binding Problem}" FontSize="13" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding HasProblem, Converter={StaticResource BoolToVis}}" />
               </StackPanel>
             </Border>

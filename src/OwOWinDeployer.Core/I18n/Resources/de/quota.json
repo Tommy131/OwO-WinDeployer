@@ -17,7 +17,6 @@
   "quota.kimiChina": "Kimi (China)",
   "quota.kimiGlobal": "Kimi (international)",
   "quota.balance": "Guthaben",
-  "quota.used": "{0} % verbraucht",
   "quota.resets": "Zurücksetzung: {0}",
   "quota.readAt": "Stand {0}",
   "quota.session": "Aktuelle Sitzung",
@@ -33,5 +32,14 @@
   "quota.offline": "Der Dienst ist nicht erreichbar",
   "quota.timeout": "Zeitüberschreitung. Versuchen Sie es später erneut",
   "quota.unknownAnswer": "Die Antwort wurde nicht verstanden",
-  "quota.noSubscription": "Es wurden keine Abo-Limits gemeldet. Starten Sie claude im Terminal, melden Sie sich mit Ihrem Abo an und aktualisieren Sie"
+  "quota.noSubscription": "Es wurden keine Abo-Limits gemeldet. Starten Sie claude im Terminal, melden Sie sich mit Ihrem Abo an und aktualisieren Sie",
+  "quota.left": "{0} % übrig",
+  "quota.leftTitle": "KI-Kontingent übrig",
+  "quota.usedPercent": "{0} % verbraucht",
+  "quota.balanceDetail": "{0} von {1} übrig · {2} verbraucht ({3} %)",
+  "quota.setTotal": "Gesamtbetrag",
+  "quota.setTotalBody": "Wie hoch ist der volle Betrag von „{0}“?\nLeer lassen, um ab dem Guthaben nach der letzten Aufladung zu zählen.",
+  "quota.badTotal": "Geben Sie eine Zahl größer als 0 ein",
+  "quota.totalSeen": "Dieser Dienst meldet nur das Guthaben. Als Gesamtbetrag gilt das Guthaben nach der letzten von dieser App bemerkten Aufladung.",
+  "quota.totalOwn": "Den Gesamtbetrag haben Sie festgelegt."
 }

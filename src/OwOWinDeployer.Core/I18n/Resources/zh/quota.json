@@ -17,7 +17,6 @@
   "quota.kimiChina": "Kimi（国内）",
   "quota.kimiGlobal": "Kimi（国际）",
   "quota.balance": "余额",
-  "quota.used": "已用 {0}%",
   "quota.resets": "重置：{0}",
   "quota.readAt": "更新于 {0}",
   "quota.session": "当前会话",
@@ -33,5 +32,14 @@
   "quota.offline": "无法连接到服务",
   "quota.timeout": "查询超时，请稍后再试",
   "quota.unknownAnswer": "无法识别返回的内容",
-  "quota.noSubscription": "没有返回订阅额度。请在终端运行 claude，用订阅账号登录后再刷新"
+  "quota.noSubscription": "没有返回订阅额度。请在终端运行 claude，用订阅账号登录后再刷新",
+  "quota.left": "剩余 {0}%",
+  "quota.leftTitle": "AI 剩余额度",
+  "quota.usedPercent": "已用 {0}%",
+  "quota.balanceDetail": "剩余 {0} / 总额 {1} · 已用 {2}（{3}%）",
+  "quota.setTotal": "设置总额",
+  "quota.setTotalBody": "“{0}”充满时的总额是多少？\n留空则按最近一次充值后的余额自动计算。",
+  "quota.badTotal": "请输入大于 0 的数字",
+  "quota.totalSeen": "该服务只提供余额，总额按本应用记录到的最近一次充值后的余额计算。",
+  "quota.totalOwn": "总额由你设置。"
 }

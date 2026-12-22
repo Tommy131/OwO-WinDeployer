@@ -24,15 +24,37 @@ public sealed class QuotaAccount
     public string Name { get; set; } = "";
     public string ConfigDir { get; set; } = "";
     public string KeyEnc { get; set; } = "";
+    /// <summary>What the user calls a full balance; null to go by the last top-up.</summary>
+    public decimal? OwnTotal { get; set; }
+    /// <summary>Balances seen so far, by currency.</summary>
+    public Dictionary<string, SeenBalance> Seen { get; set; } = new();
+}
+
+/// <summary><paramref name="Full"/> is the balance right after the last top-up that was noticed.</summary>
+public sealed record SeenBalance(decimal Full, decimal Last)
+{
+    /// <summary>A balance only grows by a top-up, and that starts a new count.</summary>
+    public static SeenBalance Next(SeenBalance? before, decimal now) => before == null || now > before.Last ? new(now, now) : before with { Last = now };
 }
 
 /// <summary>A limit that fills up and is reset, e.g. "5 hours, 40 % used".</summary>
 public sealed record QuotaWindow(string Label, double UsedPercent, string Resets);
 
-/// <summary>What is known about an account. <paramref name="Problem"/> says why there is nothing.</summary>
-public sealed record QuotaReport(IReadOnlyList<QuotaWindow> Windows, IReadOnlyList<string> Balances, string Plan = "", string Problem = "")
+/// <summary>Money (or credits) left. <paramref name="Total"/> only where the service tells it.</summary>
+public sealed record QuotaBalance(string Currency, decimal Left, decimal? Total = null)
 {
-    public static QuotaReport Failed(string problem) => new(Array.Empty<QuotaWindow>(), Array.Empty<string>(), "", problem);
+    public const string Credits = "credits";
+    public string Show(decimal amount) => Currency == Credits
+        ? Localizer.Format("quota.credits", amount.ToString("0.##", CultureInfo.InvariantCulture))
+        : Currency + amount.ToString("0.00", CultureInfo.InvariantCulture);
+}
+
+/// <summary>What is known about an account. <paramref name="Problem"/> says why there is nothing;
+/// <paramref name="IsTemporary"/> when the account itself is fine, e.g. without a network.</summary>
+public sealed record QuotaReport(IReadOnlyList<QuotaWindow> Windows, IReadOnlyList<QuotaBalance> Balances, string Plan = "", string Problem = "", bool IsTemporary = false)
+{
+    public bool HasData => Windows.Count > 0 || Balances.Count > 0;
+    public static QuotaReport Failed(string problem, bool isTemporary = false) => new(Array.Empty<QuotaWindow>(), Array.Empty<QuotaBalance>(), "", problem, isTemporary);
 }
 
 /// <summary>Reads how much of an AI subscription or balance is left.
@@ -69,11 +91,11 @@ public static partial class AgentQuota
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Dpapi.Unprotect(account.KeyEnc));
             using var response = await Http.SendAsync(request, ct);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return QuotaReport.Failed(Localizer.T("quota.badKey"));
-            if (!response.IsSuccessStatusCode) return QuotaReport.Failed(Localizer.Format("quota.httpError", (int)response.StatusCode));
+            if (!response.IsSuccessStatusCode) return QuotaReport.Failed(Localizer.Format("quota.httpError", (int)response.StatusCode), isTemporary: true);
             return parse(await response.Content.ReadAsStringAsync(ct));
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return QuotaReport.Failed(Localizer.T("quota.timeout")); }
-        catch (HttpRequestException) { return QuotaReport.Failed(Localizer.T("quota.offline")); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return QuotaReport.Failed(Localizer.T("quota.timeout"), isTemporary: true); }
+        catch (HttpRequestException) { return QuotaReport.Failed(Localizer.T("quota.offline"), isTemporary: true); }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { return QuotaReport.Failed(Localizer.T("quota.unknownAnswer")); }
     }
 
@@ -112,7 +134,7 @@ public static partial class AgentQuota
             windows.Add(new QuotaWindow(ClaudeLabel(title), double.Parse(used.Groups[1].Value, CultureInfo.InvariantCulture), resets.Success ? resets.Groups[1].Value.Trim() : ""));
             title = "";
         }
-        if (windows.Count > 0) return new(windows, Array.Empty<string>());
+        if (windows.Count > 0) return new(windows, Array.Empty<QuotaBalance>());
         // Only the cost of this very call: signed in without a subscription, e.g. with an API key.
         if (text.Contains("cost", StringComparison.OrdinalIgnoreCase)) return QuotaReport.Failed(Localizer.T("quota.noSubscription"));
         var first = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
@@ -173,9 +195,10 @@ public static partial class AgentQuota
             if (limits.TryGetProperty(name, out var window) && window.ValueKind == JsonValueKind.Object)
                 windows.Add(new QuotaWindow(Duration(Number(window, "windowDurationMins")), Number(window, "usedPercent") ?? 0, Moment(Number(window, "resetsAt"))));
 
-        var balances = new List<string>();
-        if (limits.TryGetProperty("credits", out var credits) && credits.ValueKind == JsonValueKind.Object && credits.TryGetProperty("balance", out var balance) && balance.ValueKind is JsonValueKind.String or JsonValueKind.Number)
-            balances.Add(Localizer.Format("quota.credits", balance.ToString()));
+        var balances = new List<QuotaBalance>();
+        if (limits.TryGetProperty("credits", out var credits) && credits.ValueKind == JsonValueKind.Object && credits.TryGetProperty("balance", out var balance)
+            && decimal.TryParse(balance.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var left))
+            balances.Add(new QuotaBalance(QuotaBalance.Credits, left));
         return new(windows, balances, limits.TryGetProperty("planType", out var plan) ? plan.GetString() ?? "" : "");
     }
 
@@ -197,24 +220,22 @@ public static partial class AgentQuota
     {
         using var document = JsonDocument.Parse(json);
         var balances = document.RootElement.GetProperty("balance_infos").EnumerateArray()
-            .Select(b => Money(b.GetProperty("currency").GetString() == "CNY" ? "¥" : "$", decimal.Parse(b.GetProperty("total_balance").GetString()!, CultureInfo.InvariantCulture))).ToList();
+            .Select(b => new QuotaBalance(b.GetProperty("currency").GetString() == "CNY" ? "¥" : "$", decimal.Parse(b.GetProperty("total_balance").GetString()!, CultureInfo.InvariantCulture))).ToList();
         return new(Array.Empty<QuotaWindow>(), balances);
     }
 
     public static QuotaReport ParseKimi(string json, string currency)
     {
         using var document = JsonDocument.Parse(json);
-        return new(Array.Empty<QuotaWindow>(), new[] { Money(currency, document.RootElement.GetProperty("data").GetProperty("available_balance").GetDecimal()) });
+        return new(Array.Empty<QuotaWindow>(), new[] { new QuotaBalance(currency, document.RootElement.GetProperty("data").GetProperty("available_balance").GetDecimal()) });
     }
 
     public static QuotaReport ParseOpenRouter(string json)
     {
         using var document = JsonDocument.Parse(json);
         var data = document.RootElement.GetProperty("data");
-        return new(Array.Empty<QuotaWindow>(), new[] { Money("$", data.GetProperty("total_credits").GetDecimal() - data.GetProperty("total_usage").GetDecimal()) });
+        return new(Array.Empty<QuotaWindow>(), new[] { new QuotaBalance("$", data.GetProperty("total_credits").GetDecimal() - data.GetProperty("total_usage").GetDecimal(), data.GetProperty("total_credits").GetDecimal()) });
     }
-
-    private static string Money(string currency, decimal amount) => currency + amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 /// <summary>The added accounts, in quota.json. Keys are encrypted with DPAPI and never logged.</summary>

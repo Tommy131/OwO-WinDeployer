@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using OwOWinDeployer.App.Services.Infra;
@@ -7,14 +8,37 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Tools;
 
-public sealed class QuotaWindowViewModel(QuotaWindow window)
+/// <summary>One bar: how much is left, of a limit that resets or of a balance.</summary>
+public sealed class QuotaMeterViewModel
 {
-    public string Label => window.Label;
-    public double Used => Math.Clamp(window.UsedPercent, 0, 100);
-    public string UsedText => Localizer.Format("quota.used", Math.Round(window.UsedPercent));
-    public string ResetsText => window.Resets.Length == 0 ? "" : Localizer.Format("quota.resets", window.Resets);
-    /// <summary>Little is left.</summary>
-    public bool IsLow => window.UsedPercent >= 80;
+    public QuotaMeterViewModel(QuotaWindow window)
+    {
+        Left = Math.Clamp(100 - window.UsedPercent, 0, 100);
+        (Label, ShortLabel) = (window.Label, window.Label);
+        Detail = Localizer.Format("quota.usedPercent", Percent(100 - Left)) + (window.Resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", window.Resets));
+    }
+
+    public QuotaMeterViewModel(QuotaBalance balance, decimal total)
+    {
+        total = Math.Max(total, balance.Left);
+        var left = Math.Max(0, balance.Left);
+        Left = total <= 0 ? 0 : (double)(left / total * 100);
+        (Label, ShortLabel) = (Localizer.T("quota.balance"), balance.Show(balance.Left));
+        Detail = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total), balance.Show(total - left), Percent(100 - Left));
+    }
+
+    public string Label { get; }
+    /// <summary>For small places: a balance shows its amount.</summary>
+    public string ShortLabel { get; }
+    /// <summary>Percent left.</summary>
+    public double Left { get; }
+    public string LeftText => Localizer.Format("quota.left", Percent(Left));
+    public string PercentText => Percent(Left) + "%";
+    public string Detail { get; }
+    public bool IsLow => Left <= 20;
+
+    // Never "0" while something is left, nor "100" once something is used.
+    private static string Percent(double value) => value is > 0 and < 1 ? "<1" : value is > 99 and < 100 ? ">99" : $"{value:0}";
 }
 
 public sealed class QuotaAccountViewModel : ObservableObject
@@ -29,31 +53,56 @@ public sealed class QuotaAccountViewModel : ObservableObject
     private bool _isBusy;
     public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
 
-    private QuotaReport? _report;
+    private QuotaReport? _data;    // the last answer with numbers
+    private QuotaReport? _answer;  // the last answer
     public DateTime? ReadAt { get; private set; }
-    public IReadOnlyList<QuotaWindowViewModel> Windows { get; private set; } = Array.Empty<QuotaWindowViewModel>();
-    public string Balance => _report == null ? "" : string.Join("   ", _report.Balances);
-    public bool HasBalance => Balance.Length > 0;
-    public string Plan => _report?.Plan ?? "";
+
+    /// <summary>Raised on the UI thread after every answer.</summary>
+    public event Action? Answered;
+
+    public IReadOnlyList<QuotaMeterViewModel> Meters { get; private set; } = Array.Empty<QuotaMeterViewModel>();
+    /// <summary>Whether there is something to show outside the page: configured, permitted and answered.</summary>
+    public bool HasData => Meters.Count > 0;
+    public string Plan => _data?.Plan ?? "";
     public bool HasPlan => Plan.Length > 0;
-    public string Problem => _report?.Problem ?? "";
+    public string Problem => _answer?.Problem ?? "";
     public bool HasProblem => Problem.Length > 0;
     public string ReadText => ReadAt is { } at ? Localizer.Format("quota.readAt", at.ToString("HH:mm")) : "";
-    /// <summary>One line for small places, such as the panel of the owl.</summary>
-    public string Short => HasProblem ? Problem : Windows.Count > 0 ? string.Join(" · ", Windows.Select(w => $"{w.Label} {w.Used:0}%")) : HasBalance ? Balance : "…";
-    public bool IsLow => Windows.Any(w => w.IsLow);
+
+    /// <summary>The service does not tell the total, so it is counted from the last top-up or set by the user.</summary>
+    public bool CanSetTotal => _data is { Balances.Count: > 0 } data && data.Balances[0].Total == null;
+    public string TotalNote => !CanSetTotal ? "" : Localizer.T(Account.OwnTotal != null ? "quota.totalOwn" : "quota.totalSeen");
 
     public async Task RefreshAsync()
     {
         if (IsBusy) return;
         IsBusy = true;
-        try
-        {
-            _report = await Task.Run(() => AgentQuota.ReadAsync(Account));
-            Windows = _report.Windows.Select(w => new QuotaWindowViewModel(w)).ToList();
-            ReadAt = DateTime.Now;
-        }
+        try { Take(await Task.Run(() => AgentQuota.ReadAsync(Account))); }
         finally { IsBusy = false; }
+    }
+
+    public void Take(QuotaReport answer)
+    {
+        _answer = answer;
+        ReadAt = DateTime.Now;
+        // Without a network the old numbers are still the best there are; a rejected key makes them meaningless.
+        if (answer.HasData || !answer.IsTemporary) _data = answer;
+        if (answer.HasData) foreach (var b in answer.Balances) Account.Seen[b.Currency] = SeenBalance.Next(Account.Seen.GetValueOrDefault(b.Currency), b.Left);
+        ShowNumbers();
+        Answered?.Invoke();
+    }
+
+    public void SetTotal(decimal? total)
+    {
+        Account.OwnTotal = total;
+        ShowNumbers();
+        Answered?.Invoke();
+    }
+
+    private void ShowNumbers()
+    {
+        Meters = _data == null ? Array.Empty<QuotaMeterViewModel>() : _data.Windows.Select(w => new QuotaMeterViewModel(w))
+            .Concat(_data.Balances.Select((b, i) => new QuotaMeterViewModel(b, b.Total ?? (i == 0 ? Account.OwnTotal : null) ?? Account.Seen[b.Currency].Full))).ToList();
         RaiseAllPropertiesChanged();
     }
 
@@ -74,7 +123,8 @@ public sealed class QuotaViewModel : LocalizedObject
 
     public QuotaViewModel()
     {
-        foreach (var account in QuotaStore.Load()) Accounts.Add(new QuotaAccountViewModel(account));
+        foreach (var account in QuotaStore.Load()) Accounts.Add(Watch(new QuotaAccountViewModel(account)));
+        SetTotalCommand = new RelayCommand(p => { if (p is QuotaAccountViewModel a) SetTotal(a); });
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync(force: true), _ => Accounts.Count > 0);
         ShowFormCommand = new RelayCommand(_ => IsAdding = true);
         CancelCommand = new RelayCommand(_ => CloseForm());
@@ -84,12 +134,16 @@ public sealed class QuotaViewModel : LocalizedObject
 
     public ObservableCollection<QuotaAccountViewModel> Accounts { get; } = new();
     public bool IsEmpty => Accounts.Count == 0;
+    /// <summary>The accounts with numbers, for the owl's panel. The others are explained on the page only.</summary>
+    public IReadOnlyList<QuotaAccountViewModel> Ready => Accounts.Where(a => a.HasData).ToList();
+    public bool HasReady => Accounts.Any(a => a.HasData);
 
     public RelayCommand RefreshCommand { get; }
     public RelayCommand ShowFormCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand AddCommand { get; }
     public RelayCommand RemoveCommand { get; }
+    public RelayCommand SetTotalCommand { get; }
 
     // ── adding an account ────────────────────────────────────────────────────
     private bool _isAdding;
@@ -127,18 +181,36 @@ public sealed class QuotaViewModel : LocalizedObject
         if (NeedsKey && string.IsNullOrWhiteSpace(NewKey)) { Error = Localizer.T("quota.keyMissing"); return; }
         if (UsesCli && folder.Length > 0 && !Directory.Exists(Environment.ExpandEnvironmentVariables(folder))) { Error = Localizer.T("quota.folderMissing"); return; }
 
-        var account = new QuotaAccountViewModel(new QuotaAccount
+        var account = Watch(new QuotaAccountViewModel(new QuotaAccount
         {
             Provider = Provider,
             Name = NewName.Trim(),
             ConfigDir = UsesCli ? folder : "",
             KeyEnc = NeedsKey ? QuotaStore.Encrypt(NewKey) : "",
-        });
+        }));
         Accounts.Add(account);
         if (!Save()) { Accounts.Remove(account); return; }
         AuditLog.Action($"AI 额度：添加账号 {account.ProviderName}");
         CloseForm();
         _ = account.RefreshAsync();
+    }
+
+    /// <summary>Balances seen are part of the stored account.</summary>
+    private QuotaAccountViewModel Watch(QuotaAccountViewModel account)
+    {
+        account.Answered += () => { if (Accounts.Contains(account)) Save(); };
+        return account;
+    }
+
+    private void SetTotal(QuotaAccountViewModel account)
+    {
+        var current = account.Account.OwnTotal?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+        var dialog = new InputDialog(Localizer.T("quota.setTotal"), Localizer.Format("quota.setTotalBody", account.Name), initial: current, allowEmpty: true) { Owner = Application.Current.MainWindow };
+        if (dialog.ShowDialog() != true) return;
+        var text = dialog.Value.Trim().Replace(',', '.');
+        if (text.Length == 0) account.SetTotal(null);
+        else if (decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var total) && total > 0) account.SetTotal(total);
+        else Dialogs.Show(Localizer.T("quota.badTotal"), Localizer.T("quota.setTotal"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void Remove(QuotaAccountViewModel account)
@@ -152,6 +224,8 @@ public sealed class QuotaViewModel : LocalizedObject
     private bool Save()
     {
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(Ready));
+        OnPropertyChanged(nameof(HasReady));
         try { QuotaStore.Save(Accounts.Select(a => a.Account)); return true; }
         catch (Exception e) { Error = e.Message; return false; }
     }
