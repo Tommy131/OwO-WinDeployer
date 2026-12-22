@@ -240,6 +240,17 @@ src/OwOWinDeployer.sln
 }
 ```
 
+### 6.1.1 更新检测与升级
+
+已装软件的实际包 ID 经常和清单不一致（`Google.Chrome.EXE`、`OpenJS.NodeJS.24`、应用商店版的 OBS 和微信），所以检测与升级都按**实际安装的包**进行（`WingetPackages`）：
+
+1. 解析一次 `winget upgrade` 的表格（含“需要显式目标”的第二张表）。表头随系统语言变化，因此按行从右向左读取：源、可用版本、当前版本、ID、其余为名称。
+2. 按顺序匹配清单条目：ID 完全一致；仅多一个版本号或安装器后缀的变体（`.24`、`.EXE`、`.MSI`，不含 `.LTS`、`.Community` 这类不同产品）；应用商店版按名称匹配。`manual` / `github-release` / `exe` / `local` 条目按名称匹配，也可用 `detect.wingetId` 指明。
+3. 升级时使用匹配到的 ID 和源。安装器类型不同导致 winget 无法覆盖时，明确提示改在软件内更新。
+4. winget 不认识的 `github-release` 条目：已装版本（注册表 `DisplayVersion`）低于最新发布时标记可更新，点更新打开发布版选择。只查询已安装的条目（GitHub 匿名接口每小时 60 次），且不阻塞安装中心加载。
+
+没有自动更新途径的软件不标“可更新”。
+
 ### 6.2 安装方式字段表
 
 | method | 关键字段 | 行为 |
@@ -621,9 +632,12 @@ GNOME Remote Desktop 没有原始 USB 通道，连接页的勾选不能让远程
 
 ### 18.2 网络工具
 
+- **页面结构**：标题下一行标签页（Ping / 性能 / 站点 / 端口）。每页自上而下为：一排带标签的输入框与唯一的主按钮（回车等同点击）、结果指标卡、结果区。结果区左上角一行状态文字（提示、进行中、结论或错误），右上角复制与清除。
+- **Ping**（`NetProbe.PingAsync`）：使用 `System.Net.NetworkInformation.Ping`，不经过命令行；每秒一次，超时 4 秒。指标为收发次数、丢包率、最短 / 平均 / 最长耗时。
+- **站点安全测试**：一次 GET，指标为状态码、响应时间、HTTP/HTTPS、安全响应头个数（HSTS、CSP、X-Content-Type-Options、X-Frame-Options、Referrer-Policy；CSP 的 `frame-ancestors` 可代替 X-Frame-Options）。下方先列这几项，再列全部响应头。
 - **端口扫描**（`PortScanner`）：TCP 连接扫描，最多 100 个并发。无响应的端口重试一次。关闭 Windows 对被拒连接的自动重试（`SIO_TCP_INITIAL_RTO`），否则关闭的端口约 2 秒才返回，会被误判为无响应。
 - **性能测试**（`PerfTester`）：客户端达到时长或发送上限后自动停止，避免遗忘的测试持续占用网络。UDP 只统计发送量，实际送达以接收端为准。
-- 目标支持 IPv4、IPv6 与主机名。Ping 的目标会进入 `cmd.exe` 命令行，因此输入校验不接受任何 Shell 特殊字符。
+- 目标支持 IPv4、IPv6 与主机名，输入校验不接受其他字符。
 
 ### 18.3 键盘状态组件
 
