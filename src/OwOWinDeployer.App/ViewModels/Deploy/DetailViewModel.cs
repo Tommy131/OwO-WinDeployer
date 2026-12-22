@@ -74,6 +74,7 @@ public sealed class DetailViewModel : LocalizedObject
             "conda" => Localizer.T("detail.source.conda"),
             "vscode-ext" => Localizer.T("detail.source.vscodeExt"),
             "script" => Localizer.T("detail.source.script"),
+            "github-setup" => Localizer.T("detail.source.githubSetup"),
             _ => ins.Method,
         };
         PackageId = ins.Id ?? (ins.Ids is { Count: > 0 } ? string.Join(", ", ins.Ids) : "—");
@@ -132,7 +133,7 @@ public sealed class DetailViewModel : LocalizedObject
     public bool ShowDowngrade => Item.IsInstalled && CanChooseVersion && _selectedVersion != Latest
                                  && _version != "—" && CompareVersions(_selectedVersion, _version) < 0;
     public bool ShowUpdate => Item.CanUpdate && !ShowDowngrade;
-    public bool CanUninstall => Item.IsInstalled && Item.Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git";
+    public bool CanUninstall => Item.IsInstalled && Item.Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
     public bool CanLaunch => Item.IsInstalled;
     public bool CanStop => Item.IsInstalled && _isRunningProc;   // hide 结束进程 when not running
     public bool CanRestart => Item.IsInstalled;
@@ -286,6 +287,7 @@ public sealed class DetailViewModel : LocalizedObject
     {
         "portable" => ins.ExtractTo != null ? _resolver.Resolve(Item.Model.InstallPathOverride ?? ins.ExtractTo) : null,
         "git" => ins.Dest != null ? _resolver.Resolve(Item.Model.InstallPathOverride ?? ins.Dest) : null,
+        "github-setup" => Item.Model.Detect?.Path is { } exe ? System.IO.Path.GetDirectoryName(_resolver.Resolve(exe)) : null,
         _ => null,
     };
 

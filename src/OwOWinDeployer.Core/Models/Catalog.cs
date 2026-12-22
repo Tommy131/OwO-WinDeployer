@@ -95,6 +95,16 @@ public sealed class InstallSpec
 
     // script
     public string? Run { get; set; }
+
+    // github-setup (a GitHub release archive carrying its own setup program): Repo is "owner/name", Run is
+    // the program inside the archive, Args are its install arguments, detect.path is where it ends up.
+    public string? Asset { get; set; }          // wildcard for the archive asset, e.g. "*-windows-x64.zip"
+    public string? Sums { get; set; }           // checksum list asset, e.g. "SHA256SUMS.txt"
+    public string? Requires { get; set; }       // file Args depend on; without it FallbackArgs are used
+    public string? FallbackArgs { get; set; }
+    public string? UpdateArgs { get; set; }
+    public string? UninstallArgs { get; set; }
+    public string? PurgeArgs { get; set; }      // uninstall that also deletes the program's data
 }
 
 /// <summary>Idempotency probe — how to tell an item is already installed.</summary>

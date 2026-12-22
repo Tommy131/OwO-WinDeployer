@@ -751,6 +751,9 @@
       <DataTemplate DataType="{x:Type vmsys:MaintenanceViewModel}">
         <vsys:MaintenanceView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type vmsys:DiskCleanViewModel}">
+        <vsys:DiskCleanView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vmterm:TerminalViewModel}">
         <vterm:TerminalView />
       </DataTemplate>

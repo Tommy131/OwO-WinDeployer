@@ -12,7 +12,7 @@ namespace OwOWinDeployer.Core.Engine;
 /// (idempotent, fetches the latest). "No applicable upgrade" is reported as success, not failure.</summary>
 public static class Updater
 {
-    public static readonly string[] SupportedMethods = { "winget", "winget-bundle", "git", "portable", "vscode-ext" };
+    public static readonly string[] SupportedMethods = { "winget", "winget-bundle", "git", "portable", "vscode-ext", "github-setup" };
 
     public static bool CanUpdate(CatalogItem item)
         => SupportedMethods.Contains(item.Install.Method) || item.PendingUpgrades.Count > 0;
@@ -55,6 +55,9 @@ public static class Updater
 
             case "vscode-ext":
                 return await new VscodeExtInstaller().RunAsync(item, ctx);
+
+            case "github-setup":
+                return await new GithubSetupInstaller().RunAsync(item, ctx);
 
             default:
                 return StepOutcome.Fail(Localizer.T("engine.update.unsupported"));

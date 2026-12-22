@@ -1,4 +1,10 @@
 {
+  "install.view.cards": "Kacheln",
+  "install.view.cardsTip": "Kacheln nach Kategorie",
+  "install.view.list": "Liste",
+  "install.view.listTip": "Ein Programm pro Zeile mit Beschreibung",
+  "install.loading": "Softwareliste wird geladen …",
+  "install.empty": "Keine Software passt zu Suche und Filtern",
   "cat.ai": "KI-Tools",
   "cat.browser": "Browser",
   "cat.db-api": "Datenbank / API",

@@ -184,6 +184,7 @@
   "nginx": "High-performance web server / reverse proxy (portable, manageable under Service Config)",
   "apache": "Apache 2.4 web server (Apache Lounge official Win64 build, needs VC++ 2026/VS18 x64 runtimes)",
   "tomcat": "Java Servlet container (portable, CATALINA_HOME set automatically)",
+  "owo-host": "Host management panel: watch this machine and manage VMware VMs from a browser (one-click deploy, LAN only)",
   "uv": "Python package and environment manager",
   "pnpm": "Disk-efficient Node package manager",
   "nodejs-lts": "JavaScript runtime (long-term support)",

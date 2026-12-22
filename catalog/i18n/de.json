@@ -184,6 +184,7 @@
   "nginx": "Hochleistungs-Webserver / Reverse-Proxy (portabel, unter „Dienstkonfiguration“ verwaltbar)",
   "apache": "Apache 2.4 Webserver (offizieller Apache-Lounge-Win64-Build, benötigt VC++ 2026/VS18 x64 Laufzeitbibliotheken)",
   "tomcat": "Java-Servlet-Container (portabel, CATALINA_HOME wird automatisch gesetzt)",
+  "owo-host": "Host-Verwaltung im Browser: Rechnerstatus und VMware-VMs (Ein-Klick-Bereitstellung, nur im LAN)",
   "uv": "Paket- und Umgebungsmanager für Python",
   "pnpm": "Platzsparender Node-Paketmanager",
   "nodejs-lts": "JavaScript-Laufzeit (Langzeit-Support)",

@@ -41,6 +41,7 @@ public sealed class MainViewModel : LocalizedObject
     public SystemOverviewViewModel SystemOverview { get; } = new();
     public PowerViewModel Power { get; } = new();
     public MaintenanceViewModel Maintenance { get; } = new();
+    public DiskCleanViewModel DiskClean { get; } = new();
     public WslViewModel Wsl { get; } = new();
     public TweaksViewModel Tweaks { get; } = new();
     public AdvancedToolsViewModel AdvancedTools { get; } = new();
@@ -102,6 +103,7 @@ public sealed class MainViewModel : LocalizedObject
         TempMonitor.Overheat += OnTempOverheat;
         TempMonitor.Resolved += OnTempResolved;
         SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) NavigateTo(n.Page); });
+        Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
@@ -454,6 +456,7 @@ public sealed class MainViewModel : LocalizedObject
         system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
         system.Items.Add(new("\uE945", "nav.power", Power, UsageLevel.Standard, pageKey: "nav.power"));
         system.Items.Add(new("", "nav.maintenance", Maintenance, UsageLevel.Standard, pageKey: "nav.maintenance"));
+        system.Items.Add(new("\uE74D", "nav.diskClean", DiskClean, UsageLevel.Standard, pageKey: "nav.diskClean"));
         system.Items.Add(new("", "nav.processes", Processes, UsageLevel.Standard, pageKey: "nav.processes"));
         system.Items.Add(new("", "nav.startup", Startup, UsageLevel.Standard, pageKey: "nav.startup"));
         system.Items.Add(new("", "nav.envVars", EnvVars, UsageLevel.Standard, pageKey: "nav.envVars"));

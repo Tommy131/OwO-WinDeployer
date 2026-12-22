@@ -1,4 +1,5 @@
 {
+  "nav.diskClean": "Disk cleanup",
   "nav.group.deploy": "Deploy",
   "nav.group.system": "System",
   "nav.group.dev": "Development",

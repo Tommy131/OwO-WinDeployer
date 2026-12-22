@@ -18,6 +18,9 @@ public sealed class AppSettings
     public string? ProxyUrl { get; set; }
     public string? Theme { get; set; }   // system | light | dark
 
+    /// <summary>软件安装中心以列表详情显示（默认平铺卡片）。</summary>
+    public bool InstallListView { get; set; }
+
     /// <summary>接收预览版（pre-release）更新提示。默认关闭；若当前运行的就是预览版，则无论此项如何都会检测预览版。</summary>
     public bool PreReleaseUpdates { get; set; }
     /// <summary>用户选择「忽略此版本」的发布 tag（如 v1.3.1）。启动检查遇到同一 tag 时不再打扰；出现更新的版本会重新提示。手动「检查更新」不受影响。</summary>
@@ -216,6 +219,12 @@ public static class SettingsStore
     public static void SetFtpTab(int tab)
     {
         try { var s = Load(); s.FtpTab = tab; Save(s); } catch { /* best effort */ }
+    }
+
+    /// <summary>Whether the install center shows a detail list instead of tiles.</summary>
+    public static void SetInstallListView(bool list)
+    {
+        try { var s = Load(); s.InstallListView = list; Save(s); } catch { /* best effort */ }
     }
 
     public static void SetNavCollapsed(bool collapsed)

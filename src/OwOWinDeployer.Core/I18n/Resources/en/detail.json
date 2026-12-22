@@ -35,6 +35,7 @@
   "detail.source.local": "Local installer",
   "detail.source.portable": "Portable package (zip)",
   "detail.source.script": "Script",
+  "detail.source.githubSetup": "GitHub release (one-click deploy)",
   "detail.source.vscodeExt": "VS Code extension",
   "detail.source.wingetBundle": "winget (bundle)",
   "detail.status.installed": "Installed",
