@@ -4,15 +4,31 @@ using System.Windows.Threading;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
-/// <summary>Coarse areas of the keyboard. There are only four on purpose: more would let an onlooker guess what is
-/// being typed from the places that light up.</summary>
+/// <summary>Coarse areas of the keyboard. Few on purpose, and <see cref="KeyLayout.PlaceOf"/> narrows them down only a
+/// little for keys that write text: more would let an onlooker guess what is being typed from the places that light
+/// up.</summary>
 public enum KeyZone { Left, Middle, Right, Space }
 
 /// <summary>One key press. <paramref name="Press"/> is a running number that says which release belongs to it.
 /// <paramref name="IsText"/> tells keys that write something from shortcuts and control keys, for measuring the typing
 /// speed. <paramref name="Label"/> is null unless labels were asked for. <paramref name="Spot"/> is the same number when
-/// the same key is pressed again within a few seconds, and says nothing about which key it is; 0 is unknown.</summary>
-public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label, bool IsText = false, int Spot = 0);
+/// the same key is pressed again within a few seconds, and says nothing about which key it is; 0 is unknown.
+/// <paramref name="Place"/> narrows the area down, see <see cref="KeyLayout.PlaceOf"/>.</summary>
+public readonly record struct KeyTap(KeyZone Zone, int Press, string? Label, bool IsText = false, int Spot = 0, KeyPlace? Place = null);
+
+/// <summary>A block of caps on the small keyboard of the pet, as the user sees a keyboard: row 0 is the one with the
+/// space bar, row 3 the top one; column 0 is on the left, 8 on the right.</summary>
+public readonly record struct KeyPlace(int FromRow, int ToRow, int FromColumn, int ToColumn)
+{
+    public static KeyPlace Cap(int row, int column) => new(row, row, column, column);
+    public bool Contains(int row, int column) => row >= FromRow && row <= ToRow && column >= FromColumn && column <= ToColumn;
+
+    /// <summary>All that is known from the area alone.</summary>
+    public static KeyPlace Of(KeyZone zone) => zone switch
+    {
+        KeyZone.Space => new(0, 0, 3, 5), KeyZone.Left => new(1, 3, 0, 2), KeyZone.Middle => new(1, 3, 3, 5), _ => new(1, 3, 6, 8),
+    };
+}
 
 /// <summary>Numbers for the keys in use, so that pressing one again can be shown in the same place. The numbers just
 /// count up, and a key that rests is forgotten: with a lasting number for every key, somebody watching long enough
@@ -41,7 +57,7 @@ public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 /// <summary>Notices key presses in every program, for the keyboard widget. It uses Raw Input rather than a
 /// keyboard hook: it cannot delay, change or block what the user types.
 ///
-/// Privacy: a press is turned into one of four <see cref="KeyZone"/>s and forgotten three seconds after its release at
+/// Privacy: a press is turned into a rough <see cref="KeyPlace"/> (exact only for keys that write nothing) and forgotten three seconds after its release at
 /// the latest (<see cref="KeySpots"/>). Which key it was leaves this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere.
 /// Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
@@ -126,7 +142,7 @@ public sealed class KeyboardMonitor : IDisposable
             ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
             : null;
         var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
-        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), _spots.Use(key, now)));
+        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), _spots.Use(key, now), KeyLayout.PlaceOf(key)));
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
@@ -228,6 +244,38 @@ public static class KeyLayout
         (>= 0x05 and <= 0x08) or (>= 0x13 and <= 0x16) or (>= 0x21 and <= 0x24) or (>= 0x2F and <= 0x32) or (>= 0x3F and <= 0x42) => KeyZone.Middle,
         _ => KeyZone.Right,   // the rest of the letters, Enter, arrows, number pad…
     };
+
+    /// <summary>Where a key is shown. Keys that write nothing have a cap of their own, near their real place. For
+    /// letters, digits and punctuation only left, middle or right and the upper or lower half are told, and the middle row
+    /// belongs to both halves: with a cap for every letter, the small keyboard would spell out passwords.</summary>
+    public static KeyPlace PlaceOf(int key)
+    {
+        switch (key)
+        {
+            case LeftCtrl: return KeyPlace.Cap(0, 0);
+            case 0x15B: return KeyPlace.Cap(0, 1);                                  // left Win
+            case 0x38: return KeyPlace.Cap(0, 2);                                   // left Alt
+            case 0x39: return KeyPlace.Of(KeyZone.Space);
+            case RightAlt or 0x14B: return KeyPlace.Cap(0, 6);                      // …, left arrow
+            case 0x15C or 0x15D or 0x150: return KeyPlace.Cap(0, 7);                // right Win, Menu, down arrow
+            case 0x11D or 0x14D: return KeyPlace.Cap(0, 8);                         // right Ctrl, right arrow
+            case 0x2A: return KeyPlace.Cap(1, 0);                                   // left Shift
+            case 0x148: return KeyPlace.Cap(1, 7);                                  // up arrow
+            case 0x36: return KeyPlace.Cap(1, 8);                                   // right Shift
+            case 0x3A: return KeyPlace.Cap(2, 0);                                   // Caps Lock
+            case 0x1C or 0x11C: return KeyPlace.Cap(2, 8);                          // Enter
+            case 0x01 or 0x0F: return KeyPlace.Cap(3, 0);                           // Esc, Tab
+            case 0x0E or 0x153: return KeyPlace.Cap(3, 8);                          // Backspace, Delete
+            case >= 0x3B and <= 0x44 or 0x57 or 0x58:                               // F1 … F12
+                var number = key switch { 0x57 => 11, 0x58 => 12, _ => key - 0x3A };
+                return KeyPlace.Cap(3, 1 + (number - 1) * 7 / 12);
+            case 0x147 or 0x149 or 0x14F or 0x151 or 0x152 or 0x137 or 0x45 or 0x46 or 0x21D: return new(2, 3, 7, 8);   // Home, End, Num Lock …
+            case >= 0x47 and <= 0x53 or 0x37 or 0x135: return new(1, 3, 6, 7);      // number pad
+        }
+        var upper = key is 0x29 or >= 0x02 and <= 0x0D or >= 0x10 and <= 0x1B;
+        var (from, to) = ZoneOf(key) switch { KeyZone.Left => (1, 2), KeyZone.Middle => (3, 5), _ => (6, 7) };
+        return upper ? new(2, 3, from, to) : new(1, 2, from, to);
+    }
 
     private static readonly Dictionary<int, string> Names = new()
     {

@@ -70,6 +70,44 @@ public class KeyWidgetTests
     });
 
     [Fact]
+    public void NeighbouringKeys_StrikeNeighbouringCaps() => OnUiThread(() =>
+    {
+        var board = new KeyboardBoard();
+        var press = 0;
+        System.Windows.Point Strike(int key) => board.Press(KeyLayout.ZoneOf(key), ++press, place: KeyLayout.PlaceOf(key));
+        for (var again = 0; again < 5; again++)
+        {
+            // Seen from the pet, so the left side of the user is on the right.
+            System.Windows.Point ctrl = Strike(KeyLayout.LeftCtrl), win = Strike(0x15B), alt = Strike(0x38), space = Strike(0x39);
+            Assert.True(ctrl.X > win.X && win.X > alt.X && alt.X > space.X);
+            Assert.True(ctrl.Y == win.Y && win.Y == alt.Y && alt.Y == space.Y);
+            Assert.InRange(ctrl.X - alt.X, 30, 45);
+            System.Windows.Point shift = Strike(0x2A), caps = Strike(0x3A), tab = Strike(0x0F);
+            Assert.True(shift.X == ctrl.X && caps.X == ctrl.X && tab.X == ctrl.X);
+            Assert.True(ctrl.Y < shift.Y && shift.Y < caps.Y && caps.Y < tab.Y);
+            Assert.True(Strike(0x1C).X < space.X && Strike(0x0E).X < space.X);          // Enter and Backspace
+        }
+    });
+
+    [Fact]
+    public void Letters_AreOnlyShownRoughly()
+    {
+        // Everything that writes text: the main block without control keys, and the key beside left Shift.
+        var writing = Enumerable.Range(0x02, 12).Concat(Enumerable.Range(0x10, 12)).Concat(Enumerable.Range(0x1E, 11)).Concat(Enumerable.Range(0x2B, 11)).Append(0x29).Append(0x56).ToList();
+        foreach (var group in writing.GroupBy(KeyLayout.PlaceOf))
+        {
+            Assert.True(group.Count() >= 7, $"{group.Key}: only {group.Count()} keys");
+            var place = group.Key;
+            Assert.True((place.ToRow - place.FromRow + 1) * (place.ToColumn - place.FromColumn + 1) >= 4);
+            Assert.True(place.Contains(2, place.FromColumn));                             // the shared row
+        }
+        Assert.Equal(6, writing.Select(KeyLayout.PlaceOf).Distinct().Count());
+        // Control keys do not sit among them.
+        foreach (var key in new[] { 0x1D, 0x15B, 0x38, 0x2A, 0x3A, 0x0F, 0x1C, 0x0E, 0x36 })
+            Assert.DoesNotContain(writing.Select(KeyLayout.PlaceOf), p => p.Contains(KeyLayout.PlaceOf(key).FromRow, KeyLayout.PlaceOf(key).FromColumn));
+    }
+
+    [Fact]
     public void QuickStrokes_CanBeSeenOneByOne() => OnUiThread(() =>
     {
         var board = new KeyboardBoard();

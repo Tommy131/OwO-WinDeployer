@@ -5,8 +5,8 @@ using OwOWinDeployer.App.Services.Sys;
 namespace OwOWinDeployer.App.Views.Pet;
 
 /// <summary>The little keyboard in front of the pet, facing it: the space bar is next to the pet, and what the user
-/// types with the left hand is on the right. It knows areas, not keys: a press pushes down a random cap of its area,
-/// and the same one again while the same key stays in use.</summary>
+/// types with the left hand is on the right. It knows places, not keys: a press pushes down a random cap of the block
+/// it is given, and the same one again while the same key stays in use.</summary>
 public sealed class KeyboardBoard : FrameworkElement
 {
     public const double BoardWidth = 196, BoardHeight = 72;
@@ -18,10 +18,11 @@ public sealed class KeyboardBoard : FrameworkElement
     private static readonly Color Up = (Color)ColorConverter.ConvertFromString("#FFFFFF"), Down = (Color)ColorConverter.ConvertFromString("#5DB2FA");
     private static readonly Pen CasePen = FrozenPen(CaseEdge, 2);
 
-    private sealed class Cap(Rect place, KeyZone zone)
+    /// <summary><paramref name="row"/> and <paramref name="column"/> as in <see cref="KeyPlace"/>.</summary>
+    private sealed class Cap(Rect place, int row, int column)
     {
         public readonly Rect Place = place;
-        public readonly KeyZone Zone = zone;
+        public readonly int Row = row, Column = column;
         public double Pushed;                      // 0 up … 1 down
         public double DownFor;                     // ms since it was pressed
         public readonly HashSet<int> HeldBy = new();
@@ -38,22 +39,28 @@ public sealed class KeyboardBoard : FrameworkElement
     {
         Width = BoardWidth;
         Height = BoardHeight;
-        _caps.Add(new Cap(new Rect(Edge + 2 * CapWidth, Edge, 5 * CapWidth, RowHeight - 1), KeyZone.Space) { DownFor = MinDownMs });
-        for (var row = 0; row < Rows; row++)
+        // The row of the space bar is next to the pet, and the left side of the user is on the right.
+        for (var row = 0; row <= Rows; row++)
             for (var column = 0; column < Columns; column++)
-                _caps.Add(new Cap(new Rect(Edge + column * CapWidth, Edge + (row + 1) * RowHeight, CapWidth, RowHeight),
-                    column < 3 ? KeyZone.Right : column < 6 ? KeyZone.Middle : KeyZone.Left) { DownFor = MinDownMs });
+            {
+                if (row == 0 && column is 3 or 5) continue;               // under the space bar
+                var wide = row == 0 && column == 4 ? 3 : 1;
+                var left = Edge + (Columns - 1 - column - wide / 2) * CapWidth;
+                _caps.Add(new Cap(new Rect(left, Edge + row * RowHeight, wide * CapWidth, RowHeight), row, column) { DownFor = MinDownMs });
+            }
     }
 
-    /// <summary>Push down a cap of the area until <see cref="Release"/> is called with the same number. The same
-    /// <paramref name="spot"/> means the same cap. Returns where a wing should hit, in this element's coordinates.</summary>
-    public Point Press(KeyZone zone, int press, int spot = 0)
+    /// <summary>Push down a cap of the place, or of the area if that is all there is, until <see cref="Release"/> is
+    /// called with the same number. The same <paramref name="spot"/> means the same cap. Returns where a wing should hit,
+    /// in this element's coordinates.</summary>
+    public Point Press(KeyZone zone, int press, int spot = 0, KeyPlace? place = null)
     {
-        var cap = spot != 0 ? _caps.FirstOrDefault(c => c.Zone == zone && c.Spot == spot) : null;
+        var block = place ?? KeyPlace.Of(zone);
+        var cap = spot != 0 ? _caps.FirstOrDefault(c => c.Spot == spot && block.Contains(c.Row, c.Column)) : null;
         if (cap == null)
         {
             // One of those that rested longest, so that keys used together get caps of their own.
-            var resting = _caps.Where(c => c.Zone == zone).OrderBy(c => c.HeldBy.Count).ThenBy(c => c.UsedAt).ToList();
+            var resting = _caps.Where(c => block.Contains(c.Row, c.Column)).OrderBy(c => c.HeldBy.Count).ThenBy(c => c.UsedAt).ToList();
             cap = resting[_random.Next((resting.Count + 1) / 2)];
             cap.Spot = spot;
         }

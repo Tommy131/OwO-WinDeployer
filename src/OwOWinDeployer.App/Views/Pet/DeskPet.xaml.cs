@@ -117,7 +117,7 @@ public partial class DeskPet : UserControl
         _now = DateTime.UtcNow;
         _pace.Tap(_now);
         _nextThought = default;   // notice at once that the user is back
-        var target = Board.Press(tap.Zone, tap.Press, tap.Spot) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
+        var target = Board.Press(tap.Zone, tap.Press, tap.Spot, tap.Place) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
         if (_night) return;
         if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }
 
