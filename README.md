@@ -1017,8 +1017,8 @@ This project is released to the public under the **CC BY-NC-SA 4.0** (Creative C
 
 **HanskiJay** (GitHub: **Tommy131**) is the sole copyright holder and is **not bound by the NonCommercial restriction**. The author retains all rights, including commercial use and the right to issue the software under different terms (dual-licensing).
 
-**Commercial licensing inquiries**: hanskijay@owoblog.com · <https://owoblog.com/service>
+**Commercial licensing inquiries**: hanskijay@owoblog.com · <https://service.owoserver.com>
 
 ---
 
-Copyright © 2026 HanskiJay (GitHub: [Tommy131](https://github.com/Tommy131)) · <hanskijay@owoblog.com> · <https://owoblog.com/>
+Copyright © 2026 HanskiJay (GitHub: [Tommy131](https://github.com/Tommy131)) · <hanskijay@owoblog.com> · <https://hanskijay.dev/>

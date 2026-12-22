@@ -1003,8 +1003,8 @@ owodeploy <命令> [选项]
 
 作者 **HanskiJay**（GitHub：**Tommy131**）为唯一版权持有人，**不受「非商业」限制约束**，保留包括商业使用与另行授权（双重许可）在内的全部权利。
 
-**商业授权咨询**：hanskijay@owoblog.com · <https://owoblog.com/service>
+**商业授权咨询**：hanskijay@owoblog.com · <https://service.owoserver.com>
 
 ---
 
-Copyright © 2026 HanskiJay（GitHub：[Tommy131](https://github.com/Tommy131)） · <hanskijay@owoblog.com> · <https://owoblog.com/>
+Copyright © 2026 HanskiJay（GitHub：[Tommy131](https://github.com/Tommy131)） · <hanskijay@owoblog.com> · <https://hanskijay.dev/>
