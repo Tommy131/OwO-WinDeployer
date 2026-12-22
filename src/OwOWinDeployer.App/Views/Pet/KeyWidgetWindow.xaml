@@ -1,0 +1,49 @@
+<Window x:Class="OwOWinDeployer.App.Views.Pet.KeyWidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
+        Title="{DynamicResource S.pet.title}" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight">
+  <Window.Resources>
+    <Style x:Key="Chip" TargetType="Border">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="Margin" Value="3,0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource CardBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource MiniButton}">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Root" Cursor="SizeAll">
+    <Grid.LayoutTransform><ScaleTransform x:Name="Zoom" /></Grid.LayoutTransform>
+    <StackPanel>
+      <!-- one row for both: the buttons appear under the pointer, the keys while typing -->
+      <Grid Height="32" MinWidth="190">
+        <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+          <TextBlock x:Name="KeyText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+        </Border>
+        <StackPanel x:Name="Tools" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Arrow" Visibility="Collapsed">
+          <Button x:Name="PauseButton" Style="{StaticResource Tool}"><TextBlock x:Name="PauseGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+          <Button x:Name="PinButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.pin}" AutomationProperties.Name="{DynamicResource S.widget.pin}">
+            <TextBlock x:Name="PinGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+          <Button x:Name="CloseButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.close}" AutomationProperties.Name="{DynamicResource S.widget.close}">
+            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+        </StackPanel>
+      </Grid>
+      <pet:OwlPet x:Name="Owl" HorizontalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,4">
+        <Border x:Name="CapsChip" Style="{StaticResource Chip}"><TextBlock x:Name="CapsText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=CapsChip}" /></Border>
+        <Border x:Name="NumChip" Style="{StaticResource Chip}"><TextBlock x:Name="NumText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" /></Border>
+        <Border x:Name="ScrollChip" Style="{StaticResource Chip}"><TextBlock x:Name="ScrollText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=ScrollChip}" /></Border>
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</Window>

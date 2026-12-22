@@ -493,6 +493,60 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>调整风格/配色/灵敏度时触发，让桌面组件实时应用新的可视化设置。</summary>
     public event Action? AudioWidgetVisualChanged;
 
+    // ── 键盘状态组件（即时生效并持久化）────────────────────────────────
+    public event Action<bool>? ShowKeyWidgetChanged;
+    public event Action? KeyWidgetChanged;
+
+    public bool ShowKeyWidget
+    {
+        get => _s.ShowKeyWidget;
+        set
+        {
+            if (_s.ShowKeyWidget == value) return;
+            if (value && !_s.KeyWidgetNoticeAccepted)
+            {
+                if (!Confirm("pet.notice", MessageBoxImage.Information)) { OnPropertyChanged(); return; }
+                _s.KeyWidgetNoticeAccepted = true;
+            }
+            _s.ShowKeyWidget = value;
+            SettingsStore.Save(_s);
+            OnPropertyChanged();
+            AuditLog.Action($"键盘状态组件：{(value ? "开启" : "关闭")}");
+            ShowKeyWidgetChanged?.Invoke(value);
+        }
+    }
+
+    public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
+    public bool KeyWidgetClickThrough { get => _s.KeyWidgetClickThrough; set => SetKeyWidget(() => _s.KeyWidgetClickThrough = value); }
+
+    public bool KeyWidgetShowKeys
+    {
+        get => _s.KeyWidgetShowKeys;
+        set
+        {
+            if (value && !_s.KeyWidgetShowKeys && !Confirm("pet.keysNotice", MessageBoxImage.Warning)) { OnPropertyChanged(); return; }
+            SetKeyWidget(() => _s.KeyWidgetShowKeys = value);
+        }
+    }
+
+    public double KeyWidgetScale
+    {
+        get => _s.KeyWidgetScale;
+        set { SetKeyWidget(() => _s.KeyWidgetScale = Math.Round(Math.Clamp(value, 0.5, 2), 2)); OnPropertyChanged(nameof(KeyWidgetScaleText)); }
+    }
+    public string KeyWidgetScaleText => $"{_s.KeyWidgetScale * 100:0}%";
+
+    private void SetKeyWidget(Action change, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        change();
+        SettingsStore.Save(_s);
+        OnPropertyChanged(name);
+        KeyWidgetChanged?.Invoke();
+    }
+
+    private static bool Confirm(string key, MessageBoxImage icon)
+        => Dialogs.Show(Localizer.T(key), Localizer.T("pet.title"), MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes;
+
     // ── 硬件温度监控（即时生效并持久化）────────────────────────────────────
     public RelayCommand TestTtsCommand { get; }
 

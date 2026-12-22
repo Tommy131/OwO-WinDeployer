@@ -98,6 +98,22 @@ public sealed class AppSettings
     /// <summary>鼠标穿透：开启后点击穿过组件落到桌面（组件变为纯装饰、不可交互，需在设置页关闭）。默认关闭。</summary>
     public bool AudioWidgetClickThrough { get; set; }
 
+    // ── 键盘状态桌面组件（锁定键指示 + 打字宠物）───────────────
+    /// <summary>显示键盘状态组件。默认关闭；只在组件可见且未暂停时监听键盘，按键不保存、不记日志、不联网。</summary>
+    public bool ShowKeyWidget { get; set; }
+    /// <summary>用户已确认过「会监听键盘」的说明。</summary>
+    public bool KeyWidgetNoticeAccepted { get; set; }
+    public bool KeyWidgetShowPet { get; set; } = true;
+    /// <summary>在组件上显示按下的键。默认关闭：密码也会显示出来。</summary>
+    public bool KeyWidgetShowKeys { get; set; }
+    /// <summary>鼠标穿透：组件不可点击，需在设置页关闭。</summary>
+    public bool KeyWidgetClickThrough { get; set; }
+    public bool KeyWidgetPinned { get; set; } = true;
+    /// <summary>大小倍率 0.5–2。</summary>
+    public double KeyWidgetScale { get; set; } = 0.8;
+    public double? KeyWidgetLeft { get; set; }
+    public double? KeyWidgetTop { get; set; }
+
     // ── 硬件温度监控（后台定时检测 CPU / GPU / NVMe 硬盘，超阈值时通知 + 可选 TTS 语音）──────────
     /// <summary>启用硬件温度监控。默认关闭（opt-in）。</summary>
     public bool TempMonitorEnabled { get; set; }

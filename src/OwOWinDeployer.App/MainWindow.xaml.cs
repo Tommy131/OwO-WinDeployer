@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     private bool _exiting;    // set when a real shutdown is in progress
     private bool _resident;   // tray icon stays visible at all times (设置 → 始终在系统托盘显示常驻图标)
     private LauncherWidgetWindow? _widget;   // desktop 快速启动 gadget (设置 → 桌面小组件)
+    private KeyWidgetWindow? _keyWidget;   // 键盘状态组件 (设置 → 键盘状态组件)
     private AudioWaveWidgetWindow? _audioWidget;   // desktop 音频波形 gadget (设置 → 音频波形组件)
 
     public MainWindow()
@@ -37,6 +38,9 @@ public partial class MainWindow : Window
         vm.Settings.AudioWidgetGlassModeChanged += RecreateAudioWidget;
         vm.Settings.AudioWidgetVisualChanged += () => _audioWidget?.ApplyVisualSettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowAudioWidget) ShowAudioWidget(); };
+        vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
+        vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
+        Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
         // Returning to the app while a device keeps overheating → show the advanced ignore/adjust prompt.
@@ -50,6 +54,7 @@ public partial class MainWindow : Window
         {
             _widget?.Close();
             _audioWidget?.Close();
+            _keyWidget?.Close();
             _tray?.Dispose();
             (DataContext as MainViewModel)?.Terminal.Dispose();
             (DataContext as MainViewModel)?.Ftp.Shutdown();
@@ -184,6 +189,18 @@ public partial class MainWindow : Window
             _audioWidget.CloseRequested += () => vm.Settings.ShowAudioWidget = false;
         }
         _audioWidget.Show();
+    }
+
+    private void SetKeyWidget(bool on)
+    {
+        if (!on) { _keyWidget?.Hide(); return; }   // hiding it also stops listening to the keyboard
+        if (DataContext is not MainViewModel vm) return;
+        if (_keyWidget == null)
+        {
+            _keyWidget = new KeyWidgetWindow();
+            _keyWidget.CloseRequested += () => vm.Settings.ShowKeyWidget = false;
+        }
+        _keyWidget.Show();
     }
 
     /// <summary>The glass mode is chosen when the widget window is built, so switching it rebuilds the widget.</summary>

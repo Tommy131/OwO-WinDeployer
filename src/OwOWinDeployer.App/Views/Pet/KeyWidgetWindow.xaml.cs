@@ -1,0 +1,181 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using OwOWinDeployer.App.Services.Infra;
+using OwOWinDeployer.App.Services.Sys;
+using OwOWinDeployer.Core.I18n;
+
+namespace OwOWinDeployer.App.Views.Pet;
+
+/// <summary>The floating keyboard widget: lock-key indicators and the owl that types along. It listens to the
+/// keyboard only while it is visible and not paused, and never takes the focus from the program being typed in.</summary>
+public partial class KeyWidgetWindow : Window
+{
+    /// <summary>The user clicked the close button; the owner turns the setting off.</summary>
+    public event Action? CloseRequested;
+
+    private readonly KeyboardMonitor _keyboard = new();
+    private readonly DispatcherTimer _hideKeys, _hideTools;
+    private bool _paused, _failed;
+    private Point? _dragFrom;   // pointer position in the window when dragging started
+
+    public KeyWidgetWindow()
+    {
+        InitializeComponent();
+        _hideKeys = OneShot(1200, () => KeyChip.Visibility = Visibility.Collapsed);
+        // The gap between the owl and the buttons is see-through and does not count as "over the window".
+        _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
+
+        _keyboard.Tapped += OnTap;
+        _keyboard.LocksChanged += _ => ShowLocks();
+        PauseButton.Click += (_, _) => { _paused = !_paused; Listen(); };
+        PinButton.Click += (_, _) => SetPinned(!Topmost);
+        CloseButton.Click += (_, _) => CloseRequested?.Invoke();
+        MouseEnter += (_, _) => { _hideTools.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
+        MouseLeave += (_, _) => _hideTools.Start();
+        MouseLeftButtonDown += (_, e) => { _dragFrom = e.GetPosition(this); CaptureMouse(); };
+        MouseMove += OnDrag;
+        MouseLeftButtonUp += (_, _) => EndDrag();
+        LostMouseCapture += (_, _) => EndDrag();
+
+        Topmost = SettingsStore.Load().KeyWidgetPinned;
+        ShowPinned();
+        SourceInitialized += (_, _) => ApplyWindowStyles();
+        Loaded += (_, _) => Place();
+        IsVisibleChanged += (_, _) => Listen();
+        Localizer.CultureChanged += OnCultureChanged;
+        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); _hideKeys.Stop(); _hideTools.Stop(); };
+        ApplySettings();
+    }
+
+    /// <summary>Re-read the settings the user can change while the widget is on screen.</summary>
+    public void ApplySettings()
+    {
+        var s = SettingsStore.Load();
+        Owl.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
+        Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
+        _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
+        if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
+        ApplyWindowStyles();
+    }
+
+    // ── keyboard ─────────────────────────────────────────────────────────────
+    private void Listen()
+    {
+        if (IsVisible && !_paused) _failed = !_keyboard.Start();
+        else _keyboard.Stop();
+        KeyText.Text = "";
+        KeyChip.Visibility = Visibility.Collapsed;
+        PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
+        var action = Localizer.T(_paused ? "pet.resume" : "pet.pause");
+        PauseButton.ToolTip = action;
+        AutomationProperties.SetName(PauseButton, action);
+        ShowLocks();
+    }
+
+    private void OnTap(KeyTap tap)
+    {
+        Owl.Tap(tap.Hand);
+        if (tap.Label == null || Tools.IsVisible) return;
+        KeyText.Text = tap.Label;
+        KeyChip.Visibility = Visibility.Visible;
+        _hideKeys.Stop();
+        _hideKeys.Start();
+    }
+
+    private void ShowLocks()
+    {
+        var live = _keyboard.IsRunning;
+        var now = _keyboard.Locks;
+        Owl.CapsLock = live && now.Caps;
+        Owl.Opacity = live ? 1 : 0.55;
+        Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
+        Chip(NumChip, NumText, "Num", "pet.num", now.Num);
+        Chip(ScrollChip, ScrollText, "Scroll", "pet.scroll", now.Scroll);
+
+        void Chip(Border chip, TextBlock text, string name, string key, bool on)
+        {
+            on &= live;
+            text.Text = $"{(live ? on ? "●" : "○" : "–")} {name}";   // not by colour alone
+            chip.SetResourceReference(Border.BackgroundProperty, on ? "AccentBg" : "CardBg");
+            chip.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "BorderStrong");
+            chip.SetResourceReference(TextElement.ForegroundProperty, on ? "Accent" : "TextSecondary");
+            var state = Localizer.T(_failed ? "pet.unavailable" : !live ? "pet.paused" : on ? "pet.on" : "pet.off");
+            chip.ToolTip = $"{Localizer.T(key)}: {state}";
+            AutomationProperties.SetName(text, (string)chip.ToolTip);
+        }
+    }
+
+    private void OnCultureChanged() => Dispatcher.BeginInvoke(Listen);
+
+    // ── window ───────────────────────────────────────────────────────────────
+    private void OnDrag(object sender, MouseEventArgs e)
+    {
+        if (_dragFrom is not { } from) return;
+        var at = e.GetPosition(this);
+        Left += at.X - from.X;
+        Top += at.Y - from.Y;
+    }
+
+    private void EndDrag()
+    {
+        if (_dragFrom == null) return;
+        _dragFrom = null;
+        ReleaseMouseCapture();
+        var s = SettingsStore.Load();
+        (s.KeyWidgetLeft, s.KeyWidgetTop) = (Left, Top);
+        SettingsStore.Save(s);
+    }
+
+    private void SetPinned(bool pinned)
+    {
+        Topmost = pinned;
+        ShowPinned();
+        var s = SettingsStore.Load();
+        s.KeyWidgetPinned = pinned;
+        SettingsStore.Save(s);
+    }
+
+    private void ShowPinned()
+    {
+        PinGlyph.Text = Topmost ? "\uE840" : "\uE718";
+        PinGlyph.SetResourceReference(TextBlock.ForegroundProperty, Topmost ? "Accent" : "TextSecondary");
+    }
+
+    private void Place()
+    {
+        var s = SettingsStore.Load();
+        var area = SystemParameters.WorkArea;
+        (Left, Top) = (area.Right - ActualWidth - 24, area.Bottom - ActualHeight - 12);
+        if (s.KeyWidgetLeft is not { } left || s.KeyWidgetTop is not { } top) return;
+        // The monitor it was on may be gone.
+        var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        if (screens.Contains(new Point(left + ActualWidth / 2, top + ActualHeight / 2))) (Left, Top) = (left, top);
+    }
+
+    private static DispatcherTimer OneShot(int ms, Action action)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+        timer.Tick += (_, _) => { timer.Stop(); action(); };
+        return timer;
+    }
+
+    private const int GwlExStyle = -20, WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExNoActivate = 0x08000000;
+
+    private void ApplyWindowStyles()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;   // called again once the window exists
+        var style = GetWindowLong(hwnd, GwlExStyle) | WsExToolWindow | WsExNoActivate;
+        style = SettingsStore.Load().KeyWidgetClickThrough ? style | WsExTransparent : style & ~WsExTransparent;
+        SetWindowLong(hwnd, GwlExStyle, style);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern int GetWindowLong(IntPtr hwnd, int index);
+    [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+}

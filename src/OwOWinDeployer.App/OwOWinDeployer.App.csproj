@@ -81,6 +81,7 @@
     <Using Include="OwOWinDeployer.App.Views.Common" />
     <Using Include="OwOWinDeployer.App.Views.Launch" />
     <Using Include="OwOWinDeployer.App.Views.Audio" />
+    <Using Include="OwOWinDeployer.App.Views.Pet" />
   </ItemGroup>
 
   <ItemGroup>

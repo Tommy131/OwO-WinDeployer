@@ -102,11 +102,11 @@ public sealed class MainViewModel : LocalizedObject
         Search = new GlobalSearchViewModel(CollectSearchEntries);
         Load();
 
-        // Read before RebuildNav: selecting the fallback page there already overwrites LastPage.
-        var settings = SettingsStore.Load();
+        // Read before RebuildNav: selecting the fallback page there already overwrites it.
+        var lastPage = SettingsStore.Load().LastPage;
         BuildNav();
         RebuildNav();
-        ApplyStartupPage(settings);
+        ApplyStartupPage(lastPage);
         // The fallback page selected on the way here was never on screen.
         _history = new NavigationHistory();
         if (Current != null) _history.Visit(Current);
@@ -117,11 +117,11 @@ public sealed class MainViewModel : LocalizedObject
     /// <summary>Where to land after the nav is built. 「启动时打开快速启动页」 wins; otherwise return to the page
     /// that was open last time, when it still exists and is visible. Runs after RebuildNav, which has already
     /// selected the first visible item as the fallback.</summary>
-    private void ApplyStartupPage(AppSettings settings)
+    private void ApplyStartupPage(string? lastPage)
     {
-        var item = settings.ShowLauncherOnStartup
+        var item = SettingsStore.Load().ShowLauncherOnStartup
             ? AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, QuickLaunch))
-            : AllNavItems.FirstOrDefault(n => n.PageKey == settings.LastPage);
+            : AllNavItems.FirstOrDefault(n => n.PageKey == lastPage);
         if (item is { IsVisible: true }) SelectedNav = item;
     }
 
@@ -281,6 +281,8 @@ public sealed class MainViewModel : LocalizedObject
         yield return Theme("dark", () => Settings.IsThemeDark = true);
         yield return Theme("system", () => Settings.IsThemeSystem = true);
         yield return new(SearchKind.Action, Localizer.T(Rail.IsCollapsed ? "shell.rail.expand" : "shell.rail.collapse"), "", "\uE700", "sidebar", Rail.Toggle);
+        yield return new(SearchKind.Action, Localizer.T("pet.title"), Localizer.T(Settings.ShowKeyWidget ? "pet.turnOff" : "pet.turnOn"), "\uE765", "keyboard caps num lock owl pet",
+            () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget);
         yield return new(SearchKind.Action, Localizer.T("shell.search.checkUpdate"), "", "\uE895", "update",
             () => { NavigateTo(About); About.CheckUpdateCommand.Execute(null); });
 
