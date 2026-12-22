@@ -617,40 +617,6 @@
         </Setter>
       </Style>
 
-      <!-- Left sub-nav item (网络工具 / 字符串工具 secondary nav): icon (Tag glyph) + label; selected = accent -->
-      <Style x:Key="SubNavItem" TargetType="ToggleButton">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Margin" Value="0,1" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="ToggleButton">
-              <Border x:Name="B" CornerRadius="6" Padding="9,8" Background="Transparent"
-                      BorderThickness="3,0,0,0" BorderBrush="Transparent">
-                <DockPanel>
-                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="14"
-                             VerticalAlignment="Center" Margin="2,0,10,0" Foreground="{TemplateBinding Foreground}" />
-                  <TextBlock x:Name="T" Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center"
-                             TextWrapping="Wrap" Foreground="{TemplateBinding Foreground}" />
-                </DockPanel>
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="B" Property="Background" Value="{DynamicResource PageBg}" />
-                </Trigger>
-                <Trigger Property="IsChecked" Value="True">
-                  <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
-                  <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                  <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
-                  <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-
       <!-- Editable / read-only monospace text areas (字符串工具 input & output) -->
       <Style x:Key="MonoArea" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="AcceptsReturn" Value="True" />

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Windows;
 using OwOWinDeployer.App.Services.Infra;
@@ -8,7 +9,7 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Tools;
 
-/// <summary>Host for the 字符串工具 page: a left sub-nav (Base64 / URL / JSON / UUID / Hash / Password) driving a
+/// <summary>Host for the 字符串工具 page: tabs (Base64 / URL / JSON / UUID / Hash / Password) driving a
 /// swapped content area. Ported from the Flutter dev_tools module (6 tools; no Hex).</summary>
 public sealed class StringToolsViewModel : LocalizedObject
 {
@@ -20,7 +21,6 @@ public sealed class StringToolsViewModel : LocalizedObject
     public PasswordToolViewModel Password { get; } = new();
 
     public string Title => Localizer.T("strtools.title");
-    public string Subtitle => Localizer.T("strtools.subtitle");
 
     public StringToolsViewModel()
     {
@@ -63,18 +63,37 @@ public sealed class StringToolsViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Subtitle));
     }
 }
 
-/// <summary>Shared base for a string tool: input/output text buffers, clear, and copy-to-clipboard (with a toast).</summary>
+/// <summary>Shared base for a string tool: input/output buffers, the status line over the result, clear and copy.
+/// A failed run leaves the result empty and reports the reason in the status line, so it can't be copied as output.</summary>
 public abstract class StrToolViewModel : LocalizedObject
 {
     private string _input = "";
-    public string InputText { get => _input; set => Set(ref _input, value); }
+    public string InputText
+    {
+        get => _input;
+        set { if (Set(ref _input, value)) OnPropertyChanged(nameof(InputInfo)); }
+    }
 
     private string _output = "";
-    public string OutputText { get => _output; protected set => Set(ref _output, value); }
+    private string? _error;
+    public string OutputText => _output;
+    public bool IsError => _error != null;
+    public bool HasOutput => _output.Length > 0;
+
+    /// <summary>Shown in the empty result box: what to do to get something there.</summary>
+    protected abstract string HintKey { get; }
+    public string EmptyTitle => Localizer.T(IsError ? "strtools.empty.failed" : "strtools.empty.title");
+    public string EmptyHint => Localizer.T(IsError ? "strtools.empty.retry" : HintKey);
+
+    public string InputInfo => Localizer.Format("strtools.status.input", InputText.Length, Encoding.UTF8.GetByteCount(InputText));
+
+    public string Status =>
+        _error != null ? _error
+        : _output.Length > 0 ? Localizer.Format("strtools.status.result", _output.Length)
+        : Localizer.T("strtools.status.idle");
 
     public RelayCommand ClearCommand { get; }
     public RelayCommand CopyCommand { get; }
@@ -85,9 +104,36 @@ public abstract class StrToolViewModel : LocalizedObject
         CopyCommand = new RelayCommand(_ => CopyText(OutputText));
     }
 
-    protected virtual void Clear() { InputText = ""; OutputText = ""; }
+    protected virtual void Clear() { InputText = ""; Show(""); }
 
-    protected static void CopyText(string? text)
+    protected void Show(string output, string? error = null)
+    {
+        _output = output;
+        _error = error;
+        OnPropertyChanged(nameof(OutputText));
+        OnPropertyChanged(nameof(IsError));
+        OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(HasOutput));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
+    }
+
+    protected void Run(Func<string> op)
+    {
+        try { Show(op()); }
+        catch (Exception ex) { Show("", Localizer.Format("strtools.status.error", ex.Message)); }
+    }
+
+    protected override void OnCultureChanged()
+    {
+        base.OnCultureChanged();
+        OnPropertyChanged(nameof(InputInfo));
+        OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
+    }
+
+    internal static void CopyText(string? text)
     {
         if (string.IsNullOrEmpty(text)) return;
         try { Clipboard.SetText(text); } catch { return; }
@@ -98,6 +144,7 @@ public abstract class StrToolViewModel : LocalizedObject
 // ── Base64 ───────────────────────────────────────────────────────────────────
 public sealed class Base64ToolViewModel : StrToolViewModel
 {
+    protected override string HintKey => "strtools.empty.base64";
     public RelayCommand EncodeCommand { get; }
     public RelayCommand DecodeCommand { get; }
     public Base64ToolViewModel()
@@ -105,12 +152,12 @@ public sealed class Base64ToolViewModel : StrToolViewModel
         EncodeCommand = new RelayCommand(_ => Run(() => Convert.ToBase64String(Encoding.UTF8.GetBytes(InputText))));
         DecodeCommand = new RelayCommand(_ => Run(() => Encoding.UTF8.GetString(Convert.FromBase64String(InputText))));
     }
-    private void Run(Func<string> op) { try { OutputText = op(); } catch (Exception ex) { OutputText = $"Error: {ex.Message}"; } }
 }
 
 // ── URL ──────────────────────────────────────────────────────────────────────
 public sealed class UrlToolViewModel : StrToolViewModel
 {
+    protected override string HintKey => "strtools.empty.url";
     public RelayCommand EncodeCommand { get; }
     public RelayCommand DecodeCommand { get; }
     public UrlToolViewModel()
@@ -118,24 +165,20 @@ public sealed class UrlToolViewModel : StrToolViewModel
         EncodeCommand = new RelayCommand(_ => Run(() => Uri.EscapeDataString(InputText)));
         DecodeCommand = new RelayCommand(_ => Run(() => Uri.UnescapeDataString(InputText)));
     }
-    private void Run(Func<string> op) { try { OutputText = op(); } catch (Exception ex) { OutputText = $"Error: {ex.Message}"; } }
 }
 
 // ── JSON ─────────────────────────────────────────────────────────────────────
 public sealed class JsonToolViewModel : StrToolViewModel
 {
-    private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
+    protected override string HintKey => "strtools.empty.json";
+    // Relaxed escaping keeps 中文, <, & and + as typed instead of \uXXXX: the result is read and copied, not put into HTML.
+    private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     public RelayCommand FormatCommand { get; }
-    public JsonToolViewModel() => FormatCommand = new RelayCommand(_ => Format());
-    private void Format()
+    public JsonToolViewModel() => FormatCommand = new RelayCommand(_ => Run(() =>
     {
-        try
-        {
-            using var doc = JsonDocument.Parse(InputText);
-            OutputText = JsonSerializer.Serialize(doc.RootElement, Pretty);
-        }
-        catch (Exception ex) { OutputText = $"Error: {ex.Message}"; }
-    }
+        using var doc = JsonDocument.Parse(InputText);
+        return JsonSerializer.Serialize(doc.RootElement, Pretty);
+    }));
 }
 
 // ── UUID ─────────────────────────────────────────────────────────────────────
@@ -146,26 +189,38 @@ public sealed class UuidToolViewModel : LocalizedObject
     public RelayCommand GenerateV1Command { get; }
     public RelayCommand ClearCommand { get; }
     public RelayCommand CopyItemCommand { get; }
+    public RelayCommand CopyAllCommand { get; }
+
+    public string Status => Uuids.Count > 0
+        ? Localizer.Format("strtools.uuid.count", Uuids.Count)
+        : Localizer.T("strtools.status.idle");
+    public bool IsError => false;
+    public bool HasOutput => Uuids.Count > 0;
+    public string EmptyTitle => Localizer.T("strtools.empty.title");
+    public string EmptyHint => Localizer.T("strtools.empty.uuid");
 
     public UuidToolViewModel()
     {
         GenerateV4Command = new RelayCommand(_ => Add(Guid.NewGuid().ToString()));
         GenerateV1Command = new RelayCommand(_ => Add(NewUuidV1()));
         ClearCommand = new RelayCommand(_ => Uuids.Clear());
-        CopyItemCommand = new RelayCommand(p => StrToolCopy(p as string));
+        CopyItemCommand = new RelayCommand(p => StrToolViewModel.CopyText(p as string));
+        CopyAllCommand = new RelayCommand(_ => StrToolViewModel.CopyText(string.Join(Environment.NewLine, Uuids)));
+        Uuids.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(Status)); OnPropertyChanged(nameof(HasOutput)); };
+    }
+
+    protected override void OnCultureChanged()
+    {
+        base.OnCultureChanged();
+        OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
     }
 
     private void Add(string uuid)
     {
         Uuids.Insert(0, uuid);
         while (Uuids.Count > 50) Uuids.RemoveAt(Uuids.Count - 1);
-    }
-
-    private static void StrToolCopy(string? s)
-    {
-        if (string.IsNullOrEmpty(s)) return;
-        try { System.Windows.Clipboard.SetText(s); } catch { return; }
-        ToastService.TryShow(Localizer.T("strtools.title"), Localizer.T("strtools.copyOk"));
     }
 
     /// <summary>RFC 4122 time-based (v1) UUID: 60-bit Gregorian timestamp + 14-bit clock seq + 48-bit random node.</summary>
@@ -192,6 +247,7 @@ public sealed class UuidToolViewModel : LocalizedObject
 // ── Hash ─────────────────────────────────────────────────────────────────────
 public sealed class HashToolViewModel : StrToolViewModel
 {
+    protected override string HintKey => "strtools.empty.hash";
     public string[] Algorithms { get; } = { "MD5", "SHA1", "SHA256" };
     private int _algoIndex;
     public int AlgoIndex { get => _algoIndex; set => Set(ref _algoIndex, value); }
@@ -208,15 +264,14 @@ public sealed class HashToolViewModel : StrToolViewModel
             2 => SHA256.HashData(bytes),
             _ => MD5.HashData(bytes),
         };
-        OutputText = Convert.ToHexString(hash).ToLowerInvariant();
+        Show(Convert.ToHexString(hash).ToLowerInvariant());
     }
-
-    protected override void Clear() { InputText = ""; OutputText = ""; }   // keep algorithm selection
 }
 
 // ── Password generator ───────────────────────────────────────────────────────
 public sealed class PasswordToolViewModel : StrToolViewModel
 {
+    protected override string HintKey => "strtools.empty.password";
     private const string Upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private const string Lower = "abcdefghijklmnopqrstuvwxyz";
     private const string Digits = "0123456789";
@@ -242,14 +297,14 @@ public sealed class PasswordToolViewModel : StrToolViewModel
         if (_lower) pool.Append(Lower);
         if (_numbers) pool.Append(Digits);
         if (_symbols) pool.Append(Symbols);
-        if (pool.Length == 0) { OutputText = ""; return; }
+        if (pool.Length == 0) { Show("", Localizer.T("strtools.password.noSet")); return; }
 
         var chars = pool.ToString();
         int n = (int)_length;
         var sb = new StringBuilder(n);
         for (int i = 0; i < n; i++) sb.Append(chars[RandomNumberGenerator.GetInt32(chars.Length)]);
-        OutputText = sb.ToString();
+        Show(sb.ToString());
     }
 
-    protected override void Clear() { OutputText = ""; }   // no input box; keep options
+    protected override void Clear() => Show("");   // no input box; keep options
 }

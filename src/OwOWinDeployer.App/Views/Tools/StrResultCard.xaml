@@ -1,0 +1,23 @@
+<UserControl x:Class="OwOWinDeployer.App.Views.Tools.StrResultCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:OwOWinDeployer.App.Views.Tools">
+  <!-- The result of a string tool: status with copy / clear, then the output. -->
+  <Border Style="{StaticResource Card}">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="14,10">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.strtools.act.copy}" Command="{Binding CopyCommand}" />
+          <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.strtools.act.clear}" Command="{Binding ClearCommand}" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource ToolStatus}" Text="{Binding Status}" />
+      </DockPanel>
+      <Grid>
+        <TextBox Style="{StaticResource MonoAreaRO}" Margin="4,0,4,4" BorderThickness="0" Background="Transparent"
+                 FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                 AutomationProperties.Name="{DynamicResource S.strtools.field.output}" Text="{Binding OutputText, Mode=OneWay}" />
+        <v:StrEmptyState />
+      </Grid>
+    </DockPanel>
+  </Border>
+</UserControl>
