@@ -39,8 +39,8 @@
       <SolidColorBrush x:Key="BorderSoft" Color="#E6E6E1" />
       <SolidColorBrush x:Key="BorderStrong" Color="#D6D6D0" />
       <SolidColorBrush x:Key="TextPrimary" Color="#1B1B1A" />
-      <SolidColorBrush x:Key="TextSecondary" Color="#6E6E69" />
-      <SolidColorBrush x:Key="TextTertiary" Color="#9A9A93" />
+      <SolidColorBrush x:Key="TextSecondary" Color="#5A5A55" />
+      <SolidColorBrush x:Key="TextTertiary" Color="#6E6E69" />
       <SolidColorBrush x:Key="Accent" Color="#185FA5" />
       <SolidColorBrush x:Key="AccentBg" Color="#E6F1FB" />
       <SolidColorBrush x:Key="OkFg" Color="#3B6D11" />
@@ -102,10 +102,18 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
-              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="1" CornerRadius="6">
+                <Grid>
+                  <!-- Neutral wash over whatever colour the variant uses, so every variant gets the same feedback. -->
+                  <Border x:Name="Wash" CornerRadius="5" Background="{DynamicResource TextPrimary}" Opacity="0" />
+                  <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
               </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.06" /></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.12" /></Trigger>
+              </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
         </Setter>

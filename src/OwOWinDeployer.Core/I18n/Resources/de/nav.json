@@ -25,5 +25,7 @@
   "nav.launcher": "Schnellstart",
   "nav.logs": "Protokolle",
   "nav.settings": "Einstellungen",
-  "nav.about": "Über"
+  "nav.about": "Über",
+  "nav.back": "Zurück (Alt+Links)",
+  "nav.forward": "Vor (Alt+Rechts)"
 }

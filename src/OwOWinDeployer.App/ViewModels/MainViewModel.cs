@@ -88,12 +88,19 @@ public sealed class MainViewModel : LocalizedObject
         QuickLaunch.IsWidgetOpen = SettingsStore.Load().ShowDesktopWidget;
         TempMonitor.Overheat += OnTempOverheat;
         TempMonitor.Resolved += OnTempResolved;
-        SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) SelectedNav = n; });
+        SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) NavigateTo(n.Page); });
+        BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => _history.CanMove(-1, IsPageAvailable));
+        ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
         Load();
 
+        // Read before RebuildNav: selecting the fallback page there already overwrites LastPage.
+        var settings = SettingsStore.Load();
         BuildNav();
         RebuildNav();
-        ApplyStartupPage();
+        ApplyStartupPage(settings);
+        // The fallback page selected on the way here was never on screen.
+        _history = new NavigationHistory();
+        if (Current != null) _history.Visit(Current);
 
         _ = CheckSelfUpdateAsync();
     }
@@ -101,9 +108,8 @@ public sealed class MainViewModel : LocalizedObject
     /// <summary>Where to land after the nav is built. 「启动时打开快速启动页」 wins; otherwise return to the page
     /// that was open last time, when it still exists and is visible. Runs after RebuildNav, which has already
     /// selected the first visible item as the fallback.</summary>
-    private void ApplyStartupPage()
+    private void ApplyStartupPage(AppSettings settings)
     {
-        var settings = SettingsStore.Load();
         var item = settings.ShowLauncherOnStartup
             ? AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, QuickLaunch))
             : AllNavItems.FirstOrDefault(n => n.PageKey == settings.LastPage);
@@ -184,6 +190,24 @@ public sealed class MainViewModel : LocalizedObject
 
     /// <summary>Click a nav item to navigate to its page.</summary>
     public RelayCommand SelectNavCommand { get; }
+    public RelayCommand BackCommand { get; }
+    public RelayCommand ForwardCommand { get; }
+
+    // Entries are page view-models, or the AppItemViewModel of a software detail page: the detail view-model
+    // itself is disposed when it leaves the screen, so going back builds a new one.
+    private NavigationHistory _history = new();
+
+    private void MoveInHistory(int step)
+    {
+        switch (_history.Move(step, IsPageAvailable))
+        {
+            case AppItemViewModel item: OnDetailRequested(item); break;
+            case { } page: NavigateTo(page); break;
+        }
+    }
+
+    private bool IsPageAvailable(object page)
+        => page is AppItemViewModel || AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, page)) is not { IsVisible: false };
 
     private IEnumerable<NavItemViewModel> AllNavItems => NavGroups.SelectMany(g => g.Items);
 
@@ -204,7 +228,8 @@ public sealed class MainViewModel : LocalizedObject
     {
         var item = AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, page));
         if (item != null && item.IsVisible) SelectedNav = item;
-        else Current = page;   // page not in the (visible) nav — still show it
+        // Not in the visible nav, or already selected with a detail page open on top of it.
+        Current = page;
     }
 
     /// <summary>The installed Web servers (nginx / Apache / Tomcat / PHP) that support process control, for the
@@ -328,12 +353,18 @@ public sealed class MainViewModel : LocalizedObject
         set
         {
             if (!Set(ref _selectedNav, value)) return;
-            foreach (var n in AllNavItems) n.IsSelected = ReferenceEquals(n, value);
+            HighlightNav(value);
             if (value != null) Current = value.Page;
             // Remember the page so the next launch can return to it. Only keyed pages count; a transient
             // page (a software detail opened from a card) must not overwrite the one the user navigated to.
             if (value?.PageKey != null) SettingsStore.SetLastPage(value.PageKey);
         }
+    }
+
+    private void HighlightNav(NavItemViewModel? item)
+    {
+        _selectedNav = item;
+        foreach (var n in AllNavItems) n.IsSelected = ReferenceEquals(n, item);
     }
 
     private object? _current;
@@ -345,7 +376,9 @@ public sealed class MainViewModel : LocalizedObject
             // DetailViewModel is created per card-click (a LocalizedObject); dispose the outgoing one so it
             // doesn't stay rooted on the static CultureChanged event for the app's lifetime (memory leak).
             if (_current is DetailViewModel old && !ReferenceEquals(old, value)) old.Dispose();
-            if (Set(ref _current, value)) UpdateInstallWatch();
+            if (!Set(ref _current, value)) return;
+            UpdateInstallWatch();
+            if (value != null) _history.Visit(value is DetailViewModel detail ? detail.Item : value);
         }
     }
 
@@ -606,6 +639,7 @@ public sealed class MainViewModel : LocalizedObject
         vm.StopRequested += m => _ = ConfirmRiskAndRun(m, "stop");
         vm.RestartRequested += m => _ = ConfirmRiskAndRun(m, "restart");
         vm.EnvVarsRequested += () => SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, EnvVars));
+        HighlightNav(AllNavItems.First(n => ReferenceEquals(n.Page, Install)));
         Current = vm;
     }
 

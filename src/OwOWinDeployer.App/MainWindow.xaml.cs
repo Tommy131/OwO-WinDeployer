@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => ShowWelcomeIfNeeded();
         // Returning to the app while a device keeps overheating → show the advanced ignore/adjust prompt.
         Activated += (_, _) => (DataContext as MainViewModel)?.ShowOverheatPromptIfPending();
+        PreviewKeyDown += OnHistoryKey;
+        PreviewMouseDown += OnHistoryMouse;
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -52,6 +54,36 @@ public partial class MainWindow : Window
             (DataContext as MainViewModel)?.ClipSync.Shutdown();
             (DataContext as MainViewModel)?.Cloudflare.Shutdown();
         };
+    }
+
+    private void OnHistoryKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Alt) return;
+        // Shells use Alt+arrows themselves; the buttons and the mouse keys still work on that page.
+        if (DataContext is not MainViewModel vm || ReferenceEquals(vm.Current, vm.Terminal)) return;
+        var command = e.SystemKey switch
+        {
+            System.Windows.Input.Key.Left => vm.BackCommand,
+            System.Windows.Input.Key.Right => vm.ForwardCommand,
+            _ => null,
+        };
+        if (command == null) return;
+        if (command.CanExecute(null)) command.Execute(null);
+        e.Handled = true;
+    }
+
+    private void OnHistoryMouse(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var command = e.ChangedButton switch
+        {
+            System.Windows.Input.MouseButton.XButton1 => vm.BackCommand,
+            System.Windows.Input.MouseButton.XButton2 => vm.ForwardCommand,
+            _ => null,
+        };
+        if (command == null) return;
+        if (command.CanExecute(null)) command.Execute(null);
+        e.Handled = true;
     }
 
     private void EnsureTray()

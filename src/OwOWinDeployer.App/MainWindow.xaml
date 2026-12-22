@@ -24,6 +24,15 @@
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding WindowTitle}" />
         </StackPanel>
 
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,8">
+          <Button Style="{StaticResource MiniButton}"
+                  Padding="9,6" Margin="0,0,6,0" Command="{Binding BackCommand}" ToolTipService.ShowOnDisabled="True"
+                  ToolTip="{DynamicResource S.nav.back}" AutomationProperties.Name="{DynamicResource S.nav.back}"><TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+          <Button Style="{StaticResource MiniButton}"
+                  Padding="9,6" Margin="0,0,6,0" Command="{Binding ForwardCommand}" ToolTipService.ShowOnDisabled="True"
+                  ToolTip="{DynamicResource S.nav.forward}" AutomationProperties.Name="{DynamicResource S.nav.forward}"><TextBlock Text="&#xE72A;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+        </StackPanel>
+
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Copyright}" FontSize="10"
                    Foreground="{DynamicResource TextTertiary}" Margin="8,8,10,2" TextWrapping="Wrap"
                    ToolTip="{Binding WindowTitle}" />

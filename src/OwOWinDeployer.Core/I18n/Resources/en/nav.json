@@ -25,5 +25,7 @@
   "nav.launcher": "Quick Launch",
   "nav.logs": "Logs",
   "nav.settings": "Settings",
-  "nav.about": "About"
+  "nav.about": "About",
+  "nav.back": "Back (Alt+Left)",
+  "nav.forward": "Forward (Alt+Right)"
 }

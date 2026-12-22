@@ -25,5 +25,7 @@
   "nav.launcher": "快速启动",
   "nav.logs": "日志",
   "nav.settings": "设置",
-  "nav.about": "关于"
+  "nav.about": "关于",
+  "nav.back": "后退 (Alt+←)",
+  "nav.forward": "前进 (Alt+→)"
 }
