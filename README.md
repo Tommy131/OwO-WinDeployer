@@ -9,7 +9,7 @@ Replicate your entire Windows development environment, applications, and persona
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
-> **Current version: v1.4.0.1** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
+> **Current version: v1.5.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
 ## Table of Contents
 
