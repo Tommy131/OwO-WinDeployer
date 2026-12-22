@@ -57,10 +57,8 @@
   "hosts.confirm.deleteEntry": "Delete the mapping for {0}? It leaves the hosts file on the next write.",
   "hosts.confirm.deleteGroup": "Delete the group “{0}” and its {1} mappings?",
   "hosts.confirm.reload": "Discard the unwritten changes and reload the hosts file?",
-  "hosts.confirm.restart": "Writing the hosts file needs administrator permission. Reopen this app as administrator?",
   "hosts.status.written": "Wrote the hosts file and kept a backup.",
   "hosts.status.unchanged": "The hosts file is already up to date.",
-  "hosts.status.needsAdmin": "Nothing was written: administrator permission is required.",
   "hosts.status.failed": "Write failed: {0}",
   "hosts.status.flushed": "Flushed the DNS cache.",
   "hosts.status.flushFailed": "Could not flush the DNS cache.",
@@ -72,5 +70,7 @@
   "hosts.backup.empty": "No backups yet. Each write keeps one.",
   "hosts.backup.restore": "Load this backup",
   "hosts.group.imported": "Imported",
-  "hosts.group.default": "Default"
+  "hosts.group.default": "Default",
+  "hosts.confirm.elevate": "Windows will ask for administrator permission next. It is used for this write only, and this app does not restart.",
+  "hosts.banner.denied": "Nothing was written. Changing the system hosts file needs administrator permission, and it was declined. Your changes are still on this page."
 }

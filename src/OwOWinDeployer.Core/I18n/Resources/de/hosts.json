@@ -57,10 +57,8 @@
   "hosts.confirm.deleteEntry": "Die Zuordnung für {0} löschen? Sie verschwindet beim nächsten Schreiben aus der Datei.",
   "hosts.confirm.deleteGroup": "Die Gruppe „{0}“ und ihre {1} Zuordnungen löschen?",
   "hosts.confirm.reload": "Die ungeschriebenen Änderungen verwerfen und die hosts-Datei neu laden?",
-  "hosts.confirm.restart": "Das Schreiben der hosts-Datei braucht Administratorrechte. Dieses Programm als Administrator neu öffnen?",
   "hosts.status.written": "hosts-Datei geschrieben und eine Sicherung behalten.",
   "hosts.status.unchanged": "Die hosts-Datei ist bereits aktuell.",
-  "hosts.status.needsAdmin": "Nichts geschrieben: Administratorrechte sind nötig.",
   "hosts.status.failed": "Schreiben fehlgeschlagen: {0}",
   "hosts.status.flushed": "DNS-Cache geleert.",
   "hosts.status.flushFailed": "DNS-Cache konnte nicht geleert werden.",
@@ -72,5 +70,7 @@
   "hosts.backup.empty": "Noch keine Sicherungen. Jeder Schreibvorgang behält eine.",
   "hosts.backup.restore": "Diese Sicherung laden",
   "hosts.group.imported": "Importiert",
-  "hosts.group.default": "Standard"
+  "hosts.group.default": "Standard",
+  "hosts.confirm.elevate": "Windows fragt gleich nach Administratorrechten. Sie gelten nur für diesen Schreibvorgang; das Programm startet nicht neu.",
+  "hosts.banner.denied": "Nichts geschrieben. Die hosts-Datei lässt sich nur mit Administratorrechten ändern, und die Anfrage wurde abgelehnt. Ihre Änderungen sind noch auf dieser Seite."
 }

@@ -57,10 +57,8 @@
   "hosts.confirm.deleteEntry": "删除 {0} 的映射？写入后才会从 hosts 文件里去掉。",
   "hosts.confirm.deleteGroup": "删除分组“{0}”及其 {1} 条映射？",
   "hosts.confirm.reload": "放弃还没写入的更改，重新读取 hosts 文件？",
-  "hosts.confirm.restart": "写入系统 hosts 需要管理员权限。以管理员身份重新打开本程序？",
   "hosts.status.written": "已写入系统 hosts，并保留了备份。",
   "hosts.status.unchanged": "系统 hosts 已是最新，没有改动。",
-  "hosts.status.needsAdmin": "没有写入：需要管理员权限。",
   "hosts.status.failed": "写入失败：{0}",
   "hosts.status.flushed": "已刷新 DNS 缓存。",
   "hosts.status.flushFailed": "刷新 DNS 缓存失败。",
@@ -72,5 +70,7 @@
   "hosts.backup.empty": "还没有备份。每次写入都会保留一份。",
   "hosts.backup.restore": "载入这份备份",
   "hosts.group.imported": "导入的映射",
-  "hosts.group.default": "默认"
+  "hosts.group.default": "默认",
+  "hosts.confirm.elevate": "Windows 接下来会请求管理员权限，只用于这一次写入，本程序不会重启。",
+  "hosts.banner.denied": "没有写入：修改系统 hosts 必须有管理员权限，而授权被拒绝了。你的更改仍保留在本页。"
 }

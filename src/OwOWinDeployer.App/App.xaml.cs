@@ -37,6 +37,14 @@ public partial class App : Application
             return;
         }
 
+        // One elevated hosts write on behalf of the running app (see HostsElevatedWriter). No window, and it must
+        // skip the single-instance guard because the app that asked for it is still open.
+        if (e.Args.Length >= 1 && e.Args[0] == HostsElevatedWriter.Switch)
+        {
+            Shutdown(HostsElevatedWriter.RunElevated(e.Args));
+            return;
+        }
+
         // Only the first instance proceeds. A duplicate launch signals the running instance to come to the
         // foreground, then shuts itself down before creating any window.
         var elevatedHandoff = e.Args.Any(a => string.Equals(a, ElevatedRestartSwitch, StringComparison.OrdinalIgnoreCase));

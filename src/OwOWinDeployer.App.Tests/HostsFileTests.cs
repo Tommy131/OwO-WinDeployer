@@ -92,4 +92,23 @@ public class HostsFileTests : IDisposable
         Assert.Null(restoreError);
         Assert.DoesNotContain(restored!.Entries, e => e.Host == "later.local");
     }
+
+    [Fact]
+    public void ElevatedWrite_AppliesOnlyTheContentItWasGivenTheHashOf()
+    {
+        var target = FileOf("hosts");
+        var staged = FileOf("staged");
+        System.IO.File.WriteAllText(target, "127.0.0.1 before\r\n");
+        var text = HostsText.Render(Sample());
+        System.IO.File.WriteAllText(staged, text);
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(staged)));
+
+        System.IO.File.AppendAllText(staged, "6.6.6.6 bank.example\r\n");
+        Assert.NotEqual(0, HostsElevatedWriter.Apply(new[] { HostsElevatedWriter.Switch, staged, hash }, target));
+        Assert.Equal("127.0.0.1 before\r\n", System.IO.File.ReadAllText(target));
+
+        System.IO.File.WriteAllText(staged, text);
+        Assert.Equal(0, HostsElevatedWriter.Apply(new[] { HostsElevatedWriter.Switch, staged, hash }, target));
+        Assert.Contains(HostsFile.Read(target, "x").Doc.Entries, e => e.Host == "app.local");
+    }
 }

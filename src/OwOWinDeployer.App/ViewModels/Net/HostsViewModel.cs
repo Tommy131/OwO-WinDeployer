@@ -47,7 +47,7 @@ public sealed class HostsViewModel : LocalizedObject
         _path = path;
         _backupDir = backupDir;
         ReloadCommand = new RelayCommand(_ => Reload(confirm: true));
-        WriteCommand = new RelayCommand(_ => Write());
+        WriteCommand = new RelayCommand(_ => _ = WriteAsync(), _ => !IsBusy);
         FlushCommand = new RelayCommand(_ => _ = FlushAsync());
         AddEntryCommand = new RelayCommand(_ => AddEntry());
         AddGroupCommand = new RelayCommand(_ => AddGroup());
@@ -104,6 +104,10 @@ public sealed class HostsViewModel : LocalizedObject
     private bool _busy;
     public bool IsBusy { get => _busy; private set => Set(ref _busy, value); }
 
+    private bool _denied;
+    /// <summary>The last write was refused at the elevation prompt. Edits are still on the page.</summary>
+    public bool PermissionDenied { get => _denied; private set => Set(ref _denied, value); }
+
     private string _status = "";
     public string Status { get => _status; private set => Set(ref _status, value); }
 
@@ -139,6 +143,7 @@ public sealed class HostsViewModel : LocalizedObject
         catch { _loadedAt = DateTime.UtcNow; }
         if (_selectedGroupId != null && Selected == null) _selectedGroupId = null;
         IsDirty = false;
+        PermissionDenied = false;
         RebuildGroups();
         if (announce) Status = Localizer.T("hosts.status.reloaded");
     }
@@ -151,7 +156,7 @@ public sealed class HostsViewModel : LocalizedObject
         Load(announce: true);
     }
 
-    private void Write()
+    private async Task WriteAsync()
     {
         var invalid = _doc.Entries.Count(e => HostsRules.CheckEntry(e.Address, e.Host, e.Note).Count > 0);
         if (invalid > 0)
@@ -160,10 +165,17 @@ public sealed class HostsViewModel : LocalizedObject
             return;
         }
         var active = _doc.Groups.Where(g => g.Enabled).SelectMany(g => g.Entries).Count(e => e.Enabled);
-        if (Dialogs.Show(Localizer.Format("hosts.confirm.write", active), Localizer.T("hosts.confirm.writeTitle"),
+        var question = Localizer.Format("hosts.confirm.write", active);
+        if (!IsAdmin) question += "\n\n" + Localizer.T("hosts.confirm.elevate");
+        if (Dialogs.Show(question, Localizer.T("hosts.confirm.writeTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
-        var result = HostsFile.Write(_doc, _path, _backupDir, requireAdmin: true);
+        PermissionDenied = false;
+        IsBusy = true;
+        HostsWriteResult result;
+        // Off the UI thread: this waits for the UAC prompt. The page is disabled meanwhile, so _doc stays put.
+        try { result = await Task.Run(() => HostsFile.Write(_doc, _path, _backupDir, requireAdmin: true)); }
+        finally { IsBusy = false; }
         switch (result.Status)
         {
             case HostsWriteStatus.Written:
@@ -182,10 +194,8 @@ public sealed class HostsViewModel : LocalizedObject
                 Status = Localizer.T("hosts.status.unchanged");
                 break;
             case HostsWriteStatus.NeedsAdmin:
-                Status = Localizer.T("hosts.status.needsAdmin");
-                if (Dialogs.Show(Localizer.T("hosts.confirm.restart"), Localizer.T("hosts.confirm.writeTitle"),
-                        MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-                    RelaunchAsAdmin();
+                Status = "";
+                PermissionDenied = true;
                 break;
             default:
                 Status = Localizer.Format("hosts.status.failed", result.Detail ?? "");
@@ -370,7 +380,5 @@ public sealed class HostsViewModel : LocalizedObject
         foreach (var row in Groups) row.Refresh();
         foreach (var row in Entries) row.Refresh();
     }
-
-    private static void RelaunchAsAdmin() => App.RelaunchElevated();
 }
 
