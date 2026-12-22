@@ -12,12 +12,12 @@ public sealed class SparkChart : FrameworkElement
         nameof(Series), typeof(double[]), typeof(SparkChart),
         new FrameworkPropertyMetadata(Array.Empty<double>(), FrameworkPropertyMetadataOptions.AffectsRender));
 
-    public static readonly DependencyProperty LineColorProperty = DependencyProperty.Register(
-        nameof(LineColor), typeof(Color), typeof(SparkChart),
-        new FrameworkPropertyMetadata(Color.FromRgb(0x2E, 0x9B, 0xF0), FrameworkPropertyMetadataOptions.AffectsRender, OnColorChanged));
+    public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
+        nameof(Stroke), typeof(SolidColorBrush), typeof(SparkChart),
+        new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender, OnStrokeChanged));
 
     public double[] Series { get => (double[])GetValue(SeriesProperty); set => SetValue(SeriesProperty, value); }
-    public Color LineColor { get => (Color)GetValue(LineColorProperty); set => SetValue(LineColorProperty, value); }
+    public SolidColorBrush Stroke { get => (SolidColorBrush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
     private Pen _pen;
     private LinearGradientBrush _fill;
@@ -25,13 +25,13 @@ public sealed class SparkChart : FrameworkElement
     public SparkChart()
     {
         IsHitTestVisible = false;
-        (_pen, _fill) = BuildBrushes(LineColor);
+        (_pen, _fill) = BuildBrushes(Stroke.Color);
     }
 
-    private static void OnColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnStrokeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var c = (SparkChart)d;
-        (c._pen, c._fill) = BuildBrushes((Color)e.NewValue);
+        (c._pen, c._fill) = BuildBrushes(((SolidColorBrush?)e.NewValue ?? Brushes.Gray).Color);
     }
 
     private static (Pen, LinearGradientBrush) BuildBrushes(Color c)

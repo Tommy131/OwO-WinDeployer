@@ -7,36 +7,40 @@ namespace OwOWinDeployer.App.Services.Net;
 /// Flutter <c>network_input_rules.dart</c>. Returns a localized error string or null when valid.</summary>
 public static partial class NetInputRules
 {
-    // Character allow-lists used as live input filters (host, port list, URL).
-    public static readonly Regex HostAllowed = HostAllowedRx();
-    public static readonly Regex PortListAllowed = PortListAllowedRx();
-    public static readonly Regex SiteUrlAllowed = SiteUrlAllowedRx();
-
-    [GeneratedRegex(@"^[0-9A-Za-z.\-]+$")] private static partial Regex HostAllowedRx();
-    [GeneratedRegex(@"^[0-9,\s]+$")] private static partial Regex PortListAllowedRx();
-    [GeneratedRegex(@"^[0-9A-Za-z:/?&=._#%+\-~]+$")] private static partial Regex SiteUrlAllowedRx();
-
-    [GeneratedRegex(@"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$")]
-    private static partial Regex DomainRx();
+    // The last label may not be all digits, so a mistyped IPv4 address is not taken for a name. Names without a
+    // dot are allowed: "localhost", or a device on the local network.
+    [GeneratedRegex(@"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)*(?![0-9]+$)[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?$")]
+    private static partial Regex HostNameRx();
 
     private static bool IsValidIpv4(string value)
         => IPAddress.TryParse(value, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
            && value.Split('.').Length == 4;
 
-    private static bool IsValidDomain(string value) => DomainRx().IsMatch(value);
+    // No zone index ("%12"): the value also goes into a cmd.exe command line, where % is special.
+    private static bool IsValidIpv6(string value)
+        => value.Contains(':') && !value.Contains('%') && IPAddress.TryParse(value, out var ip)
+           && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+
+    /// <summary>The host as the tools use it: trimmed, and an IPv6 address without the brackets of a URL.</summary>
+    public static string NormalizeHost(string? value)
+    {
+        var v = (value ?? "").Trim();
+        return v.Length > 2 && v[0] == '[' && v[^1] == ']' ? v[1..^1] : v;
+    }
 
     public static bool IsValidHostTarget(string? value)
     {
-        var v = (value ?? "").Trim();
-        return v.Length != 0 && (IsValidIpv4(v) || IsValidDomain(v));
+        var v = NormalizeHost(value);
+        if (IPAddress.TryParse(v, out _)) return IsValidIpv4(v) || IsValidIpv6(v);
+        return HostNameRx().IsMatch(v);
     }
 
-    /// <summary>Host must be a non-empty IPv4 address or valid domain name.</summary>
+    /// <summary>Host must be a non-empty IPv4 or IPv6 address, or a host name.</summary>
     public static string? ValidateHostTarget(string? value, string fieldLabel)
     {
         var v = (value ?? "").Trim();
         if (v.Length == 0) return T("nettools.err.empty", fieldLabel);
-        if (!IsValidIpv4(v) && !IsValidDomain(v)) return T("nettools.err.host", fieldLabel);
+        if (!IsValidHostTarget(v)) return T("nettools.err.host", fieldLabel);
         return null;
     }
 
@@ -51,7 +55,7 @@ public static partial class NetInputRules
         return null;
     }
 
-    /// <summary>Comma-separated list of individual ports (no dash ranges), each 1–65535.</summary>
+    /// <summary>Comma-separated ports and ranges ("80,443,8000-8100"), each 1–65535.</summary>
     public static string? ValidatePortList(string? value)
     {
         var v = (value ?? "").Trim();
@@ -60,15 +64,19 @@ public static partial class NetInputRules
         {
             var part = raw.Trim();
             if (part.Length == 0) return Core.I18n.Localizer.T("nettools.err.portListFormat");
-            var err = ValidatePositiveInt(part, Core.I18n.Localizer.T("nettools.field.port"), 1, 65535);
-            if (err != null) return err;
+            var ends = part.Split('-');
+            if (ends.Length > 2) return Core.I18n.Localizer.T("nettools.err.portListFormat");
+            foreach (var end in ends)
+                if (ValidatePositiveInt(end, Core.I18n.Localizer.T("nettools.field.port"), 1, 65535) is { } err) return err;
+            if (ends.Length == 2 && int.Parse(ends[0]) > int.Parse(ends[1])) return Core.I18n.Localizer.T("nettools.err.portListFormat");
         }
         return null;
     }
 
-    /// <summary>Parse a validated port list into an ordered list (no dedup / sort), preserving input order.</summary>
+    /// <summary>Expand a validated port list into its distinct ports in ascending order.</summary>
     public static List<int> ParsePortList(string value)
-        => value.Split(',').Select(p => p.Trim()).Where(p => p.Length > 0).Select(int.Parse).ToList();
+        => value.Split(',').Select(p => p.Split('-').Select(int.Parse).ToArray())
+            .SelectMany(ends => Enumerable.Range(ends[0], ends[^1] - ends[0] + 1)).Distinct().Order().ToList();
 
     /// <summary>Site URL must parse, have an http/https scheme and a non-empty host.</summary>
     public static string? ValidateSiteUrl(string? value)

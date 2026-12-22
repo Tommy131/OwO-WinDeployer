@@ -86,8 +86,10 @@ public abstract class NetToolViewModel : LocalizedObject
     public bool IsIdle => !_isRunning;
 
     /// <summary>The primary button label — flips to "stop" while running. Tools without a stop override RunningLabel.</summary>
-    public virtual string RunLabel => Localizer.T(_isRunning ? "nettools.act.stop" : IdleLabelKey);
+    public virtual string RunLabel => Localizer.T(_isRunning ? RunningLabelKey : IdleLabelKey);
     protected abstract string IdleLabelKey { get; }
+    protected virtual string RunningLabelKey => "nettools.act.stop";
+    protected virtual string CopyText => _output;
 
     public RelayCommand CopyCommand { get; }
     public RelayCommand ClearCommand { get; }
@@ -123,12 +125,13 @@ public abstract class NetToolViewModel : LocalizedObject
     protected void Log(string msg) => AppendRaw($"[{DateTime.Now:HH:mm:ss}] {msg}");
 
     protected void ClearBuffer() { _output = ""; OnPropertyChanged(nameof(OutputText)); }
-    public void ClearOutput() { ClearBuffer(); }
+    public virtual void ClearOutput() { ClearBuffer(); }
 
     private void Copy()
     {
-        if (string.IsNullOrEmpty(_output)) return;
-        try { Clipboard.SetText(_output); } catch { return; }
+        var text = CopyText;
+        if (text.Length == 0) return;
+        try { Clipboard.SetText(text); } catch { return; }
         ToastService.TryShow(Localizer.T("nettools.title"), Localizer.T("nettools.copyOk"));
     }
 
@@ -162,7 +165,7 @@ public sealed class PingToolViewModel : NetToolViewModel
         ClearOutput();
         IsRunning = true;
         _cts = new CancellationTokenSource();
-        var host = HostText.Trim();
+        var host = NetInputRules.NormalizeHost(HostText);
         var count = int.Parse(CountText.Trim());
         _ = RunAsync(host, count, _cts.Token);
     }
@@ -170,7 +173,7 @@ public sealed class PingToolViewModel : NetToolViewModel
     private async Task RunAsync(string host, int count, CancellationToken ct)
     {
         try { await NetProbe.PingAsync(host, count, AppendRaw, ct); }
-        catch (Exception ex) { AppendRaw($"Error: {ex.Message}"); }
+        catch (Exception ex) { AppendRaw(Localizer.Format("nettools.failed", ex.Message)); }
         finally { IsRunning = false; }
     }
 
@@ -200,59 +203,7 @@ public sealed class SiteTestViewModel : NetToolViewModel
         ClearOutput();
         IsRunning = true;
         try { await NetProbe.SiteTestAsync(UrlText.Trim(), Log, AppendRaw, CancellationToken.None); }
-        catch (Exception ex) { Log($"❌ Error: {ex.Message}"); }
-        finally { Log("Scan completed."); IsRunning = false; }
-    }
-}
-
-// ── Port scanner ─────────────────────────────────────────────────────────────
-public sealed class PortScanViewModel : NetToolViewModel
-{
-    private CancellationTokenSource? _cts;
-
-    private string _host = "127.0.0.1";
-    public string HostText { get => _host; set => Set(ref _host, value); }
-
-    private string _ports = "80,443,3389,8080";
-    public string PortsText { get => _ports; set => Set(ref _ports, value); }
-
-    protected override string IdleLabelKey => "nettools.act.scan";
-
-    protected override void OnRun()
-    {
-        if (IsRunning) { StopIfRunning(); return; }
-        var err = NetInputRules.ValidateHostTarget(HostText, Localizer.T("nettools.field.host"))
-                  ?? NetInputRules.ValidatePortList(PortsText);
-        if (err != null) { Log(Localizer.Format("nettools.err.prefix", err)); return; }
-
-        var host = HostText.Trim();
-        var ports = NetInputRules.ParsePortList(PortsText);
-        ClearOutput();
-        IsRunning = true;
-        _cts = new CancellationTokenSource();
-        _ = RunAsync(host, ports, _cts.Token);
-    }
-
-    private async Task RunAsync(string host, List<int> ports, CancellationToken ct)
-    {
-        Log($"Starting port scan for host: {host}");
-        AppendRaw($"Targeting {ports.Count} ports...\n");
-        try
-        {
-            var (open, closed) = await NetProbe.PortScanAsync(host, ports, AppendRaw, ct);
-            AppendRaw("\n--- Scan Summary ---");
-            AppendRaw($"Total Ports: {open + closed}");
-            AppendRaw($"Open: {open}, Closed: {closed}");
-            Log("Scan finished.");
-        }
-        catch (Exception ex) { Log($"Error: {ex.Message}"); }
+        catch (Exception ex) { Log(Localizer.Format("nettools.failed", ex.Message)); }
         finally { IsRunning = false; }
-    }
-
-    public void StopIfRunning()
-    {
-        if (!IsRunning) return;
-        try { _cts?.Cancel(); } catch { }
-        Log("Scan aborted by user.");
     }
 }

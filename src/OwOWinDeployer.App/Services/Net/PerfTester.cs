@@ -1,260 +1,207 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Net;
 
-/// <summary>One-second snapshot of the perf test's activity (deltas for the last window, then reset).</summary>
-public readonly record struct PerfSnapshot(long SendPkt, long ReceivePkt, long SendBytes, long ReceiveBytes);
+/// <summary>Activity since the previous snapshot, taken once per second. <paramref name="IsRemainder"/> marks the last
+/// one of a run, which covers less than a second: it counts towards the totals but is no rate.</summary>
+public readonly record struct PerfSnapshot(long SendPkt, long ReceivePkt, long SendBytes, long ReceiveBytes, bool IsRemainder);
 
-/// <summary>Config handed to <see cref="PerfTester"/> at start.</summary>
-public sealed record PerfConfig(string Host, int Port, bool Udp, bool Server, int Connections, int IntervalMs, int SizeBytes);
+/// <summary>Settings of one run. A client stops by itself after <paramref name="Seconds"/> or once it has sent
+/// <paramref name="LimitBytes"/>, so a forgotten test cannot keep loading someone's network.</summary>
+public sealed record PerfConfig(string Host, int Port, bool Udp, bool Server,
+    int Connections = 0, int IntervalMs = 0, int SizeBytes = 0, int Seconds = 0, long LimitBytes = 0);
 
-/// <summary>The TCP/UDP throughput generator/monitor behind the 性能测试 tab. Runs entirely on background tasks
-/// (the UI thread never blocks); raises raw log lines, a once-per-second metrics snapshot, and fatal errors.
-/// Client mode opens N sockets and blasts a fixed zero-filled payload every interval; server mode listens and
-/// counts inbound traffic. Ported from the Flutter <c>perf_test_provider.dart</c> isolate.</summary>
+/// <summary>TCP/UDP load generator (client) and traffic counter (server) behind the 性能测试 tab. Everything runs
+/// on background tasks; events are raised from them. One instance is one run at a time.</summary>
 public sealed class PerfTester
 {
-    public event Action<string>? Message;          // raw, pre-formatted log line (no timestamp)
-    public event Action<PerfSnapshot>? Tick;        // per-second metrics delta
-    public event Action<string>? Fatal;             // fatal error message → caller stops
+    public event Action<string>? Message;
+    public event Action<PerfSnapshot>? Tick;
+    /// <summary>The run ended by itself: a limit was reached (null) or it failed (the reason).</summary>
+    public event Action<string?>? Ended;
 
-    private long _sendPkt, _recvPkt, _sendBytes, _recvBytes;
-    private CancellationTokenSource? _cts;
-    private readonly List<Socket> _sockets = new();
-    private Socket? _listener;                       // TCP server accept socket / UDP server socket
-    private readonly object _lock = new();
-    private volatile bool _running;
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
-    public bool IsRunning => _running;
+    private long _sendPkt, _recvPkt, _sendBytes, _recvBytes, _totalSent;
+    private CancellationTokenSource? _run;
+
+    public bool IsRunning => _run != null;
 
     public void Start(PerfConfig cfg)
     {
-        if (_running) return;
-        _running = true;
-        _sendPkt = _recvPkt = _sendBytes = _recvBytes = 0;
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
-        _ = Task.Run(() => RunAsync(cfg, ct), ct);
-        _ = Task.Run(() => TickLoopAsync(ct), ct);
+        if (_run != null) return;
+        _sendPkt = _recvPkt = _sendBytes = _recvBytes = _totalSent = 0;
+        var run = _run = new CancellationTokenSource();
+        _ = Task.Run(() => RunAsync(cfg, run));
     }
 
-    public void Stop()
-    {
-        if (!_running) return;
-        _running = false;
-        try { _cts?.Cancel(); } catch { /* ignore */ }
-        lock (_lock)
-        {
-            foreach (var s in _sockets) { try { s.Close(); } catch { } }
-            _sockets.Clear();
-            try { _listener?.Close(); } catch { }
-            _listener = null;
-        }
-    }
+    /// <summary>Stop without raising <see cref="Ended"/>.</summary>
+    public void Stop() => Interlocked.Exchange(ref _run, null)?.Cancel();
 
-    private async Task TickLoopAsync(CancellationToken ct)
+    private async Task RunAsync(PerfConfig cfg, CancellationTokenSource run)
     {
+        var ct = run.Token;
+        string? error = null;
+        var ticks = TickAsync(ct);
         try
         {
-            while (!ct.IsCancellationRequested)
-            {
-                await Task.Delay(1000, ct);
-                var snap = new PerfSnapshot(
-                    Interlocked.Exchange(ref _sendPkt, 0),
-                    Interlocked.Exchange(ref _recvPkt, 0),
-                    Interlocked.Exchange(ref _sendBytes, 0),
-                    Interlocked.Exchange(ref _recvBytes, 0));
-                Tick?.Invoke(snap);
-            }
+            if (cfg.Server) await (cfg.Udp ? UdpServerAsync(cfg, ct) : TcpServerAsync(cfg, ct));
+            else await ClientAsync(cfg, ct);
         }
-        catch (OperationCanceledException) { /* stopped */ }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { error = e.Message; }
+
+        // Only the run that is still current reports its end; after Stop() the caller already knows.
+        if (Interlocked.CompareExchange(ref _run, null, run) != run) return;
+        run.Cancel();
+        await ticks;
+        Snapshot(isRemainder: true);
+        Ended?.Invoke(error);
     }
 
-    private async Task RunAsync(PerfConfig cfg, CancellationToken ct)
+    private async Task TickAsync(CancellationToken ct)
     {
-        try
-        {
-            if (cfg.Server) await RunServerAsync(cfg, ct);
-            else await RunClientAsync(cfg, ct);
-        }
-        catch (OperationCanceledException) { /* stopped */ }
-        catch (Exception ex) { Fatal?.Invoke(ex.Message); }
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try { while (await timer.WaitForNextTickAsync(ct)) Snapshot(); }
+        catch (OperationCanceledException) { }
     }
 
-    // ── Server ───────────────────────────────────────────────────────────────
-    private async Task RunServerAsync(PerfConfig cfg, CancellationToken ct)
-    {
-        var bind = ResolveBind(cfg.Host);
-        Message?.Invoke($"Server started. Listening on {bind}:{cfg.Port}\n");
-        if (cfg.Udp) await ServerUdpAsync(bind, cfg.Port, ct);
-        else await ServerTcpAsync(bind, cfg.Port, ct);
-    }
+    private void Snapshot(bool isRemainder = false) => Tick?.Invoke(new(
+        Interlocked.Exchange(ref _sendPkt, 0), Interlocked.Exchange(ref _recvPkt, 0),
+        Interlocked.Exchange(ref _sendBytes, 0), Interlocked.Exchange(ref _recvBytes, 0), isRemainder));
 
-    private async Task ServerTcpAsync(IPAddress bind, int port, CancellationToken ct)
+    // ── server ───────────────────────────────────────────────────────────────
+    private async Task TcpServerAsync(PerfConfig cfg, CancellationToken ct)
     {
-        var listener = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        listener.Bind(new IPEndPoint(bind, port));
+        using var listener = await BindAsync(cfg, SocketType.Stream, ProtocolType.Tcp, ct);
         listener.Listen(128);
-        lock (_lock) _listener = listener;
-        while (!ct.IsCancellationRequested)
+        Message?.Invoke(Localizer.Format("nettools.perf.listening", listener.LocalEndPoint));
+        while (true)
         {
-            Socket client;
-            try { client = await listener.AcceptAsync(ct); }
-            catch (OperationCanceledException) { break; }
-            catch (Exception e) { Message?.Invoke($"Socket Error: {e.Message}\n"); break; }
-            lock (_lock) _sockets.Add(client);
-            var ep = client.RemoteEndPoint as IPEndPoint;
-            Message?.Invoke($"Client connected: {ep?.Address}:{ep?.Port}\n");
-            _ = ReceiveTcpAsync(client, ep, ct);
+            var client = await listener.AcceptAsync(ct);
+            _ = ServeAsync(client);
+        }
+
+        async Task ServeAsync(Socket client)
+        {
+            using (client)
+            {
+                var from = client.RemoteEndPoint;
+                Message?.Invoke(Localizer.Format("nettools.perf.connected", from));
+                await ReceiveAsync(client, ct);
+                if (!ct.IsCancellationRequested) Message?.Invoke(Localizer.Format("nettools.perf.disconnected", from));
+            }
         }
     }
 
-    private async Task ReceiveTcpAsync(Socket client, IPEndPoint? ep, CancellationToken ct)
+    private async Task UdpServerAsync(PerfConfig cfg, CancellationToken ct)
     {
-        var buf = new byte[64 * 1024];
+        using var socket = await BindAsync(cfg, SocketType.Dgram, ProtocolType.Udp, ct);
+        Message?.Invoke(Localizer.Format("nettools.perf.listening", socket.LocalEndPoint));
+        var buffer = new byte[64 * 1024];
+        var any = new IPEndPoint(socket.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any, 0);
+        while (true)
+        {
+            // Windows reports an earlier reply that could not be delivered as an error on the next receive.
+            try { CountReceived((await socket.ReceiveFromAsync(buffer, SocketFlags.None, any, ct)).ReceivedBytes); }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset) { }
+        }
+    }
+
+    private static async Task<Socket> BindAsync(PerfConfig cfg, SocketType type, ProtocolType protocol, CancellationToken ct)
+    {
+        var address = await PortScanner.ResolveAsync(cfg.Host, ct);
+        var socket = new Socket(address.AddressFamily, type, protocol);
+        try { socket.Bind(new IPEndPoint(address, cfg.Port)); return socket; }
+        catch { socket.Dispose(); throw; }
+    }
+
+    // ── client ───────────────────────────────────────────────────────────────
+    private async Task ClientAsync(PerfConfig cfg, CancellationToken ct)
+    {
+        var target = new IPEndPoint(await PortScanner.ResolveAsync(cfg.Host, ct), cfg.Port);
+        var sockets = new List<Socket>();
         try
         {
-            while (!ct.IsCancellationRequested)
+            var clock = Stopwatch.StartNew();
+            string? lastError = null;
+            for (var i = 0; i < cfg.Connections; i++)
             {
-                int n = await client.ReceiveAsync(buf, SocketFlags.None, ct);
-                if (n <= 0) break;
-                Interlocked.Increment(ref _recvPkt);
-                Interlocked.Add(ref _recvBytes, n);
+                var socket = new Socket(target.AddressFamily, cfg.Udp ? SocketType.Dgram : SocketType.Stream, cfg.Udp ? ProtocolType.Udp : ProtocolType.Tcp);
+                try
+                {
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    limit.CancelAfter(ConnectTimeout);
+                    await socket.ConnectAsync(target, limit.Token);
+                    sockets.Add(socket);
+                }
+                catch (Exception e) when (!ct.IsCancellationRequested)
+                {
+                    socket.Dispose();
+                    lastError = e is OperationCanceledException ? Localizer.T("nettools.perf.connectTimeout") : e.Message;
+                    if (sockets.Count == 0) break;   // the target is not there; do not wait for the rest one by one
+                }
+            }
+            if (sockets.Count == 0) throw new InvalidOperationException(lastError);
+            Message?.Invoke(cfg.Udp
+                ? Localizer.Format("nettools.perf.sendingUdp", target, sockets.Count)
+                : Localizer.Format("nettools.perf.sendingTcp", target, sockets.Count, cfg.Connections, (clock.Elapsed.TotalMilliseconds / cfg.Connections).ToString("0.0")));
+
+            using var end = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            end.CancelAfter(TimeSpan.FromSeconds(cfg.Seconds));
+            var payload = new byte[cfg.SizeBytes];
+            foreach (var socket in sockets) _ = ReceiveAsync(socket, end.Token);
+            await Task.WhenAll(sockets.Select(s => SendAsync(s, payload, cfg, end)));
+            if (!end.IsCancellationRequested) throw new InvalidOperationException(Localizer.T("nettools.perf.allClosed"));
+        }
+        finally { foreach (var socket in sockets) socket.Dispose(); }
+    }
+
+    private async Task SendAsync(Socket socket, byte[] payload, PerfConfig cfg, CancellationTokenSource end)
+    {
+        try
+        {
+            while (!end.IsCancellationRequested)
+            {
+                if (Interlocked.Add(ref _totalSent, payload.Length) > cfg.LimitBytes) { end.Cancel(); return; }
+                try
+                {
+                    var sent = 0;
+                    while (sent < payload.Length) sent += await socket.SendAsync(payload.AsMemory(sent), SocketFlags.None, end.Token);
+                    Interlocked.Increment(ref _sendPkt);
+                    Interlocked.Add(ref _sendBytes, sent);
+                }
+                // UDP: nobody is listening on the target port. The next packet may still arrive.
+                catch (SocketException e) when (cfg.Udp && e.SocketErrorCode == SocketError.ConnectionReset) { }
+                await Task.Delay(cfg.IntervalMs, end.Token);
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception e) { Message?.Invoke($"Socket Error: {e.Message}\n"); }
-        finally
-        {
-            lock (_lock) _sockets.Remove(client);
-            try { client.Close(); } catch { }
-            Message?.Invoke($"Client disconnected: {ep?.Address}:{ep?.Port}\n");
-        }
+        catch (Exception e) when (!end.IsCancellationRequested) { Message?.Invoke(e.Message); }
+        catch { /* closed while stopping */ }
     }
 
-    private async Task ServerUdpAsync(IPAddress bind, int port, CancellationToken ct)
+    private async Task ReceiveAsync(Socket socket, CancellationToken ct)
     {
-        var sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        sock.Bind(new IPEndPoint(bind, port));
-        lock (_lock) _listener = sock;
-        var buf = new byte[64 * 1024];
-        var any = new IPEndPoint(IPAddress.Any, 0);
-        while (!ct.IsCancellationRequested)
-        {
-            try
-            {
-                var r = await sock.ReceiveFromAsync(buf, SocketFlags.None, any, ct);
-                Interlocked.Increment(ref _recvPkt);
-                Interlocked.Add(ref _recvBytes, r.ReceivedBytes);
-            }
-            catch (OperationCanceledException) { break; }
-            catch (Exception e) { Message?.Invoke($"Socket Error: {e.Message}\n"); break; }
-        }
-    }
-
-    // ── Client ───────────────────────────────────────────────────────────────
-    private async Task RunClientAsync(PerfConfig cfg, CancellationToken ct)
-    {
-        Message?.Invoke($"Resolving host {cfg.Host}...\n");
-        var addrs = await Dns.GetHostAddressesAsync(cfg.Host, ct);
-        var ip = Array.Find(addrs, a => a.AddressFamily == AddressFamily.InterNetwork) ?? (addrs.Length > 0 ? addrs[0] : null);
-        if (ip == null) throw new Exception("Host resolve failed");
-        var target = new IPEndPoint(ip, cfg.Port);
-        Message?.Invoke($"Client started. Targeting {ip}:{cfg.Port} with {cfg.Connections} connections\n");
-
-        var payload = new byte[cfg.SizeBytes];   // zero-filled once, reused every send
-        if (cfg.Udp) await ClientUdpAsync(cfg, target, payload, ct);
-        else await ClientTcpAsync(cfg, target, payload, ct);
-    }
-
-    private async Task ClientTcpAsync(PerfConfig cfg, IPEndPoint target, byte[] payload, CancellationToken ct)
-    {
-        for (int i = 0; i < cfg.Connections && !ct.IsCancellationRequested; i++)
-        {
-            var sock = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            try
-            {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                cts.CancelAfter(TimeSpan.FromSeconds(5));
-                await sock.ConnectAsync(target, cts.Token);
-                lock (_lock) _sockets.Add(sock);
-                _ = ReceiveTcpAsync(sock, target, ct);
-            }
-            catch (Exception e) { Message?.Invoke($"Socket Error: {e.Message}\n"); sock.Dispose(); }
-        }
-        Message?.Invoke($"Data transmission started ({cfg.IntervalMs} ms interval).\n");
-        await SendLoopAsync(cfg.IntervalMs, ct, () =>
-        {
-            Socket[] snapshot;
-            lock (_lock) snapshot = _sockets.ToArray();
-            foreach (var s in snapshot)
-            {
-                try { s.Send(payload); Interlocked.Increment(ref _sendPkt); Interlocked.Add(ref _sendBytes, payload.Length); }
-                catch { /* backpressure / closed — swallow */ }
-            }
-        });
-    }
-
-    private async Task ClientUdpAsync(PerfConfig cfg, IPEndPoint target, byte[] payload, CancellationToken ct)
-    {
-        for (int i = 0; i < cfg.Connections && !ct.IsCancellationRequested; i++)
-        {
-            var sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            sock.Bind(new IPEndPoint(IPAddress.Any, 0));
-            lock (_lock) _sockets.Add(sock);
-            _ = ReceiveUdpAsync(sock, ct);
-        }
-        Message?.Invoke($"Data transmission started ({cfg.IntervalMs} ms interval).\n");
-        await SendLoopAsync(cfg.IntervalMs, ct, () =>
-        {
-            Socket[] snapshot;
-            lock (_lock) snapshot = _sockets.ToArray();
-            foreach (var s in snapshot)
-            {
-                try { int n = s.SendTo(payload, target); if (n > 0) { Interlocked.Increment(ref _sendPkt); Interlocked.Add(ref _sendBytes, n); } }
-                catch { /* swallow */ }
-            }
-        });
-    }
-
-    private async Task ReceiveUdpAsync(Socket sock, CancellationToken ct)
-    {
-        var buf = new byte[64 * 1024];
-        var any = new IPEndPoint(IPAddress.Any, 0);
+        var buffer = new byte[64 * 1024];
         try
         {
-            while (!ct.IsCancellationRequested)
+            while (true)
             {
-                var r = await sock.ReceiveFromAsync(buf, SocketFlags.None, any, ct);
-                Interlocked.Increment(ref _recvPkt);
-                Interlocked.Add(ref _recvBytes, r.ReceivedBytes);
+                var n = await socket.ReceiveAsync(buffer, SocketFlags.None, ct);
+                if (n == 0) return;
+                CountReceived(n);
             }
         }
-        catch (OperationCanceledException) { }
-        catch { /* socket closed */ }
+        catch { /* the peer closed the connection or the run was stopped */ }
     }
 
-    private static async Task SendLoopAsync(int intervalMs, CancellationToken ct, Action sendOnce)
+    private void CountReceived(int bytes)
     {
-        while (!ct.IsCancellationRequested)
-        {
-            sendOnce();
-            await Task.Delay(Math.Max(1, intervalMs), ct);
-        }
-    }
-
-    private static IPAddress ResolveBind(string host)
-    {
-        var h = (host ?? "").Trim();
-        if (h.Length == 0 || h == "0.0.0.0" || h.Equals("any", StringComparison.OrdinalIgnoreCase))
-            return IPAddress.Any;
-        if (IPAddress.TryParse(h, out var ip)) return ip;
-        try
-        {
-            var addrs = Dns.GetHostAddresses(h);
-            return Array.Find(addrs, a => a.AddressFamily == AddressFamily.InterNetwork) ?? (addrs.Length > 0 ? addrs[0] : IPAddress.Any);
-        }
-        catch { return IPAddress.Any; }
+        Interlocked.Increment(ref _recvPkt);
+        Interlocked.Add(ref _recvBytes, bytes);
     }
 }

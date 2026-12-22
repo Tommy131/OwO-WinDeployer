@@ -8,26 +8,29 @@
 
       <!-- header: title + mode + start/stop -->
       <DockPanel Margin="0,0,0,14">
-        <TextBlock Text="{DynamicResource S.nettools.tab.perf}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-          <ComboBox Width="150" Height="30" VerticalContentAlignment="Center"
-                    ItemsSource="{Binding ModeOptions}" SelectedIndex="{Binding ModeIndex}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+          <ComboBox Width="150" Height="30" VerticalContentAlignment="Center" IsEnabled="{Binding IsIdle}"
+                    SelectedIndex="{Binding ModeIndex}">
+            <ComboBoxItem Content="{DynamicResource S.nettools.mode.client}" />
+            <ComboBoxItem Content="{DynamicResource S.nettools.mode.server}" />
+          </ComboBox>
           <Button Style="{StaticResource PrimaryButton}" MinWidth="130" Margin="10,0,0,0"
                   Content="{Binding RunLabel}" Command="{Binding RunCommand}" />
         </StackPanel>
+        <TextBlock Text="{DynamicResource S.nettools.tab.perf}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
 
       <!-- control bar -->
       <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,16">
         <WrapPanel Orientation="Horizontal">
-          <ComboBox Width="76" Height="30" Margin="0,4,12,4" VerticalContentAlignment="Center"
+          <ComboBox Width="76" Height="30" IsEnabled="{Binding IsIdle}" Margin="0,4,12,4" VerticalContentAlignment="Center"
                     ItemsSource="{Binding ProtocolOptions}" SelectedIndex="{Binding ProtocolIndex}" />
           <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
             <TextBlock Text="{Binding HostLabel}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
             <TextBox Text="{Binding HostText, UpdateSourceTrigger=PropertyChanged}" Width="130" Padding="6,4" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
-            <TextBlock Text="Port" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
+            <TextBlock Text="{DynamicResource S.nettools.field.port}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
             <TextBox Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Width="60" Padding="6,4" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,4,12,4" Visibility="{Binding IsClientMode, Converter={StaticResource BoolToVis}}">
@@ -42,6 +45,14 @@
             <TextBlock Text="{DynamicResource S.nettools.field.dataSize}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
             <TextBox Text="{Binding DataSizeText, UpdateSourceTrigger=PropertyChanged}" Width="60" Padding="6,4" />
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4,12,4" Visibility="{Binding IsClientMode, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.nettools.field.seconds}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
+            <TextBox Text="{Binding SecondsText, UpdateSourceTrigger=PropertyChanged}" b:InputFilter.Mode="digits" Width="60" Padding="6,4" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4,12,4" Visibility="{Binding IsClientMode, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.nettools.field.limit}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0" />
+            <TextBox Text="{Binding LimitText, UpdateSourceTrigger=PropertyChanged}" b:InputFilter.Mode="digits" Width="60" Padding="6,4" />
+          </StackPanel>
         </WrapPanel>
       </Border>
 
@@ -52,8 +63,7 @@
           <ColumnDefinition Width="2*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Height="230" Margin="0,0,16,0" CornerRadius="12" Background="#E60D1117"
-                BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+        <Border Grid.Column="0" Height="230" Margin="0,0,16,0" Style="{StaticResource NetConsoleBorder}">
           <TextBox Style="{StaticResource NetConsole}" Text="{Binding OutputText, Mode=OneWay}" b:AutoScroll.ToEnd="True" />
         </Border>
 
@@ -62,21 +72,21 @@
             <StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
-                <TextBlock Text="receive data" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" />
+                <TextBlock Text="{DynamicResource S.nettools.perf.receive}" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" />
               </StackPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="Received" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceived}" FontFamily="Consolas" FontSize="12" /></DockPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="ReceivedBytes" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceivedBytes}" FontFamily="Consolas" FontSize="12" /></DockPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="Receiving..." Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceiving}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.packets}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceived}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.bytes}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceivedBytes}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.rate}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatReceiving}" FontFamily="Consolas" FontSize="12" /></DockPanel>
 
               <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,14" />
 
               <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
-                <TextBlock Text="send data" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" />
+                <TextBlock Text="{DynamicResource S.nettools.perf.send}" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" />
               </StackPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="Sent" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSent}" FontFamily="Consolas" FontSize="12" /></DockPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="SentBytes" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSentBytes}" FontFamily="Consolas" FontSize="12" /></DockPanel>
-              <DockPanel Margin="24,4,0,0"><TextBlock Text="Sending..." Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSending}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.packets}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSent}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.bytes}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSentBytes}" FontFamily="Consolas" FontSize="12" /></DockPanel>
+              <DockPanel Margin="24,4,0,0"><TextBlock Text="{DynamicResource S.nettools.perf.rate}" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding StatSending}" FontFamily="Consolas" FontSize="12" /></DockPanel>
             </StackPanel>
           </ScrollViewer>
         </Border>
@@ -89,11 +99,11 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
               <TextBlock Text="{DynamicResource S.nettools.chart.sendPkt}" FontWeight="SemiBold" FontSize="13" />
-              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="#332196F3">
-                <TextBlock Text="{Binding SendPktBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#2196F3" />
+              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="{DynamicResource AccentBg}">
+                <TextBlock Text="{Binding SendPktBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
               </Border>
             </DockPanel>
-            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding SendPktSeries}" LineColor="#2196F3" />
+            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding SendPktSeries}" Stroke="{DynamicResource Accent}" />
           </Grid>
         </Border>
 
@@ -102,11 +112,11 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
               <TextBlock Text="{DynamicResource S.nettools.chart.recvPkt}" FontWeight="SemiBold" FontSize="13" />
-              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="#334CAF50">
-                <TextBlock Text="{Binding RecvPktBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4CAF50" />
+              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="{DynamicResource OkBg}">
+                <TextBlock Text="{Binding RecvPktBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
               </Border>
             </DockPanel>
-            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding RecvPktSeries}" LineColor="#4CAF50" />
+            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding RecvPktSeries}" Stroke="{DynamicResource OkFg}" />
           </Grid>
         </Border>
 
@@ -115,11 +125,11 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
               <TextBlock Text="{DynamicResource S.nettools.chart.sendSpeed}" FontWeight="SemiBold" FontSize="13" />
-              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="#33FF9800">
-                <TextBlock Text="{Binding SendSpeedBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FF9800" />
+              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="{DynamicResource AccentBg}">
+                <TextBlock Text="{Binding SendSpeedBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
               </Border>
             </DockPanel>
-            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding SendSpeedSeries}" LineColor="#FF9800" />
+            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding SendSpeedSeries}" Stroke="{DynamicResource Accent}" />
           </Grid>
         </Border>
 
@@ -128,11 +138,11 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
               <TextBlock Text="{DynamicResource S.nettools.chart.recvSpeed}" FontWeight="SemiBold" FontSize="13" />
-              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="#3300BCD4">
-                <TextBlock Text="{Binding RecvSpeedBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00BCD4" />
+              <Border DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="8" Padding="8,2" Background="{DynamicResource OkBg}">
+                <TextBlock Text="{Binding RecvSpeedBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
               </Border>
             </DockPanel>
-            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding RecvSpeedSeries}" LineColor="#00BCD4" />
+            <vnet:SparkChart Grid.Row="1" Height="110" Series="{Binding RecvSpeedSeries}" Stroke="{DynamicResource OkFg}" />
           </Grid>
         </Border>
       </UniformGrid>
