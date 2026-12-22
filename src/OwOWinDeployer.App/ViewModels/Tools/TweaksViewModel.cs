@@ -24,7 +24,7 @@ public sealed class TweakRowViewModel : ObservableObject
     public void RefreshState() => On = RegTweaks.IsOn(T);
 }
 
-/// <summary>The "系统调优" page (开发人员模式): curated reversible Windows tweaks (Explorer / appearance /
+/// <summary>The "系统调优" page (「系统维护」场景): curated reversible Windows tweaks (Explorer / appearance /
 /// privacy) with one-click on/off and live state. Dev-only.</summary>
 public sealed class TweaksViewModel : LocalizedObject
 {

@@ -11,7 +11,7 @@ using OwOWinDeployer.Core.Models;
 
 namespace OwOWinDeployer.App.ViewModels.Tools;
 
-/// <summary>The "高级工具" page (开发人员模式): GUI front-ends for the professional Core features — 环境体检
+/// <summary>The "高级工具" page (「开发与运维」场景): GUI front-ends for the professional Core features — 环境体检
 /// (doctor), catalog 校验, 版本锁定 (lock.json), winget DSC 导出, 离线部署包, 迁移工具包. Dev-only.</summary>
 public sealed class AdvancedToolsViewModel : LocalizedObject
 {

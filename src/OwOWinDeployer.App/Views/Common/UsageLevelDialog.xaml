@@ -1,0 +1,82 @@
+<Window x:Class="OwOWinDeployer.App.Views.Common.UsageLevelDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource S.usage.title}" Width="820" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}">
+  <DockPanel Margin="20,18,20,16" TextElement.Foreground="{DynamicResource TextPrimary}">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+      <TextBlock Text="{DynamicResource S.usage.title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.usage.intro}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"
+                 Foreground="{DynamicResource TextSecondary}" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button x:Name="CancelButton" Style="{StaticResource MiniButton}" MinWidth="80" IsCancel="True" />
+      <Button x:Name="ConfirmButton" Style="{StaticResource PrimaryButton}" MinWidth="140" Margin="10,0,0,0"
+              IsDefault="True" Click="OnConfirm" />
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="Cards" Focusable="False" KeyboardNavigation.TabNavigation="Once"
+                    KeyboardNavigation.DirectionalNavigation="Cycle">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Rows="1" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <RadioButton GroupName="usage" IsChecked="{Binding IsSelected}" Margin="0,0,10,0" Cursor="Hand"
+                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Summary}"
+                         Checked="OnCardChecked" GotKeyboardFocus="OnCardFocused">
+              <RadioButton.Template>
+                <ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Frame" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}"
+                          BorderThickness="2" CornerRadius="10" Padding="14,12">
+                    <StackPanel>
+                      <DockPanel>
+                        <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                          <Ellipse Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.5" />
+                          <Ellipse x:Name="Dot" Fill="{DynamicResource Accent}" Margin="4" Visibility="Hidden" />
+                        </Grid>
+                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Who}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0" />
+                      <TextBlock Text="{Binding Lead}" FontSize="11.5" FontWeight="SemiBold" Margin="0,12,0,4"
+                                 Foreground="{DynamicResource TextSecondary}" />
+                      <ItemsControl ItemsSource="{Binding Pages}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate><TextBlock Text="{Binding}" FontSize="12.5" Margin="0,1" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="{Binding Software}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                 Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock x:Name="Limit" Text="{Binding Limit}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"
+                                 Foreground="{DynamicResource TextSecondary}" />
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TextTertiary}" />
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                      <Setter TargetName="Frame" Property="Background" Value="{DynamicResource AccentBg}" />
+                      <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                      <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TextPrimary}" />
+                    </Trigger>
+                    <DataTrigger Binding="{Binding IsRisky}" Value="True">
+                      <Setter TargetName="Limit" Property="Foreground" Value="{DynamicResource WarnFg}" />
+                    </DataTrigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </RadioButton.Template>
+            </RadioButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

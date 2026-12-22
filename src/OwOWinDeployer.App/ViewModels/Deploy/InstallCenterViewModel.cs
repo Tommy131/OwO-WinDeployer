@@ -15,21 +15,17 @@ public enum InstallStateFilter { All, Installed, NotInstalled }
 /// <summary>The "软件安装中心" page: grouped, icon-forward, per-item selectable software cards.</summary>
 public sealed class InstallCenterViewModel : LocalizedObject
 {
-    /// <summary>普通用户（非开发人员模式）可见的分类。其余分类（dev/ide/ai/db-api/vm/tools）
-    /// 仅在开发人员模式下显示，且永不被全选/方案勾选，以免被悄悄安装。</summary>
-    private static readonly HashSet<string> BasicCategories =
-        new(StringComparer.OrdinalIgnoreCase) { "office", "games", "system", "media" };
+    private UsageLevel _level = UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic;
 
-    private bool _developerMode = SettingsStore.Load().DeveloperMode;
+    /// <summary>False for categories above the current usage level. Those are never ticked by 全选 or a
+    /// profile, so nothing hidden gets installed.</summary>
+    public bool CategoryVisible(string key) => _level >= UsageLevels.OfCategory(key);
 
-    /// <summary>False for categories only shown in 开发人员模式 while that is off.</summary>
-    public bool CategoryVisible(string key) => _developerMode || BasicCategories.Contains(key);
-
-    /// <summary>设置页切换开发人员模式时调用：重算分类可见性，并取消隐藏分类的勾选。</summary>
-    public void SetDeveloperMode(bool on)
+    /// <summary>重算分类可见性，并取消隐藏分类的勾选。</summary>
+    public void SetLevel(UsageLevel level)
     {
-        if (_developerMode == on) return;
-        _developerMode = on;
+        if (_level == level) return;
+        _level = level;
         RebuildCategoryFilters();
         ApplyFilter();
         CommandManager.InvalidateRequerySuggested();
@@ -306,7 +302,7 @@ public sealed class InstallCenterViewModel : LocalizedObject
                 Profiles.Add(Path.GetFileNameWithoutExtension(f));
 
         RebuildCategoryFilters();
-        ApplyFilter();   // 按开发人员模式隐藏开发类分组（RefreshCounts 在内部已调用）
+        ApplyFilter();   // 按使用场景隐藏分组（RefreshCounts 在内部已调用）
     }
 
     public int SelectedCount => Groups.Sum(g => g.Items.Count(i => i.IsSelected));

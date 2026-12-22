@@ -73,6 +73,7 @@ public partial class App : Application
         // "OwO! Win Deployer" rather than an auto-generated "NotifyIconGeneratedAumid_…" id.
         AppUserModel.Configure();
         var settings = SettingsStore.Load();
+        if (UsageLevels.FromEarlierVersion(settings) is { } level) { settings.UsageLevel = UsageLevels.Key(level); SettingsStore.Save(settings); }
 
         // Language: saved choice wins; on first run follow the Windows UI language (de/zh, else en),
         // then persist it. Seed the S.* string resources BEFORE base.OnStartup creates MainWindow,

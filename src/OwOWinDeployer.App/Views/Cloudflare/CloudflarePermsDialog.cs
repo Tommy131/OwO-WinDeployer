@@ -7,7 +7,7 @@ namespace OwOWinDeployer.App.Views.Cloudflare;
 
 /// <summary>Themed help dialog listing the exact Cloudflare permissions a scoped API token needs for DDNS.
 /// Built in code using the app's theme resource brushes (resolved at open time), so it matches the current
-/// light / dark theme automatically — same approach as <see cref="DevModeConfirmDialog"/>.</summary>
+/// light / dark theme automatically — same approach as <see cref="UsageGateDialog"/>.</summary>
 public sealed class CloudflarePermsDialog : Window
 {
     public CloudflarePermsDialog()

@@ -14,6 +14,31 @@
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- Folded, everything in the rail sits in one 32px column in the middle of it (x 14..46 of 59). -->
+    <Style x:Key="RailColumn" TargetType="DockPanel">
+      <Setter Property="Margin" Value="8,16,0,10" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="10,16,0,10" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- Right padding keeps a gap between the nav tabs and the (now edge-flush) scrollbar. -->
+    <Style x:Key="RailScroll" TargetType="ScrollViewer">
+      <Setter Property="Padding" Value="0,0,8,0" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Padding" Value="0" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="RailHidden" TargetType="Button" BasedOn="{StaticResource MiniButton}">
+      <Setter Property="Padding" Value="9,5" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+          <Setter Property="Width" Value="32" />
+          <Setter Property="Height" Value="30" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="HorizontalAlignment" Value="Left" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
     <Style x:Key="RailHeader" TargetType="Button">
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
@@ -53,7 +78,7 @@
     <Border Grid.Column="0" Width="{Binding Rail.Width}" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,1,0">
       <!-- No right margin: lets the nav ScrollViewer span to the rail's outer edge so its scrollbar sits
            flush against the right border (nav tabs keep their gap via the ScrollViewer's right Padding). -->
-      <DockPanel Margin="8,16,0,10">
+      <DockPanel Style="{StaticResource RailColumn}">
         <DockPanel DockPanel.Dock="Top" Margin="4,0,8,12">
           <Button Style="{StaticResource RailButton}" Command="{Binding Rail.ToggleCommand}">
             <TextBlock Text="&#xE700;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
@@ -82,8 +107,19 @@
                    Foreground="{DynamicResource TextTertiary}" Margin="8,8,10,2" TextWrapping="Wrap"
                    ToolTip="{Binding WindowTitle}" />
 
-        <!-- Padding right keeps a gap between the nav tabs and the (now edge-flush) scrollbar. -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+        <!-- How much the usage level leaves out; opens the same dialog as 设置 → 使用场景. -->
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource RailHidden}" Margin="4,8,8,0"
+                Command="{Binding ShowHiddenCommand}"
+                Visibility="{Binding HasHidden, Converter={StaticResource BoolToVis}}"
+                ToolTip="{Binding HiddenText}" AutomationProperties.Name="{Binding HiddenText}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding HiddenText}" FontSize="11.5" Margin="8,0,0,0" Style="{StaticResource RailText}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+          </StackPanel>
+        </Button>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
           <ItemsControl ItemsSource="{Binding NavGroups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -114,7 +150,7 @@
                     </Button.Template>
                   </Button>
 
-                  <Border Height="1" Margin="10,4" Background="{DynamicResource BorderSoft}"
+                  <Border Height="1" Width="20" Margin="10,4,0,4" HorizontalAlignment="Left" Background="{DynamicResource BorderSoft}"
                           Visibility="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
 
                   <!-- group items (collapsible; the icon rail has no header to reopen a group with, so it shows all) -->
@@ -140,6 +176,8 @@
                                 <DockPanel>
                                   <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14" Width="20"
                                              Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                                  <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Margin="4,0,0,0"
+                                             Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                                   <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 </DockPanel>
                               </Border>
@@ -153,10 +191,13 @@
                                   <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Accent}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                  <Setter TargetName="Bd" Property="Margin" Value="0" />
-                                  <Setter TargetName="Bd" Property="Padding" Value="9,8" />
+                                  <Setter TargetName="Bd" Property="Margin" Value="4,0,0,0" />
+                                  <Setter TargetName="Bd" Property="Padding" Value="6,8" />
+                                  <Setter TargetName="Bd" Property="Width" Value="32" />
                                   <Setter TargetName="Bd" Property="HorizontalAlignment" Value="Left" />
+                                  <Setter TargetName="Icon" Property="TextAlignment" Value="Center" />
                                   <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                                  <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                               </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -175,6 +216,31 @@
 
     <!-- Content -->
     <ContentControl Grid.Column="1" Content="{Binding Current}" Margin="0" />
+
+    <!-- Tour card: beside the page it describes, never over the nav. -->
+    <Border x:Name="TourCard" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Width="340" Padding="16"
+            Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderThickness="2"
+            Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
+            KeyboardNavigation.TabNavigation="Continue">
+      <Border.BorderBrush><DynamicResource ResourceKey="Accent" /></Border.BorderBrush>
+      <Border.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding StopCommand}" />
+        <KeyBinding Key="Right" Command="{Binding NextCommand}" />
+        <KeyBinding Key="Left" Command="{Binding BackCommand}" />
+      </Border.InputBindings>
+      <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Position}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+          <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
+        </DockPanel>
+        <TextBlock Text="{Binding Body}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,14" AutomationProperties.LiveSetting="Polite" />
+        <DockPanel LastChildFill="False">
+          <Button DockPanel.Dock="Left" Style="{StaticResource MiniButton}" Command="{Binding StopCommand}" Content="{DynamicResource S.usage.tour.skip}" />
+          <Button x:Name="TourNext" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" Content="{Binding NextText}" Margin="8,0,0,0" />
+          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Command="{Binding BackCommand}" Content="{DynamicResource S.usage.tour.back}" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
 
     <vshell:StatusBarView Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Status}" />
     <vshell:GlobalSearchView Grid.RowSpan="2" Grid.ColumnSpan="2" DataContext="{Binding Search}" />

@@ -18,24 +18,38 @@ public sealed class NavItemViewModel : LocalizedObject
     /// Null for pages that should not be restored (a per-click detail page, for instance).</summary>
     public string? PageKey { get; }
 
-    /// <summary>Advanced / professional page — only shown in the nav when 开发人员模式 is on.</summary>
-    public bool Advanced { get; }
+    /// <summary>The usage level from which the page is shown in the nav.</summary>
+    public UsageLevel Level { get; }
 
     /// <summary>Minimum Windows build required for this page (0 = any). Pages above the running build are
     /// hidden from the nav (e.g. WSL on pre-Windows 10).</summary>
     public int MinBuild { get; }
 
-    public NavItemViewModel(string glyph, string labelKey, object page, bool advanced = false, int minBuild = 0, string? pageKey = null)
+    public NavItemViewModel(string glyph, string labelKey, object page, UsageLevel level = UsageLevel.Basic, int minBuild = 0, string? pageKey = null)
     {
         Glyph = glyph;
         _labelKey = labelKey;
         Page = page;
-        Advanced = advanced;
+        Level = level;
         MinBuild = minBuild;
         PageKey = pageKey;
     }
 
-    protected override void OnCultureChanged() => OnPropertyChanged(nameof(Label));
+    protected override void OnCultureChanged()
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(Tag));
+    }
+
+    private string _tagKey = "";
+    /// <summary>Why a page above the current level is listed (in use, or shown this once); empty otherwise.</summary>
+    public string Tag => _tagKey.Length == 0 ? "" : Localizer.T(_tagKey);
+    public void SetTag(string key)
+    {
+        if (_tagKey == key) return;
+        _tagKey = key;
+        OnPropertyChanged(nameof(Tag));
+    }
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }

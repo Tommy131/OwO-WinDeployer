@@ -12,7 +12,7 @@ Windows 环境复刻器：一键在新设备安装软件/工具链/环境并同�
 - 多语言（zh/en/de）：`OwOWinDeployer.Core/I18n/Localizer`（共享，内嵌 `Resources/<lang>/*.json`，回退 当前→en→key）。XAML 用 `{DynamicResource S.<key>}`（镜像 `ThemeManager` 即时切换），代码用 `Localizer.T/Format`。首启按系统语言，设置页可切。**审计日志（AuditLog 正文）有意保留中文，作为诊断记录。**
 
 ## 路线图
-M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；开发人员模式门控）**。均已实现。
+M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；按使用场景显示，见 DESIGN §19）**。均已实现。
 
 ## 目录结构（App，folder = namespace）
 - `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet}`。

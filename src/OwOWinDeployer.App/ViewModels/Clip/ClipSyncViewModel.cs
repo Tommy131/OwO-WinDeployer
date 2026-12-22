@@ -84,6 +84,7 @@ public sealed class ClipSyncViewModel : ObservableObject
     }
 
     /// <summary>Page shown — keep the live status / "since" timers ticking.</summary>
+    public bool IsRunning => _manager.Running;
     public void Activate() => Peers.StartLive();
 
     /// <summary>Page hidden — stop the timers (sharing keeps running in the background).</summary>

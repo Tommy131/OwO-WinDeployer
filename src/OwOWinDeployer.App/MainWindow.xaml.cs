@@ -44,9 +44,16 @@ public partial class MainWindow : Window
         vm.TypingTest.Finished += speed => _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed));
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
+        // Then, on a first run only, ask how the app will be used.
+        Loaded += (_, _) => { if (SettingsStore.Load().UsageLevel == null) vm.ChooseLevel(firstRun: true); };
         // Returning to the app while a device keeps overheating → show the advanced ignore/adjust prompt.
         Activated += (_, _) => (DataContext as MainViewModel)?.ShowOverheatPromptIfPending();
         SizeChanged += (_, e) => vm.Rail.OnWindowWidth(e.NewSize.Width);
+        // Keyboard users start on the tour card. Deferred: it becomes visible after this notification.
+        vm.Tour.PropertyChanged += (_, _) =>
+        {
+            if (vm.Tour.IsActive) Dispatcher.BeginInvoke(() => TourNext.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        };
         PreviewKeyDown += OnSearchKey;
         PreviewKeyDown += OnHistoryKey;
         PreviewMouseDown += OnHistoryMouse;
@@ -286,10 +293,9 @@ public partial class MainWindow : Window
         var items = new List<TrayMenuItem>();
         if (DataContext is not MainViewModel vm) return items;
 
-        // System-affecting entries (终端 / 管理服务 / Cloudflare DDNS / 环境变量设置) are shown ONLY in 开发人员模式,
-        // so a non-developer can't reach them from the tray and accidentally damage the system. Read live on
-        // every open — toggling developer mode in 设置 immediately changes what this menu offers.
-        if (vm.IsDeveloperMode)
+        // The tray follows the usage level, like the nav: 终端 / 管理服务 / FTP / Cloudflare DDNS at 开发与运维,
+        // 环境变量设置 from 系统维护. Read live on every open.
+        if (vm.Level == UsageLevel.Full)
         {
             items.Add(BuildTerminalMenu(vm));
             items.Add(BuildWebServicesMenu(vm));
@@ -300,14 +306,14 @@ public partial class MainWindow : Window
 
         items.Add(TrayMenuItem.Item("打开日志", () => RestoreAndNavigate(vm.GoToLogs)));
         items.Add(TrayMenuItem.Item("打开设置", () => RestoreAndNavigate(vm.GoToSettings)));
-        if (vm.IsDeveloperMode)
+        if (vm.Level >= UsageLevel.Standard)
             items.Add(TrayMenuItem.Item("环境变量设置", OpenSystemEnvVars));
         items.Add(TrayMenuItem.Item("系统概览", () => RestoreAndNavigate(vm.GoToSystemOverview)));
         return items;
     }
 
     /// <summary>Cloudflare DDNS：open the management page, see the resident monitor's status / current IP, and
-    /// start / stop / trigger it without leaving the tray. 开发人员模式 only.</summary>
+    /// start / stop / trigger it without leaving the tray. 开发与运维 only.</summary>
     private TrayMenuItem BuildCloudflareMenu(MainViewModel vm)
     {
         var cf = vm.Cloudflare;

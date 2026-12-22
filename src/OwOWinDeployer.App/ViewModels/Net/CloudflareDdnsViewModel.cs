@@ -58,7 +58,7 @@ public sealed class DdnsBindingItem : ObservableObject
     public void RefreshState() { OnPropertyChanged(nameof(LastIpText)); OnPropertyChanged(nameof(LastUpdateText)); }
 }
 
-/// <summary>The 「Cloudflare DDNS」 page (开发人员模式): saves a scoped API token (DPAPI-encrypted), lists the
+/// <summary>The 「Cloudflare DDNS」 page (「开发与运维」场景): saves a scoped API token (DPAPI-encrypted), lists the
 /// account's zones and DNS records, creates / edits records, and binds A/AAAA records to a background monitor
 /// that keeps them pointed at this device's public IP. Dev-only.</summary>
 public sealed class CloudflareDdnsViewModel : LocalizedObject

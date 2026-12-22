@@ -16,7 +16,7 @@ public sealed class WslDistroRowViewModel
     public bool Running => string.Equals(D.State, "Running", StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>The "WSL" page (开发人员模式): list installed distros, install from the online catalog, set
+/// <summary>The "WSL" page (「开发与运维」场景): list installed distros, install from the online catalog, set
 /// default, launch, terminate, export (backup .tar) and unregister. Dev-only.</summary>
 public sealed class WslViewModel : LocalizedObject
 {

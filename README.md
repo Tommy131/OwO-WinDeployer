@@ -16,7 +16,7 @@ Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app languag
 - [Screenshots](#screenshots)
 - [Features](#features)
   - [Multilingual Support](#multilingual-support-v120)
-  - [Cloudflare DDNS](#cloudflare-ddns-developer-mode)
+  - [Cloudflare DDNS](#cloudflare-ddns-development--operations)
   - [Security Hardening](#security-hardening-v121)
 - [Architecture](#architecture)
 - [Quick Start](#quick-start)
@@ -54,7 +54,7 @@ All milestones are complete:
 | M2 | Config apply/capture + secret redaction + env-var management + per-device SSH key generation | ✅ |
 | M3 | WPF Software Install Center (icon cards, per-item checkboxes) + live progress + config/export pages | ✅ |
 | M4 | Self-contained single-EXE publish + Release CI + multi-machine sync (sync/save) + version locking | ✅ |
-| M5 | System management suite (terminal · FTP · processes · services · overview · maintenance · WSL · tweaks · Cloudflare DDNS) + Developer Mode gate | ✅ |
+| M5 | System management suite (terminal · FTP · processes · services · overview · maintenance · WSL · tweaks · Cloudflare DDNS) + usage levels | ✅ |
 | M6 | LAN clipboard sync — encrypted text + image sharing over the local network (UDP discovery · PIN pairing · AES-256-GCM) | ✅ |
 
 ### Software Install Center (M1 · M3)
@@ -88,10 +88,10 @@ All milestones are complete:
 - **Visual effects**: Hacker-FX (green phosphor · glow · scanlines) + CodeRain matrix rain — toggle each independently in settings, persisted across restarts
 - Shell switching, live PTY resize; close-confirmation dialog to prevent accidental tab close
 
-### Network & Developer Tools (Developer Mode)
+### Network & Developer Tools (System maintenance)
 
 - **Hosts manager**: grouped mappings with notes and switches, automatic backups, and a UAC prompt for each write only
-- **GNOME remote desktop**: saved Ubuntu GNOME RDP connections with drive and USB device sharing
+- **GNOME remote desktop**: saved Ubuntu GNOME RDP connections with drive and USB device sharing (Development & operations)
 - **Network tools**: ping, TCP/UDP performance, site checks and a parallel port scanner
 - **String tools**: Base64, URL, JSON, UUID, hash and password generator
 
@@ -108,7 +108,7 @@ All milestones are complete:
 - **FTPS trust-on-first-use (TOFU)**: records the certificate SHA-256 on first connect (`ftp_trust.json`); a changed cert is refused as a potential MITM
 - 15-second connect/TLS timeout; persistent config (port / TLS / encoding / rate limit etc.)
 
-### Clipboard Sync (M6 · Developer Mode)
+### Clipboard Sync (M6 · Development & operations)
 
 - **Discover & pair**: finds other machines on the LAN that also run OwO! OwOWinDeployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. The PIN never goes on the wire — both sides prove it via a mutual HMAC challenge/response (PBKDF2), then derive an **AES-256-GCM** session key for an end-to-end encrypted link.
 - **Share text + images**: a shared board syncs both ways — preview entries, add text manually, **delete propagates across devices**, and copy any entry back to the local clipboard. Image thumbnails + a fit-to-pane preview; click to open full size in a window.
@@ -138,12 +138,12 @@ All milestones are complete:
 - Icon cache rebuild
 - **Event log digest**: last 7 days of critical/error events summarized
 
-### WSL (M5 · Developer Mode)
+### WSL (M5 · Development & operations)
 
 - Distribution list · online install · set default · start / stop
 - Export backup (TAR) · unregister
 
-### System Tweaks (M5 · Developer Mode)
+### System Tweaks (M5 · System maintenance)
 
 - Reversible registry toggles — live-reads current state before each change:
   - Show file extensions / show hidden files
@@ -161,7 +161,7 @@ All milestones are complete:
 - Read/write registry `Run` / `RunOnce` (HKCU + HKLM)
 - Enable / disable with audit log
 
-### Advanced Tools (M5 · Developer Mode)
+### Advanced Tools (M5 · Development & operations)
 
 - Environment health check (duplicate/broken PATH entries, missing `*_HOME` vars)
 - `catalog.json` validation (CI-friendly, exit code 1 on error)
@@ -193,7 +193,7 @@ All milestones are complete:
 - Confirm dialogs use localized button labels (not fixed to the OS language)
 - `scripts/check-i18n.ps1` enforces key-set and placeholder parity across all three languages
 
-### Cloudflare DDNS (Developer Mode)
+### Cloudflare DDNS (Development & operations)
 
 - Manage DNS records (A / AAAA / CNAME / MX / TXT etc.) via the Cloudflare API
 - **Auto DDNS**: polls the machine's public IP on a timer and updates the designated A record when the IP changes — ideal for residential dynamic-IP connections
@@ -219,7 +219,7 @@ All milestones are complete:
 - Repository URL and mirror source
 - Custom redaction keywords
 - **Language picker**: instant switch between zh / en / de in the settings page
-- **Developer Mode** gate (unlocks WSL · Tweaks · Advanced Tools · Cloudflare DDNS · terminal FX)
+- **Usage level**: choose which pages and software categories are shown, and replay the tour (see [Usage levels](#usage-levels))
 
 ---
 
@@ -288,7 +288,7 @@ owo-win-deployer/
 - **Idempotent installs**: detect-then-install; safe to re-run
 - **Path variables**: `${DevRoot}` / `${ToolsDir}` set once on first run, work across machines
 - **Security-first**: SSH private keys generated per device, never committed; exports auto-redact secrets
-- **Developer Mode gate**: registry / WSL / advanced features require a confirmation dialog
+- **Usage levels**: registry, WSL and other advanced pages are not shown until you choose a level that includes them
 
 ---
 
@@ -687,7 +687,7 @@ Just edit `catalog/catalog.json` — no engine changes required. Example entry:
 |---|---|
 | **winget installation** | Windows 10 21H1+ or [App Installer](https://aka.ms/getwinget) manually installed |
 | **ConPTY terminal** | Windows 10 Build 17763+ (1809 Redstone 5; disabled automatically on older builds) |
-| **WSL management** | WSL 2 enabled (`wsl --install`), requires Developer Mode |
+| **WSL management** | WSL 2 enabled (`wsl --install`), Development & operations level |
 | **SSH register to GitHub** | `gh` CLI signed in (`gh auth login`) |
 | **conda environment** | Miniconda / Anaconda installed and on PATH |
 | **vscode-ext install** | VS Code installed (`code` command available) |
@@ -716,9 +716,17 @@ This application is **not code-signed**. Windows SmartScreen / Defender may bloc
 | Defender quarantined the file | Go to "Windows Security → Virus & threat protection → Protection history" and restore the file; you can also submit a false-positive report at [Microsoft WDSI](https://www.microsoft.com/wdsi/filesubmission) |
 | Permanent fix (developers) | Set repository secrets `SIGN_PFX_BASE64` + `SIGN_PFX_PASSWORD` — the Release CI already includes an Authenticode signing step |
 
-### Developer Mode
+### Usage levels
 
-WSL, System Tweaks, Advanced Tools, Cloudflare DDNS, and other advanced features are gated behind **Developer Mode**. Enable it in Settings → Developer Options — the left navigation panel updates instantly. A confirmation dialog is shown before activation; please read it carefully.
+On first launch the app asks what you will use it for, then gives a short tour. Each level includes the ones before it. Change it any time under Settings → Usage.
+
+| Level | Pages added | Software categories added |
+|---|---|---|
+| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| System maintenance | Power, Maintenance, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
+| Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
+
+Pages above your level can still be found with `Ctrl+K`: the app explains what the page does and what can go wrong, then lets you open it once or switch levels. A level only controls what is shown; it does not change what your account may do. Upgrading keeps what you saw before (Developer Mode on becomes Development & operations).
 
 ### Security Notes
 

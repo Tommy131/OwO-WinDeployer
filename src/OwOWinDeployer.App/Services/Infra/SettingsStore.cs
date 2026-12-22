@@ -135,8 +135,9 @@ public sealed class AppSettings
     /// <summary>温度持续过高时的重复提醒间隔（秒）。默认 60s。用户可在超温弹窗中调整。</summary>
     public int TempReminderSeconds { get; set; } = 60;
 
-    /// <summary>开发人员模式：开启后软件安装中心显示全部分类；关闭时普通用户仅见
-    /// 办公/通讯、游戏平台、系统依赖、媒体四类。默认关闭。</summary>
+    /// <summary>使用场景：basic | standard | full（见 <see cref="UsageLevels"/>）。null 表示还没选过。</summary>
+    public string? UsageLevel { get; set; }
+    /// <summary>旧版的开发人员模式。只在升级时读一次，用来确定使用场景。</summary>
     public bool DeveloperMode { get; set; }
 
     /// <summary>批量安装前先创建系统还原点（Checkpoint-Computer，需管理员且已启用系统还原）。默认关闭。</summary>

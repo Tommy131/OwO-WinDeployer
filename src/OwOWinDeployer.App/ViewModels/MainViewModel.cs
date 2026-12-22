@@ -67,7 +67,11 @@ public sealed class MainViewModel : LocalizedObject
     public string Copyright => $"{OwOWinDeployer.App.AppInfo.Copyright} · v{OwOWinDeployer.App.AppInfo.Version}";
 
     /// <summary>Window chrome that contains localized fragments (admin suffix) refreshes on language switch.</summary>
-    protected override void OnCultureChanged() => OnPropertyChanged(nameof(WindowTitle));
+    protected override void OnCultureChanged()
+    {
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(HiddenText));
+    }
 
     public MainViewModel()
     {
@@ -88,8 +92,8 @@ public sealed class MainViewModel : LocalizedObject
         Processes.OperationRequested += (item, op) => _ = ConfirmRiskAndRun(item, op);
         Progress.CancelRequested += () => _cts?.Cancel();
         Settings.Saved += () => Secrets.ExtraKeywords = SettingsViewModel.ParseKeywords(Settings.RedactKeywords);
-        Settings.ConfirmEnableDeveloperMode += ShowDevModeConfirmDialog;
-        Settings.DeveloperModeChanged += on => { _devMode = on; Install.SetDeveloperMode(on); RebuildNav(); };
+        Settings.ChangeLevelRequested += () => ChooseLevel();
+        Settings.TourRequested += StartTour;
         Settings.RefreshIconsRequested += () => _ = RefreshIconsManualAsync();
         // 快速启动页「打开桌面组件」按钮 ↔ 桌面小组件开关：点按钮开小组件，小组件开/关时同步按钮的启用态与文案。
         QuickLaunch.OpenWidgetRequested += () => Settings.ShowDesktopWidget = true;
@@ -102,6 +106,8 @@ public sealed class MainViewModel : LocalizedObject
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
+        Tour = new TourViewModel(NavigateTo);
+        ShowHiddenCommand = new RelayCommand(_ => ChooseLevel());
         Load();
 
         // Read before RebuildNav: selecting the fallback page there already overwrites it.
@@ -144,13 +150,82 @@ public sealed class MainViewModel : LocalizedObject
         catch { /* stay quiet */ }
     }
 
-    private bool _devMode = SettingsStore.Load().DeveloperMode;
+    // ── usage level ─────────────────────────────────────────────────────────────
+    private UsageLevel _level = UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic;
+    // Pages above the level the user asked to see this once; forgotten on the next level change or launch.
+    private readonly HashSet<object> _peeked = new();
 
-    private static bool ShowDevModeConfirmDialog()
+    public TourViewModel Tour { get; }
+    public RelayCommand ShowHiddenCommand { get; }
+    public UsageLevel Level => _level;
+
+    private int _hiddenCount;
+    public bool HasHidden => _hiddenCount > 0;
+    public string HiddenText => Localizer.Format("usage.hidden", _hiddenCount);
+
+    /// <summary>Ask how the app will be used. Asked once on a first run, where closing the dialog keeps the
+    /// basic level and a choice is followed by the tour.</summary>
+    public void ChooseLevel(bool firstRun = false)
     {
-        var dlg = new DevModeConfirmDialog { Owner = Application.Current.MainWindow };
-        return dlg.ShowDialog() == true;
+        var dialog = new UsageLevelDialog(LevelCards(), _level, firstRun) { Owner = Application.Current.MainWindow };
+        var chosen = dialog.ShowDialog() == true;
+        if (!chosen && !firstRun) return;
+        SetLevel(chosen ? dialog.Level : UsageLevel.Basic);
+        if (chosen && firstRun) StartTour();
     }
+
+    private void SetLevel(UsageLevel level)
+    {
+        _level = level;
+        var settings = SettingsStore.Load();
+        settings.UsageLevel = UsageLevels.Key(level);
+        SettingsStore.Save(settings);
+        AuditLog.Action($"使用场景：{UsageLevels.Key(level)}");
+        _peeked.Clear();
+        Install.SetLevel(level);
+        Settings.RaiseLevel();
+        Tour.Stop();
+        RebuildNav();
+    }
+
+    /// <summary>What each level adds, taken from the nav and the catalog so the dialog cannot drift from them.</summary>
+    private IReadOnlyList<UsageCard> LevelCards() => Enum.GetValues<UsageLevel>().Select(level => new UsageCard(
+        level,
+        AllNavItems.Where(n => n.Level == level && OsInfo.AtLeastBuild(n.MinBuild)).Select(n => n.Label).ToList(),
+        Install.Groups.Where(g => UsageLevels.OfCategory(g.Key) == level).Select(g => g.Title).ToList())).ToList();
+
+    private void StartTour() => Tour.Start(new (object Page, string BodyKey, UsageLevel Level)[]
+    {
+        (Install, "usage.tour.install", UsageLevel.Basic),
+        (Progress, "usage.tour.progress", UsageLevel.Basic),
+        (SystemOverview, "usage.tour.overview", UsageLevel.Basic),
+        (ConfigSync, "usage.tour.config", UsageLevel.Basic),
+        (Maintenance, "usage.tour.maintenance", UsageLevel.Standard),
+        (Processes, "usage.tour.processes", UsageLevel.Standard),
+        (Tweaks, "usage.tour.tweaks", UsageLevel.Standard),
+        (ServiceConfig, "usage.tour.services", UsageLevel.Full),
+        (AdvancedTools, "usage.tour.advanced", UsageLevel.Full),
+        (Settings, "usage.tour.settings", UsageLevel.Basic),
+    }.Where(s => s.Level <= _level)
+     .Select(s => (Item: AllNavItems.First(n => ReferenceEquals(n.Page, s.Page)), s.BodyKey))
+     .Where(s => s.Item.IsVisible)
+     .Select(s => new TourStep(s.Item, s.BodyKey)).ToList());
+
+    /// <summary>A page above the level, picked in search: say what it is for and what can go wrong first.</summary>
+    private void OpenHidden(NavItemViewModel item)
+    {
+        var dialog = new UsageGateDialog(item.Label, item.PageKey!["nav.".Length..], item.Level) { Owner = Application.Current.MainWindow };
+        if (dialog.ShowDialog() != true) return;
+        if (dialog.SwitchLevel) SetLevel(item.Level);
+        else { _peeked.Add(item.Page); RebuildNav(); }
+        NavigateTo(item.Page);
+    }
+
+    /// <summary>Services that keep running keep their page listed, so they can still be seen and stopped.</summary>
+    private bool InUse(object page)
+        => (ReferenceEquals(page, Ftp) && Ftp.Server.Running)
+           || (ReferenceEquals(page, Cloudflare) && Cloudflare.MonitorRunning)
+           || (ReferenceEquals(page, ClipSync) && ClipSync.IsRunning);
 
     // ── 硬件温度持续过高：回到应用时弹出「忽略 / 调整频率」高级提示 ──────────────────────────
     private readonly Dictionary<string, OverheatInfo> _pendingOverheat = new();
@@ -231,10 +306,6 @@ public sealed class MainViewModel : LocalizedObject
     public void GoToSystemOverview() => NavigateTo(SystemOverview);
     public void GoToCloudflare() => NavigateTo(Cloudflare);
 
-    /// <summary>Developer mode is on — gates the tray's system-affecting entries (终端 / 服务 / 环境变量 /
-    /// Cloudflare DDNS) so a non-developer can't reach them and risk the system. Read live by the tray on each open.</summary>
-    public bool IsDeveloperMode => _devMode;
-
     private void NavigateTo(object page)
     {
         var item = AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, page));
@@ -254,8 +325,8 @@ public sealed class MainViewModel : LocalizedObject
 
     public void GoToTypingTest() => NavigateTo(TypingTest);
 
-    /// <summary>Everything the global search can open right now. Hidden pages (developer mode off, Windows too
-    /// old) contribute nothing, including the shortcuts into them.</summary>
+    /// <summary>Everything the global search can open right now. Pages above the usage level are offered with
+    /// an explanation first; pages the Windows build lacks are left out.</summary>
     private IEnumerable<SearchEntry> CollectSearchEntries()
     {
         foreach (var group in NavGroups)
@@ -298,6 +369,11 @@ public sealed class MainViewModel : LocalizedObject
             () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget) { OpensWindow = false };
         yield return new(SearchKind.Action, Localizer.T("shell.search.checkUpdate"), "", "\uE895", "update",
             () => { NavigateTo(About); About.CheckUpdateCommand.Execute(null); });
+
+        // Actions, not pages: an empty query lists only what is shown.
+        foreach (var n in AllNavItems.Where(n => !n.IsVisible && OsInfo.AtLeastBuild(n.MinBuild)))
+            yield return new(SearchKind.Action, n.Label, Localizer.Format("usage.search.needs", Localizer.T($"usage.{UsageLevels.Key(n.Level)}.name")),
+                n.Glyph, n.PageKey ?? "", () => OpenHidden(n));
 
         foreach (var group in Install.Groups.Where(g => Install.CategoryVisible(g.Key)))
             foreach (var app in group.Items)
@@ -362,8 +438,8 @@ public sealed class MainViewModel : LocalizedObject
         lock (_webStatusLock) _webStatus = map;
     }
 
-    /// <summary>Build the grouped, collapsible nav. Items flagged Advanced only show in 开发人员模式;
-    /// items with a MinBuild only show on a high-enough Windows build. Built once; visibility toggled live.</summary>
+    /// <summary>Build the grouped, collapsible nav. An item shows from its usage level up, and only on a
+    /// high-enough Windows build. Built once; visibility toggled live.</summary>
     private void BuildNav()
     {
         NavGroups.Clear();
@@ -376,23 +452,23 @@ public sealed class MainViewModel : LocalizedObject
 
         var system = new NavGroupViewModel("", "nav.group.system");
         system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
-        system.Items.Add(new("\uE945", "nav.power", Power, advanced: true, pageKey: "nav.power"));
-        system.Items.Add(new("", "nav.maintenance", Maintenance, advanced: true, pageKey: "nav.maintenance"));
-        system.Items.Add(new("", "nav.processes", Processes, advanced: true, pageKey: "nav.processes"));
-        system.Items.Add(new("", "nav.startup", Startup, advanced: true, pageKey: "nav.startup"));
-        system.Items.Add(new("", "nav.envVars", EnvVars, advanced: true, pageKey: "nav.envVars"));
+        system.Items.Add(new("\uE945", "nav.power", Power, UsageLevel.Standard, pageKey: "nav.power"));
+        system.Items.Add(new("", "nav.maintenance", Maintenance, UsageLevel.Standard, pageKey: "nav.maintenance"));
+        system.Items.Add(new("", "nav.processes", Processes, UsageLevel.Standard, pageKey: "nav.processes"));
+        system.Items.Add(new("", "nav.startup", Startup, UsageLevel.Standard, pageKey: "nav.startup"));
+        system.Items.Add(new("", "nav.envVars", EnvVars, UsageLevel.Standard, pageKey: "nav.envVars"));
 
         var dev = new NavGroupViewModel("", "nav.group.dev");
-        dev.Items.Add(new("", "nav.terminal", Terminal, advanced: true, pageKey: "nav.terminal"));
-        dev.Items.Add(new("", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, advanced: true, pageKey: "nav.gnomeRemoteDesktop"));
-        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, advanced: true, pageKey: "nav.serviceConfig"));
-        dev.Items.Add(new("", "nav.ftp", Ftp, advanced: true, pageKey: "nav.ftp"));
-        dev.Items.Add(new("", "nav.clip", ClipSync, advanced: true, pageKey: "nav.clip"));
-        dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, advanced: true, pageKey: "nav.cloudflare"));
-        dev.Items.Add(new("\uE977", "nav.wsl", Wsl, advanced: true, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
-        dev.Items.Add(new("", "nav.tweaks", Tweaks, advanced: true, pageKey: "nav.tweaks"));
-        dev.Items.Add(new("\uE774", "nav.hosts", Hosts, advanced: true, pageKey: "nav.hosts"));
-        dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, advanced: true, pageKey: "nav.advancedTools"));
+        dev.Items.Add(new("", "nav.terminal", Terminal, UsageLevel.Full, pageKey: "nav.terminal"));
+        dev.Items.Add(new("", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, UsageLevel.Full, pageKey: "nav.gnomeRemoteDesktop"));
+        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, UsageLevel.Full, pageKey: "nav.serviceConfig"));
+        dev.Items.Add(new("", "nav.ftp", Ftp, UsageLevel.Full, pageKey: "nav.ftp"));
+        dev.Items.Add(new("", "nav.clip", ClipSync, UsageLevel.Full, pageKey: "nav.clip"));
+        dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, UsageLevel.Full, pageKey: "nav.cloudflare"));
+        dev.Items.Add(new("\uE977", "nav.wsl", Wsl, UsageLevel.Full, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
+        dev.Items.Add(new("", "nav.tweaks", Tweaks, UsageLevel.Standard, pageKey: "nav.tweaks"));
+        dev.Items.Add(new("\uE774", "nav.hosts", Hosts, UsageLevel.Standard, pageKey: "nav.hosts"));
+        dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, UsageLevel.Full, pageKey: "nav.advancedTools"));
 
         var misc = new NavGroupViewModel("", "nav.group.misc");
         misc.Items.Add(new("", "nav.launcher", QuickLaunch, pageKey: "nav.launcher"));
@@ -403,22 +479,31 @@ public sealed class MainViewModel : LocalizedObject
         var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
         tools.Items.Add(new("\uE765", "nav.typingTest", TypingTest, pageKey: "nav.typingTest"));
         tools.Items.Add(new("\uEC4A", "nav.quota", Quota, pageKey: "nav.quota"));
-        tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, advanced: true, pageKey: "nav.networkTools"));
-        tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, advanced: true, pageKey: "nav.stringTools"));
+        tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, UsageLevel.Standard, pageKey: "nav.networkTools"));
+        tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, UsageLevel.Standard, pageKey: "nav.stringTools"));
 
         foreach (var g in new[] { deploy, system, dev, tools, misc }) NavGroups.Add(g);
     }
 
-    /// <summary>Recompute each item's visibility (developer mode + OS build) and each group's visibility,
+    /// <summary>Recompute each item's visibility (usage level + OS build) and each group's visibility,
     /// keeping the current page selected if still visible (else select the first visible item).</summary>
     private void RebuildNav()
     {
         foreach (var g in NavGroups)
         {
             foreach (var n in g.Items)
-                n.IsVisible = (!n.Advanced || _devMode) && OsInfo.AtLeastBuild(n.MinBuild);
+            {
+                var reached = n.Level <= _level;
+                var inUse = !reached && InUse(n.Page);
+                var peeked = !reached && _peeked.Contains(n.Page);
+                n.IsVisible = (reached || inUse || peeked) && OsInfo.AtLeastBuild(n.MinBuild);
+                n.SetTag(inUse ? "usage.tag.inUse" : peeked ? "usage.tag.peeked" : "");
+            }
             g.RaiseVisibility();
         }
+        _hiddenCount = AllNavItems.Count(n => !n.IsVisible && OsInfo.AtLeastBuild(n.MinBuild));
+        OnPropertyChanged(nameof(HasHidden));
+        OnPropertyChanged(nameof(HiddenText));
         var visible = AllNavItems.Where(i => i.IsVisible).ToList();
         if (_selectedNav == null || !_selectedNav.IsVisible)
             SelectedNav = visible.FirstOrDefault();

@@ -23,7 +23,6 @@ public sealed class SettingsViewModel : ObservableObject
         _redactKeywords = _s.RedactKeywords ?? "";
         _theme = _s.Theme ?? "system";
         _closeAction = _s.CloseAction ?? "ask";
-        _developerMode = _s.DeveloperMode;
         _restorePointBeforeApply = _s.RestorePointBeforeApply;
         _runAtStartup = Services.Sys.AutoStart.IsEnabled();
         _alwaysShowTray = _s.AlwaysShowTray;
@@ -51,6 +50,8 @@ public sealed class SettingsViewModel : ObservableObject
         _proxyEnabled = _s.ProxyEnabled;
         _proxyUrl = _s.ProxyUrl ?? "";
         SaveCommand = new RelayCommand(_ => Save());
+        ChangeLevelCommand = new RelayCommand(_ => ChangeLevelRequested?.Invoke());
+        TourCommand = new RelayCommand(_ => TourRequested?.Invoke());
         RefreshIconsCommand = new RelayCommand(_ => RefreshIconsRequested?.Invoke());
         TestTtsCommand = new RelayCommand(_ => Tts.Speak(Localizer.T("tempmon.tts.test")));
         SaveProxyCommand = new RelayCommand(_ => _ = SaveProxyAsync(), _ => !_proxyTesting);
@@ -135,35 +136,14 @@ public sealed class SettingsViewModel : ObservableObject
         AuditLog.Action($"下载代理：已启用 {url}");
     }
 
-    // ── 开发人员模式（即时生效并持久化）─────────────────────────────────
-    private bool _developerMode;
-    public bool DeveloperMode
-    {
-        get => _developerMode;
-        set
-        {
-            if (value && !_developerMode)
-            {
-                // Turning on — require explicit confirmation; revert UI if user cancels.
-                if (ConfirmEnableDeveloperMode?.Invoke() == false)
-                {
-                    OnPropertyChanged(nameof(DeveloperMode));   // revert checkbox
-                    return;
-                }
-            }
-            if (!Set(ref _developerMode, value)) return;
-            _s.DeveloperMode = value;
-            SettingsStore.Save(_s);
-            AuditLog.Action($"开发人员模式：{(value ? "开启（显示完整软件列表）" : "关闭（仅基础分类）")}");
-            DeveloperModeChanged?.Invoke(value);
-        }
-    }
+    // ── 使用场景（由 MainViewModel 处理）────────────────────────────────
+    public RelayCommand ChangeLevelCommand { get; }
+    public RelayCommand TourCommand { get; }
+    public event Action? ChangeLevelRequested;
+    public event Action? TourRequested;
 
-    /// <summary>勾选/取消开发人员模式时触发，让软件安装中心立即重算分类可见性。</summary>
-    public event Action<bool>? DeveloperModeChanged;
-
-    /// <summary>开启开发人员模式前触发，供外部显示二次确认弹窗。返回 false 则取消启用。</summary>
-    public event Func<bool>? ConfirmEnableDeveloperMode;
+    public string LevelName => Localizer.T("usage." + (_s.UsageLevel ?? UsageLevels.Key(UsageLevel.Basic)) + ".name");
+    public void RaiseLevel() => OnPropertyChanged(nameof(LevelName));
 
     private bool _restorePointBeforeApply;
     /// <summary>批量安装前创建系统还原点（持久化；安装流程读取此设置）。</summary>
