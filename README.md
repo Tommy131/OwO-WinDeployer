@@ -15,7 +15,7 @@ Replicate your entire Windows development environment, applications, and persona
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
-> **Current version: v1.3.1.5** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
+> **Current version: v1.4.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
 ## Table of Contents
 
@@ -94,12 +94,20 @@ All milestones are complete:
 - **Visual effects**: Hacker-FX (green phosphor · glow · scanlines) + CodeRain matrix rain — toggle each independently in settings, persisted across restarts
 - Shell switching, live PTY resize; close-confirmation dialog to prevent accidental tab close
 
+### Network & Developer Tools (Developer Mode)
+
+- **Hosts manager**: grouped mappings with notes and switches, automatic backups, and a UAC prompt for each write only
+- **GNOME remote desktop**: saved Ubuntu GNOME RDP connections with drive and USB device sharing
+- **Network tools**: ping, performance, site and port checks
+- **String tools**: Base64, URL, JSON, UUID, hash and password generator
+
 ### FTP Server & Client (M5)
 
 - **Self-hosted FTP/FTPS server**: custom port, active/passive mode, TLS encryption, concurrent connection limit
 - **User & permission group management**: fine-grained read/write permissions; MLSD perm facts advertised to the client (disables unavailable actions automatically)
 - **Auto-generated TLS certificate** (self-signed X.509 RSA 2048-bit, no manual openssl required)
-- **FTP client**: dual-pane file browser with local/remote context menus (open / upload / download / rename / delete)
+- **FTP client**: two equal sides, each showing this computer or any connected server; drag files and folders from Explorer or between the sides
+- **Several servers at once**: one queue for uploads, downloads and direct server-to-server copies (streamed through memory, nothing written to the local disk)
 - **Multi-select batch transfer**: Ctrl/Shift-select files and folders; batch upload / download / delete; Explorer-style right-click preserves multi-selection
 - **Live transfer speed + ETA**: pre-scans total size, samples progress every 0.5 s
 - **Site manager (Saved Logins)**: saved credentials encrypted with DPAPI for quick reconnect
