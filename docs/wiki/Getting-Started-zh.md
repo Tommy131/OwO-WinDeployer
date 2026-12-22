@@ -1,0 +1,41 @@
+# 安装与首次使用
+
+## 系统要求
+
+Windows 10 1809（17763）及以上，x64。安装软件依赖 winget（“应用安装程序”），旧系统需从 [aka.ms/getwinget](https://aka.ms/getwinget) 安装。
+
+## 下载
+
+在[发行页](https://github.com/Tommy131/OwO-WinDeployer/releases/latest)下载一个 ZIP，解压后运行 `OwOWinDeployer.exe`。
+
+| 包 | 适合 |
+|---|---|
+| `singlefile`（约 137 MB） | **推荐**：单个程序，免装 .NET |
+| `with-runtime`（约 113 MB） | 多文件、免装 .NET，杀软误报更少 |
+| `framework`（约 11 MB） | 已装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0) |
+
+也可以在全新设备上用一行命令引导（克隆仓库、下载程序并启动）：
+
+```powershell
+irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bootstrap.ps1 | iex
+```
+
+程序没有代码签名。SmartScreen 弹出提示时选“更多信息 → 仍要运行”。
+
+## 首次打开
+
+程序会询问使用场景，然后带你简单导览。之后可在“设置 → 使用场景”随时更改。
+
+| 场景 | 增加的页面 | 增加的软件分类 |
+|---|---|---|
+| 日常使用（默认） | 安装中心、配置同步、运行进度、导出、系统概览、快速启动、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公、媒体、游戏 |
+| 系统维护 | 能效管理、系统维护、磁盘清理、进程、启动项、环境变量、系统调优、Hosts、网络与字符串工具 | 实用工具、硬件监控、浏览器 |
+| 开发与运维 | 终端、GNOME 远程桌面、服务配置、FTP、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
+
+使用场景只决定显示什么，不改变你的系统权限。超出当前场景的页面仍可用 `Ctrl+K` 找到。
+
+## 数据放在哪
+
+设置、日志和报告保存在程序旁的 `data/` 目录；该目录不可写时改用 `%LOCALAPPDATA%\OwOWinDeployer`。升级时保留 `data/` 即可。
+
+下一步：[软件安装中心](Install-Center-zh)

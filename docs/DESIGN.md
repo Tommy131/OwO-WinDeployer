@@ -2,7 +2,7 @@
 
 > 一键在任意 Windows 设备上复刻你的开发环境、应用与个人配置。
 >
-> 版本：Draft v0.3 · 日期：2026-06-20 · 仓库：`Tommy131/owo-win-deployer`
+> 对应版本：v1.5.1 · 更新：2026-12-22 · 仓库：`Tommy131/OwO-WinDeployer`（公开）
 > 实现状态：M1 引擎 / M2 配置同步 / M3 GUI / M4 发布·多机同步 / M5 系统管理与专业工具 / M6 局域网剪贴板同步 **均已实现**（见 git 历史与 README）。
 
 ---
@@ -40,7 +40,7 @@
 
 - **FR-1 逐项选择**：以「单个软件」为粒度勾选，类别仅用于分组，非整包安装（例：只装 Steam 客户端本体，不装游戏）。
 - **FR-2 默认分层**：每项有默认状态——开发工具链 + 系统依赖默认预选（强制），个人类默认不选、安装前逐项询问。
-- **FR-3 五种安装方式**：`winget` / `winget-bundle` / `portable`(下载解压+PATH) / `git`(克隆+PATH) / `conda`(环境定义重建) / `vscode-ext`(批量扩展) / `script`(自定义后置)。
+- **FR-3 安装方式**：`winget` / `winget-bundle` / `portable`(下载解压+PATH) / `git`(克隆+PATH) / `exe`(下载后静默运行) / `local`(仓库自带或本地安装包) / `manual`(打开下载页) / `github-release`(从发行版选文件) / `github-setup`(发行版一键部署，§21) / `conda`(环境定义重建) / `vscode-ext`(批量扩展) / `script`(自定义后置)。
 - **FR-4 配置同步（解耦）**：VS Code 设置+键位+扩展、Git 全局配置、SSH host/known_hosts、自定义环境变量 & PATH、应用偏好（如 LM Studio）。配置常驻仓库，与是否安装无关。
 - **FR-5 导出 / 应用双模式**：`export` 扫描本机回写仓库；`apply` 在目标机复刻。
 - **FR-6 Profile 预设**：dev / full / ai-station 等命名预设，选一个再在 GUI 微调。
@@ -64,7 +64,7 @@
 
 - **NFR-1 裸机零依赖**：自包含单文件 exe，目标机免装 .NET。
 - **NFR-2 跨设备可移植**：不假设 D 盘存在；所有机器相关路径变量化。
-- **NFR-3 安全**：仓库私有；SSH 私钥不入库；配置内 token/密码脱敏或排除。
+- **NFR-3 安全**：仓库公开，个人配置目录由 `.gitignore` 默认排除；SSH 私钥不入库；配置内 token/密码脱敏或排除。
 - **NFR-4 可维护**：数据（catalog/configs）与引擎（Core）彻底分离，加新软件只改 JSON。
 - **NFR-5 可观测**：结构化日志 + 人类可读汇总。
 - **NFR-6 离线支持**：便携包可走 GitHub Release / 局域网离线包。
@@ -95,7 +95,7 @@
 flowchart TD
   SRC[源设备<br/>扫描·导出] -->|① export| REPO
 
-  subgraph REPO[中央仓库 · Git 私有 / 离线包]
+  subgraph REPO[仓库 · Git / 离线包]
     CAT[软件目录<br/>catalog.json + profiles]
     CFG[配置仓库<br/>VS Code·Git·SSH·env·应用偏好]
   end
@@ -138,15 +138,18 @@ flowchart TD
 | 数据格式 | **JSON**（`System.Text.Json`，允许注释/尾逗号） | .NET 原生零依赖，无需 YAML 第三方库 |
 | 引导 | **PowerShell**（`bootstrap.ps1`，`irm｜iex`） | 裸机内置，负责装 git → 拉仓库 / 下 exe → 启动 |
 | 外部命令依赖 | winget(App Installer)、git、conda(Miniconda)、`gh`、`code` | 引擎按需调用；缺失时引擎可自举安装（winget/git 优先） |
-| 构建 / 发布 | GitHub Actions → GitHub Releases | 打 tag 自动出单文件 exe |
+| 构建 / 发布 | GitHub Actions → GitHub Releases | 打 tag 自动出三个 ZIP（`framework` / `singlefile` / `with-runtime`）和单文件 exe |
 
 ### 5.1 解决方案结构
 
 ```
-src/OwOWinDeployer.sln
-├─ OwOWinDeployer.Core/     类库：模型、引擎、各安装方式、配置同步、环境变量
-├─ OwOWinDeployer.App/      WPF GUI（引用 Core）
-└─ OwOWinDeployer.Cli/      可选：无人值守 / 引导用的薄命令行（引用 Core）
+OwOWinDeployer.sln              仓库根
+src/
+├─ OwOWinDeployer.Core/         类库：模型、引擎、各安装方式、配置同步、磁盘清理、环境变量
+├─ OwOWinDeployer.App/          WPF GUI（引用 Core）
+├─ OwOWinDeployer.Cli/          无人值守 / 脚本用的薄命令行（引用 Core）
+├─ OwOWinDeployer.Core.Tests/   xUnit
+└─ OwOWinDeployer.App.Tests/    xUnit
 ```
 
 > Core 为纯库，GUI 与 CLI 同源——便于先用 CLI 跑通引擎，再投入 GUI。
@@ -172,7 +175,8 @@ src/OwOWinDeployer.sln
 {
   "schemaVersion": 1,
   "pathVars": { "DevRoot": "%USERPROFILE%/dev", "ToolsDir": "%LOCALAPPDATA%/tools" },
-  "categories": ["dev","system","ide","ai","office","media","db-api","vm","games"],
+  "categories": ["dev","system","ide","server","ai","office","media","db-api","vm","games",
+                 "browser","proxy","dict","hwmon","tools"],
   "items": [
     {
       "id": "git",
@@ -261,6 +265,11 @@ src/OwOWinDeployer.sln
 | `git` | `repo`, `branch?`, `dest`, `path[]` | 克隆/更新→追加 PATH |
 | `conda` | `envFile`, `envName` | `conda env create -f`（仅环境定义） |
 | `vscode-ext` | `extensions`(txt) | `code --install-extension` 批量 |
+| `exe` | `url`, `sha256?`, `args?` | 下载安装程序，有校验值时先核对，再运行 |
+| `local` | 本地安装包路径 | 运行随仓库或本机提供的安装包 |
+| `manual` | `url` | 不自动安装，打开下载页 |
+| `github-release` | `repo` | 在界面里从发行版选择文件下载安装 |
+| `github-setup` | `repo`, `asset`, `sums`, `run`, `detect` … | 下载发行版、核对 SHA-256、运行自带安装命令（§21） |
 | `script` | `run`(ps1) | 自定义后置步骤 |
 
 ### 6.3 Profile（预设）
@@ -274,9 +283,9 @@ src/OwOWinDeployer.sln
 
 ### 6.4 路径变量解析
 
-- 变量来源：`catalog.pathVars` 默认值 → 本机首次设定（写入 `%LOCALAPPDATA%/OwOWinDeployer/state.json`）。
-- 首次运行向导：探测可用盘符，提示确认 `DevRoot` / `ToolsDir`（默认 `%USERPROFILE%/dev`、`%LOCALAPPDATA%/tools`）。
-- 解析顺序：`${Var}` → state.json → 环境变量(`%...%`) → 绝对路径。
+- 变量来源：`catalog.pathVars` 默认值；GUI 在设置页改过的值（保存在数据目录的 `settings.json`）覆盖默认值。
+- 默认值：`DevRoot=%USERPROFILE%/dev`、`ToolsDir=%LOCALAPPDATA%/tools`。
+- 解析：先展开 `${Var}`，再展开环境变量（`%...%`）。
 
 ### 6.5 configs/ 与配置位置映射
 
@@ -324,7 +333,7 @@ load(catalog) → resolve(selection: profile + GUI 勾选)
 - **PATH/环境变量**：通过注册表（`HKCU/HKLM Environment`）写入，去重，结束广播 `WM_SETTINGCHANGE`；区分用户级 / 机器级。
 - **失败处理**：continue-on-fail，单项失败不阻断其余，最后统一列出。
 - **dry-run**：只检测与打印计划，不执行。
-- **日志**：结构化（JSONL）+ 控制台友好输出，落 `%LOCALAPPDATA%/OwOWinDeployer/logs/`。
+- **日志**：控制台友好输出；GUI 的审计日志写入数据目录的 `logs/app.log`，CLI 用 `--log <文件>` 落盘。数据目录是程序旁的 `data/`，只读时改用 `%LOCALAPPDATA%/OwOWinDeployer`。
 
 ---
 
@@ -365,15 +374,17 @@ WPF 主界面采用「左侧导航 + 顶栏 + 内容区」布局（类 WinUI Nav
 
 ### 9.1 导航与页面
 
-| 页面 | 作用 |
-|---|---|
-| **软件安装中心**（首页） | 全部可安装软件的图标卡片，逐项勾选是否安装（FR-1） |
-| 配置同步 | 各应用偏好配置的套用 / 采集开关 |
-| 运行进度 | 当前任务详情、进度条、预计时间（§9.3） |
-| 导出 | 扫描本机、勾选回写仓库、生成 commit |
-| 设置 | 路径变量向导、仓库地址、镜像源、脱敏清单 |
+侧栏按组排列；实际显示哪些页面由使用场景决定（§19）。
 
-顶栏：Profile 选择器（dev / full / ai-station / 自定义）+ 搜索框 + 已选计数 + 主按钮「开始安装 (N)」。
+| 组 | 页面 |
+|---|---|
+| 部署 | **软件安装中心**（首页，FR-1）· 配置同步 · 运行进度（§9.3）· 导出 |
+| 系统 | 系统概览 · 能效管理 · 系统维护 · 磁盘清理（§20）· 进程管理 · 启动项 · 环境变量 |
+| 开发 | 终端 · GNOME 远程桌面 · 服务配置 · FTP 传输 · 剪贴板同步 · Cloudflare DDNS · WSL · 系统调优 · Hosts 代理 · 高级工具 |
+| 工具箱 | 打字测速 · AI 额度 · 网络工具 · 字符串工具 |
+| 其他 | 快速启动 · 日志 · 关于 · 设置 |
+
+安装中心顶部：方案选择（dev / full / ai-station / 自定义）、搜索、平铺与列表切换、已选计数和“开始安装”。
 
 ### 9.2 软件安装中心（首页）
 
@@ -415,7 +426,7 @@ winget 等来源无统一图标 API，方案：
 ## 10. 安全考量
 
 - **SSH 私钥**：每台新生成、永不入库（已定）。
-- **仓库私有**：`Tommy131/owo-win-deployer` 设为 GitHub 私有库。
+- **公开仓库**：`Tommy131/OwO-WinDeployer` 是公开仓库。私钥、令牌、git 身份和编辑器设置所在的 `configs/` 子目录由 `.gitignore` 排除。
 - **配置内敏感信息**：应用配置（如 LM Studio、Git credential、各类 token/API key）导出时按「脱敏/排除清单」过滤，默认**不入库**；确需同步的密钥走独立安全通道（Bitwarden/U 盘）。**（开放问题 §14）**
 - **便携包完整性**：`sha256` 校验，防下载污染。
 - **提权范围**：仅在确需时提权，操作集中可审计。
@@ -424,40 +435,36 @@ winget 等来源无统一图标 API，方案：
 
 ## 11. 引导与分发
 
-### 10.1 bootstrap.ps1（`irm｜iex` 一行上机）
+### 11.1 bootstrap.ps1（`irm｜iex` 一行上机）
 
 ```
-irm https://raw.githubusercontent.com/Tommy131/owo-win-deployer/main/bootstrap/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bootstrap.ps1 | iex
 ```
 
-流程：确保 winget(App Installer) → `winget install Git.Git`（若缺）→ 从 GitHub Release 下自包含 `OwOWinDeployer.exe`（或 `git clone` 仓库取数据）→ 启动 GUI。
+流程：检查 winget(App Installer) → 缺 git 时 `winget install Git.Git` → 把仓库克隆到 `%USERPROFILE%\.owo-win-deployer`（已有则 `git pull`）→ 从 GitHub Release 下载 `OwOWinDeployer.exe` 放进该目录并启动；下载失败且装了 .NET SDK 时改为从源码运行。
 
-### 10.2 两种分发（你已选）
+### 11.2 分发方式
 
-- **在线**：`irm｜iex` + GitHub Release exe（首选）。
-- **半在线**：`git clone` 仓库后手动运行。
-- 便携包：清单内官方 URL 联网下载；离线场景可预置局域网/U 盘镜像。
+- **在线**：上面的引导脚本。
+- **离线**：发行页的三个 ZIP，解压即用，清单与资源都在包内。
+- 便携包类软件按清单内的官方地址联网下载；离线场景用 CLI `download-only` 预下载。
 
 ---
 
 ## 12. 仓库结构
 
 ```
-owo-win-deployer/
-├─ src/
-│  ├─ OwOWinDeployer.Core/      模型 · 引擎 · 安装方式 · 配置同步 · 环境变量
-│  ├─ OwOWinDeployer.App/       WPF GUI
-│  ├─ OwOWinDeployer.Cli/       可选：无人值守 / 引导
-│  └─ OwOWinDeployer.sln
-├─ catalog/
-│  ├─ catalog.json         软件主清单（本次扫描可生成种子）
-│  └─ profiles/            dev.json · full.json · ai-station.json
-├─ configs/                配置仓库（与是否安装解耦）
-│  └─ vscode/ git/ ssh/ env/ lmstudio/ …
-├─ bootstrap/bootstrap.ps1
-├─ scripts/                build.ps1（本地三形态） · release（CI）
-├─ docs/DESIGN.md          本文档
-└─ README.md
+OwO-WinDeployer/
+├─ src/            Core · App · Cli · Core.Tests · App.Tests（见 §5.1）
+├─ catalog/        catalog.json · i18n/ · profiles/ · hosts.example.json
+├─ configs/        配置仓库（个人目录默认不入库）
+├─ assets/         图标 · 截图
+├─ tools/          随附的 smartctl
+├─ bootstrap/      bootstrap.ps1
+├─ scripts/        build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
+├─ docs/           DESIGN.md（本文档）· CHANGELOG.md · TODO.md · wiki/
+├─ .github/        release.yml · release-body.md
+└─ OwOWinDeployer.sln
 ```
 
 ---
@@ -475,14 +482,15 @@ owo-win-deployer/
 
 ---
 
-## 14. 待确认 / 开放问题（下一轮商定）
+## 14. 早期开放问题的结论
 
-1. **默认根目录值**：`DevRoot=%USERPROFILE%/dev`、`ToolsDir=%LOCALAPPDATA%/tools` 是否合适？还是沿用你习惯的 `C:\Path` 风格（变量化后默认值）。
-2. **配置内 secrets 脱敏**：LM Studio 等应用配置是否含 API key/token？需要一份「导出排除/脱敏清单」——哪些配置只带框架、不带密钥。
-3. **是否需要 CLI 模式**：除 GUI 外，是否要一个无人值守 `OwOWinDeployer.exe --profile full --silent`（也供引导阶段用）？
-4. **初始 profiles 集合**：除 dev / full / ai-station，还想要哪些（如 laptop-lite、vm-min）。
-5. **Microsoft Store 应用**：本机有 4 个 Store 应用（winget id 形如 `XP…`），是否纳入（Store 类安装方式）。
-6. **GUI 范围 v1**：是否需要「与本机差异对比」视图，还是 v1 先做勾选+运行+导出。
+| 问题 | 结论 |
+|---|---|
+| 默认根目录 | `DevRoot=%USERPROFILE%/dev`、`ToolsDir=%LOCALAPPDATA%/tools`，设置页可改 |
+| 配置内的敏感信息 | 导出时按关键词脱敏（可自定义），个人目录默认不入库 |
+| 是否需要 CLI | 需要，已提供（`owowindeployer` / `owodeploy`） |
+| 预设集合 | `dev` / `full` / `ai-station`，安装中心可把当前勾选另存为方案 |
+| 与本机的差异对比 | 已提供：恢复环境配置前列出新增和覆盖的文件 |
 
 ---
 
@@ -524,7 +532,7 @@ owo-win-deployer/
 ### 15.4 安全与边界
 
 - 凭据/会话密钥**永不入库**；PIN 仅驻留内存且短时有效。
-- 剪贴板内容**默认仅存内存**，退出即清；落盘为显式开关（写 `%LOCALAPPDATA%`，可一键清空）。
+- 剪贴板内容**默认仅存内存**，退出即清；落盘为显式开关（写数据目录，可一键清空）。
 - 默认**不自动写入本机剪贴板**（避免覆盖当前内容），由「自动镜像」开关开启。
 - 仅监听 LAN；图片设大小上限，超限丢弃；坏帧 / 认证失败静默丢弃，后台线程不崩。
 

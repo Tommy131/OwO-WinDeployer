@@ -11,6 +11,8 @@ Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app languag
 
 > **Current version: v1.5.1** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
+User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: [`docs/DESIGN.md`](docs/DESIGN.md) · release notes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
+
 ## Table of Contents
 
 - [Screenshots](#screenshots)
@@ -64,6 +66,9 @@ All milestones are complete:
 - **Install methods**: winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **Idempotent**: detects already-installed items and skips them; supports dry-run preview
 - Right-click menu: Install / Uninstall / Launch / Stop / Restart / Update / View log
+- **Tiles or list**: pick either view, remembered for next time
+- **Update detection**: matches `winget upgrade` against the package actually installed and marks what can be updated
+- **One-click OwO! Host deploy**: downloads the latest release, checks its SHA-256, then runs its own setup command
 - Live progress: download speed, ETA, per-item status, scrolling log tail
 
 ### Config Sync (M2)
@@ -110,7 +115,7 @@ All milestones are complete:
 
 ### Clipboard Sync (M6 · Development & operations)
 
-- **Discover & pair**: finds other machines on the LAN that also run OwO! OwOWinDeployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. The PIN never goes on the wire — both sides prove it via a mutual HMAC challenge/response (PBKDF2), then derive an **AES-256-GCM** session key for an end-to-end encrypted link.
+- **Discover & pair**: finds other machines on the LAN that also run OwO! Win Deployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. The PIN never goes on the wire — both sides prove it via a mutual HMAC challenge/response (PBKDF2), then derive an **AES-256-GCM** session key for an end-to-end encrypted link.
 - **Share text + images**: a shared board syncs both ways — preview entries, add text manually, **delete propagates across devices**, and copy any entry back to the local clipboard. Image thumbnails + a fit-to-pane preview; click to open full size in a window.
 - **Robust discovery**: per-interface multicast + directed subnet broadcast, a **listen-NIC picker** for machines with many virtual adapters, and a **manual connect-by-IP** fallback for networks that block multicast.
 - **Optional, off by default**: *auto-mirror to the local clipboard* (true sync) and *persist history to disk*; otherwise clipboard content stays in memory and clears on exit.
@@ -181,7 +186,12 @@ All milestones are complete:
 - **Collapsible sidebar and status bar**: more room for the page, and running tasks visible everywhere
 - **Keyboard widget**: floating Caps/Num/Scroll Lock indicators with an owl that types along; keys are never stored
 - **Typing test**: speed and accuracy in Chinese, English and German
-- **AI quotas**: what is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter accounts
+- **AI quotas**: what is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter accounts, in green / yellow / red by remaining share
+- **Quick launch**: your own list of apps, files, sites and commands, with a desktop widget
+- **Service config**: nginx / Apache / Tomcat configuration and virtual hosts
+- **Power and environment variables**: switch power plans, edit user and system variables
+- **Widgets and alerts**: audio waveform widget, hardware temperature monitor with spoken alerts
+- **Self-update**: the app can find and install its own new releases
 
 ### System Tray (M5)
 
@@ -194,7 +204,7 @@ All milestones are complete:
 - **Live language switching**: Chinese (zh) / English (en) / Deutsch (de) — no restart required, all UI text updates instantly
 - **First-run auto-detect**: follows the OS UI language (zh / de preferred; otherwise defaults to English)
 - **CLI**: `--lang zh/en/de` flag or `WINDEPLOY_LANG` environment variable
-- Software catalog summaries translated via `catalog/i18n/{en,de}.json` sidecars; 1,450 UI keys × 3 languages
+- Software catalog summaries translated via `catalog/i18n/{en,de}.json` sidecars; 2,600+ UI keys × 3 languages
 - Confirm dialogs use localized button labels (not fixed to the OS language)
 - `scripts/check-i18n.ps1` enforces key-set and placeholder parity across all three languages
 
@@ -231,51 +241,35 @@ All milestones are complete:
 ## Architecture
 
 ```
-owo-win-deployer/
+OwO-WinDeployer/
 ├── src/
-│   ├── OwOWinDeployer.Core/          # Pure library: install engine, config sync, data models, i18n
-│   │   ├── Catalog/             # JSON parsing, profile resolution
-│   │   ├── Engine/              # Install orchestration, detection, method dispatch
+│   ├── OwOWinDeployer.Core/          # Pure library: install engine, config sync, disk cleanup, i18n, models
+│   │   ├── Catalog/             # Manifest loading, validation, path variables
+│   │   ├── Engine/              # Orchestration, detection, install methods, update and uninstall
 │   │   ├── Config/              # Config apply / capture / redaction
-│   │   ├── Export/              # DSC export, software inventory, migration kit
-│   │   ├── I18n/                # Localizer (zh/en/de embedded JSON, runtime switching)
-│   │   ├── Models/              # Data models
-│   │   └── Util/                # Logging, process helpers, path utilities
-│   ├── OwOWinDeployer.Cli/           # CLI entry point (thin wrapper over Core)
-│   └── OwOWinDeployer.App/           # WPF GUI (self-contained single EXE)
-│       ├── Views/               # 20+ pages + dialogs (folder = sub-namespace)
-│       │   ├── Deploy/          # Install center, progress, config sync, export
-│       │   ├── Sys/             # System overview, maintenance, WSL, tweaks
-│       │   ├── Ftp/             # FTP server, client, config
-│       │   ├── Cloudflare/      # Cloudflare DDNS page + dialogs
-│       │   ├── Server/          # Web server management
-│       │   ├── Terminal/        # ConPTY terminal + session dialogs
-│       │   ├── Tools/           # Advanced tools, startup items
-│       │   ├── Shell/           # Log view, settings
-│       │   └── Common/          # Shared dialogs (MessageDialog, ChoiceDialog, …)
-│       ├── ViewModels/          # Matching ViewModels (MVVM)
-│       │   ├── Deploy/  Sys/  Ftp/  Net/  Terminal/  Tools/  Shell/
-│       │   └── (root)   # MainViewModel, ObservableObject, LocalizedObject
-│       ├── Services/            # 40+ system integration services
-│       │   ├── Sys/             # System info, SMART, WSL, process, tweaks, eject
-│       │   ├── Net/             # Cloudflare, server manager, service config
-│       │   ├── Software/        # Icons, ARP, store apps, update checker
-│       │   ├── Terminal/        # ConPty, VtScreen, TerminalFx
-│       │   ├── Ftp/             # FTP server, client, session, cert, trust store
-│       │   └── Infra/           # Theme, toast, tray, DPAPI, audit log, settings
-│       └── Behaviors/           # Custom WPF input behaviors (InputFilter, MenuTidy)
+│   │   ├── DiskClean/           # Cache list, project build output scan, safe delete
+│   │   ├── Export/              # DSC export
+│   │   ├── I18n/                # Localizer (embedded zh/en/de JSON)
+│   │   └── Models/ · Net/ · Util/
+│   ├── OwOWinDeployer.Cli/           # Command-line entry point (thin wrapper)
+│   ├── OwOWinDeployer.App/           # WPF GUI
+│   │   ├── Views/ · ViewModels/ # Grouped by feature (folder = sub-namespace)
+│   │   ├── Services/            # System integration (Sys · Net · Software · Terminal · Ftp · Infra …)
+│   │   └── Behaviors/
+│   ├── OwOWinDeployer.Core.Tests/    # xUnit tests
+│   └── OwOWinDeployer.App.Tests/
 ├── catalog/
-│   ├── catalog.json             # 357-item software manifest (JSONC)
-│   ├── i18n/{en,de}.json        # Catalog summary translations
-│   ├── profiles/                # Install presets (dev · full · ai-station)
-│   └── hosts.example.json       # Hostname → preset mapping template
-├── configs/                     # Dotfile repository (decoupled from install state)
-├── tools/                       # Bundled binaries (smartctl, drivedb.h)
-├── bootstrap/bootstrap.ps1      # Bare-metal bootstrap (one-liner)
-├── scripts/
-│   ├── build.ps1               # Build all release variants locally (with-runtime · framework · singlefile)
-│   └── check-i18n.ps1           # Validate zh/en/de key parity
-├── docs/DESIGN.md               # Full design document (authoritative source)
+│   ├── catalog.json             # Software manifest (357 items)
+│   ├── i18n/{en,de}.json        # Translated summaries
+│   ├── profiles/                # Presets (dev · full · ai-station)
+│   └── hosts.example.json       # Hostname → preset template
+├── configs/                     # Dotfile store (personal data is git-ignored)
+├── assets/                      # Icons and screenshots
+├── tools/                       # Bundled smartctl
+├── bootstrap/bootstrap.ps1      # Bare-metal bootstrap
+├── scripts/                     # build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
+├── docs/                        # DESIGN.md (authoritative) · CHANGELOG.md · wiki/
+├── .github/workflows/release.yml
 └── OwOWinDeployer.sln
 ```
 
@@ -284,7 +278,7 @@ owo-win-deployer/
 | Layer | Project | Notes |
 |---|---|---|
 | Engine | `OwOWinDeployer.Core` | Pure .NET 10 library; no registry/WMI dependency (usable in CLI and GUI) |
-| CLI | `OwOWinDeployer.Cli` | Thin wrapper exposing 14 commands; suitable for scripts and CI |
+| CLI | `OwOWinDeployer.Cli` | Thin wrapper exposing 16 commands; suitable for scripts and CI |
 | GUI | `OwOWinDeployer.App` | WPF MVVM; system integration (WMI · ConPTY · P/Invoke) isolated to this layer |
 
 ### Key Design Principles
@@ -302,16 +296,22 @@ owo-win-deployer/
 ### Bare-Metal Bootstrap (no .NET required on target machine)
 
 ```powershell
-irm https://raw.githubusercontent.com/Tommy131/owo-win-deployer/main/bootstrap/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bootstrap.ps1 | iex
 ```
 
-The script verifies winget, downloads the latest `OwOWinDeployer.exe` from GitHub Releases, and launches it.
+The script checks winget and git, clones the repository, downloads the latest `OwOWinDeployer.exe` and launches it.
 
 ### Direct Download
 
-Visit the [Releases](../../releases) page and download `OwOWinDeployer.exe` (GUI) or `owowindeployer.exe` (CLI, also shipped as the shorter alias `owodeploy.exe`).
+Download one ZIP from [Releases](../../releases), extract it and run `OwOWinDeployer.exe`:
 
-> **Prefer the ZIP package**: the folder-based ZIP is less likely to trigger antivirus heuristics than the single-file self-extracting EXE.
+| File | Contents | No .NET needed |
+|---|---|:---:|
+| `OwO-Win-Deployer-v<ver>-win-x64-singlefile.zip` | **Recommended**: a single GUI executable plus data folders; the CLI is `owowindeployer-cli.exe` / `owodeploy.exe` | ✅ |
+| `…-win-x64-with-runtime.zip` | Multi-file with the runtime included, CLI under `cli/`; fewer antivirus false positives | ✅ |
+| `…-win-x64-framework.zip` | Smallest; needs the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) | ❌ |
+
+The bare `OwOWinDeployer.exe` on the release page has no `catalog/` or other data folders; the bootstrap script above uses it.
 
 ---
 
@@ -346,7 +346,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Variant all
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Variant singlefile -Run   # build, then launch
 ```
 
-Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds and attaches both EXEs to a GitHub Release automatically.
+Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds the three ZIP variants and the GUI executable and attaches them to a GitHub Release.
 
 ---
 
@@ -375,17 +375,21 @@ owodeploy <command> [options]
 | `inventory [--format csv\|json\|html] [--out f]` | Export installed software inventory |
 | `download-only [--out d]` | Pre-download installer packages only (offline / USB deployment) |
 | `migrate --export <dir> \| --import <dir>` | Export / restore migration kit (configs + software list) |
+| `hash [--all] [--write]` | Download portable packages and compute SHA-256 (`--write` updates catalog.json) |
 
 ### Common Options
 
 | Option | Description |
 |---|---|
 | `--profile <name>` | Select a preset (`dev` / `full` / `ai-station`) |
-| `--select <id,…>` | Additional items to select (supports `@category:dev`) |
-| `--deselect <id,…>` | Items to exclude |
-| `--yes` / `-y` | Skip confirmation prompts |
-| `--silent` | Silent install (passes `--silent` to winget) |
+| `--only <id,…>` | Work on these items only |
+| `--category <name>` | Work on one category only |
+| `--all` | Work on every item |
+| `--yes` | Skip confirmation prompts |
+| `--silent` | Unattended: implies `--yes` for `apply` and turns colored output off |
 | `--locked` | Install versions pinned in `lock.json` |
+| `--log <file>` | Also write the output to a log file |
+| `--catalog <path>` | Use another `catalog.json` |
 | `--lang zh\|en\|de` | Override UI / output language |
 
 ---
@@ -913,8 +917,9 @@ Just edit `catalog/catalog.json` — no engine changes required. Example entry:
 |---|---|
 | OS | Windows 10 1809 (Build 17763) or later |
 | Architecture | x64 only |
-| Runtime dependency | **None** (self-contained publish, no .NET runtime installation needed) |
-| Disk space | GUI EXE ≈ 80 MB · CLI EXE ≈ 20 MB |
+| Runtime dependency | **None** for the single-file and with-runtime packages; `framework` needs the .NET 10 desktop runtime |
+| Download size (v1.5.1) | `framework` ≈ 11 MB · `with-runtime` ≈ 113 MB · `singlefile` ≈ 137 MB |
+| Data location | `data/` next to the program (settings, logs, reports); `%LOCALAPPDATA%\OwOWinDeployer` when that is read-only |
 
 #### Feature Dependencies
 
@@ -975,9 +980,10 @@ Pages above your level can still be found with `Ctrl+K`: the app explains what t
 
 ### Known Limitations
 
-- The `mingw` catalog entry contains a placeholder URL — fill in the real download URL in `catalog.json` before use
+- `mingw` / `mingw-builds` need a build picked in the GUI; the CLI cannot install them directly
 - ConPTY terminal requires Windows 10 Build 17763+; the terminal page is disabled on older builds
-- Some winget IDs are marked `TODO:` — run `validate` before applying
+- `manual` items are downloaded from the vendor by hand; `github-release` items need a version picked in the GUI
+- Releases are not code-signed; a first OwO! Host install checks SHA-256 only, not the release signature
 
 ---
 
@@ -992,6 +998,7 @@ This app is built on the following open-source libraries — many thanks to thei
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | Code editor with line numbers and syntax highlighting (service-config editor) | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | System text-to-speech for the hardware temperature voice alerts | MIT |
+| [smartmontools](https://www.smartmontools.org/) (`tools/smartctl.exe`) | 7.5 | Bundled stand-alone program that reads drive SMART data | GPL-2.0 |
 
 ---
 

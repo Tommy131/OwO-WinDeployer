@@ -1,7 +1,7 @@
 # TODO — 待开发功能清单
 
 > 下一轮集中开发的候选功能，按「投入产出比」分三档。完成后请勾选并补一句实现说明。
-> 现状：安装中心 / 配置同步 / 环境采集恢复 / 系统概览维护 / WSL / 调优 / FTP / Cloudflare / 终端 均已实现（M1–M5）。
+> 现状（v1.5.1）：M1–M6、磁盘清理和发行版一键部署均已实现；版本变化见 [CHANGELOG](CHANGELOG.md)。下面三档是早期清单，保留作记录。
 
 ## 🥇 第一档：补全已经开了头的能力（顺手、闭环）
 
@@ -25,7 +25,7 @@
   - 实现：CLI `owowindeployer hash [--all] [--only ids] [--write]` —— 下载便携项安装包算 SHA256，`--write` 用「定位 url 字符串就地插入」方式回写 catalog.json（保留注释/格式）。默认只读打印。
 
 - [x] **自动化测试基线** ✅
-  - 实现：`src/OwOWinDeployer.Core.Tests`（xUnit，net10.0），47 个测试覆盖 `Selection.Resolve`、`CatalogLoader`、`Secrets.Redact`/`IsTextConfig`、i18n 三语键对齐+占位符、`CatalogValidator`。`dotnet test` 全绿。
+  - 实现：`src/OwOWinDeployer.Core.Tests`（xUnit，net10.0），当时 47 个测试（现在数量更多，以 `dotnet test` 为准）覆盖 `Selection.Resolve`、`CatalogLoader`、`Secrets.Redact`/`IsTextConfig`、i18n 三语键对齐+占位符、`CatalogValidator`。`dotnet test` 全绿。
   - 注：`EnvCapture.Glob()` 为 private，未直接测；改测公开纯逻辑。
 
 ## 🥉 第三档：进阶 / 锦上添花
@@ -37,9 +37,5 @@
 ## 杂项 / 已知待办
 
 - [ ] **彻底取消跟踪 `configs/windows-terminal/settings.json`**（像 vscode 那样改为不入库），否则采集会反复覆盖该模板。
-- [ ] **打包发布 v1.2.4**：把当前已提交但未发布的工作（`7f7eda2` 修复 + `e7017d6` 环境采集/恢复）连同本清单中完成的功能一起，按发布流程（改 csproj `<Version>` + README ×2 + CHANGELOG）发版。
-
----
-
-### 建议开发顺序
-先做 **第一档 #1（会话备份）+ #2（Diff 视图）**：复用现有 EnvCapture/ConfigSync 管线、闭合「环境复刻」主线，且 #2 直接解决 windows-terminal 反复被覆盖的痛点。然后把这些与已提交未发布的工作一起打包成 **v1.2.4**。
+- [ ] **更新界面截图**：`assets/images/` 里的截图早于当前界面（磁盘清理、列表视图、AI 额度等都没有）。
+- [ ] **仓库改名后的旧地址**：`bootstrap.ps1`、应用内链接仍写 `Tommy131/owo-win-deployer`，目前靠 GitHub 跳转生效。

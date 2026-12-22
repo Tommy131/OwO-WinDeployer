@@ -5,17 +5,17 @@ Windows 环境复刻器：一键在新设备安装软件/工具链/环境并同�
 ## 关键决定
 - 技术栈：C# / .NET 10；引擎 `OwOWinDeployer.Core`（纯库），CLI `OwOWinDeployer.Cli`；GUI 为 WPF 自包含单 exe（M3）。
 - 数据/引擎分离：`catalog/catalog.json`（软件主清单）+ `catalog/profiles/` + `configs/`（配置仓库，与是否安装解耦）。
-- 安装方式：winget / winget-bundle / portable / git / conda / vscode-ext / script。
+- 安装方式：winget / winget-bundle / portable / git / exe / local / manual / github-release / github-setup / conda / vscode-ext / script。
 - 逐项可选：每项 `default` 决定是否预选（开发+系统=强制，其余可选）。
 - 跨设备：路径用 `${DevRoot}` / `${ToolsDir}` 变量，首次设定（不假设 D 盘）。
 - 安全：SSH 私钥每台新生成、永不入库；配置内 secrets 默认排除。
 - 多语言（zh/en/de）：`OwOWinDeployer.Core/I18n/Localizer`（共享，内嵌 `Resources/<lang>/*.json`，回退 当前→en→key）。XAML 用 `{DynamicResource S.<key>}`（镜像 `ThemeManager` 即时切换），代码用 `Localizer.T/Format`。首启按系统语言，设置页可切。**审计日志（AuditLog 正文）有意保留中文，作为诊断记录。**
 
 ## 路线图
-M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；按使用场景显示，见 DESIGN §19）**。均已实现。
+M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；按使用场景显示，见 DESIGN §19）**。均已实现；之后的 M6 局域网剪贴板同步、磁盘清理（§20）、发行版一键部署（§21）也已实现。用户手册在 `docs/wiki/`（GitHub Wiki 的源文件）。
 
 ## 目录结构（App，folder = namespace）
-- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet}`。
+- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp,Audio,Clip,Launch}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell,Clip,Launch}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet,Audio,Clip,Launch}`。
 - 子命名空间在 `OwOWinDeployer.App.csproj` 里 **global `<Using>`**，故 C# 引用可不带前缀；**XAML 必须显式 `xmlns`**（见 App.xaml 的 `vmX`/`vX` 前缀 + 每个 View 的 `x:Class`）。
 - **命名避坑**：子命名空间不要叫会遮蔽 BCL/类型的名字 —— 用 `Sys`（非 System，否则遮蔽 `global::System`）、`Infra`（非 App，遮蔽 App 类）、`Common`（非 Dialogs，遮蔽 `Dialogs` 主题对话框类）、`Pet`（非 Keyboard，遮蔽 `System.Windows.Input.Keyboard`）。
 - 弹窗用 `Dialogs.Show(body, title, MessageBoxButton, MessageBoxImage)`（`Views/Common/MessageDialog.cs`，按钮跟随应用语言）替代系统 `MessageBox`；崩溃弹窗仍用系统 MessageBox。

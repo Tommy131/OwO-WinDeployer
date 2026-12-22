@@ -1,0 +1,41 @@
+# Getting started
+
+## Requirements
+
+Windows 10 1809 (17763) or later, x64. Installing software needs winget ("App Installer"); older systems can get it from [aka.ms/getwinget](https://aka.ms/getwinget).
+
+## Download
+
+Get one ZIP from the [releases page](https://github.com/Tommy131/OwO-WinDeployer/releases/latest), extract it and run `OwOWinDeployer.exe`.
+
+| Package | For |
+|---|---|
+| `singlefile` (≈ 137 MB) | **Recommended**: one executable, no .NET needed |
+| `with-runtime` (≈ 113 MB) | Multi-file, no .NET needed, fewer antivirus false positives |
+| `framework` (≈ 11 MB) | You already have the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+
+On a brand-new machine one line also works (clones the repository, downloads the app and starts it):
+
+```powershell
+irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bootstrap.ps1 | iex
+```
+
+The app is not code-signed. If SmartScreen appears, choose "More info → Run anyway".
+
+## First launch
+
+The app asks what you will use it for and gives a short tour. Change it any time under Settings → Usage.
+
+| Level | Pages added | Software categories added |
+|---|---|---|
+| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
+| Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
+
+A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`.
+
+## Where data lives
+
+Settings, logs and reports are kept in `data/` next to the program, or in `%LOCALAPPDATA%\OwOWinDeployer` when that folder is read-only. Keep `data/` when you upgrade.
+
+Next: [Install Center](Install-Center)

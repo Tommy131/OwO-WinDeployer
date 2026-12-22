@@ -5,7 +5,7 @@
 
 ---
 
-一键在任意 Windows 设备上**复刻开发环境、应用与个人配置**，并集成系统管理、终端、FTP、进程/服务管理、Cloudflare DDNS、局域网剪贴板同步等专业工具。支持中文 / English / Deutsch 运行时切换。完整设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)。
+一键在任意 Windows 设备上**复刻开发环境、应用与个人配置**，并集成系统管理、终端、FTP、进程/服务管理、Cloudflare DDNS、局域网剪贴板同步等专业工具。支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
 
 > **当前版本：v1.5.1** &nbsp;|&nbsp; 🌐 [English README](README.md)
 
@@ -62,6 +62,9 @@
 - **安装方式**：winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **幂等安装**：检测已装则自动跳过，支持 dry-run 预演
 - 右键菜单：安装 / 卸载 / 启动 / 停止 / 重启 / 更新 / 查看日志
+- **平铺 / 列表**两种显示方式，记住上次选择
+- **更新检测**：按实际安装的包匹配 `winget upgrade`，可更新的软件会标出来
+- **OwO! Host 一键部署**：下载最新发行版、校验 SHA-256 后运行它自带的安装命令
 - 实时进度：下载速度、ETA、单项状态、滚动日志尾
 
 ### 配置同步（M2）
@@ -108,7 +111,7 @@
 
 ### 剪贴板同步（M6 · 开发与运维）
 
-- **发现与配对**：发现局域网内同样运行 OwO! OwOWinDeployer 的设备（UDP 多播信标，仅暴露在线状态），用一次性 **6 位 PIN** 配对。PIN 永不上线——双方经 PBKDF2 + 双向 HMAC 挑战应答互证，再派生 **AES-256-GCM** 会话密钥，建立端到端加密链路。
+- **发现与配对**：发现局域网内同样运行 OwO! Win Deployer 的设备（UDP 多播信标，仅暴露在线状态），用一次性 **6 位 PIN** 配对。PIN 永不上线——双方经 PBKDF2 + 双向 HMAC 挑战应答互证，再派生 **AES-256-GCM** 会话密钥，建立端到端加密链路。
 - **共享文本 + 图片**：共享列表双向同步——预览、手动新增文本、**删除跨设备同步**、一键复制回本机剪贴板。图片带缩略图 + 自适应预览，点击可在独立窗口查看大图。
 - **稳健的发现**：逐网卡多播 + 定向子网广播，多虚拟网卡机器可用**监听网卡选择器**指定真实网卡；自动发现不通时可用**手动按 IP 连接**兜底。
 - **可选项（默认关闭，更安全）**：「自动镜像到本机剪贴板」（真·同步）与「历史落盘」；否则剪贴板内容仅存内存、退出即清。
@@ -179,7 +182,12 @@
 - **可收起侧栏与状态栏**：给页面留出更多空间，在任何页面都能看到运行中的任务
 - **键盘状态组件**：悬浮显示 Caps / Num / Scroll 锁定状态，猫头鹰跟着你打字；不保存任何按键
 - **打字测速**：中文、英文、德文的速度与正确率测试
-- **AI 额度**：查看 Claude Code、Codex、DeepSeek、Kimi、OpenRouter 账号的剩余额度
+- **AI 额度**：查看 Claude Code、Codex、DeepSeek、Kimi、OpenRouter 账号的剩余额度，按剩余百分比显示绿 / 黄 / 红
+- **快速启动**：自定义应用、文件、网站和命令清单，一键打开，另有桌面小组件
+- **服务配置**：管理 nginx / Apache / Tomcat 的配置与虚拟主机
+- **能效管理与环境变量**：切换电源计划，编辑用户和系统环境变量
+- **桌面组件与告警**：音频波形组件、硬件温度监控与语音告警
+- **在线更新**：应用可检测并安装自己的新版本
 
 ### 系统托盘（M5）
 
@@ -205,7 +213,7 @@
 - **运行时切换**：中文 / English / Deutsch，无需重启，所有界面文本立即生效
 - **首次启动跟随系统语言**（简体中文 / 德语 → 自动选中，其余默认英文）
 - **CLI 支持**：`--lang zh/en/de` 参数 或 `WINDEPLOY_LANG` 环境变量
-- 软件目录摘要（`catalog/i18n/{en,de}.json`）已提供英/德翻译；1450 个 UI 键 × 3 语言
+- 软件目录摘要（`catalog/i18n/{en,de}.json`）已提供英/德翻译；2,600+ 个界面文案键 × 3 语言
 - 确认弹窗按钮随语言变化（不再固定显示 Windows 系统语言的 OK/Cancel）
 - `scripts/check-i18n.ps1` 校验三语键集与占位符完全一致
 
@@ -229,44 +237,35 @@
 ## 项目架构
 
 ```
-owo-win-deployer/
+OwO-WinDeployer/
 ├── src/
-│   ├── OwOWinDeployer.Core/          # 纯库：安装引擎、配置同步、数据模型
-│   │   ├── Catalog/             # JSON 解析、Profile 解析
-│   │   ├── Engine/              # 安装编排、检测、方法派发
+│   ├── OwOWinDeployer.Core/          # 纯库：安装引擎、配置同步、磁盘清理、多语言、数据模型
+│   │   ├── Catalog/             # 清单读取、校验、路径变量
+│   │   ├── Engine/              # 安装编排、检测、各安装方式、更新与卸载
 │   │   ├── Config/              # 配置套用 / 采集 / 脱敏
-│   │   ├── Export/              # DSC 导出、软件清单、迁移包
-│   │   ├── Models/              # 数据模型
-│   │   └── Util/                # 日志、进程、路径工具
-│   ├── OwOWinDeployer.Cli/           # CLI 入口（薄包装，转发到 Core）
-│   └── OwOWinDeployer.App/           # WPF GUI（自包含单文件）
-│       ├── Views/               # 20+ 页面 + 对话框
-│       ├── ViewModels/          # 对应 ViewModel（MVVM）
-│       ├── Services/            # 40+ 系统集成服务
-│       └── Behaviors/           # 自定义 UI 行为
+│   │   ├── DiskClean/           # 缓存清单、项目构建产物扫描、安全删除
+│   │   ├── Export/              # DSC 导出
+│   │   ├── I18n/                # Localizer（内嵌 zh/en/de JSON）
+│   │   └── Models/ · Net/ · Util/
+│   ├── OwOWinDeployer.Cli/           # 命令行入口（薄包装）
+│   ├── OwOWinDeployer.App/           # WPF GUI
+│   │   ├── Views/ · ViewModels/ # 按功能分子文件夹（文件夹名 = 子命名空间）
+│   │   ├── Services/            # 系统集成（Sys · Net · Software · Terminal · Ftp · Infra …）
+│   │   └── Behaviors/
+│   ├── OwOWinDeployer.Core.Tests/    # xUnit 测试
+│   └── OwOWinDeployer.App.Tests/
 ├── catalog/
-│   ├── catalog.json             # 软件主清单（450+ 条目）
+│   ├── catalog.json             # 软件主清单（357 条目）
+│   ├── i18n/{en,de}.json        # 软件简介译文
 │   ├── profiles/                # 安装预设（dev · full · ai-station）
 │   └── hosts.example.json       # 主机名→预设映射模板
-├── configs/                     # 配置仓库（与安装状态解耦）
-│   ├── vscode/                  # settings.json · keybindings.json
-│   ├── git/                     # .gitconfig
-│   ├── ssh/                     # config · known_hosts（无私钥）
-│   ├── env/                     # env.json（自定义 PATH / 环境变量）
-│   ├── pwsh/                    # PowerShell Profile
-│   ├── windows-terminal/        # settings.json
-│   ├── nodejs/                  # .npmrc
-│   ├── python/                  # pip.ini
-│   └── miniconda/               # .condarc
-├── bootstrap/
-│   └── bootstrap.ps1            # 裸机引导脚本
-├── scripts/
-│   └── build.ps1               # 本地构建全部发行形态（集成运行环境 · 纯App · 单文件）
-├── docs/
-│   └── DESIGN.md                # 完整设计文档（权威来源）
-├── assets/                      # 图片 · 图标资源
-├── .github/
-│   └── workflows/release.yml   # Release CI（打 tag 自动构建）
+├── configs/                     # 配置仓库（个人数据默认被 .gitignore 排除）
+├── assets/                      # 图标 · 截图
+├── tools/                       # 随附的 smartctl
+├── bootstrap/bootstrap.ps1      # 裸机引导脚本
+├── scripts/                     # build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
+├── docs/                        # DESIGN.md（权威设计）· CHANGELOG.md · wiki/
+├── .github/workflows/release.yml
 └── OwOWinDeployer.sln
 ```
 
@@ -275,7 +274,7 @@ owo-win-deployer/
 | 层 | 项目 | 说明 |
 |---|---|---|
 | 引擎层 | `OwOWinDeployer.Core` | 纯 .NET 10 库，**不依赖注册表 / WMI**（CLI 和 GUI 均可调用） |
-| CLI 层 | `OwOWinDeployer.Cli` | 薄包装，暴露 13 条命令，适合脚本 / CI 场景 |
+| CLI 层 | `OwOWinDeployer.Cli` | 薄包装，提供 16 条命令，适合脚本 / CI 场景 |
 | GUI 层 | `OwOWinDeployer.App` | WPF MVVM，系统集成（WMI · ConPTY · P/Invoke）仅在此层 |
 
 ### 关键设计原则
@@ -293,16 +292,22 @@ owo-win-deployer/
 ### 裸机引导（目标机无需预装 .NET）
 
 ```powershell
-irm https://raw.githubusercontent.com/Tommy131/owo-win-deployer/main/bootstrap/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bootstrap.ps1 | iex
 ```
 
-脚本会自动确认 winget 可用、从 GitHub Release 下载最新版 `OwOWinDeployer.exe` 并启动。
+脚本会确认 winget 和 git 可用，把仓库克隆到本机，下载最新版 `OwOWinDeployer.exe` 并启动。
 
 ### 直接下载
 
-前往 [Releases](../../releases) 页面，下载 `OwOWinDeployer.exe`（GUI）或 `owowindeployer.exe`（CLI，另附更短的别名 `owodeploy.exe`）。
+前往 [Releases](../../releases) 页面下载一个 ZIP，解压后运行 `OwOWinDeployer.exe`：
 
-> **推荐下载 ZIP 版**：ZIP 内为文件夹版（exe + 运行库），触发杀软启发式的概率低于单文件自解压版。
+| 文件 | 内容 | 免装 .NET |
+|---|---|:---:|
+| `OwO-Win-Deployer-v<版本>-win-x64-singlefile.zip` | **推荐**：单个 GUI 程序 + 数据目录，命令行为 `owowindeployer-cli.exe` / `owodeploy.exe` | ✅ |
+| `…-win-x64-with-runtime.zip` | 多文件、自带运行库，命令行在 `cli/` 下；杀软误报更少 | ✅ |
+| `…-win-x64-framework.zip` | 体积最小，需先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0) | ❌ |
+
+发行页上单独的 `OwOWinDeployer.exe` 不带 `catalog/` 等数据目录，是给上面的引导脚本用的。
 
 ---
 
@@ -366,17 +371,22 @@ owodeploy <命令> [选项]
 | `inventory [--format csv\|json\|html] [--out f]` | 导出本机已装软件清单 |
 | `download-only [--out d]` | 仅预下载所选软件安装包（离线 / U 盘部署） |
 | `migrate --export <目录> \| --import <目录>` | 迁移工具包导出 / 还原（configs + 软件清单） |
+| `hash [--all] [--write]` | 下载便携安装包并计算 SHA-256（`--write` 写回 catalog.json） |
 
 ### 常用选项
 
 | 选项 | 说明 |
 |---|---|
 | `--profile <名称>` | 指定预设（`dev` / `full` / `ai-station`） |
-| `--select <id,…>` | 追加选择软件（支持 `@category:dev`） |
-| `--deselect <id,…>` | 排除软件 |
-| `--yes` / `-y` | 跳过确认提示 |
-| `--silent` | 静默安装（传 `--silent` 给 winget） |
+| `--only <id,…>` | 只处理这些软件 |
+| `--category <类别>` | 只处理该类别 |
+| `--all` | 处理全部软件 |
+| `--yes` | 跳过确认提示 |
+| `--silent` | 无人值守：`apply` 时等同 `--yes`，并关闭彩色输出 |
 | `--locked` | 按 `lock.json` 中的固定版本安装 |
+| `--log <文件>` | 输出同时写入日志文件 |
+| `--catalog <路径>` | 指定 `catalog.json` |
+| `--lang zh\|en\|de` | 指定输出语言 |
 
 ---
 
@@ -903,8 +913,9 @@ owodeploy <命令> [选项]
 |---|---|
 | 操作系统 | Windows 10 1809（Build 17763）及以上 |
 | 架构 | x64（仅 64 位） |
-| 运行时依赖 | **无**（自包含发布，免装 .NET 运行时） |
-| 磁盘空间 | GUI EXE ≈ 80 MB；CLI EXE ≈ 20 MB |
+| 运行时依赖 | 单文件版和集成运行环境版**无**；`framework` 版需 .NET 10 桌面运行时 |
+| 下载体积（v1.5.1） | `framework` 约 11 MB · `with-runtime` 约 113 MB · `singlefile` 约 137 MB |
+| 数据位置 | 程序旁的 `data/`（设置、日志、报告）；目录不可写时改用 `%LOCALAPPDATA%\OwOWinDeployer` |
 
 #### 功能依赖
 
@@ -961,9 +972,10 @@ owodeploy <命令> [选项]
 
 ### 已知限制
 
-- `mingw` 条目含占位 URL，使用前请在 `catalog.json` 中补全实际下载地址
+- `mingw` / `mingw-builds` 要在界面里选择编译版后下载，命令行无法直接安装
 - ConPTY 终端功能需要 Windows 10 Build 17763+，更旧系统终端页面不可用
-- 部分 winget ID 以 `TODO:` 标注，安装前请先 `validate` 校验
+- `manual` 条目需要到官网手动下载；`github-release` 条目要在界面里选版本
+- 发行版未做代码签名；OwO! Host 首次安装只核对 SHA-256，不验证发行签名
 
 ---
 
@@ -978,6 +990,7 @@ owodeploy <命令> [选项]
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | 带行号与语法高亮的代码编辑器（服务配置编辑器） | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | 硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控 | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | 系统语音合成（TTS），用于硬件温度语音告警 | MIT |
+| [smartmontools](https://www.smartmontools.org/)（`tools/smartctl.exe`） | 7.5 | 随附的独立程序，读取硬盘 SMART 信息 | GPL-2.0 |
 
 ---
 
