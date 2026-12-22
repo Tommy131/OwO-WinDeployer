@@ -1,10 +1,8 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Threading;
 using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.Services.Sys;
@@ -35,7 +33,9 @@ public partial class KeyWidgetWindow : Window
         _keyboard.Tapped += OnTap;
         _keyboard.Released += Owl.Release;
         _keyboard.LocksChanged += _ => ShowLocks();
-        _keyboard.LayoutChanged += ShowLayout;
+        Owl.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
+        Owl.Leaving += GoOut;
+        Owl.Recalled += reason => _trip?.CallHome(reason);
         PauseButton.Click += (_, _) => { _paused = !_paused; Listen(); };
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
@@ -52,7 +52,7 @@ public partial class KeyWidgetWindow : Window
         Loaded += (_, _) => Place();
         IsVisibleChanged += (_, _) => Listen();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); _hideKeys.Stop(); _hideTools.Stop(); };
+        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); };
         ApplySettings();
     }
 
@@ -60,16 +60,13 @@ public partial class KeyWidgetWindow : Window
     public void ApplySettings()
     {
         var s = SettingsStore.Load();
-        // Without the owl the keyboard is worth its space only if it shows the keys.
-        Owl.Visibility = s.KeyWidgetShowPet || s.KeyWidgetMapKeys ? Visibility.Visible : Visibility.Collapsed;
-        Owl.ShowOwl = s.KeyWidgetShowPet;
+        Owl.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
+        if (!s.KeyWidgetShowPet || !s.KeyWidgetTrips) EndTrip();
         // Beside the owl there is room for the buttons; without it they take the row above.
         TopRow.Height = s.KeyWidgetShowPet ? 46 : 32;
         Tools.Orientation = s.KeyWidgetShowPet ? Orientation.Vertical : Orientation.Horizontal;
         Tools.HorizontalAlignment = s.KeyWidgetShowPet ? HorizontalAlignment.Right : HorizontalAlignment.Center;
         Tools.Margin = new Thickness(0, s.KeyWidgetShowPet ? 58 : 0, 0, 0);
-        _keyboard.IncludeKeys = s.KeyWidgetMapKeys;
-        if (!s.KeyWidgetMapKeys) Owl.ReleaseAll();
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
         _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
         if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
@@ -80,7 +77,7 @@ public partial class KeyWidgetWindow : Window
     private void Listen()
     {
         if (IsVisible && !_paused) _failed = !_keyboard.Start();
-        else { _keyboard.Stop(); Owl.ReleaseAll(); }
+        else { _keyboard.Stop(); Owl.ReleaseAll(); EndTrip(); }
         KeyText.Text = "";
         KeyChip.Visibility = Visibility.Collapsed;
         PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
@@ -88,23 +85,11 @@ public partial class KeyWidgetWindow : Window
         PauseButton.ToolTip = action;
         AutomationProperties.SetName(PauseButton, action);
         ShowLocks();
-        ShowLayout();
     }
-
-    private void ShowLayout()
-        => Owl.Keyboard.SetLayout(_keyboard.Layout, SettingsStore.Load().KeyWidgetIsoKeyboard || KeyMap.IsUsuallyIso(_keyboard.Layout));
 
     private void OnTap(KeyTap tap)
     {
-        if (tap.Key == KeyMap.IsoOnlyKey && !SettingsStore.Load().KeyWidgetIsoKeyboard)
-        {
-            // Proof that this keyboard has the European form, whatever the language of the layout suggests.
-            var s = SettingsStore.Load();
-            s.KeyWidgetIsoKeyboard = true;
-            SettingsStore.Save(s);
-            ShowLayout();
-        }
-        Owl.Tap(tap.Hand, tap.Key);
+        Owl.Tap(tap);
         if (tap.Label == null || Tools.IsVisible) return;
         KeyText.Text = tap.Label;
         KeyChip.Visibility = Visibility.Visible;
@@ -117,8 +102,7 @@ public partial class KeyWidgetWindow : Window
         var live = _keyboard.IsRunning;
         var now = _keyboard.Locks;
         Owl.CapsLock = live && now.Caps;
-        Owl.Keyboard.SetCapsLock(live && now.Caps);
-        Owl.WatchPointer = live;
+        Owl.IsLive = live;
         Owl.Opacity = live ? 1 : 0.55;
         Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
         Chip(NumChip, NumText, "Num", "pet.num", now.Num);
@@ -138,6 +122,26 @@ public partial class KeyWidgetWindow : Window
     }
 
     private void OnCultureChanged() => Dispatcher.BeginInvoke(Listen);
+
+    // ── trips ────────────────────────────────────────────────────────────────
+    private OwlTripWindow? _trip;
+
+    private void GoOut(Trip where)
+    {
+        var s = SettingsStore.Load();
+        var dpi = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+        _trip = new OwlTripWindow(where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), dpi, () => Owl.FeetOnScreen, DesktopWindow.WorkArea(this), Owl.Lines, s.KeyWidgetClickThrough);
+        _trip.Landed += called => { _trip = null; Owl.ComeHome(welcome: called); };
+        _trip.Show();
+    }
+
+    /// <summary>Back at once, without the flight: the widget is closed, paused or no longer shows the owl.</summary>
+    private void EndTrip()
+    {
+        _trip?.Close();
+        _trip = null;
+        Owl.ComeHome(welcome: false);
+    }
 
     // ── window ───────────────────────────────────────────────────────────────
     private void OnDrag(object sender, MouseEventArgs e)
@@ -195,17 +199,5 @@ public partial class KeyWidgetWindow : Window
         return timer;
     }
 
-    private const int GwlExStyle = -20, WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExNoActivate = 0x08000000;
-
-    private void ApplyWindowStyles()
-    {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero) return;   // called again once the window exists
-        var style = GetWindowLong(hwnd, GwlExStyle) | WsExToolWindow | WsExNoActivate;
-        style = SettingsStore.Load().KeyWidgetClickThrough ? style | WsExTransparent : style & ~WsExTransparent;
-        SetWindowLong(hwnd, GwlExStyle, style);
-    }
-
-    [DllImport("user32.dll", SetLastError = true)] private static extern int GetWindowLong(IntPtr hwnd, int index);
-    [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+    private void ApplyWindowStyles() => DesktopWindow.KeepInBackground(this, SettingsStore.Load().KeyWidgetClickThrough);
 }

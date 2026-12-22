@@ -31,7 +31,7 @@
           <TextBlock x:Name="KeyText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
         </Border>
       </Grid>
-      <pet:OwlPet x:Name="Owl" HorizontalAlignment="Center" />
+      <pet:OwlPet x:Name="Owl" HorizontalAlignment="Center" Margin="16,0" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,4">
         <Border x:Name="CapsChip" Style="{StaticResource Chip}"><TextBlock x:Name="CapsText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=CapsChip}" /></Border>
         <Border x:Name="NumChip" Style="{StaticResource Chip}"><TextBlock x:Name="NumText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" /></Border>

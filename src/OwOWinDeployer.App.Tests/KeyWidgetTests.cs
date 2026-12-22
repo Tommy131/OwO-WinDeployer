@@ -8,54 +8,15 @@ namespace OwOWinDeployer.App.Tests;
 public class KeyWidgetTests
 {
     [Theory]
-    [InlineData(0x1E, KeyHand.Left)]     // A
-    [InlineData(0x30, KeyHand.Left)]     // B
-    [InlineData(0x31, KeyHand.Right)]    // N
-    [InlineData(0x1C, KeyHand.Right)]    // Enter
-    [InlineData(0x1D, KeyHand.Left)]     // left Ctrl
-    [InlineData(0x11D, KeyHand.Right)]   // right Ctrl
-    [InlineData(0x14B, KeyHand.Right)]   // left arrow
-    public void Hand_FollowsThePositionOfTheKey(int key, KeyHand hand) => Assert.Equal(hand, KeyLayout.HandFor(key, KeyHand.Left));
-
-    [Fact]
-    public void Space_AlternatesHands()
-    {
-        Assert.Equal(KeyHand.Right, KeyLayout.HandFor(0x39, KeyHand.Left));
-        Assert.Equal(KeyHand.Left, KeyLayout.HandFor(0x39, KeyHand.Right));
-    }
-
-    [Theory]
-    [InlineData(false, 78)]
-    [InlineData(true, 79)]
-    public void Board_HasEveryKeyOnce_WithoutOverlap(bool iso, int count)
-    {
-        var keys = KeyMap.Build(iso);
-        Assert.Equal(count, keys.Count);
-        Assert.Equal(count, keys.Select(k => k.Id).Distinct().Count());
-        foreach (var a in keys)
-        {
-            Assert.True(new System.Windows.Rect(0, 0, KeyMap.Width, KeyMap.Height).Contains(a.Bounds), $"{a.Id:X} is off the board");
-            foreach (var b in keys.Where(b => b != a))
-                foreach (var part in new[] { a.Bounds, a.Extra ?? a.Bounds })
-                {
-                    var shared = System.Windows.Rect.Intersect(part, b.Bounds);
-                    Assert.True(shared.IsEmpty || shared.Width * shared.Height < 1e-6, $"{a.Id:X} overlaps {b.Id:X}");
-                }
-        }
-    }
-
-    [Fact]
-    public void KeysMissingOnTheSmallBoard_AreShownOnTheirCounterparts()
-    {
-        Assert.Equal(new[] { 0x02, 0x06, 0x0A, 0x0B, 0x1C }, new[] { 0x4F, 0x4C, 0x49, 0x52, 0x11C }.Select(KeyMap.Shown));   // 1 5 9 0 Enter
-        Assert.Equal(0x14B, KeyMap.Shown(0x147));    // Home: Fn + left
-        Assert.Equal(0x1E, KeyMap.Shown(0x1E));
-        foreach (var iso in new[] { false, true })
-        {
-            var ids = KeyMap.Build(iso).Select(k => k.Id).ToHashSet();
-            Assert.All(ids, id => Assert.Equal(id, KeyMap.Shown(id)));
-        }
-    }
+    [InlineData(0x1E, KeyZone.Left)]      // A
+    [InlineData(0x1D, KeyZone.Left)]      // left Ctrl
+    [InlineData(0x22, KeyZone.Middle)]    // G
+    [InlineData(0x30, KeyZone.Middle)]    // B
+    [InlineData(0x19, KeyZone.Right)]     // P
+    [InlineData(0x11D, KeyZone.Right)]    // right Ctrl
+    [InlineData(0x4C, KeyZone.Right)]     // 5 on the number pad
+    [InlineData(0x39, KeyZone.Space)]
+    public void Zone_FollowsThePositionOfTheKey(int key, KeyZone zone) => Assert.Equal(zone, KeyLayout.ZoneOf(key));
 
     [Fact]
     public void KeyIds_TellApartKeysThatShareAScanCode()
@@ -68,13 +29,6 @@ public class KeyWidgetTests
         Assert.Equal(0xA5, KeyLayout.VirtualKeyOf(0x138));         // right Alt
     }
 
-    [Theory]
-    [InlineData(0x04090409, false)]
-    [InlineData(0x08040804, false)]
-    [InlineData(0x04070407, true)]
-    [InlineData(0x08090809, true)]
-    public void BoardForm_IsGuessedFromTheLayout(int layout, bool iso) => Assert.Equal(iso, KeyMap.IsUsuallyIso(layout));
-
     [Fact]
     public void Label_ListsModifiersOnce()
     {
@@ -86,23 +40,90 @@ public class KeyWidgetTests
     [Fact]
     public void Mood_FollowsTheTypingRhythm()
     {
-        var t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var pace = new TypingPace(t);
-        Assert.Equal(PetMood.Idle, pace.At(t));
+        var t = Start;
+        var pace = new TypingPace();
+        Assert.Equal(TypingMood.None, pace.At(t));
         pace.Tap(t);
-        Assert.Equal(PetMood.Typing, pace.At(t));
-        Assert.Equal(PetMood.Idle, pace.At(t.AddSeconds(2)));
+        Assert.Equal(TypingMood.Typing, pace.At(t));
+        Assert.Equal(TypingMood.None, pace.At(t.AddSeconds(2)));
         for (var i = 0; i < 20; i++) pace.Tap(t.AddSeconds(3 + i * 0.1));
-        Assert.Equal(PetMood.Excited, pace.At(t.AddSeconds(5)));
-        Assert.Equal(PetMood.Asleep, pace.At(t.AddSeconds(70)));
+        Assert.Equal(TypingMood.Excited, pace.At(t.AddSeconds(5)));
+    }
+
+    [Fact]
+    public void IdleTime_LeadsFromAnticsToATripAndASleep_AndInputStartsOver()
+    {
+        var trips = new HashSet<Trip>();
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var plan = new IdlePlan(new Random(seed));
+            var seen = Enumerable.Range(0, 1200).Select(s => plan.At(TimeSpan.FromSeconds(s), mayLeave: true)).ToList();
+            Assert.Equal(Doing.Awake, seen[5]);
+            Assert.Equal(Doing.Bored, seen[30]);
+            Assert.Contains(Doing.Drowsy, seen);
+            Assert.InRange(seen.Count(d => d == Doing.Away), 69, 111);
+            Assert.Equal(Doing.Asleep, seen[^1]);
+            var first = plan.Trip;
+            trips.Add(first);
+            Assert.Equal(Doing.Awake, plan.At(TimeSpan.Zero, true));
+            plan.At(TimeSpan.FromSeconds(60), true);
+            Assert.NotEqual(first, plan.Trip);
+        }
+        Assert.Equal(3, trips.Count);
+    }
+
+    [Fact]
+    public void WithoutPermission_TheOwlStaysAtHome()
+    {
+        var plan = new IdlePlan(new Random(1));
+        Assert.DoesNotContain(Doing.Away, Enumerable.Range(0, 1200).Select(s => plan.At(TimeSpan.FromSeconds(s), mayLeave: false)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void CirclingPointer_IsCounted_InBothDirections(int direction)
+    {
+        var watch = new CircleWatch();
+        double turns = 0;
+        for (var i = 0; i <= 100; i++) turns = Circle(watch, i, direction);
+        Assert.InRange(turns, 3.9, 4.1);
+    }
+
+    [Fact]
+    public void OtherPointerMovements_AreNotCircles()
+    {
+        var watch = new CircleWatch();
+        for (var i = 0; i < 200; i++)   // back and forth beside the owl
+            Assert.InRange(watch.Turns(Start.AddMilliseconds(40 * i), new(300 * Math.Cos(i * 0.4), 80)), 0, 1);
+        for (var i = 0; i <= 50; i++) Circle(watch, i, 1);
+        Assert.Equal(0, watch.Turns(Start.AddSeconds(30), Place(50)));                 // paused
+        Assert.Equal(0, watch.Turns(Start.AddSeconds(30), new(3000, 0)));              // far away
+    }
+
+    private static readonly DateTime Start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static System.Windows.Vector Place(int i, int direction = 1) => new(200 * Math.Cos(direction * i * Math.PI / 12.5), 200 * Math.Sin(direction * i * Math.PI / 12.5));
+    private static double Circle(CircleWatch watch, int i, int direction) => watch.Turns(Start.AddSeconds(10).AddMilliseconds(40 * i), Place(i, direction));
+
+    [Fact]
+    public void EveryAct_BeginsAndEndsCloseToStandingStill()
+    {
+        var acts = OwlActs.Antics.Concat(new[] { OwlActs.Hop, OwlActs.WaveHello, OwlActs.Sway, OwlActs.Giggle, OwlActs.Annoyed, OwlActs.Forgive, OwlActs.Woozy, OwlActs.Dizzy, OwlActs.WakeUp, OwlActs.Land });
+        foreach (var act in acts)
+            foreach (var pose in new[] { act.At(0), act.At(act.Seconds) })
+            {
+                Assert.InRange(pose.Tilt, -8, 8);
+                Assert.InRange(pose.Rise, -5, 5);
+                Assert.InRange(pose.Stretch, -0.03, 0.03);
+            }
     }
 
     [Fact]
     public void Clicks_EscalateWithTheirFrequency_AndCalmDown()
     {
-        var t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var t = Start;
         var pokes = new PokeRhythm();
-        Poke? Click(double after, PetMood mood = PetMood.Idle) => pokes.At(t = t.AddSeconds(after), mood);
+        Poke? Click(double after, bool asleep = false, bool typing = false) => pokes.At(t = t.AddSeconds(after), asleep, typing);
 
         Assert.Equal(Poke.Hello, Click(0));
         Assert.Equal(Poke.Hello, Click(5));                    // slow clicks stay greetings
@@ -111,8 +132,8 @@ public class KeyWidgetTests
         Assert.Null(Click(1));                                 // too dizzy
         Assert.Equal(Poke.Forgive, Click(6));
         Assert.Equal(Poke.Hello, Click(6));
-        Assert.Equal(Poke.Wake, Click(90, PetMood.Asleep));
-        Assert.Equal(Poke.Busy, Click(6, PetMood.Typing));
+        Assert.Equal(Poke.Wake, Click(90, asleep: true));
+        Assert.Equal(Poke.Busy, Click(6, typing: true));
     }
 
     [Fact]
@@ -129,7 +150,7 @@ public class KeyWidgetTests
     public void EveryReaction_HasLines_AndTheyDoNotRepeat()
     {
         var lines = new PetLines(new Random(1));
-        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Append("night").Append("caps"))
+        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back" }))
         {
             var said = Enumerable.Range(0, 20).Select(_ => lines.Pick(group)).ToList();
             Assert.DoesNotContain("", said);
@@ -143,7 +164,6 @@ public class KeyWidgetTests
         var s = new AppSettings();
         Assert.False(s.ShowKeyWidget);
         Assert.False(s.KeyWidgetShowKeys);
-        Assert.False(s.KeyWidgetMapKeys);
         Assert.False(s.KeyWidgetNoticeAccepted);
     }
 }

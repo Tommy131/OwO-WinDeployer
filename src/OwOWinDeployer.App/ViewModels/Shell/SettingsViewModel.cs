@@ -517,6 +517,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
+    public bool KeyWidgetTrips { get => _s.KeyWidgetTrips; set => SetKeyWidget(() => _s.KeyWidgetTrips = value); }
     public bool KeyWidgetClickThrough { get => _s.KeyWidgetClickThrough; set => SetKeyWidget(() => _s.KeyWidgetClickThrough = value); }
 
     public bool KeyWidgetShowKeys
@@ -524,23 +525,10 @@ public sealed class SettingsViewModel : ObservableObject
         get => _s.KeyWidgetShowKeys;
         set
         {
-            if (value && !ConfirmVisibleKeys()) { OnPropertyChanged(); return; }
+            if (value && !_s.KeyWidgetShowKeys && !Confirm("pet.keysNotice", MessageBoxImage.Warning)) { OnPropertyChanged(); return; }
             SetKeyWidget(() => _s.KeyWidgetShowKeys = value);
         }
     }
-
-    public bool KeyWidgetMapKeys
-    {
-        get => _s.KeyWidgetMapKeys;
-        set
-        {
-            if (value && !ConfirmVisibleKeys()) { OnPropertyChanged(); return; }
-            SetKeyWidget(() => _s.KeyWidgetMapKeys = value);
-        }
-    }
-
-    /// <summary>Both options reveal what is typed; whoever accepted that for one need not be asked for the other.</summary>
-    private bool ConfirmVisibleKeys() => _s.KeyWidgetShowKeys || _s.KeyWidgetMapKeys || Confirm("pet.keysNotice", MessageBoxImage.Warning);
 
     public double KeyWidgetScale
     {

@@ -104,10 +104,8 @@ public sealed class AppSettings
     /// <summary>用户已确认过「会监听键盘」的说明。</summary>
     public bool KeyWidgetNoticeAccepted { get; set; }
     public bool KeyWidgetShowPet { get; set; } = true;
-    /// <summary>键盘上对应的键随真实按键亮起。默认关闭：看得到键位就能读出密码。</summary>
-    public bool KeyWidgetMapKeys { get; set; }
-    /// <summary>已确认这台设备的键盘是欧洲（ISO）外形。</summary>
-    public bool KeyWidgetIsoKeyboard { get; set; }
+    /// <summary>空闲时猫头鹰会离开键盘出去玩（飞走、在任务栏上散步、探头）。全屏时不会。</summary>
+    public bool KeyWidgetTrips { get; set; } = true;
     /// <summary>在组件上显示按下的键。默认关闭：密码也会显示出来。</summary>
     public bool KeyWidgetShowKeys { get; set; }
     /// <summary>鼠标穿透：组件不可点击，需在设置页关闭。</summary>
