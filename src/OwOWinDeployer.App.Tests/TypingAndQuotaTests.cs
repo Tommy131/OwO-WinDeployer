@@ -72,7 +72,7 @@ public class TypingAndQuotaTests
     public void Codex_ReadsWindowsAndPlan()
     {
         var report = AgentQuota.ParseCodex("""{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":12,"windowDurationMins":300,"resetsAt":1800376193},"secondary":{"usedPercent":85.5,"windowDurationMins":10080,"resetsAt":1800376193},"credits":{"hasCredits":false,"unlimited":false,"balance":null},"planType":"plus"}}}""");
-        Assert.Equal(new[] { 12, 85.5 }, report.Windows.Select(w => w.UsedPercent));
+        Assert.Equal(new double?[] { 12, 85.5 }, report.Windows.Select(w => w.UsedPercent));
         Assert.Equal("plus", report.Plan);
         Assert.Empty(report.Balances);
         Assert.NotEqual("", AgentQuota.ParseCodex("""{"id":2,"error":{"code":-32600,"message":"codex account authentication required"}}""").Problem);
@@ -84,7 +84,7 @@ public class TypingAndQuotaTests
     public void Claude_ReadsTheLimits_InEitherShape(string text)
     {
         var report = AgentQuota.ParseClaude($$"""{"type":"result","result":"{{text}}"}""");
-        Assert.Equal(new[] { 12.0, 40.0 }, report.Windows.Select(w => w.UsedPercent));
+        Assert.Equal(new double?[] { 12, 40 }, report.Windows.Select(w => w.UsedPercent));
         Assert.Equal(new[] { "3pm", "Dec 29" }, report.Windows.Select(w => w.Resets));
     }
 
@@ -120,7 +120,7 @@ public class TypingAndQuotaTests
     public void Meters_ShowWhatIsLeft()
     {
         Assert.Equal(88, new QuotaMeterViewModel(new QuotaWindow("5 h", 12, "")).Left);
-        Assert.True(new QuotaMeterViewModel(new QuotaWindow("5 h", 85, "")).IsLow);
+        Assert.Equal(QuotaLevel.Critical, new QuotaMeterViewModel(new QuotaWindow("5 h", 85, "")).Level);
         var balance = new QuotaMeterViewModel(new QuotaBalance("¥", 25), 100);
         Assert.Equal(25, balance.Left);
         Assert.All(new[] { "¥25.00", "¥100.00", "¥75.00" }, amount => Assert.Contains(amount, balance.Detail));

@@ -37,8 +37,28 @@ public sealed record SeenBalance(decimal Full, decimal Last)
     public static SeenBalance Next(SeenBalance? before, decimal now) => before == null || now > before.Last ? new(now, now) : before with { Last = now };
 }
 
-/// <summary>A limit that fills up and is reset, e.g. "5 hours, 40 % used".</summary>
-public sealed record QuotaWindow(string Label, double UsedPercent, string Resets);
+/// <summary>A limit that fills up and is reset, e.g. "5 hours, 40 % used". <paramref name="UsedPercent"/> is null when
+/// the answer did not say.</summary>
+public sealed record QuotaWindow(string Label, double? UsedPercent, string Resets);
+
+/// <summary>How much is left, as a traffic light. The colours of the levels are the styles <c>QuotaBar</c> and
+/// <c>QuotaText</c> in App.xaml.</summary>
+public enum QuotaLevel { Unknown, Plenty, Low, Critical }
+
+/// <summary>The only place that says where the levels begin.</summary>
+public static class QuotaLevels
+{
+    /// <summary>More than this percent left is plenty.</summary>
+    public const int PlentyAbove = 50;
+    /// <summary>Less than this percent left is critical; from here to <see cref="PlentyAbove"/> is low.</summary>
+    public const int CriticalBelow = 20;
+
+    /// <summary>Goes by the whole percent that is shown, so that the colour never contradicts the number.
+    /// Nothing known is <see cref="QuotaLevel.Unknown"/>, not "used up".</summary>
+    public static QuotaLevel Of(double? percentLeft)
+        => percentLeft is not { } left || !double.IsFinite(left) ? QuotaLevel.Unknown
+         : Math.Round(left, MidpointRounding.AwayFromZero) switch { > PlentyAbove => QuotaLevel.Plenty, < CriticalBelow => QuotaLevel.Critical, _ => QuotaLevel.Low };
+}
 
 /// <summary>Money (or credits) left. <paramref name="Total"/> only where the service tells it.</summary>
 public sealed record QuotaBalance(string Currency, decimal Left, decimal? Total = null)
@@ -193,7 +213,7 @@ public static partial class AgentQuota
         var windows = new List<QuotaWindow>();
         foreach (var name in new[] { "primary", "secondary" })
             if (limits.TryGetProperty(name, out var window) && window.ValueKind == JsonValueKind.Object)
-                windows.Add(new QuotaWindow(Duration(Number(window, "windowDurationMins")), Number(window, "usedPercent") ?? 0, Moment(Number(window, "resetsAt"))));
+                windows.Add(new QuotaWindow(Duration(Number(window, "windowDurationMins")), Number(window, "usedPercent"), Moment(Number(window, "resetsAt"))));
 
         var balances = new List<QuotaBalance>();
         if (limits.TryGetProperty("credits", out var credits) && credits.ValueKind == JsonValueKind.Object && credits.TryGetProperty("balance", out var balance)

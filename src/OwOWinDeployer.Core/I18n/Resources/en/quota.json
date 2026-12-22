@@ -34,6 +34,8 @@
   "quota.unknownAnswer": "The answer was not understood",
   "quota.noSubscription": "No subscription limits were returned. Run claude in a terminal, sign in with your subscription, then refresh",
   "quota.left": "{0}% left",
+  "quota.leftUnknown": "Amount left unknown",
+  "quota.noUsage": "The service did not report usage",
   "quota.leftTitle": "AI quota left",
   "quota.usedPercent": "{0}% used",
   "quota.balanceDetail": "{0} left of {1} · {2} used ({3}%)",

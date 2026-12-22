@@ -34,6 +34,10 @@ public static class ThemeManager
         ("FailBg",        "#FCEBEB", "#3A1515"),
         ("WarnFg",        "#9A5B00", "#E0A24E"),
         ("WarnBg",        "#FBEFDD", "#3A2A12"),
+        ("OkFill",        "#24A148", "#42BE65"),   // traffic-light bar fills
+        ("CautionFill",   "#B28600", "#F1C21B"),
+        ("CautionFg",     "#8A6A00", "#F1C21B"),   // yellow text; WarnFg is amber
+        ("FailFill",      "#DA1E28", "#FA4D56"),
         ("Scrim",         "#40000000", "#99000000"),   // behind in-window overlays
         ("NavBg",         "#FBFBF9", "#232323"),
         // Frosted "material" tint for the desktop widget, layered over the real blur-behind (iOS-glass look):

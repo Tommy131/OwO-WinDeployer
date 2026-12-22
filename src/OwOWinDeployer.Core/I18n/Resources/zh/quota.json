@@ -34,6 +34,8 @@
   "quota.unknownAnswer": "无法识别返回的内容",
   "quota.noSubscription": "没有返回订阅额度。请在终端运行 claude，用订阅账号登录后再刷新",
   "quota.left": "剩余 {0}%",
+  "quota.leftUnknown": "剩余未知",
+  "quota.noUsage": "服务没有返回用量",
   "quota.leftTitle": "AI 剩余额度",
   "quota.usedPercent": "已用 {0}%",
   "quota.balanceDetail": "剩余 {0} / 总额 {1} · 已用 {2}（{3}%）",

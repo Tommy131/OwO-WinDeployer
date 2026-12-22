@@ -50,11 +50,42 @@
       <SolidColorBrush x:Key="WarnFg" Color="#9A5B00" />
       <SolidColorBrush x:Key="WarnBg" Color="#FBEFDD" />
       <SolidColorBrush x:Key="NavBg" Color="#FBFBF9" />
+      <!-- Traffic light: fills for bars (at least 3:1 on a card). Caution is a yellow, apart from the amber WarnFg. -->
+      <SolidColorBrush x:Key="OkFill" Color="#24A148" />
+      <SolidColorBrush x:Key="CautionFill" Color="#B28600" />
+      <SolidColorBrush x:Key="CautionFg" Color="#8A6A00" />
+      <SolidColorBrush x:Key="FailFill" Color="#DA1E28" />
 
       <!-- Base text -->
       <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontFamily" Value="Segoe UI" />
+      </Style>
+
+      <!-- A quota's traffic light (QuotaLevel). The only mapping from level to colour, for the quota page and the owl's panel. -->
+      <Style x:Key="QuotaBar" TargetType="ProgressBar">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Level}" Value="Plenty"><Setter Property="Foreground" Value="{DynamicResource OkFill}" /></DataTrigger>
+          <DataTrigger Binding="{Binding Level}" Value="Low"><Setter Property="Foreground" Value="{DynamicResource CautionFill}" /></DataTrigger>
+          <!-- A tinted track, so that an empty bar at 0 % does not look like an unknown one -->
+          <DataTrigger Binding="{Binding Level}" Value="Critical">
+            <Setter Property="Foreground" Value="{DynamicResource FailFill}" />
+            <Setter Property="Background" Value="{DynamicResource FailBg}" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+      <Style x:Key="QuotaText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Level}" Value="Plenty"><Setter Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger>
+          <DataTrigger Binding="{Binding Level}" Value="Low"><Setter Property="Foreground" Value="{DynamicResource CautionFg}" /></DataTrigger>
+          <DataTrigger Binding="{Binding Level}" Value="Critical"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
+        </Style.Triggers>
       </Style>
 
       <!-- Card -->

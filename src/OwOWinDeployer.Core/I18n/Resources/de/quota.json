@@ -34,6 +34,8 @@
   "quota.unknownAnswer": "Die Antwort wurde nicht verstanden",
   "quota.noSubscription": "Es wurden keine Abo-Limits gemeldet. Starten Sie claude im Terminal, melden Sie sich mit Ihrem Abo an und aktualisieren Sie",
   "quota.left": "{0} % übrig",
+  "quota.leftUnknown": "Rest unbekannt",
+  "quota.noUsage": "Der Dienst hat keinen Verbrauch gemeldet",
   "quota.leftTitle": "KI-Kontingent übrig",
   "quota.usedPercent": "{0} % verbraucht",
   "quota.balanceDetail": "{0} von {1} übrig · {2} verbraucht ({3} %)",

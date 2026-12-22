@@ -13,9 +13,11 @@ public sealed class QuotaMeterViewModel
 {
     public QuotaMeterViewModel(QuotaWindow window)
     {
-        Left = Math.Clamp(100 - window.UsedPercent, 0, 100);
+        double? left = window.UsedPercent is { } used ? Math.Clamp(100 - used, 0, 100) : null;
+        (Left, Level) = (left ?? 0, QuotaLevels.Of(left));
         (Label, ShortLabel) = (window.Label, window.Label);
-        Detail = Localizer.Format("quota.usedPercent", Percent(100 - Left)) + (window.Resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", window.Resets));
+        Detail = (left == null ? Localizer.T("quota.noUsage") : Localizer.Format("quota.usedPercent", Percent(100 - Left)))
+            + (window.Resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", window.Resets));
     }
 
     public QuotaMeterViewModel(QuotaBalance balance, decimal total)
@@ -23,6 +25,7 @@ public sealed class QuotaMeterViewModel
         total = Math.Max(total, balance.Left);
         var left = Math.Max(0, balance.Left);
         Left = total <= 0 ? 0 : (double)(left / total * 100);
+        Level = QuotaLevels.Of(Left);   // no total means nothing was ever there: used up, not unknown
         (Label, ShortLabel) = (Localizer.T("quota.balance"), balance.Show(balance.Left));
         Detail = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total), balance.Show(total - left), Percent(100 - Left));
     }
@@ -30,12 +33,13 @@ public sealed class QuotaMeterViewModel
     public string Label { get; }
     /// <summary>For small places: a balance shows its amount.</summary>
     public string ShortLabel { get; }
-    /// <summary>Percent left.</summary>
+    /// <summary>Percent left; 0 (an empty bar) while <see cref="Level"/> is unknown.</summary>
     public double Left { get; }
-    public string LeftText => Localizer.Format("quota.left", Percent(Left));
-    public string PercentText => Percent(Left) + "%";
+    public QuotaLevel Level { get; }
+    private bool IsUnknown => Level == QuotaLevel.Unknown;
+    public string LeftText => IsUnknown ? Localizer.T("quota.leftUnknown") : Localizer.Format("quota.left", Percent(Left));
+    public string PercentText => IsUnknown ? "—" : Percent(Left) + "%";
     public string Detail { get; }
-    public bool IsLow => Left <= 20;
 
     // Never "0" while something is left, nor "100" once something is used.
     private static string Percent(double value) => value is > 0 and < 1 ? "<1" : value is > 99 and < 100 ? ">99" : $"{value:0}";
