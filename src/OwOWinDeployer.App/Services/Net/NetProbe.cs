@@ -1,66 +1,79 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http;
-using System.Text;
-using OwOWinDeployer.Core.I18n;
+using System.Net.NetworkInformation;
 
 namespace OwOWinDeployer.App.Services.Net;
 
-/// <summary>The simple network probes behind 网络工具: Ping (shells out to the OS <c>ping</c>) and a single HTTP GET "site security" probe. Each streams text lines back via a callback
-/// and honours a CancellationToken so the UI can stop it. Ported from the Flutter provider logic.</summary>
+/// <summary>One echo request and what came back; <paramref name="Milliseconds"/> is null without a reply.</summary>
+public sealed record PingSample(int Sequence, IPAddress Address, long? Milliseconds, int? Ttl, IPStatus Status);
+
+/// <summary>Round trips of a ping run so far.</summary>
+public sealed record PingSummary(int Sent, int Received, long Min, long Average, long Max)
+{
+    public int LossPercent => Sent == 0 ? 0 : (int)Math.Round((Sent - Received) * 100.0 / Sent);
+
+    public static PingSummary Of(IReadOnlyCollection<PingSample> samples)
+    {
+        var times = samples.Where(s => s.Milliseconds != null).Select(s => s.Milliseconds!.Value).ToList();
+        return times.Count == 0
+            ? new(samples.Count, 0, 0, 0, 0)
+            : new(samples.Count, times.Count, times.Min(), (long)Math.Round(times.Average()), times.Max());
+    }
+}
+
+/// <summary>What one GET of a site returned. <paramref name="FinalUrl"/> differs from the request after a redirect.</summary>
+public sealed record SiteResult(int Code, string Reason, long Milliseconds, Uri FinalUrl, IReadOnlyList<KeyValuePair<string, string>> Headers)
+{
+    public static readonly string[] SecurityHeaders =
+        { "Strict-Transport-Security", "Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy" };
+
+    /// <summary>The value that answers for a security header, or null when nothing does.</summary>
+    public string? Protection(string name)
+    {
+        string? Value(string header) => Headers.FirstOrDefault(h => h.Key.Equals(header, StringComparison.OrdinalIgnoreCase)).Value;
+        if (Value(name) is { } value) return value;
+        // frame-ancestors in the content security policy replaces X-Frame-Options.
+        return name == "X-Frame-Options" && Value("Content-Security-Policy")?.Contains("frame-ancestors", StringComparison.OrdinalIgnoreCase) == true
+            ? "CSP frame-ancestors" : null;
+    }
+}
+
+/// <summary>The simple network probes behind 网络工具: ping and a single HTTP GET "site security" check. Both honour
+/// a CancellationToken so the UI can stop them.</summary>
 public static class NetProbe
 {
-    /// <summary>Run the OS <c>ping</c> and stream its stdout line-by-line. Forces UTF-8 console output
-    /// (<c>chcp 65001</c>) so non-ASCII localized ping text isn't mojibake, avoiding an OEM code-page dependency.</summary>
-    public static async Task PingAsync(string host, int count, Action<string> onLine, CancellationToken ct)
-    {
-        var psi = new ProcessStartInfo
-        {
-            FileName = "cmd.exe",
-            Arguments = $"/c chcp 65001>nul & ping -n {count} {host}",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        proc.OutputDataReceived += (_, e) => { if (e.Data != null) onLine(e.Data); };
-        proc.ErrorDataReceived += (_, e) => { if (!string.IsNullOrEmpty(e.Data)) onLine(e.Data); };
-        proc.Start();
-        proc.BeginOutputReadLine();
-        proc.BeginErrorReadLine();
+    private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(4), PingInterval = TimeSpan.FromSeconds(1);
 
-        using (ct.Register(() => { try { if (!proc.HasExited) proc.Kill(true); } catch { /* already gone */ } }))
-            await proc.WaitForExitAsync(CancellationToken.None);
+    /// <summary>Send <paramref name="count"/> echo requests, one a second, and report each as it returns.</summary>
+    public static async Task PingAsync(string host, int count, Action<PingSample> onReply, CancellationToken ct)
+    {
+        var address = await PortScanner.ResolveAsync(host, ct);
+        using var ping = new Ping();
+        for (var i = 1; i <= count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var clock = Stopwatch.StartNew();
+            var reply = await ping.SendPingAsync(address, PingTimeout, cancellationToken: ct);
+            var ok = reply.Status == IPStatus.Success;
+            onReply(new PingSample(i, ok ? reply.Address : address, ok ? reply.RoundtripTime : null, ok ? reply.Options?.Ttl : null, reply.Status));
+            var wait = PingInterval - clock.Elapsed;
+            if (i < count && wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+        }
     }
 
-    /// <summary>Single HTTP GET (10s timeout) — logs status + response time + all response headers. A successful
-    /// TLS handshake is implicit proof of a valid cert; a bad cert / DNS / refusal surfaces as the caught error.</summary>
-    public static async Task SiteTestAsync(string url, Action<string> onLine, Action<string> onLineNoStamp, CancellationToken ct)
+    /// <summary>Single HTTP GET (10s timeout). A successful TLS handshake is implicit proof of a valid certificate;
+    /// a bad certificate, DNS failure or refusal surfaces as the thrown error.</summary>
+    public static async Task<SiteResult> SiteTestAsync(string url, CancellationToken ct)
     {
-        onLine(Localizer.Format("nettools.site.start", url));
-        var sw = Stopwatch.StartNew();
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("OwOWinDeployer-NetTools/1.0");
-            using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            sw.Stop();
-            var code = (int)resp.StatusCode;
-            var sb = new StringBuilder();
-            sb.Append('\n');
-            sb.Append(Localizer.Format("nettools.site.status", code, resp.ReasonPhrase)).Append('\n');
-            sb.Append(Localizer.Format("nettools.site.time", sw.ElapsedMilliseconds)).Append("\n\n");
-            sb.Append(Localizer.T("nettools.site.headers")).Append('\n');
-            foreach (var h in resp.Headers) sb.Append($"{h.Key}: {string.Join(", ", h.Value)}\n");
-            foreach (var h in resp.Content.Headers) sb.Append($"{h.Key}: {string.Join(", ", h.Value)}\n");
-            onLineNoStamp(sb.ToString());
-        }
-        catch (Exception ex)
-        {
-            sw.Stop();
-            onLine(Localizer.Format("nettools.failed", ex.Message));
-        }
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("OwOWinDeployer-NetTools/1.0");
+        var clock = Stopwatch.StartNew();
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        clock.Stop();
+        var headers = response.Headers.Concat(response.Content.Headers)
+            .Select(h => KeyValuePair.Create(h.Key, string.Join(", ", h.Value))).ToList();
+        return new SiteResult((int)response.StatusCode, response.ReasonPhrase ?? "", clock.ElapsedMilliseconds,
+            response.RequestMessage?.RequestUri ?? new Uri(url), headers);
     }
 }

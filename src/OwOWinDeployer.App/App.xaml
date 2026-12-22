@@ -620,28 +620,6 @@
         </Setter>
       </Style>
 
-      <!-- Terminal-style console: green monospace on near-black, read-only (border supplied by NetConsoleBorder) -->
-      <Style x:Key="NetConsole" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="IsReadOnly" Value="True" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="#69F0AE" />
-        <Setter Property="CaretBrush" Value="#69F0AE" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="FontFamily" Value="Consolas" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="12" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
-        <Setter Property="VerticalContentAlignment" Value="Top" />
-      </Style>
-      <Style x:Key="NetConsoleBorder" TargetType="Border">
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Background" Value="#E60D1117" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="ClipToBounds" Value="True" />
-      </Style>
-
       <!-- Editable / read-only monospace text areas (字符串工具 input & output) -->
       <Style x:Key="MonoArea" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="AcceptsReturn" Value="True" />
@@ -654,6 +632,80 @@
       </Style>
       <Style x:Key="MonoAreaRO" TargetType="TextBox" BasedOn="{StaticResource MonoArea}">
         <Setter Property="IsReadOnly" Value="True" />
+      </Style>
+
+      <!-- Tool pages (网络工具): tabs, one row of fields with the run button, figure tiles, status line -->
+      <Style x:Key="ToolTab" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="B" Background="Transparent" Padding="10,7" Margin="0,0,4,0" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center"
+                             Margin="0,0,7,0" Foreground="{TemplateBinding Foreground}" />
+                  <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+      </Style>
+      <Style x:Key="ToolField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+      </Style>
+      <Style x:Key="ToolRun" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinWidth" Value="112" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+      </Style>
+      <Style x:Key="ToolStatus" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
+        </Style.Triggers>
+      </Style>
+      <DataTemplate x:Key="ToolMetric">
+        <Border Style="{StaticResource Card}" Padding="14,8" Margin="0,0,10,10" MinWidth="118">
+          <StackPanel>
+            <TextBlock Text="{Binding Label}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" />
+            <TextBlock x:Name="Value" Text="{Binding Value}" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,0" />
+          </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding Tone}" Value="ok"><Setter TargetName="Value" Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger>
+          <DataTrigger Binding="{Binding Tone}" Value="warn"><Setter TargetName="Value" Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger>
+          <DataTrigger Binding="{Binding Tone}" Value="fail"><Setter TargetName="Value" Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+      <Style x:Key="ToolMetrics" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemTemplate" Value="{StaticResource ToolMetric}" />
+        <Setter Property="ItemsPanel">
+          <Setter.Value><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter.Value>
+        </Setter>
       </Style>
 
       <!-- Page → View map (feature sub-namespaces: vmX = ViewModels.X, vX = Views.X) -->

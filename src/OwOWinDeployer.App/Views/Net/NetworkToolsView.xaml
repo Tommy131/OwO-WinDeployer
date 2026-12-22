@@ -6,43 +6,25 @@
   <Grid Margin="24,18,0,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,24,14">
-      <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBg}" Margin="0,0,10,0">
-        <TextBlock Text="&#xE839;" FontFamily="Segoe MDL2 Assets" FontSize="15"
-                   Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </Border>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="{DynamicResource S.nettools.title}" FontSize="20" FontWeight="SemiBold" />
-        <TextBlock Text="{DynamicResource S.nettools.subtitle}" FontSize="12"
-                   Foreground="{DynamicResource TextSecondary}" Margin="0,1,0,0" TextWrapping="Wrap" MaxWidth="640" />
-      </StackPanel>
-    </StackPanel>
+    <TextBlock Grid.Row="0" Text="{DynamicResource S.nettools.title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,6" />
+    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Margin="0,0,24,14">
+      <WrapPanel>
+        <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.nettools.tab.ping}" Tag="&#xE9D9;"
+                      IsChecked="{Binding IsPingTab, Mode=OneWay}" Command="{Binding ShowPingCommand}" />
+        <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.nettools.tab.perf}" Tag="&#xE945;"
+                      IsChecked="{Binding IsPerfTab, Mode=OneWay}" Command="{Binding ShowPerfCommand}" />
+        <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.nettools.tab.site}" Tag="&#xE72E;"
+                      IsChecked="{Binding IsSiteTab, Mode=OneWay}" Command="{Binding ShowSiteCommand}" />
+        <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.nettools.tab.port}" Tag="&#xE968;"
+                      IsChecked="{Binding IsPortTab, Mode=OneWay}" Command="{Binding ShowPortCommand}" />
+      </WrapPanel>
+    </Border>
 
-    <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="204" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-
-      <!-- left sub-nav: a full-height strip down the side -->
-      <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8" Margin="0,0,16,0">
-        <StackPanel>
-          <ToggleButton Style="{StaticResource SubNavItem}" Content="{DynamicResource S.nettools.tab.ping}"
-                        IsChecked="{Binding IsPingTab, Mode=OneWay}" Command="{Binding ShowPingCommand}" Tag="&#xE9D9;" />
-          <ToggleButton Style="{StaticResource SubNavItem}" Content="{DynamicResource S.nettools.tab.perf}"
-                        IsChecked="{Binding IsPerfTab, Mode=OneWay}" Command="{Binding ShowPerfCommand}" Tag="&#xE945;" />
-          <ToggleButton Style="{StaticResource SubNavItem}" Content="{DynamicResource S.nettools.tab.site}"
-                        IsChecked="{Binding IsSiteTab, Mode=OneWay}" Command="{Binding ShowSiteCommand}" Tag="&#xE72E;" />
-          <ToggleButton Style="{StaticResource SubNavItem}" Content="{DynamicResource S.nettools.tab.port}"
-                        IsChecked="{Binding IsPortTab, Mode=OneWay}" Command="{Binding ShowPortCommand}" Tag="&#xE968;" />
-        </StackPanel>
-      </Border>
-
-      <ContentControl Grid.Column="1" Content="{Binding Current}"
-                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-    </Grid>
+    <ContentControl Grid.Row="2" Content="{Binding Current}" Focusable="False"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
   </Grid>
 </UserControl>

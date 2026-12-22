@@ -18,7 +18,7 @@ public class NetworkToolsTests
     [InlineData("1.2.3", false)]
     [InlineData("300.1.1.1", false)]
     [InlineData("fe80::1%12", false)]
-    [InlineData("a&calc", false)]          // the ping host reaches cmd.exe
+    [InlineData("a&calc", false)]          // shell characters are never a host name
     [InlineData("%PATH%", false)]
     [InlineData("-t", false)]
     public void Host_AcceptsAddressesAndNamesOnly(string host, bool valid) => Assert.Equal(valid, NetInputRules.IsValidHostTarget(host));
@@ -94,6 +94,27 @@ public class NetworkToolsTests
         client.Ended += ended.SetResult;
         client.Start(new PerfConfig("127.0.0.1", FreePort(IPAddress.Loopback), false, Server: false, 5, 10, 100, 5, 1000));
         Assert.False(string.IsNullOrEmpty(await ended.Task.WaitAsync(TimeSpan.FromSeconds(10))));
+    }
+
+    [Fact]
+    public void Ping_SummaryCountsLossAndRoundTrips()
+    {
+        PingSample Sample(long? ms) => new(1, IPAddress.Loopback, ms, null, ms == null ? System.Net.NetworkInformation.IPStatus.TimedOut : System.Net.NetworkInformation.IPStatus.Success);
+        var samples = new[] { Sample(10), Sample(20), Sample(30), Sample(null) };
+        Assert.Equal(new PingSummary(4, 3, 10, 20, 30), PingSummary.Of(samples));
+        Assert.Equal(25, PingSummary.Of(samples).LossPercent);
+        Assert.Equal(100, PingSummary.Of(new[] { Sample(null) }).LossPercent);
+        Assert.Equal(0, PingSummary.Of(Array.Empty<PingSample>()).LossPercent);
+    }
+
+    [Fact]
+    public void Site_FrameAncestorsAnswersForXFrameOptions()
+    {
+        var headers = new[] { KeyValuePair.Create("content-security-policy", "default-src 'self'; frame-ancestors 'none'") };
+        var result = new SiteResult(200, "OK", 1, new Uri("https://example.com"), headers);
+        Assert.Equal("CSP frame-ancestors", result.Protection("X-Frame-Options"));
+        Assert.StartsWith("default-src", result.Protection("Content-Security-Policy"));
+        Assert.Null(result.Protection("Referrer-Policy"));
     }
 
     private static int FreePort(IPAddress address)

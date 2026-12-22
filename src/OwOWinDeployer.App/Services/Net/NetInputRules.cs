@@ -16,7 +16,7 @@ public static partial class NetInputRules
         => IPAddress.TryParse(value, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
            && value.Split('.').Length == 4;
 
-    // No zone index ("%12"): the value also goes into a cmd.exe command line, where % is special.
+    // No zone index ("%12"): an address is taken only in its plain form.
     private static bool IsValidIpv6(string value)
         => value.Contains(':') && !value.Contains('%') && IPAddress.TryParse(value, out var ip)
            && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;

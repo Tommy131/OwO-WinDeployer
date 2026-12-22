@@ -55,12 +55,7 @@ public sealed class PortScanViewModel : NetToolViewModel
     public ObservableCollection<PortRow> Rows { get; } = new();
     public bool HasRows => Rows.Count > 0;
 
-    private string _status = "";
-    /// <summary>What the scan is doing or found, or why it did not start.</summary>
-    public string Status { get => _status.Length > 0 ? _status : Localizer.T("nettools.scan.hint"); private set => Set(ref _status, value); }
-
-    private bool _isError;
-    public bool IsError { get => _isError; private set => Set(ref _isError, value); }
+    protected override string Hint => Localizer.T("nettools.scan.hint");
 
     private double _percent;
     public double Percent { get => _percent; private set => Set(ref _percent, value); }
@@ -104,11 +99,18 @@ public sealed class PortScanViewModel : NetToolViewModel
     private void Finish(string key)
     {
         Flush();
-        Status = Localizer.Format(key, _all.Count, _all.Values.Count(r => r.IsOpen),
-            _all.Values.Count(r => r.Result.State == PortState.Closed), _all.Values.Count(r => r.Result.State == PortState.NoReply));
+        Status = Localizer.Format(key, _all.Count, Count(PortState.Open), Count(PortState.Closed), Count(PortState.NoReply));
+        Summarize();
     }
 
-    private void Fail(string error) { IsError = true; Status = error; }
+    private int Count(PortState state) => _all.Values.Count(r => r.Result.State == state);
+
+    private void Summarize() => Metrics = _all.Count == 0 ? Array.Empty<Metric>() : new Metric[]
+    {
+        new(Localizer.T("nettools.scan.open"), Count(PortState.Open).ToString(), Count(PortState.Open) > 0 ? "ok" : ""),
+        new(Localizer.T("nettools.scan.closed"), Count(PortState.Closed).ToString()),
+        new(Localizer.T("nettools.scan.noReply"), Count(PortState.NoReply).ToString()),
+    };
 
     private void Flush()
     {
@@ -119,7 +121,8 @@ public sealed class PortScanViewModel : NetToolViewModel
             if (row.IsOpen || ShowAll) Insert(row);
         }
         Percent = _total == 0 ? 0 : _all.Count * 100.0 / _total;
-        Status = Localizer.Format("nettools.scan.running", _all.Count, _total, _all.Values.Count(r => r.IsOpen));
+        Status = Localizer.Format("nettools.scan.running", _all.Count, _total, Count(PortState.Open));
+        Summarize();
         OnPropertyChanged(nameof(HasRows));
     }
 
@@ -143,12 +146,11 @@ public sealed class PortScanViewModel : NetToolViewModel
 
     public override void ClearOutput()
     {
+        base.ClearOutput();
         _arrived.Clear();
         _all.Clear();
         Rows.Clear();
         Percent = 0;
-        IsError = false;
-        Status = "";
         OnPropertyChanged(nameof(HasRows));
     }
 
@@ -171,5 +173,5 @@ public sealed class PortScanViewModel : NetToolViewModel
 
     public void StopIfRunning() => _cts?.Cancel();
 
-    protected override void OnCultureChanged() { base.OnCultureChanged(); Rebuild(); }
+    protected override void OnCultureChanged() { base.OnCultureChanged(); Rebuild(); Summarize(); }
 }

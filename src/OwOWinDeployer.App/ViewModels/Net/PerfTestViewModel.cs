@@ -58,14 +58,6 @@ public sealed class PerfTestViewModel : NetToolViewModel
 
     // ── live metrics ────────────────────────────────────────────────────────
     private long _totalSendPkt, _totalRecvPkt, _totalSendBytes, _totalRecvBytes;
-    private long _sendPerSec, _recvPerSec;
-
-    public string StatReceived => _totalRecvPkt.ToString();
-    public string StatReceivedBytes => FormatBytes(_totalRecvBytes);
-    public string StatReceiving => $"{_recvPerSec} /s";
-    public string StatSent => _totalSendPkt.ToString();
-    public string StatSentBytes => FormatBytes(_totalSendBytes);
-    public string StatSending => $"{_sendPerSec} /s";
 
     public double[] SendPktSeries { get; private set; } = Array.Empty<double>();
     public double[] RecvPktSeries { get; private set; } = Array.Empty<double>();
@@ -76,6 +68,12 @@ public sealed class PerfTestViewModel : NetToolViewModel
     public string RecvPktBadge => $"{Last(_recvPkt):F0} /s";
     public string SendSpeedBadge => $"{Last(_sendMb):F1} MB/s";
     public string RecvSpeedBadge => $"{Last(_recvMb):F1} MB/s";
+
+    private string _log = "";
+    /// <summary>What the test reported, newest last.</summary>
+    public string LogText { get => _log; private set => Set(ref _log, value); }
+    protected override string CopyText => _log;
+    protected override string Hint => Localizer.T("nettools.perf.hint");
 
     public PerfTestViewModel()
     {
@@ -96,11 +94,11 @@ public sealed class PerfTestViewModel : NetToolViewModel
                   ?? NetInputRules.ValidatePositiveInt(DataSizeText, Localizer.T("nettools.field.dataSize"), 1, Udp ? 65507 : 1048576)
                   ?? NetInputRules.ValidatePositiveInt(SecondsText, Localizer.T("nettools.field.seconds"), 1, 3600)
                   ?? NetInputRules.ValidatePositiveInt(LimitText, Localizer.T("nettools.field.limit"), 1, 1048576);
-        if (err != null) { Log(Localizer.Format("nettools.err.prefix", err)); return; }
+        if (err != null) { Fail(err); return; }
 
-        ResetMetrics();
         ClearOutput();
         IsRunning = true;
+        Status = Localizer.T("nettools.perf.running");
         var host = NetInputRules.NormalizeHost(HostText);
         var port = int.Parse(PortText.Trim());
         var cfg = Server
@@ -114,8 +112,6 @@ public sealed class PerfTestViewModel : NetToolViewModel
     {
         _totalSendPkt += s.SendPkt; _totalRecvPkt += s.ReceivePkt;
         _totalSendBytes += s.SendBytes; _totalRecvBytes += s.ReceiveBytes;
-        _sendPerSec = s.IsRemainder ? 0 : s.SendPkt;
-        _recvPerSec = s.IsRemainder ? 0 : s.ReceivePkt;
         if (!s.IsRemainder)
         {
             Push(_sendPkt, s.SendPkt);
@@ -128,28 +124,59 @@ public sealed class PerfTestViewModel : NetToolViewModel
         RecvPktSeries = _recvPkt.ToArray();
         SendSpeedSeries = _sendMb.ToArray();
         RecvSpeedSeries = _recvMb.ToArray();
+        ShowFigures();
+    });
 
-        foreach (var p in new[] { nameof(StatReceived), nameof(StatReceivedBytes), nameof(StatReceiving),
-            nameof(StatSent), nameof(StatSentBytes), nameof(StatSending),
-            nameof(SendPktSeries), nameof(RecvPktSeries), nameof(SendSpeedSeries), nameof(RecvSpeedSeries),
+    private void ShowFigures()
+    {
+        Metrics = new Metric[]
+        {
+            new(Localizer.T("nettools.metric.sent"), FormatBytes(_totalSendBytes)),
+            new(Localizer.T("nettools.metric.sentPackets"), _totalSendPkt.ToString()),
+            new(Localizer.T("nettools.metric.received"), FormatBytes(_totalRecvBytes)),
+            new(Localizer.T("nettools.metric.receivedPackets"), _totalRecvPkt.ToString()),
+        };
+        RaiseCharts();
+    }
+
+    private void RaiseCharts()
+    {
+        foreach (var p in new[] { nameof(SendPktSeries), nameof(RecvPktSeries), nameof(SendSpeedSeries), nameof(RecvSpeedSeries),
             nameof(SendPktBadge), nameof(RecvPktBadge), nameof(SendSpeedBadge), nameof(RecvSpeedBadge) })
             OnPropertyChanged(p);
+    }
+
+    private void Log(string message) => _disp.Invoke(() =>
+    {
+        var lines = (_log + $"[{DateTime.Now:HH:mm:ss}] {message}\n").Split('\n');
+        LogText = string.Join('\n', lines.Length > 300 ? lines[^300..] : lines);
     });
+
+    public override void ClearOutput()
+    {
+        base.ClearOutput();
+        ResetMetrics();
+        LogText = "";
+        RaiseCharts();
+    }
 
     private void OnEnded(string? error) => _disp.Invoke(() =>
     {
         IsRunning = false;
-        Log(error == null ? Summary("nettools.perf.finished") : Localizer.Format("nettools.failed", error));
+        if (error != null) Fail(Localizer.Format("nettools.failed", error));
+        else Status = Summary("nettools.perf.finished");
+        Log(Status);
     });
 
-    private string Summary(string key) => Localizer.Format(key, StatSentBytes, StatReceivedBytes);
+    private string Summary(string key) => Localizer.Format(key, FormatBytes(_totalSendBytes), FormatBytes(_totalRecvBytes));
 
     public void StopIfRunning()
     {
         if (!IsRunning) return;
         _tester.Stop();
         IsRunning = false;
-        Log(Summary("nettools.perf.stopped"));
+        Status = Summary("nettools.perf.stopped");
+        Log(Status);
     }
 
     private static void Push(List<double> list, double v)
@@ -163,7 +190,6 @@ public sealed class PerfTestViewModel : NetToolViewModel
     private void ResetMetrics()
     {
         _totalSendPkt = _totalRecvPkt = _totalSendBytes = _totalRecvBytes = 0;
-        _sendPerSec = _recvPerSec = 0;
         _sendPkt.Clear(); _recvPkt.Clear(); _sendMb.Clear(); _recvMb.Clear();
         SendPktSeries = RecvPktSeries = SendSpeedSeries = RecvSpeedSeries = Array.Empty<double>();
     }
