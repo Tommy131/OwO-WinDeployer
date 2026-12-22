@@ -206,10 +206,10 @@
       "homepage": "https://openai.com/codex/",
       "install": { "method": "manual" } },
 
-    { "id": "ima-copilot", "name": "ima.copilot", "summary": "腾讯 ima 智能工作台（官网手动下载）", "icon": "assets/icons/ima-copilot.svg",
+    { "id": "ima-copilot", "name": "ima.copilot", "summary": "腾讯 ima 智能工作台", "icon": "assets/icons/ima-copilot.svg",
       "category": "ai", "default": false,
       "homepage": "https://ima.qq.com/",
-      "install": { "method": "manual" },
+      "install": { "method": "winget", "id": "Tencent.ima-copilot" },
       "detect": { "arp": "ima.copilot" } },
 
     // ── 办公 / 通讯 ─────────────────────────────
@@ -319,7 +319,7 @@
       "category": "proxy", "default": false,
       "homepage": "https://github.com/farion1231/cc-switch",
       "install": { "method": "github-release" },
-      "detect": { "path": "${ToolsDir}/cc-switch", "arp": "CC Switch" } },
+      "detect": { "wingetId": "farion1231.CC-Switch", "path": "${ToolsDir}/cc-switch", "arp": "CC Switch" } },
 
     { "id": "ngrok", "name": "ngrok", "summary": "内网穿透 / 安全隧道", "icon": "assets/icons/ngrok.svg",
       "category": "proxy", "default": false,
@@ -429,7 +429,7 @@
       "category": "tools", "default": false,
       "homepage": "https://github.com/microsoft/PowerToys/releases",
       "install": { "method": "github-release" },
-      "detect": { "arp": "PowerToys" } },
+      "detect": { "wingetId": "Microsoft.PowerToys", "arp": "PowerToys" } },
 
     { "id": "watt-toolkit", "name": "Watt Toolkit", "summary": "Steam++ 游戏 / 网络加速（选择 GitHub 发布版，按平台过滤）", "icon": "assets/icons/watt-toolkit.svg",
       "category": "games", "default": false,
@@ -441,18 +441,18 @@
       "category": "tools", "default": false,
       "homepage": "https://github.com/Chuyu-Team/Dism-Multi-language/releases",
       "install": { "method": "github-release" },
-      "detect": { "path": "${ToolsDir}/dism-plus", "arp": "Dism++" } },
+      "detect": { "wingetId": "ChuyuTeam.DISM++", "path": "${ToolsDir}/dism-plus", "arp": "Dism++" } },
 
-    { "id": "typora", "name": "Typora", "summary": "Markdown 编辑器（官网手动下载）", "icon": "assets/icons/typora.svg",
+    { "id": "typora", "name": "Typora", "summary": "Markdown 编辑器", "icon": "assets/icons/typora.svg",
       "category": "tools", "default": false,
       "homepage": "https://www.typora.io/",
-      "install": { "method": "manual" },
+      "install": { "method": "winget", "id": "appmakes.Typora" },
       "detect": { "arp": "Typora" } },
 
-    { "id": "utools", "name": "uTools", "summary": "效率工具箱 / 启动器（官网手动下载）", "icon": "assets/icons/utools.svg",
+    { "id": "utools", "name": "uTools", "summary": "效率工具箱 / 启动器", "icon": "assets/icons/utools.svg",
       "category": "tools", "default": false,
       "homepage": "https://www.u-tools.cn/download/",
-      "install": { "method": "manual" },
+      "install": { "method": "winget", "id": "Yuanli.uTools" },
       "detect": { "arp": "uTools" } },
 
     // ── 游戏辅助 ─────────────────────────────
@@ -460,7 +460,7 @@
       "category": "games", "default": false,
       "homepage": "https://github.com/game1024/OpenSpeedy/releases",
       "install": { "method": "github-release" },
-      "detect": { "path": "${ToolsDir}/openspeedy", "arp": "OpenSpeedy" } },
+      "detect": { "wingetId": "Game1024.OpenSpeedy", "path": "${ToolsDir}/openspeedy", "arp": "OpenSpeedy" } },
 
     { "id": "creaminstaller", "name": "CreamInstaller", "summary": "Steam/Epic DLC 解锁工具（选择 GitHub 发布版下载）", "icon": "assets/icons/creaminstaller.svg",
       "category": "games", "default": false,
@@ -1047,6 +1047,904 @@
     { "id": "jetbrains-toolbox", "name": "JetBrains Toolbox", "summary": "JetBrains IDE 管理器", "icon": "assets/icons/jetbrains-toolbox.svg",
       "category": "ide", "default": false,
       "homepage": "https://www.jetbrains.com/toolbox-app/",
-      "install": { "method": "winget", "id": "JetBrains.Toolbox" } }
+      "install": { "method": "winget", "id": "JetBrains.Toolbox" } },
+
+    // ── 扩充：开发工具链 ─────────────────────────────
+    { "id": "uv", "name": "uv", "summary": "Python 包与环境管理器", "icon": "assets/icons/uv.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://docs.astral.sh/uv/",
+      "install": { "method": "winget", "id": "astral-sh.uv" },
+      "detect": { "cmd": "uv" } },
+
+    { "id": "pnpm", "name": "pnpm", "summary": "省磁盘的 Node 包管理器", "icon": "assets/icons/pnpm.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://pnpm.io/",
+      "install": { "method": "winget", "id": "pnpm.pnpm" },
+      "detect": { "cmd": "pnpm" } },
+
+    { "id": "nodejs-lts", "name": "Node.js LTS", "summary": "JavaScript 运行时（长期支持版）", "icon": "assets/icons/nodejs-lts.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://nodejs.org/",
+      "install": { "method": "winget", "id": "OpenJS.NodeJS.LTS" } },
+
+    { "id": "ruby", "name": "Ruby + DevKit", "summary": "Ruby 运行时与编译工具链", "icon": "assets/icons/ruby.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://rubyinstaller.org/downloads/",
+      "install": { "method": "winget", "id": "RubyInstallerTeam.RubyWithDevKit.3.4" },
+      "detect": { "cmd": "ruby" } },
+
+    { "id": "julia", "name": "Julia", "summary": "科学计算语言", "icon": "assets/icons/julia.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://julialang.org/downloads/",
+      "install": { "method": "winget", "id": "Julialang.Julia" },
+      "detect": { "cmd": "julia" } },
+
+    { "id": "zig", "name": "Zig", "summary": "系统编程语言与 C 交叉编译器", "icon": "assets/icons/zig.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://ziglang.org/",
+      "install": { "method": "winget", "id": "zig.zig" },
+      "detect": { "cmd": "zig" } },
+
+    { "id": "llvm", "name": "LLVM / Clang", "summary": "C/C++ 编译器工具链", "icon": "assets/icons/llvm.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://llvm.org/",
+      "install": { "method": "winget", "id": "LLVM.LLVM" },
+      "detect": { "cmd": "clang" } },
+
+    { "id": "vs-buildtools", "name": "VS 2022 Build Tools", "summary": "MSVC 生成工具（不含 IDE）", "icon": "assets/icons/vs-buildtools.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://visualstudio.microsoft.com/",
+      "install": { "method": "winget", "id": "Microsoft.VisualStudio.2022.BuildTools" } },
+
+    { "id": "neovim", "name": "Neovim", "summary": "可扩展的终端编辑器", "icon": "assets/icons/neovim.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://neovim.io/",
+      "install": { "method": "winget", "id": "Neovim.Neovim" },
+      "detect": { "cmd": "nvim" } },
+
+    { "id": "lazygit", "name": "lazygit", "summary": "Git 终端界面", "icon": "assets/icons/lazygit.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://github.com/jesseduffield/lazygit",
+      "install": { "method": "winget", "id": "JesseDuffield.lazygit" },
+      "detect": { "cmd": "lazygit" } },
+
+    { "id": "tortoisegit", "name": "TortoiseGit", "summary": "资源管理器里的 Git", "icon": "assets/icons/tortoisegit.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://tortoisegit.org/",
+      "install": { "method": "winget", "id": "TortoiseGit.TortoiseGit" } },
+
+    { "id": "sourcetree", "name": "Sourcetree", "summary": "Git 图形客户端", "icon": "assets/icons/sourcetree.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://www.sourcetreeapp.com/",
+      "install": { "method": "winget", "id": "Atlassian.Sourcetree" } },
+
+    { "id": "fork", "name": "Fork", "summary": "快速的 Git 图形客户端", "icon": "assets/icons/fork.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://fork.dev/",
+      "install": { "method": "winget", "id": "Fork.Fork" } },
+
+    { "id": "gitkraken", "name": "GitKraken", "summary": "跨平台 Git 客户端", "icon": "assets/icons/gitkraken.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://www.gitkraken.com/git-client",
+      "install": { "method": "winget", "id": "Axosoft.GitKraken" } },
+
+    { "id": "terraform", "name": "Terraform", "summary": "基础设施即代码", "icon": "assets/icons/terraform.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://www.terraform.io/",
+      "install": { "method": "winget", "id": "Hashicorp.Terraform" },
+      "detect": { "cmd": "terraform" } },
+
+    { "id": "kubectl", "name": "kubectl", "summary": "Kubernetes 命令行", "icon": "assets/icons/kubectl.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://kubernetes.io/docs/reference/kubectl/",
+      "install": { "method": "winget", "id": "Kubernetes.kubectl" },
+      "detect": { "cmd": "kubectl" } },
+
+    { "id": "helm", "name": "Helm", "summary": "Kubernetes 包管理器", "icon": "assets/icons/helm.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://helm.sh/",
+      "install": { "method": "winget", "id": "Helm.Helm" },
+      "detect": { "cmd": "helm" } },
+
+    { "id": "azure-cli", "name": "Azure CLI", "summary": "Azure 命令行", "icon": "assets/icons/azure-cli.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://learn.microsoft.com/cli/azure/",
+      "install": { "method": "winget", "id": "Microsoft.AzureCLI" },
+      "detect": { "cmd": "az" } },
+
+    { "id": "aws-cli", "name": "AWS CLI", "summary": "AWS 命令行", "icon": "assets/icons/aws-cli.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://aws.amazon.com/cli/",
+      "install": { "method": "winget", "id": "Amazon.AWSCLI" },
+      "detect": { "cmd": "aws" } },
+
+    { "id": "podman-desktop", "name": "Podman Desktop", "summary": "容器与 Kubernetes 图形管理", "icon": "assets/icons/podman-desktop.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://podman-desktop.io/",
+      "install": { "method": "winget", "id": "RedHat.Podman-Desktop" } },
+
+    { "id": "jq", "name": "jq", "summary": "命令行 JSON 处理器", "icon": "assets/icons/jq.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://jqlang.org/",
+      "install": { "method": "winget", "id": "jqlang.jq" },
+      "detect": { "cmd": "jq" } },
+
+    { "id": "ripgrep", "name": "ripgrep", "summary": "极快的代码搜索", "icon": "assets/icons/ripgrep.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://github.com/BurntSushi/ripgrep",
+      "install": { "method": "winget", "id": "BurntSushi.ripgrep.MSVC" },
+      "detect": { "cmd": "rg" } },
+
+    { "id": "starship", "name": "Starship", "summary": "跨 Shell 提示符", "icon": "assets/icons/starship.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://starship.rs/",
+      "install": { "method": "winget", "id": "Starship.Starship" },
+      "detect": { "cmd": "starship" } },
+
+    { "id": "oh-my-posh", "name": "Oh My Posh", "summary": "终端提示符主题引擎", "icon": "assets/icons/oh-my-posh.svg",
+      "category": "dev", "default": false,
+      "homepage": "https://ohmyposh.dev/",
+      "install": { "method": "winget", "id": "JanDeDobbeleer.OhMyPosh" },
+      "detect": { "cmd": "oh-my-posh" } },
+
+    // ── 扩充：系统运行库 ─────────────────────────────
+    { "id": "dotnet-desktop-runtime", "name": ".NET 8 桌面运行时", "summary": "运行 .NET 8 桌面程序", "icon": "assets/icons/dotnet-desktop-runtime.svg",
+      "category": "system", "default": false,
+      "homepage": "https://dotnet.microsoft.com",
+      "install": { "method": "winget", "id": "Microsoft.DotNet.DesktopRuntime.8" } },
+
+    { "id": "directx", "name": "DirectX 运行库", "summary": "旧游戏需要的 DirectX 组件", "icon": "assets/icons/directx.svg",
+      "category": "system", "default": false,
+      "homepage": "https://www.microsoft.com/download/details.aspx?id=35",
+      "install": { "method": "winget", "id": "Microsoft.DirectX" } },
+
+    { "id": "webview2", "name": "WebView2 运行时", "summary": "应用内嵌网页所需组件", "icon": "assets/icons/webview2.svg",
+      "category": "system", "default": false,
+      "homepage": "https://developer.microsoft.com/microsoft-edge/webview2/",
+      "install": { "method": "winget", "id": "Microsoft.EdgeWebView2Runtime" } },
+
+    { "id": "java-runtime", "name": "Java 运行环境 8", "summary": "运行旧版 Java 程序", "icon": "assets/icons/java-runtime.svg",
+      "category": "system", "default": false,
+      "homepage": "https://www.java.com/",
+      "install": { "method": "winget", "id": "Oracle.JavaRuntimeEnvironment" } },
+
+    { "id": "xna", "name": "XNA 运行库", "summary": "部分独立游戏需要", "icon": "assets/icons/xna.svg",
+      "category": "system", "default": false,
+      "homepage": "https://www.microsoft.com/download/details.aspx?id=20914",
+      "install": { "method": "winget", "id": "Microsoft.XNARedist" } },
+
+    // ── 扩充：IDE 与编辑器 ─────────────────────────────
+    { "id": "vscodium", "name": "VSCodium", "summary": "无遥测的 VS Code 构建", "icon": "assets/icons/vscodium.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://vscodium.com/",
+      "install": { "method": "winget", "id": "VSCodium.VSCodium" },
+      "detect": { "cmd": "codium" } },
+
+    { "id": "zed", "name": "Zed", "summary": "高性能代码编辑器", "icon": "assets/icons/zed.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://zed.dev/",
+      "install": { "method": "winget", "id": "ZedIndustries.Zed" } },
+
+    { "id": "clion", "name": "CLion", "summary": "C/C++ IDE", "icon": "assets/icons/clion.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/clion/",
+      "install": { "method": "winget", "id": "JetBrains.CLion" } },
+
+    { "id": "goland", "name": "GoLand", "summary": "Go IDE", "icon": "assets/icons/goland.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/go/",
+      "install": { "method": "winget", "id": "JetBrains.GoLand" } },
+
+    { "id": "rider", "name": "Rider", "summary": ".NET IDE", "icon": "assets/icons/rider.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/rider/",
+      "install": { "method": "winget", "id": "JetBrains.Rider" } },
+
+    { "id": "webstorm", "name": "WebStorm", "summary": "Web 前端 IDE", "icon": "assets/icons/webstorm.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/webstorm/",
+      "install": { "method": "winget", "id": "JetBrains.WebStorm" } },
+
+    { "id": "datagrip", "name": "DataGrip", "summary": "数据库 IDE", "icon": "assets/icons/datagrip.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/datagrip/",
+      "install": { "method": "winget", "id": "JetBrains.DataGrip" } },
+
+    { "id": "intellij-idea-ultimate", "name": "IntelliJ IDEA Ultimate", "summary": "Java / Kotlin IDE（旗舰版）", "icon": "assets/icons/intellij-idea-ultimate.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.jetbrains.com/idea/",
+      "install": { "method": "winget", "id": "JetBrains.IntelliJIDEA.Ultimate" } },
+
+    { "id": "dev-cpp", "name": "Dev-C++", "summary": "C/C++ 教学常用 IDE", "icon": "assets/icons/dev-cpp.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://www.embarcadero.com/cn/free-tools/dev-cpp",
+      "install": { "method": "winget", "id": "Embarcadero.Dev-C++" } },
+
+    { "id": "rstudio", "name": "RStudio", "summary": "R 语言 IDE", "icon": "assets/icons/rstudio.svg",
+      "category": "ide", "default": false,
+      "homepage": "https://posit.co/products/open-source/rstudio/",
+      "install": { "method": "winget", "id": "Posit.RStudio" } },
+
+    // ── 扩充：服务端 ─────────────────────────────
+    { "id": "caddy", "name": "Caddy", "summary": "自动 HTTPS 的 Web 服务器", "icon": "assets/icons/caddy.svg",
+      "category": "server", "default": false,
+      "homepage": "https://caddyserver.com/",
+      "install": { "method": "winget", "id": "CaddyServer.Caddy" },
+      "detect": { "cmd": "caddy" } },
+
+    { "id": "mariadb", "name": "MariaDB", "summary": "MySQL 兼容数据库", "icon": "assets/icons/mariadb.svg",
+      "category": "server", "default": false,
+      "homepage": "https://mariadb.org/download/",
+      "install": { "method": "winget", "id": "MariaDB.Server" } },
+
+    { "id": "mysql", "name": "MySQL Server", "summary": "关系型数据库", "icon": "assets/icons/mysql.svg",
+      "category": "server", "default": false,
+      "homepage": "https://dev.mysql.com/",
+      "install": { "method": "winget", "id": "Oracle.MySQL" } },
+
+    { "id": "mongodb", "name": "MongoDB", "summary": "文档数据库", "icon": "assets/icons/mongodb.svg",
+      "category": "server", "default": false,
+      "homepage": "https://www.mongodb.com/try/download/community",
+      "install": { "method": "winget", "id": "MongoDB.Server" } },
+
+    { "id": "grafana", "name": "Grafana", "summary": "监控看板", "icon": "assets/icons/grafana.svg",
+      "category": "server", "default": false,
+      "homepage": "https://grafana.com/",
+      "install": { "method": "winget", "id": "GrafanaLabs.Grafana.OSS" } },
+
+    // ── 扩充：AI 工具 ─────────────────────────────
+    { "id": "claude-code", "name": "Claude Code", "summary": "终端里的 AI 编程助手", "icon": "assets/icons/claude-code.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://claude.com/claude-code",
+      "install": { "method": "winget", "id": "Anthropic.ClaudeCode" },
+      "detect": { "cmd": "claude" } },
+
+    { "id": "github-copilot-cli", "name": "GitHub Copilot CLI", "summary": "Copilot 命令行", "icon": "assets/icons/github-copilot-cli.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://github.com/features/copilot",
+      "install": { "method": "winget", "id": "GitHub.Copilot" },
+      "detect": { "cmd": "copilot" } },
+
+    { "id": "cherry-studio", "name": "Cherry Studio", "summary": "多模型桌面客户端", "icon": "assets/icons/cherry-studio.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://cherry-ai.com/",
+      "install": { "method": "winget", "id": "kangfenmao.CherryStudio" } },
+
+    { "id": "jan", "name": "Jan", "summary": "离线运行的开源 AI 助手", "icon": "assets/icons/jan.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://jan.ai/",
+      "install": { "method": "winget", "id": "Jan.Jan" } },
+
+    { "id": "chatbox", "name": "Chatbox", "summary": "AI 对话客户端", "icon": "assets/icons/chatbox.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://chatboxai.app/",
+      "install": { "method": "winget", "id": "Bin-Huang.Chatbox" } },
+
+    { "id": "gpt4all", "name": "GPT4All", "summary": "本地大模型聊天", "icon": "assets/icons/gpt4all.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://github.com/nomic-ai/gpt4all",
+      "install": { "method": "winget", "id": "nomic.gpt4all" } },
+
+    { "id": "doubao", "name": "豆包", "summary": "字节跳动 AI 助手", "icon": "assets/icons/doubao.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://www.doubao.com/",
+      "install": { "method": "winget", "id": "ByteDance.Doubao" } },
+
+    { "id": "trae", "name": "Trae", "summary": "AI 代码编辑器", "icon": "assets/icons/trae.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://www.trae.ai/",
+      "install": { "method": "winget", "id": "ByteDance.Trae" } },
+
+    { "id": "yuanbao", "name": "腾讯元宝", "summary": "腾讯 AI 助手", "icon": "assets/icons/yuanbao.svg",
+      "category": "ai", "default": false,
+      "homepage": "https://yuanbao.tencent.com/",
+      "install": { "method": "winget", "id": "Tencent.Yuanbao" } },
+
+    // ── 扩充：办公与学习 ─────────────────────────────
+    { "id": "microsoft-office", "name": "Microsoft 365 应用", "summary": "Word / Excel / PowerPoint（需订阅）", "icon": "assets/icons/microsoft-office.svg",
+      "category": "office", "default": false,
+      "homepage": "https://www.office.com/",
+      "install": { "method": "winget", "id": "Microsoft.Office" } },
+
+    { "id": "onlyoffice", "name": "ONLYOFFICE", "summary": "开源办公套件", "icon": "assets/icons/onlyoffice.svg",
+      "category": "office", "default": false,
+      "homepage": "https://www.onlyoffice.com/en/desktop.aspx",
+      "install": { "method": "winget", "id": "ONLYOFFICE.DesktopEditors" } },
+
+    { "id": "logseq", "name": "Logseq", "summary": "大纲式知识库", "icon": "assets/icons/logseq.svg",
+      "category": "office", "default": false,
+      "homepage": "https://logseq.com/",
+      "install": { "method": "winget", "id": "Logseq.Logseq" } },
+
+    { "id": "siyuan", "name": "思源笔记", "summary": "本地优先的知识管理", "icon": "assets/icons/siyuan.svg",
+      "category": "office", "default": false,
+      "homepage": "https://b3log.org/siyuan",
+      "install": { "method": "winget", "id": "B3log.SiYuan" } },
+
+    { "id": "xmind", "name": "XMind", "summary": "思维导图", "icon": "assets/icons/xmind.svg",
+      "category": "office", "default": false,
+      "homepage": "https://xmind.cn/",
+      "install": { "method": "winget", "id": "Xmind.Xmind" } },
+
+    { "id": "pdf-xchange-editor", "name": "PDF-XChange Editor", "summary": "PDF 阅读与批注", "icon": "assets/icons/pdf-xchange-editor.svg",
+      "category": "office", "default": false,
+      "homepage": "https://www.pdf-xchange.com/product/pdf-xchange-editor",
+      "install": { "method": "winget", "id": "TrackerSoftware.PDF-XChangeEditor" } },
+
+    { "id": "pdfsam", "name": "PDFsam Basic", "summary": "PDF 拆分与合并", "icon": "assets/icons/pdfsam.svg",
+      "category": "office", "default": false,
+      "homepage": "https://pdfsam.org/pdfsam-basic/",
+      "install": { "method": "winget", "id": "PDFsam.PDFsam" } },
+
+    { "id": "calibre", "name": "Calibre", "summary": "电子书管理", "icon": "assets/icons/calibre.svg",
+      "category": "office", "default": false,
+      "homepage": "https://calibre-ebook.com/zh_CN",
+      "install": { "method": "winget", "id": "calibre.calibre" } },
+
+    { "id": "zotero", "name": "Zotero", "summary": "文献管理", "icon": "assets/icons/zotero.svg",
+      "category": "office", "default": false,
+      "homepage": "https://www.zotero.org/",
+      "install": { "method": "winget", "id": "DigitalScholar.Zotero" } },
+
+    { "id": "anki", "name": "Anki", "summary": "间隔重复记忆卡片", "icon": "assets/icons/anki.svg",
+      "category": "office", "default": false,
+      "homepage": "https://apps.ankiweb.net/",
+      "install": { "method": "winget", "id": "Anki.Anki" } },
+
+    { "id": "marktext", "name": "MarkText", "summary": "开源 Markdown 编辑器", "icon": "assets/icons/marktext.svg",
+      "category": "office", "default": false,
+      "homepage": "https://github.com/marktext/marktext",
+      "install": { "method": "winget", "id": "MarkText.MarkText" } },
+
+    { "id": "tencent-docs", "name": "腾讯文档", "summary": "在线协作文档", "icon": "assets/icons/tencent-docs.svg",
+      "category": "office", "default": false,
+      "homepage": "https://docs.qq.com/home/download",
+      "install": { "method": "winget", "id": "Tencent.TencentDocs" } },
+
+    { "id": "emclient", "name": "eM Client", "summary": "邮件与日历客户端", "icon": "assets/icons/emclient.svg",
+      "category": "office", "default": false,
+      "homepage": "https://www.emclient.com/",
+      "install": { "method": "winget", "id": "eMClient.eMClient" } },
+
+    { "id": "youdao-note", "name": "有道云笔记", "summary": "云笔记", "icon": "assets/icons/youdao-note.svg",
+      "category": "office", "default": false,
+      "homepage": "https://note.youdao.com/note-download",
+      "install": { "method": "winget", "id": "NetEase.YoudaoNote" } },
+
+    // ── 扩充：影音与设计 ─────────────────────────────
+    { "id": "shotcut", "name": "Shotcut", "summary": "开源视频剪辑", "icon": "assets/icons/shotcut.svg",
+      "category": "media", "default": false,
+      "homepage": "https://shotcut.org/",
+      "install": { "method": "winget", "id": "Meltytech.Shotcut" } },
+
+    { "id": "kdenlive", "name": "Kdenlive", "summary": "多轨视频剪辑", "icon": "assets/icons/kdenlive.svg",
+      "category": "media", "default": false,
+      "homepage": "https://kdenlive.org/",
+      "install": { "method": "winget", "id": "KDE.Kdenlive" } },
+
+    { "id": "jianying", "name": "剪映专业版", "summary": "短视频剪辑", "icon": "assets/icons/jianying.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.capcut.cn",
+      "install": { "method": "winget", "id": "ByteDance.JianyingPro" } },
+
+    { "id": "capcut", "name": "CapCut", "summary": "剪映国际版", "icon": "assets/icons/capcut.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.capcut.com/",
+      "install": { "method": "winget", "id": "ByteDance.CapCut" } },
+
+    { "id": "aimp", "name": "AIMP", "summary": "轻量音频播放器", "icon": "assets/icons/aimp.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.aimp.ru",
+      "install": { "method": "winget", "id": "AIMP.AIMP" } },
+
+    { "id": "k-lite", "name": "K-Lite 解码包", "summary": "常用音视频解码器", "icon": "assets/icons/k-lite.svg",
+      "category": "media", "default": false,
+      "homepage": "https://codecguide.com/download_k-lite_codec_pack_standard.htm",
+      "install": { "method": "winget", "id": "CodecGuide.K-LiteCodecPack.Standard" } },
+
+    { "id": "xnviewmp", "name": "XnView MP", "summary": "图片浏览与批量处理", "icon": "assets/icons/xnviewmp.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.xnview.com/en/xnviewmp/",
+      "install": { "method": "winget", "id": "XnSoft.XnViewMP" } },
+
+    { "id": "imageglass", "name": "ImageGlass", "summary": "轻量看图工具", "icon": "assets/icons/imageglass.svg",
+      "category": "media", "default": false,
+      "homepage": "https://imageglass.org/",
+      "install": { "method": "winget", "id": "DuongDieuPhap.ImageGlass" } },
+
+    { "id": "figma", "name": "Figma", "summary": "界面设计协作", "icon": "assets/icons/figma.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.figma.com/downloads/",
+      "install": { "method": "winget", "id": "Figma.Figma" } },
+
+    { "id": "darktable", "name": "darktable", "summary": "RAW 照片处理", "icon": "assets/icons/darktable.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.darktable.org/",
+      "install": { "method": "winget", "id": "darktable.darktable" } },
+
+    { "id": "jellyfin-player", "name": "Jellyfin Media Player", "summary": "Jellyfin 客户端", "icon": "assets/icons/jellyfin-player.svg",
+      "category": "media", "default": false,
+      "homepage": "https://jellyfin.org/",
+      "install": { "method": "winget", "id": "Jellyfin.JellyfinMediaPlayer" } },
+
+    { "id": "tencent-video", "name": "腾讯视频", "summary": "视频播放", "icon": "assets/icons/tencent-video.svg",
+      "category": "media", "default": false,
+      "homepage": "https://v.qq.com/biu/download",
+      "install": { "method": "winget", "id": "Tencent.TencentVideo" } },
+
+    { "id": "iqiyi", "name": "爱奇艺", "summary": "视频播放", "icon": "assets/icons/iqiyi.svg",
+      "category": "media", "default": false,
+      "homepage": "https://www.iqiyi.com/appstore.html",
+      "install": { "method": "winget", "id": "iQIYI.iQIYI" } },
+
+    { "id": "yt-dlp", "name": "yt-dlp", "summary": "命令行视频下载", "icon": "assets/icons/yt-dlp.svg",
+      "category": "media", "default": false,
+      "homepage": "https://github.com/yt-dlp/yt-dlp",
+      "install": { "method": "winget", "id": "yt-dlp.yt-dlp" },
+      "detect": { "cmd": "yt-dlp" } },
+
+    { "id": "imagemagick", "name": "ImageMagick", "summary": "命令行图像处理", "icon": "assets/icons/imagemagick.svg",
+      "category": "media", "default": false,
+      "homepage": "https://imagemagick.org/",
+      "install": { "method": "winget", "id": "ImageMagick.ImageMagick" },
+      "detect": { "cmd": "magick" } },
+
+    // ── 扩充：数据库与接口 ─────────────────────────────
+    { "id": "navicat", "name": "Navicat Premium", "summary": "数据库管理（商业）", "icon": "assets/icons/navicat.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://www.navicat.com/en/products/navicat-premium",
+      "install": { "method": "winget", "id": "PremiumSoft.NavicatPremium" } },
+
+    { "id": "bruno", "name": "Bruno", "summary": "离线 API 客户端", "icon": "assets/icons/bruno.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://www.usebruno.com/",
+      "install": { "method": "winget", "id": "Bruno.Bruno" } },
+
+    { "id": "tableplus", "name": "TablePlus", "summary": "轻量数据库客户端", "icon": "assets/icons/tableplus.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://tableplus.com/windows",
+      "install": { "method": "winget", "id": "TablePlus.TablePlus" } },
+
+    { "id": "sqlite-browser", "name": "DB Browser for SQLite", "summary": "SQLite 图形工具", "icon": "assets/icons/sqlite-browser.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://sqlitebrowser.org/dl/",
+      "install": { "method": "winget", "id": "DBBrowserForSQLite.DBBrowserForSQLite" } },
+
+    { "id": "redis-desktop-manager", "name": "Another Redis Desktop Manager", "summary": "Redis 图形客户端", "icon": "assets/icons/redis-desktop-manager.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://github.com/qishibo/AnotherRedisDesktopManager",
+      "install": { "method": "winget", "id": "qishibo.AnotherRedisDesktopManager" } },
+
+    { "id": "mysql-workbench", "name": "MySQL Workbench", "summary": "MySQL 官方图形工具", "icon": "assets/icons/mysql-workbench.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://www.mysql.com/products/workbench/",
+      "install": { "method": "winget", "id": "Oracle.MySQLWorkbench" } },
+
+    { "id": "ssms", "name": "SQL Server Management Studio", "summary": "SQL Server 管理工具", "icon": "assets/icons/ssms.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://learn.microsoft.com/sql/ssms/download-sql-server-management-studio-ssms",
+      "install": { "method": "winget", "id": "Microsoft.SQLServerManagementStudio.21" } },
+
+    { "id": "mobaxterm", "name": "MobaXterm", "summary": "SSH / X11 终端套件", "icon": "assets/icons/mobaxterm.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://mobaxterm.mobatek.net/",
+      "install": { "method": "winget", "id": "Mobatek.MobaXterm" } },
+
+    { "id": "tabby", "name": "Tabby", "summary": "现代终端与 SSH 客户端", "icon": "assets/icons/tabby.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://tabby.sh/",
+      "install": { "method": "winget", "id": "Eugeny.Tabby" } },
+
+    { "id": "termius", "name": "Termius", "summary": "跨设备 SSH 客户端", "icon": "assets/icons/termius.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://termius.com/free-ssh-client-for-windows",
+      "install": { "method": "winget", "id": "Termius.Termius" } },
+
+    { "id": "charles", "name": "Charles", "summary": "HTTP 抓包代理", "icon": "assets/icons/charles.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://www.charlesproxy.com/",
+      "install": { "method": "winget", "id": "XK72.Charles" } },
+
+    { "id": "fiddler", "name": "Fiddler Classic", "summary": "HTTP 调试工具", "icon": "assets/icons/fiddler.svg",
+      "category": "db-api", "default": false,
+      "homepage": "https://www.telerik.com/fiddler/fiddler-classic",
+      "install": { "method": "winget", "id": "Telerik.Fiddler.Classic" } },
+
+    // ── 扩充：虚拟机与模拟器 ─────────────────────────────
+    { "id": "virtualbox", "name": "VirtualBox", "summary": "开源虚拟机", "icon": "assets/icons/virtualbox.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://www.virtualbox.org/",
+      "install": { "method": "winget", "id": "Oracle.VirtualBox" } },
+
+    { "id": "qemu", "name": "QEMU", "summary": "硬件模拟与虚拟化", "icon": "assets/icons/qemu.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://qemu.weilnetz.de/",
+      "install": { "method": "winget", "id": "SoftwareFreedomConservancy.QEMU" } },
+
+    { "id": "multipass", "name": "Multipass", "summary": "一条命令起 Ubuntu 虚拟机", "icon": "assets/icons/multipass.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://github.com/canonical/multipass",
+      "install": { "method": "winget", "id": "Canonical.Multipass" },
+      "detect": { "cmd": "multipass" } },
+
+    { "id": "wsl", "name": "WSL", "summary": "适用于 Linux 的 Windows 子系统", "icon": "assets/icons/wsl.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://learn.microsoft.com/zh-cn/windows/wsl/",
+      "install": { "method": "winget", "id": "Microsoft.WSL" } },
+
+    { "id": "ubuntu-wsl", "name": "Ubuntu 24.04 (WSL)", "summary": "WSL 用的 Ubuntu 发行版", "icon": "assets/icons/ubuntu-wsl.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://ubuntu.com/desktop/wsl",
+      "install": { "method": "winget", "id": "Canonical.Ubuntu.2404" } },
+
+    { "id": "bluestacks", "name": "BlueStacks", "summary": "安卓模拟器", "icon": "assets/icons/bluestacks.svg",
+      "category": "vm", "default": false,
+      "homepage": "https://www.bluestacks.com/download.html",
+      "install": { "method": "winget", "id": "BlueStack.BlueStacks" } },
+
+    // ── 扩充：游戏 ─────────────────────────────
+    { "id": "parsec", "name": "Parsec", "summary": "低延迟远程串流", "icon": "assets/icons/parsec.svg",
+      "category": "games", "default": false,
+      "homepage": "https://parsec.app/",
+      "install": { "method": "winget", "id": "Parsec.Parsec" } },
+
+    { "id": "moonlight", "name": "Moonlight", "summary": "游戏串流客户端", "icon": "assets/icons/moonlight.svg",
+      "category": "games", "default": false,
+      "homepage": "https://moonlight-stream.org/",
+      "install": { "method": "winget", "id": "MoonlightGameStreamingProject.Moonlight" } },
+
+    { "id": "sunshine", "name": "Sunshine", "summary": "游戏串流主机端", "icon": "assets/icons/sunshine.svg",
+      "category": "games", "default": false,
+      "homepage": "https://app.lizardbyte.dev/Sunshine/",
+      "install": { "method": "winget", "id": "LizardByte.Sunshine" } },
+
+    { "id": "playnite", "name": "Playnite", "summary": "多平台游戏库", "icon": "assets/icons/playnite.svg",
+      "category": "games", "default": false,
+      "homepage": "https://playnite.link/",
+      "install": { "method": "winget", "id": "Playnite.Playnite" } },
+
+    { "id": "curseforge", "name": "CurseForge", "summary": "游戏模组管理", "icon": "assets/icons/curseforge.svg",
+      "category": "games", "default": false,
+      "homepage": "https://curseforge.overwolf.com/",
+      "install": { "method": "winget", "id": "Overwolf.CurseForge" } },
+
+    { "id": "minecraft", "name": "Minecraft Launcher", "summary": "我的世界启动器", "icon": "assets/icons/minecraft.svg",
+      "category": "games", "default": false,
+      "homepage": "https://www.minecraft.net/",
+      "install": { "method": "winget", "id": "Mojang.MinecraftLauncher" } },
+
+    { "id": "retroarch", "name": "RetroArch", "summary": "多平台模拟器前端", "icon": "assets/icons/retroarch.svg",
+      "category": "games", "default": false,
+      "homepage": "https://www.retroarch.com/",
+      "install": { "method": "winget", "id": "Libretro.RetroArch" } },
+
+    { "id": "geforce-now", "name": "GeForce NOW", "summary": "云游戏", "icon": "assets/icons/geforce-now.svg",
+      "category": "games", "default": false,
+      "homepage": "https://www.nvidia.com/en-us/geforce-now",
+      "install": { "method": "winget", "id": "Nvidia.GeForceNow" } },
+
+    { "id": "amazon-games", "name": "Amazon Games", "summary": "Amazon 游戏启动器", "icon": "assets/icons/amazon-games.svg",
+      "category": "games", "default": false,
+      "homepage": "https://gaming.amazon.com/home",
+      "install": { "method": "winget", "id": "Amazon.Games" } },
+
+    { "id": "itch", "name": "itch", "summary": "独立游戏平台", "icon": "assets/icons/itch.svg",
+      "category": "games", "default": false,
+      "homepage": "https://itch.io/app",
+      "install": { "method": "winget", "id": "ItchIo.Itch" } },
+
+    { "id": "heroic", "name": "Heroic Launcher", "summary": "Epic / GOG 开源启动器", "icon": "assets/icons/heroic.svg",
+      "category": "games", "default": false,
+      "homepage": "https://heroicgameslauncher.com/",
+      "install": { "method": "winget", "id": "HeroicGamesLauncher.HeroicGamesLauncher" } },
+
+    // ── 扩充：浏览器 ─────────────────────────────
+    { "id": "librewolf", "name": "LibreWolf", "summary": "注重隐私的 Firefox 分支", "icon": "assets/icons/librewolf.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://librewolf.net/",
+      "install": { "method": "winget", "id": "LibreWolf.LibreWolf" } },
+
+    { "id": "tor-browser", "name": "Tor Browser", "summary": "匿名浏览", "icon": "assets/icons/tor-browser.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://www.torproject.org/",
+      "install": { "method": "winget", "id": "TorProject.TorBrowser" } },
+
+    { "id": "firefox-developer", "name": "Firefox 开发者版", "summary": "面向开发者的 Firefox", "icon": "assets/icons/firefox-developer.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://www.mozilla.org/firefox/developer/",
+      "install": { "method": "winget", "id": "Mozilla.Firefox.DeveloperEdition" } },
+
+    { "id": "zen-browser", "name": "Zen Browser", "summary": "简洁的 Firefox 系浏览器", "icon": "assets/icons/zen-browser.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://zen-browser.app/",
+      "install": { "method": "winget", "id": "Zen-Team.Zen-Browser" } },
+
+    { "id": "floorp", "name": "Floorp", "summary": "可定制的 Firefox 系浏览器", "icon": "assets/icons/floorp.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://floorp.app/en",
+      "install": { "method": "winget", "id": "Ablaze.Floorp" } },
+
+    { "id": "cent-browser", "name": "百分浏览器", "summary": "增强版 Chromium", "icon": "assets/icons/cent-browser.svg",
+      "category": "browser", "default": false,
+      "homepage": "https://www.centbrowser.cn/",
+      "install": { "method": "winget", "id": "CentStudio.CentBrowser" } },
+
+    // ── 扩充：网络与代理 ─────────────────────────────
+    { "id": "clash-verge", "name": "Clash Verge Rev", "summary": "Clash 内核图形客户端", "icon": "assets/icons/clash-verge.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://www.clashverge.dev/",
+      "install": { "method": "winget", "id": "ClashVergeRev.ClashVergeRev" } },
+
+    { "id": "hiddify", "name": "Hiddify", "summary": "多协议代理客户端", "icon": "assets/icons/hiddify.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://hiddify.com/",
+      "install": { "method": "winget", "id": "Hiddify.Next" } },
+
+    { "id": "tailscale", "name": "Tailscale", "summary": "基于 WireGuard 的组网", "icon": "assets/icons/tailscale.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://tailscale.com/download",
+      "install": { "method": "winget", "id": "Tailscale.Tailscale" },
+      "detect": { "cmd": "tailscale" } },
+
+    { "id": "zerotier", "name": "ZeroTier", "summary": "虚拟局域网", "icon": "assets/icons/zerotier.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://www.zerotier.com/download",
+      "install": { "method": "winget", "id": "ZeroTier.ZeroTierOne" } },
+
+    { "id": "wireguard", "name": "WireGuard", "summary": "轻量 VPN", "icon": "assets/icons/wireguard.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://www.wireguard.com/install/",
+      "install": { "method": "winget", "id": "WireGuard.WireGuard" } },
+
+    { "id": "openvpn-connect", "name": "OpenVPN Connect", "summary": "OpenVPN 客户端", "icon": "assets/icons/openvpn-connect.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://openvpn.net/client/",
+      "install": { "method": "winget", "id": "OpenVPNTechnologies.OpenVPNConnect" } },
+
+    { "id": "cloudflare-warp", "name": "Cloudflare WARP", "summary": "Cloudflare 加密出口", "icon": "assets/icons/cloudflare-warp.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://one.one.one.one/",
+      "install": { "method": "winget", "id": "Cloudflare.Warp" } },
+
+    { "id": "cloudflared", "name": "cloudflared", "summary": "Cloudflare 隧道客户端", "icon": "assets/icons/cloudflared.svg",
+      "category": "proxy", "default": false,
+      "homepage": "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/",
+      "install": { "method": "winget", "id": "Cloudflare.cloudflared" },
+      "detect": { "cmd": "cloudflared" } },
+
+    // ── 扩充：词典翻译 ─────────────────────────────
+    { "id": "deepl", "name": "DeepL", "summary": "机器翻译", "icon": "assets/icons/deepl.svg",
+      "category": "dict", "default": false,
+      "homepage": "https://www.deepl.com/",
+      "install": { "method": "winget", "id": "DeepL.DeepL" } },
+
+    { "id": "goldendict", "name": "GoldenDict-ng", "summary": "开源词典查询", "icon": "assets/icons/goldendict.svg",
+      "category": "dict", "default": false,
+      "homepage": "https://xiaoyifang.github.io/goldendict-ng/",
+      "install": { "method": "winget", "id": "xiaoyifang.GoldenDict-ng" } },
+
+    { "id": "copytranslator", "name": "CopyTranslator", "summary": "复制即翻译", "icon": "assets/icons/copytranslator.svg",
+      "category": "dict", "default": false,
+      "homepage": "https://copytranslator.github.io/",
+      "install": { "method": "winget", "id": "CopyTranslator.CopyTranslator" } },
+
+    { "id": "iciba", "name": "金山词霸", "summary": "词典与翻译", "icon": "assets/icons/iciba.svg",
+      "category": "dict", "default": false,
+      "homepage": "https://cp.iciba.com/",
+      "install": { "method": "winget", "id": "Kingsoft.PowerWord" } },
+
+    { "id": "youdao-translate", "name": "网易有道翻译", "summary": "中英翻译与词典", "icon": "assets/icons/youdao-translate.svg",
+      "category": "dict", "default": false,
+      "homepage": "https://cidian.youdao.com/",
+      "install": { "method": "winget", "id": "Youdao.YoudaoTranslate" } },
+
+    // ── 扩充：硬件监控 ─────────────────────────────
+    { "id": "aida64", "name": "AIDA64 Extreme", "summary": "硬件检测与压力测试（商业）", "icon": "assets/icons/aida64.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.aida64.com/products/aida64-extreme",
+      "install": { "method": "winget", "id": "FinalWire.AIDA64.Extreme" } },
+
+    { "id": "hwmonitor", "name": "HWMonitor", "summary": "温度与电压监控", "icon": "assets/icons/hwmonitor.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.cpuid.com/softwares/hwmonitor.html",
+      "install": { "method": "winget", "id": "CPUID.HWMonitor" } },
+
+    { "id": "fancontrol", "name": "Fan Control", "summary": "风扇曲线控制", "icon": "assets/icons/fancontrol.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://getfancontrol.com/",
+      "install": { "method": "winget", "id": "Rem0o.FanControl" } },
+
+    { "id": "libre-hardware-monitor", "name": "Libre Hardware Monitor", "summary": "开源硬件监控", "icon": "assets/icons/libre-hardware-monitor.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
+      "install": { "method": "winget", "id": "LibreHardwareMonitor.LibreHardwareMonitor" } },
+
+    { "id": "openrgb", "name": "OpenRGB", "summary": "统一灯效控制", "icon": "assets/icons/openrgb.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://openrgb.org/",
+      "install": { "method": "winget", "id": "OpenRGB.OpenRGB" } },
+
+    { "id": "ddu", "name": "Display Driver Uninstaller", "summary": "彻底卸载显卡驱动", "icon": "assets/icons/ddu.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.wagnardsoft.com/display-driver-uninstaller-ddu",
+      "install": { "method": "winget", "id": "Wagnardsoft.DisplayDriverUninstaller" } },
+
+    { "id": "nvcleanstall", "name": "NVCleanstall", "summary": "精简安装 NVIDIA 驱动", "icon": "assets/icons/nvcleanstall.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.techpowerup.com/download/techpowerup-nvcleanstall/",
+      "install": { "method": "winget", "id": "TechPowerUp.NVCleanstall" } },
+
+    { "id": "occt", "name": "OCCT", "summary": "稳定性压力测试", "icon": "assets/icons/occt.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.ocbase.com/occt-personal-use",
+      "install": { "method": "winget", "id": "OCBase.OCCT.Personal" } },
+
+    { "id": "geekbench", "name": "Geekbench 6", "summary": "跨平台性能跑分", "icon": "assets/icons/geekbench.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.primatelabs.com/",
+      "install": { "method": "winget", "id": "PrimateLabs.Geekbench.6" } },
+
+    { "id": "cinebench", "name": "Cinebench R23", "summary": "CPU 渲染跑分", "icon": "assets/icons/cinebench.svg",
+      "category": "hwmon", "default": false,
+      "homepage": "https://www.maxon.net/en/cinebench",
+      "install": { "method": "winget", "id": "Maxon.CinebenchR23" } },
+
+    // ── 扩充：实用工具 ─────────────────────────────
+    { "id": "autohotkey", "name": "AutoHotkey", "summary": "热键与自动化脚本", "icon": "assets/icons/autohotkey.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.autohotkey.com/",
+      "install": { "method": "winget", "id": "AutoHotkey.AutoHotkey" } },
+
+    { "id": "ditto", "name": "Ditto", "summary": "剪贴板历史", "icon": "assets/icons/ditto.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://sabrogden.github.io/Ditto/",
+      "install": { "method": "winget", "id": "Ditto.Ditto" } },
+
+    { "id": "quicklook", "name": "QuickLook", "summary": "空格键预览文件", "icon": "assets/icons/quicklook.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://pooi.moe/QuickLook/",
+      "install": { "method": "winget", "id": "QL-Win.QuickLook" } },
+
+    { "id": "rainmeter", "name": "Rainmeter", "summary": "桌面挂件", "icon": "assets/icons/rainmeter.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.rainmeter.net/",
+      "install": { "method": "winget", "id": "Rainmeter.Rainmeter" } },
+
+    { "id": "startallback", "name": "StartAllBack", "summary": "经典开始菜单与任务栏", "icon": "assets/icons/startallback.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.startallback.com/",
+      "install": { "method": "winget", "id": "StartIsBack.StartAllBack" } },
+
+    { "id": "explorerpatcher", "name": "ExplorerPatcher", "summary": "还原旧版任务栏", "icon": "assets/icons/explorerpatcher.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://github.com/valinet/ExplorerPatcher",
+      "install": { "method": "winget", "id": "valinet.ExplorerPatcher" } },
+
+    { "id": "revo-uninstaller", "name": "Revo Uninstaller", "summary": "卸载并清理残留", "icon": "assets/icons/revo-uninstaller.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.revouninstaller.com/",
+      "install": { "method": "winget", "id": "RevoUninstaller.RevoUninstaller" } },
+
+    { "id": "nilesoft-shell", "name": "Nilesoft Shell", "summary": "自定义右键菜单", "icon": "assets/icons/nilesoft-shell.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://nilesoft.org/",
+      "install": { "method": "winget", "id": "Nilesoft.Shell" } },
+
+    { "id": "trafficmonitor", "name": "TrafficMonitor", "summary": "任务栏网速与占用", "icon": "assets/icons/trafficmonitor.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://github.com/zhongyang219/TrafficMonitor",
+      "install": { "method": "winget", "id": "zhongyang219.TrafficMonitor.Full" } },
+
+    { "id": "quark-cloud", "name": "夸克网盘", "summary": "网盘客户端", "icon": "assets/icons/quark-cloud.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.myquark.cn/",
+      "install": { "method": "winget", "id": "Alibaba.QuarkCloudDrive" } },
+
+    { "id": "localsend", "name": "LocalSend", "summary": "局域网互传文件", "icon": "assets/icons/localsend.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://localsend.org/",
+      "install": { "method": "winget", "id": "LocalSend.LocalSend" } },
+
+    { "id": "syncthing", "name": "Syncthing", "summary": "点对点文件同步", "icon": "assets/icons/syncthing.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://syncthing.net/",
+      "install": { "method": "winget", "id": "Syncthing.Syncthing" },
+      "detect": { "cmd": "syncthing" } },
+
+    { "id": "peazip", "name": "PeaZip", "summary": "开源压缩工具", "icon": "assets/icons/peazip.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://peazip.github.io/",
+      "install": { "method": "winget", "id": "Giorgiotani.Peazip" } },
+
+    { "id": "teracopy", "name": "TeraCopy", "summary": "带校验的快速复制", "icon": "assets/icons/teracopy.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://codesector.com/teracopy",
+      "install": { "method": "winget", "id": "CodeSector.TeraCopy" } },
+
+    { "id": "etcher", "name": "balenaEtcher", "summary": "镜像写入 U 盘", "icon": "assets/icons/etcher.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://etcher.balena.io/",
+      "install": { "method": "winget", "id": "Balena.Etcher" } },
+
+    { "id": "ventoy", "name": "Ventoy", "summary": "多系统启动盘", "icon": "assets/icons/ventoy.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.ventoy.net/",
+      "install": { "method": "winget", "id": "Ventoy.Ventoy" } },
+
+    { "id": "greenshot", "name": "Greenshot", "summary": "开源截图标注", "icon": "assets/icons/greenshot.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://getgreenshot.org/",
+      "install": { "method": "winget", "id": "Greenshot.Greenshot" } },
+
+    { "id": "pixpin", "name": "PixPin", "summary": "截图、贴图与长截图", "icon": "assets/icons/pixpin.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://pixpin.cn/",
+      "install": { "method": "winget", "id": "PixPin.PixPin" } },
+
+    { "id": "listary", "name": "Listary", "summary": "文件搜索与快速启动", "icon": "assets/icons/listary.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.listary.net/",
+      "install": { "method": "winget", "id": "Bopsoft.Listary" } },
+
+    { "id": "quicker", "name": "Quicker", "summary": "鼠标快捷动作", "icon": "assets/icons/quicker.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://getquicker.net/",
+      "install": { "method": "winget", "id": "LiErHeXun.Quicker" } },
+
+    { "id": "translucenttb", "name": "TranslucentTB", "summary": "任务栏透明", "icon": "assets/icons/translucenttb.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://github.com/TranslucentTB/TranslucentTB",
+      "install": { "method": "winget", "id": "CharlesMilette.TranslucentTB" } },
+
+    { "id": "eartrumpet", "name": "EarTrumpet", "summary": "按应用调音量", "icon": "assets/icons/eartrumpet.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://eartrumpet.app",
+      "install": { "method": "winget", "id": "File-New-Project.EarTrumpet" } },
+
+    { "id": "flux", "name": "f.lux", "summary": "按时间调节色温", "icon": "assets/icons/flux.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://justgetflux.com/",
+      "install": { "method": "winget", "id": "flux.flux" } },
+
+    { "id": "ultraviewer", "name": "UltraViewer", "summary": "远程协助", "icon": "assets/icons/ultraviewer.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.ultraviewer.net/cn/download.html",
+      "install": { "method": "winget", "id": "DucFabulous.UltraViewer" } },
+
+    { "id": "windirstat", "name": "WinDirStat", "summary": "磁盘占用分析", "icon": "assets/icons/windirstat.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://windirstat.net/",
+      "install": { "method": "winget", "id": "WinDirStat.WinDirStat" } },
+
+    { "id": "spacesniffer", "name": "SpaceSniffer", "summary": "磁盘占用可视化", "icon": "assets/icons/spacesniffer.svg",
+      "category": "tools", "default": false,
+      "homepage": "http://www.uderzo.it/main_products/space_sniffer/",
+      "install": { "method": "winget", "id": "UderzoSoftware.SpaceSniffer" } },
+
+    { "id": "recuva", "name": "Recuva", "summary": "误删文件恢复", "icon": "assets/icons/recuva.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.ccleaner.com/recuva",
+      "install": { "method": "winget", "id": "Piriform.Recuva" } },
+
+    { "id": "diskgenius", "name": "DiskGenius", "summary": "分区与数据恢复", "icon": "assets/icons/diskgenius.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://www.diskgenius.cn/",
+      "install": { "method": "winget", "id": "Eassos.DiskGenius" } },
+
+    { "id": "1password", "name": "1Password", "summary": "密码管理（订阅）", "icon": "assets/icons/1password.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://1password.com/",
+      "install": { "method": "winget", "id": "AgileBits.1Password" } },
+
+    { "id": "cryptomator", "name": "Cryptomator", "summary": "网盘文件加密", "icon": "assets/icons/cryptomator.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://cryptomator.org/",
+      "install": { "method": "winget", "id": "Cryptomator.Cryptomator" } },
+
+    { "id": "rustdesk", "name": "RustDesk", "summary": "开源远程桌面（选择 GitHub 发布版下载）", "icon": "assets/icons/rustdesk.svg",
+      "category": "tools", "default": false,
+      "homepage": "https://rustdesk.com/",
+      "install": { "method": "github-release", "repo": "https://github.com/rustdesk/rustdesk" },
+      "detect": { "path": "${ToolsDir}/rustdesk", "arp": "RustDesk" } }
   ]
 }

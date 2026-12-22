@@ -1,5 +1,10 @@
 {
   "name": "dev",
-  "select": ["@category:dev", "@category:system", "vscode", "vscode-ext", "windows-terminal"],
-  "deselect": ["flutter"]
+  "select": [
+    "git", "gh", "nodejs", "python", "miniconda", "pwsh", "jdk17", "go", "dotnet-sdk", "cmake", "ffmpeg",
+    "pandoc", "mingw", "mingw-builds", "docker-desktop", "rust", "php", "lua", "github-desktop",
+    "nvm-windows", "bun", "deno", "yarn", "temurin-jdk21", "postgresql", "vcredist", "windows-terminal",
+    "huorong", "vscode", "vscode-ext"
+  ],
+  "deselect": []
 }

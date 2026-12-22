@@ -1,5 +1,11 @@
 {
   "name": "ai-station",
-  "select": ["@category:dev", "@category:system", "@category:ai", "vscode", "vscode-ext"],
-  "deselect": ["flutter"]
+  "select": [
+    "git", "gh", "nodejs", "python", "miniconda", "pwsh", "jdk17", "go", "dotnet-sdk", "cmake", "ffmpeg",
+    "pandoc", "mingw", "mingw-builds", "docker-desktop", "rust", "php", "lua", "github-desktop",
+    "nvm-windows", "bun", "deno", "yarn", "temurin-jdk21", "postgresql", "vcredist", "windows-terminal",
+    "huorong", "comfyui", "stability-matrix", "lmstudio", "ollama", "llama-cpp", "claude", "windsurf",
+    "hermes-agent", "codex", "codex-app", "ima-copilot", "cursor", "vscode", "vscode-ext"
+  ],
+  "deselect": []
 }

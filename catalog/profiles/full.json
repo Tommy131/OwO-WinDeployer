@@ -1,5 +1,29 @@
 {
   "name": "full",
-  "select": ["@all"],
-  "deselect": ["steam", "epic"]
+  "select": [
+    "git", "gh", "nodejs", "python", "miniconda", "pwsh", "jdk17", "go", "dotnet-sdk", "cmake", "ffmpeg",
+    "pandoc", "mingw", "mingw-builds", "flutter", "vcredist", "windows-terminal", "huorong", "vscode",
+    "vscode-ext", "vs2026", "android-studio", "arduino", "unity-hub", "sublime-merge", "visual-studio",
+    "comfyui", "stability-matrix", "lmstudio", "ollama", "llama-cpp", "claude", "windsurf", "hermes-agent",
+    "codex", "codex-app", "ima-copilot", "wechat", "discord", "whatsapp", "wecom", "feishu",
+    "tencent-meeting", "obs", "vlc", "irfanview", "netease-music", "dbgate", "apifox", "winscp", "vmware",
+    "v2rayn", "snipaste", "screentogif", "crystaldiskinfo", "cc-switch", "ngrok", "7zip", "chrome",
+    "de-assist", "little-navmap", "m365-e5-renew", "hwinfo", "cpu-z", "gpu-z", "crystaldiskmark", "furmark",
+    "msi-afterburner", "ntpwedit", "rtss", "ryzen-dram-calc", "everything", "sharex", "powertoys",
+    "watt-toolkit", "dism-plus", "typora", "utools", "openspeedy", "creaminstaller", "qq", "tim", "dingtalk",
+    "wps", "telegram", "zoom", "foxmail", "qq-music", "douyin", "bilibili", "bilibili-livehime", "potplayer",
+    "foobar2000", "spotify", "itunes", "handbrake", "thunder", "baidu-netdisk", "aliyundrive", "winrar",
+    "bandizip", "notepad-plus-plus", "anydesk", "todesk", "teamviewer", "usbipd", "qq-browser", "firefox",
+    "edge", "geek-uninstaller", "docker-desktop", "rust", "sublime-text", "postman", "dbeaver",
+    "redis-insight", "mongodb-compass", "heidisql", "cursor", "ubisoft-connect", "ea-app", "battlenet",
+    "gog-galaxy", "faceit", "faceit-ac", "5e-client", "pw-arena", "lol-cn", "valorant-cn", "php", "lua",
+    "nginx", "apache", "tomcat", "acrobat-reader", "foxit-reader", "sumatra-pdf", "libreoffice", "notion",
+    "obsidian", "joplin", "thunderbird", "slack", "teams", "signal", "gimp", "krita", "inkscape", "blender",
+    "paint-net", "audacity", "mpv", "mpc-hc", "brave", "opera", "vivaldi", "qbittorrent", "motrix", "rufus",
+    "wiztree", "ccleaner", "winmerge", "flow-launcher", "google-drive", "dropbox", "veracrypt", "bitwarden",
+    "keepassxc", "wireshark", "sysinternals", "putty", "pgadmin", "insomnia", "github-desktop", "nvm-windows",
+    "bun", "deno", "yarn", "temurin-jdk21", "postgresql", "intellij-idea-ce", "pycharm-ce",
+    "jetbrains-toolbox"
+  ],
+  "deselect": []
 }
