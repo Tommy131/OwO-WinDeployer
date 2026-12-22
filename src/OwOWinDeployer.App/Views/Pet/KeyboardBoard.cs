@@ -5,12 +5,14 @@ using OwOWinDeployer.App.Services.Sys;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>The drawn keyboard. The caps are painted once per layout into one visual; pressed keys go into a second
+/// <summary>The drawn keyboard, turned towards the owl: seen by the user it is upside down, with the space bar at the
+/// top and the left-hand keys on the right. The caps are painted once per layout into one visual; pressed keys go into a second
 /// one on top, so typing repaints only a few caps.</summary>
 public sealed class KeyboardBoard : FrameworkElement
 {
-    public const double Unit = 16, Padding = 7;
-    public const double BoardWidth = KeyMap.Width * Unit + 2 * Padding, BoardHeight = KeyMap.Height * Unit + 2 * Padding + 2;
+    /// <summary>Size of a key unit. Flatter than wide, because the keyboard lies on a desk in front of the owl.</summary>
+    public const double Unit = 17, RowUnit = 13, Padding = 7;
+    public const double BoardWidth = KeyMap.Width * Unit + 2 * Padding, BoardHeight = KeyMap.Height * RowUnit + 2 * Padding + 2;
     private const double FadeMs = 160;
 
     // Part of the drawing, like the colours of the owl.
@@ -25,8 +27,7 @@ public sealed class KeyboardBoard : FrameworkElement
     private readonly Dictionary<int, double?> _lit = new();
     private Dictionary<int, KeyCap> _keys = new();
     private IntPtr _layout;
-    private bool _iso;
-    private LockKeys _locks;
+    private bool _iso, _capsLock;
 
     public KeyboardBoard()
     {
@@ -53,17 +54,21 @@ public sealed class KeyboardBoard : FrameworkElement
         PaintCaps();
     }
 
-    public void SetLocks(LockKeys locks)
+    /// <summary>The small lamp in the Caps Lock key.</summary>
+    public void SetCapsLock(bool on)
     {
-        if (locks == _locks) return;
-        _locks = locks;
+        if (on == _capsLock) return;
+        _capsLock = on;
         PaintCaps();
     }
 
+    /// <summary>Turns a place on the keyboard by 180° and scales it to this element.</summary>
+    private static Rect Place(Rect key)
+        => new(Padding + (KeyMap.Width - key.Right) * Unit, Padding + (KeyMap.Height - key.Bottom) * RowUnit, key.Width * Unit, key.Height * RowUnit);
+
     /// <summary>Where a wing should touch the key, in this element's coordinates; null for keys the board does not
-    /// have, such as media keys.</summary>
-    public Point? TouchPoint(int key)
-        => _keys.TryGetValue(key, out var cap) ? new Point(Padding + (cap.Bounds.X + cap.Bounds.Width / 2) * Unit, Padding + cap.Bounds.Y * Unit - 5) : null;   // just above, so the legend stays readable
+    /// have, such as media keys. It is just above the key, so the legend stays readable.</summary>
+    public Point? TouchPoint(int key) => _keys.TryGetValue(key, out var cap) && Place(cap.Bounds) is var at ? new Point(at.X + at.Width / 2, at.Y - 6) : null;
 
     public void Press(int key) { if (_keys.ContainsKey(key)) { _lit[key] = null; PaintPressed(); } }
     public void Release(int key) { if (_lit.ContainsKey(key)) _lit[key] = FadeMs; }
@@ -83,13 +88,8 @@ public sealed class KeyboardBoard : FrameworkElement
         using var dc = _caps.RenderOpen();
         dc.DrawRoundedRectangle(Case, CasePen, new Rect(1, 1, BoardWidth - 2, BoardHeight - 2), 9, 9);
         foreach (var key in _keys.Values) Paint(dc, key, pressed: false);
-        // The lamps of a real keyboard, above the number pad.
-        var x = Padding + (KeyMap.NumpadX + 0.75) * Unit;
-        foreach (var on in new[] { _locks.Num, _locks.Caps, _locks.Scroll })
-        {
-            dc.DrawEllipse(on ? LampOn : LampOff, null, new Point(x, Padding + Unit / 2), 2.6, 2.6);
-            x += 1.25 * Unit;
-        }
+        var caps = Place(_keys[0x3A].Bounds);
+        dc.DrawEllipse(_capsLock ? LampOn : LampOff, null, new Point(caps.Left + 4.5, caps.Top + caps.Height / 2 - 1), 1.7, 1.5);
     }
 
     private void PaintPressed()
@@ -106,22 +106,27 @@ public sealed class KeyboardBoard : FrameworkElement
 
     private void Paint(DrawingContext dc, KeyCap key, bool pressed)
     {
-        const double gap = 0.7, depth = 2.2;
+        const double gap = 0.7;
+        var place = Place(key.Bounds);
+        var small = place.Height < RowUnit;
+        var depth = small ? 1.1 : 2.2;
         Geometry Shape(double bottom, double top)
         {
-            Geometry Part(Rect u) => new RectangleGeometry(new Rect(Padding + u.X * Unit + gap, Padding + u.Y * Unit + gap + top, u.Width * Unit - 2 * gap, u.Height * Unit - 2 * gap - top - bottom), 2.4, 2.4);
-            return key.Extra is { } extra ? Geometry.Combine(Part(key.Bounds), Part(extra), GeometryCombineMode.Union, null) : Part(key.Bounds);
+            Geometry Part(Rect r) => new RectangleGeometry(new Rect(r.X + gap, r.Y + gap + top, r.Width - 2 * gap, r.Height - 2 * gap - top - bottom), small ? 1.4 : 2.4, small ? 1.4 : 2.4);
+            return key.Extra is { } extra ? Geometry.Combine(Part(place), Part(Place(extra)), GeometryCombineMode.Union, null) : Part(place);
         }
-        // A pressed cap sits lower: its side disappears.
+        // The side of a cap is seen from the front, so it stays at the bottom. A pressed cap sits lower: its side disappears.
         dc.DrawGeometry(pressed ? Lit : key.IsModifier ? ModifierSide : CapSide, null, Shape(0, 0));
         dc.DrawGeometry(pressed ? Lit : key.IsModifier ? Modifier : Cap, null, pressed ? Shape(0, depth / 2) : Shape(depth, 0));
 
         var legend = key.Legend ?? KeyMap.Legend(key.Id, _layout);
         if (legend.Length == 0) return;
-        var text = new FormattedText(legend, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, legend.Length == 1 ? 8.5 : legend.Length == 2 ? 6.5 : 5.5,
+        var text = new FormattedText(legend, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, small ? 5 : legend.Length == 1 ? 8.5 : legend.Length == 2 ? 6.5 : 5.5,
             pressed ? LitInk : Ink, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        var b = key.Bounds;
-        dc.DrawText(text, new Point(Padding + (b.X + b.Width / 2) * Unit - text.Width / 2, Padding + (b.Y + b.Height / 2) * Unit - text.Height / 2 + (pressed ? depth / 2 - 0.5 : -depth / 2)));
+        var middle = new Point(place.X + place.Width / 2, place.Y + place.Height / 2 + (pressed ? depth / 2 - 0.5 : -depth / 2));
+        dc.PushTransform(new RotateTransform(180, middle.X, middle.Y));
+        dc.DrawText(text, new Point(middle.X - text.Width / 2, middle.Y - text.Height / 2));
+        dc.Pop();
     }
 
     private static Brush Frozen(string hex) { var b = (Brush)new BrushConverter().ConvertFromString(hex)!; b.Freeze(); return b; }

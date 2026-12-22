@@ -22,7 +22,8 @@ public partial class KeyWidgetWindow : Window
     private readonly KeyboardMonitor _keyboard = new();
     private readonly DispatcherTimer _hideKeys, _hideTools;
     private bool _paused, _failed;
-    private Point? _dragFrom;   // pointer position in the window when dragging started
+    private Point? _pressedAt;   // pointer position in the window when the button went down
+    private bool _dragging, _onOwl;
 
     public KeyWidgetWindow()
     {
@@ -40,9 +41,9 @@ public partial class KeyWidgetWindow : Window
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
         MouseEnter += (_, _) => { _hideTools.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
         MouseLeave += (_, _) => _hideTools.Start();
-        MouseLeftButtonDown += (_, e) => { _dragFrom = e.GetPosition(this); CaptureMouse(); };
+        MouseLeftButtonDown += (_, e) => { (_pressedAt, _dragging, _onOwl) = (e.GetPosition(this), false, Owl.IsOwl(e.OriginalSource)); CaptureMouse(); };
         MouseMove += OnDrag;
-        MouseLeftButtonUp += (_, _) => EndDrag();
+        MouseLeftButtonUp += (_, _) => { var click = _pressedAt != null && !_dragging && _onOwl; EndDrag(); if (click) Owl.Click(); };
         LostMouseCapture += (_, _) => EndDrag();
 
         Topmost = SettingsStore.Load().KeyWidgetPinned;
@@ -62,8 +63,11 @@ public partial class KeyWidgetWindow : Window
         // Without the owl the keyboard is worth its space only if it shows the keys.
         Owl.Visibility = s.KeyWidgetShowPet || s.KeyWidgetMapKeys ? Visibility.Visible : Visibility.Collapsed;
         Owl.ShowOwl = s.KeyWidgetShowPet;
-        // The owl does not sit in the middle; keep the row above its head.
-        (TopRow.Width, TopRow.HorizontalAlignment) = s.KeyWidgetShowPet ? (254, HorizontalAlignment.Left) : (double.NaN, HorizontalAlignment.Center);
+        // Beside the owl there is room for the buttons; without it they take the row above.
+        TopRow.Height = s.KeyWidgetShowPet ? 46 : 32;
+        Tools.Orientation = s.KeyWidgetShowPet ? Orientation.Vertical : Orientation.Horizontal;
+        Tools.HorizontalAlignment = s.KeyWidgetShowPet ? HorizontalAlignment.Right : HorizontalAlignment.Center;
+        Tools.Margin = new Thickness(0, s.KeyWidgetShowPet ? 58 : 0, 0, 0);
         _keyboard.IncludeKeys = s.KeyWidgetMapKeys;
         if (!s.KeyWidgetMapKeys) Owl.ReleaseAll();
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
@@ -113,7 +117,8 @@ public partial class KeyWidgetWindow : Window
         var live = _keyboard.IsRunning;
         var now = _keyboard.Locks;
         Owl.CapsLock = live && now.Caps;
-        Owl.Keyboard.SetLocks(live ? now : default);
+        Owl.Keyboard.SetCapsLock(live && now.Caps);
+        Owl.WatchPointer = live;
         Owl.Opacity = live ? 1 : 0.55;
         Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
         Chip(NumChip, NumText, "Num", "pet.num", now.Num);
@@ -137,17 +142,21 @@ public partial class KeyWidgetWindow : Window
     // ── window ───────────────────────────────────────────────────────────────
     private void OnDrag(object sender, MouseEventArgs e)
     {
-        if (_dragFrom is not { } from) return;
+        if (_pressedAt is not { } from) return;
         var at = e.GetPosition(this);
+        // A click with a slightly unsteady hand is still a click.
+        _dragging |= Math.Abs(at.X - from.X) >= SystemParameters.MinimumHorizontalDragDistance || Math.Abs(at.Y - from.Y) >= SystemParameters.MinimumVerticalDragDistance;
+        if (!_dragging) return;
         Left += at.X - from.X;
         Top += at.Y - from.Y;
     }
 
     private void EndDrag()
     {
-        if (_dragFrom == null) return;
-        _dragFrom = null;
+        if (_pressedAt == null) return;
+        _pressedAt = null;
         ReleaseMouseCapture();
+        if (!_dragging) return;
         var s = SettingsStore.Load();
         (s.KeyWidgetLeft, s.KeyWidgetTop) = (Left, Top);
         SettingsStore.Save(s);

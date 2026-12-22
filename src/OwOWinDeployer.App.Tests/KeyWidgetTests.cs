@@ -25,8 +25,8 @@ public class KeyWidgetTests
     }
 
     [Theory]
-    [InlineData(false, 104)]
-    [InlineData(true, 105)]
+    [InlineData(false, 78)]
+    [InlineData(true, 79)]
     public void Board_HasEveryKeyOnce_WithoutOverlap(bool iso, int count)
     {
         var keys = KeyMap.Build(iso);
@@ -41,6 +41,19 @@ public class KeyWidgetTests
                     var shared = System.Windows.Rect.Intersect(part, b.Bounds);
                     Assert.True(shared.IsEmpty || shared.Width * shared.Height < 1e-6, $"{a.Id:X} overlaps {b.Id:X}");
                 }
+        }
+    }
+
+    [Fact]
+    public void KeysMissingOnTheSmallBoard_AreShownOnTheirCounterparts()
+    {
+        Assert.Equal(new[] { 0x02, 0x06, 0x0A, 0x0B, 0x1C }, new[] { 0x4F, 0x4C, 0x49, 0x52, 0x11C }.Select(KeyMap.Shown));   // 1 5 9 0 Enter
+        Assert.Equal(0x14B, KeyMap.Shown(0x147));    // Home: Fn + left
+        Assert.Equal(0x1E, KeyMap.Shown(0x1E));
+        foreach (var iso in new[] { false, true })
+        {
+            var ids = KeyMap.Build(iso).Select(k => k.Id).ToHashSet();
+            Assert.All(ids, id => Assert.Equal(id, KeyMap.Shown(id)));
         }
     }
 
@@ -82,6 +95,46 @@ public class KeyWidgetTests
         for (var i = 0; i < 20; i++) pace.Tap(t.AddSeconds(3 + i * 0.1));
         Assert.Equal(PetMood.Excited, pace.At(t.AddSeconds(5)));
         Assert.Equal(PetMood.Asleep, pace.At(t.AddSeconds(70)));
+    }
+
+    [Fact]
+    public void Clicks_EscalateWithTheirFrequency_AndCalmDown()
+    {
+        var t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var pokes = new PokeRhythm();
+        Poke? Click(double after, PetMood mood = PetMood.Idle) => pokes.At(t = t.AddSeconds(after), mood);
+
+        Assert.Equal(Poke.Hello, Click(0));
+        Assert.Equal(Poke.Hello, Click(5));                    // slow clicks stay greetings
+        var series = Enumerable.Range(0, PokeRhythm.DizzyAt - 1).Select(_ => Click(0.3)).ToList();
+        Assert.Equal(new Poke?[] { Poke.Hello, Poke.Giggle, Poke.Annoyed, Poke.Dizzy }, series.Distinct());
+        Assert.Null(Click(1));                                 // too dizzy
+        Assert.Equal(Poke.Forgive, Click(6));
+        Assert.Equal(Poke.Hello, Click(6));
+        Assert.Equal(Poke.Wake, Click(90, PetMood.Asleep));
+        Assert.Equal(Poke.Busy, Click(6, PetMood.Typing));
+    }
+
+    [Fact]
+    public void Eyes_TurnTowardsThePointer_WithinTheirRim()
+    {
+        Assert.Equal(default, OwlPet.Towards(default));
+        Assert.Equal(new System.Windows.Vector(-9, 0), OwlPet.Towards(new(-2000, 0)));
+        var near = OwlPet.Towards(new(0, 50));
+        Assert.InRange(near.Y, 0.5, 8);
+        Assert.InRange(OwlPet.Towards(new(900, 900)).Length, 8.99, 9.01);
+    }
+
+    [Fact]
+    public void EveryReaction_HasLines_AndTheyDoNotRepeat()
+    {
+        var lines = new PetLines(new Random(1));
+        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Append("night").Append("caps"))
+        {
+            var said = Enumerable.Range(0, 20).Select(_ => lines.Pick(group)).ToList();
+            Assert.DoesNotContain("", said);
+            Assert.All(said.Zip(said.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+        }
     }
 
     [Fact]

@@ -8,60 +8,64 @@ namespace OwOWinDeployer.App.Services.Sys;
 /// part of the L-shaped ISO Enter key. A null legend means "ask the current keyboard layout".</summary>
 public sealed record KeyCap(int Id, Rect Bounds, string? Legend, bool IsModifier, Rect? Extra = null);
 
-/// <summary>The key positions of a full-size keyboard, in its ANSI (US) or ISO (European) form.</summary>
+/// <summary>The key positions of a laptop keyboard, in its ANSI (US) or ISO (European) form.</summary>
 public static class KeyMap
 {
-    public const double Width = 22.5, Height = 6.25;
-    /// <summary>Left edges of the arrow/navigation block and of the number pad.</summary>
-    public const double NavigationX = 15.25, NumpadX = 18.5;
+    public const double Width = 15, Height = 6;
 
     /// <summary>The key next to the left Shift that only ISO keyboards have.</summary>
     public const int IsoOnlyKey = 0x56;
 
     public static IReadOnlyList<KeyCap> Build(bool iso)
     {
-        var keys = new List<KeyCap>(105);
+        var keys = new List<KeyCap>(80);
         void Key(int id, double x, double y, string? legend = null, double w = 1, double h = 1, bool modifier = false)
             => keys.Add(new KeyCap(id, new Rect(x, y, w, h), legend, modifier));
         void Row(double x, double y, int firstId, int count) { for (var i = 0; i < count; i++) Key(firstId + i, x + i, y); }
 
         Key(0x01, 0, 0, "Esc", modifier: true);
-        for (var i = 0; i < 12; i++) Key(i < 10 ? 0x3B + i : 0x57 + i - 10, 2 + i + i / 4 * 0.5, 0, $"F{i + 1}", modifier: i is >= 4 and < 8);
-        Key(0x137, 15.25, 0, "Prt", modifier: true); Key(0x46, 16.25, 0, "Scr", modifier: true); Key(0x21D, 17.25, 0, "Pse", modifier: true);
+        for (var i = 0; i < 12; i++) Key(i < 10 ? 0x3B + i : 0x57 + i - 10, 1 + i, 0, $"F{i + 1}", modifier: true);
+        Key(0x137, 13, 0, "Prt", modifier: true); Key(0x153, 14, 0, "Del", modifier: true);
 
-        const double r1 = 1.25, r2 = 2.25, r3 = 3.25, r4 = 4.25, r5 = 5.25;
-        Key(0x29, 0, r1); Row(1, r1, 0x02, 12); Key(0x0E, 13, r1, "⌫", 2, modifier: true);
-        Key(0x0F, 0, r2, "Tab", 1.5, modifier: true); Row(1.5, r2, 0x10, 12);
-        Key(0x3A, 0, r3, "Caps", 1.75, modifier: true); Row(1.75, r3, 0x1E, 11);
+        Key(0x29, 0, 1); Row(1, 1, 0x02, 12); Key(0x0E, 13, 1, "⌫", 2, modifier: true);
+        Key(0x0F, 0, 2, "Tab", 1.5, modifier: true); Row(1.5, 2, 0x10, 12);
+        Key(0x3A, 0, 3, "Caps", 1.75, modifier: true); Row(1.75, 3, 0x1E, 11);
         if (iso)
         {
-            Key(0x2B, 12.75, r3);
-            keys.Add(new KeyCap(0x1C, new Rect(13.75, r2, 1.25, 2), "⏎", true, new Rect(13.5, r2, 1.5, 1)));
-            Key(0x2A, 0, r4, "Shift", 1.25, modifier: true); Key(IsoOnlyKey, 1.25, r4);
+            Key(0x2B, 12.75, 3);
+            keys.Add(new KeyCap(0x1C, new Rect(13.75, 2, 1.25, 2), "⏎", true, new Rect(13.5, 2, 1.5, 1)));
+            Key(0x2A, 0, 4, "Shift", 1.25, modifier: true); Key(IsoOnlyKey, 1.25, 4);
         }
         else
         {
-            Key(0x2B, 13.5, r2, w: 1.5);
-            Key(0x1C, 12.75, r3, "Enter", 2.25, modifier: true);
-            Key(0x2A, 0, r4, "Shift", 2.25, modifier: true);
+            Key(0x2B, 13.5, 2, w: 1.5);
+            Key(0x1C, 12.75, 3, "Enter", 2.25, modifier: true);
+            Key(0x2A, 0, 4, "Shift", 2.25, modifier: true);
         }
-        Row(2.25, r4, 0x2C, 10); Key(0x36, 12.25, r4, "Shift", 2.75, modifier: true);
+        Row(2.25, 4, 0x2C, 10); Key(0x36, 12.25, 4, "Shift", 2.75, modifier: true);
 
-        Key(0x1D, 0, r5, "Ctrl", 1.25, modifier: true); Key(0x15B, 1.25, r5, "Win", 1.25, modifier: true); Key(0x38, 2.5, r5, "Alt", 1.25, modifier: true);
-        Key(0x39, 3.75, r5, "", 6.25);
-        Key(0x138, 10, r5, iso ? "AltGr" : "Alt", 1.25, modifier: true); Key(0x15C, 11.25, r5, "Win", 1.25, modifier: true);
-        Key(0x15D, 12.5, r5, "☰", 1.25, modifier: true); Key(0x11D, 13.75, r5, "Ctrl", 1.25, modifier: true);
-
-        Key(0x152, 15.25, r1, "Ins", modifier: true); Key(0x147, 16.25, r1, "Hm", modifier: true); Key(0x149, 17.25, r1, "PU", modifier: true);
-        Key(0x153, 15.25, r2, "Del", modifier: true); Key(0x14F, 16.25, r2, "End", modifier: true); Key(0x151, 17.25, r2, "PD", modifier: true);
-        Key(0x148, 16.25, r4, "↑", modifier: true); Key(0x14B, 15.25, r5, "←", modifier: true); Key(0x150, 16.25, r5, "↓", modifier: true); Key(0x14D, 17.25, r5, "→", modifier: true);
-
-        Key(0x45, 18.5, r1, "Num", modifier: true); Key(0x135, 19.5, r1, "/", modifier: true); Key(0x37, 20.5, r1, "*", modifier: true); Key(0x4A, 21.5, r1, "-", modifier: true);
-        for (var i = 0; i < 3; i++) { Key(0x47 + i, 18.5 + i, r2, $"{7 + i}"); Key(0x4B + i, 18.5 + i, r3, $"{4 + i}"); Key(0x4F + i, 18.5 + i, r4, $"{1 + i}"); }
-        Key(0x4E, 21.5, r2, "+", h: 2, modifier: true); Key(0x11C, 21.5, r4, "⏎", h: 2, modifier: true);
-        Key(0x52, 18.5, r5, "0", 2); Key(0x53, 20.5, r5, ".");
+        Key(0x1D, 0, 5, "Ctrl", 1.25, modifier: true); Key(0x15B, 1.25, 5, "Win", 1.25, modifier: true); Key(0x38, 2.5, 5, "Alt", 1.25, modifier: true);
+        Key(0x39, 3.75, 5, "", 5.75);
+        Key(0x138, 9.5, 5, iso ? "AltGr" : "Alt", 1.25, modifier: true); Key(0x11D, 10.75, 5, "Ctrl", 1.25, modifier: true);
+        Key(0x14B, 12, 5, "←", modifier: true); Key(0x14D, 14, 5, "→", modifier: true);
+        Key(0x148, 13, 5, "↑", h: 0.5, modifier: true); Key(0x150, 13, 5.5, "↓", h: 0.5, modifier: true);
         return keys;
     }
+
+    /// <summary>The key that stands for <paramref name="id"/> on this small keyboard: digits of the number pad are
+    /// shown on the number row, and Home, End, Page Up and Page Down on the arrows they share a cap with on laptops.
+    /// Other keys the board lacks keep their id and are simply not shown.</summary>
+    public static int Shown(int id) => id switch
+    {
+        0x4F or 0x50 or 0x51 => id - 0x4F + 0x02,   // 1 2 3
+        0x4B or 0x4C or 0x4D => id - 0x4B + 0x05,   // 4 5 6
+        0x47 or 0x48 or 0x49 => id - 0x47 + 0x08,   // 7 8 9
+        0x52 => 0x0B,                               // 0
+        0x11C => 0x1C,                              // Enter
+        0x147 => 0x14B, 0x14F => 0x14D, 0x149 => 0x148, 0x151 => 0x150,
+        0x15C => 0x15B,                             // right Windows key
+        _ => id,
+    };
 
     /// <summary>What the key types with a given Windows keyboard layout, e.g. "Z" where a US keyboard has "Y".</summary>
     public static string Legend(int id, IntPtr layout)

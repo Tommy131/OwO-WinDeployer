@@ -12,10 +12,15 @@
     <SolidColorBrush x:Key="Board" Color="#D5E5FB" />
     <SolidColorBrush x:Key="Pressed" Color="#3FA2F7" />
   </UserControl.Resources>
-  <!-- The owl sits behind the typing block of the keyboard and slides over to the arrows and the number pad. -->
-  <Canvas x:Name="Scene" Width="374" Height="256" AutomationProperties.Name="{DynamicResource S.pet.owl}">
-    <Canvas x:Name="Owl" Canvas.Left="17">
-    <Canvas.RenderTransform><TranslateTransform x:Name="Slide" /></Canvas.RenderTransform>
+  <Canvas x:Name="Scene" Width="269" Height="228" AutomationProperties.Name="{DynamicResource S.pet.owl}">
+    <Canvas x:Name="Owl" Canvas.Left="24.5" Cursor="Hand">
+    <Canvas.RenderTransform>
+      <TransformGroup>
+        <RotateTransform x:Name="Tilt" CenterX="110" CenterY="150" />
+        <TranslateTransform x:Name="Hop" />
+        <TranslateTransform x:Name="Slide" />
+      </TransformGroup>
+    </Canvas.RenderTransform>
     <Canvas>
       <Canvas.RenderTransform><ScaleTransform x:Name="Body" CenterX="110" CenterY="156" /></Canvas.RenderTransform>
       <!-- white outline keeps the figure visible on a dark wallpaper -->
@@ -29,7 +34,7 @@
         <Canvas.RenderTransform><ScaleTransform x:Name="Lids" CenterY="68" /></Canvas.RenderTransform>
         <Ellipse Canvas.Left="61" Canvas.Top="44" Width="48" Height="48" Fill="{StaticResource Face}" />
         <Ellipse Canvas.Left="111" Canvas.Top="44" Width="48" Height="48" Fill="{StaticResource Face}" />
-        <Canvas>
+        <Canvas x:Name="Pupils">
           <Canvas.RenderTransform><TranslateTransform x:Name="Gaze" /></Canvas.RenderTransform>
           <Ellipse Canvas.Left="74" Canvas.Top="57" Width="24" Height="24" Fill="{StaticResource FeatherDark}" />
           <Ellipse Canvas.Left="122" Canvas.Top="57" Width="24" Height="24" Fill="{StaticResource FeatherDark}" />
@@ -39,7 +44,21 @@
       </Canvas>
       <Path x:Name="EyesClosed" Visibility="Collapsed" Stroke="{StaticResource Face}" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             Data="M 68,68 Q 85,82 102,68 M 118,68 Q 135,82 152,68" />
-      <!-- Caps Lock: a determined look -->
+      <Path x:Name="EyesHappy" Visibility="Collapsed" Stroke="{StaticResource Face}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            Data="M 68,76 Q 85,54 102,76 M 118,76 Q 135,54 152,76" />
+      <Canvas x:Name="EyesDizzy" Visibility="Collapsed">
+        <Ellipse Canvas.Left="61" Canvas.Top="44" Width="48" Height="48" Fill="{StaticResource Face}" />
+        <Ellipse Canvas.Left="111" Canvas.Top="44" Width="48" Height="48" Fill="{StaticResource Face}" />
+        <Path Stroke="{StaticResource FeatherDark}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Data="M 85,68 A 4,4 0 0 1 91,72 A 9,9 0 0 1 76,72 A 12,12 0 0 1 88,55 A 15,15 0 0 1 100,72">
+          <Path.RenderTransform><RotateTransform x:Name="SpinLeft" CenterX="85" CenterY="68" /></Path.RenderTransform>
+        </Path>
+        <Path Stroke="{StaticResource FeatherDark}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Data="M 135,68 A 4,4 0 0 1 141,72 A 9,9 0 0 1 126,72 A 12,12 0 0 1 138,55 A 15,15 0 0 1 150,72">
+          <Path.RenderTransform><RotateTransform x:Name="SpinRight" CenterX="135" CenterY="68" /></Path.RenderTransform>
+        </Path>
+      </Canvas>
+      <!-- Caps Lock: a determined look; also when annoyed -->
       <Path x:Name="Brows" Visibility="Collapsed" Stroke="{StaticResource FeatherDark}" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             Data="M 66,44 L 102,56 M 154,44 L 118,56" />
       <Path Fill="{StaticResource Beak}" Data="M 100,82 Q 110,76 120,82 L 112,97 Q 110,100 108,97 Z" />
@@ -55,10 +74,18 @@
     </Canvas>
     </Canvas>
 
-    <pet:KeyboardBoard x:Name="Board" Canvas.Top="138" />
+    <pet:KeyboardBoard x:Name="Board" Canvas.Top="134" />
 
     <!-- drawn in code, from the shoulder to the key -->
     <Path x:Name="LeftWing" Fill="{StaticResource FeatherDark}" Stroke="{StaticResource Face}" StrokeThickness="2" StrokeLineJoin="Round" />
     <Path x:Name="RightWing" Fill="{StaticResource FeatherDark}" Stroke="{StaticResource Face}" StrokeThickness="2" StrokeLineJoin="Round" />
+
+    <!-- speech bubble, above the head; it reaches into the space its owner leaves over the scene -->
+    <StackPanel x:Name="Bubble" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="12" Padding="10,6">
+        <TextBlock x:Name="Words" FontSize="13" MaxWidth="230" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+      </Border>
+      <Path x:Name="Tail" HorizontalAlignment="Left" Margin="0,-1,0,0" Data="M 0,0 L 7,10 L 14,0" Fill="{DynamicResource CardBg}" Stroke="{DynamicResource BorderStrong}" />
+    </StackPanel>
   </Canvas>
 </UserControl>

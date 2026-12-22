@@ -18,25 +18,18 @@
       <Setter Property="Width" Value="28" />
       <Setter Property="Height" Value="26" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="Margin" Value="2" />
       <Setter Property="Focusable" Value="False" />
     </Style>
   </Window.Resources>
   <Grid x:Name="Root" Cursor="SizeAll">
     <Grid.LayoutTransform><ScaleTransform x:Name="Zoom" /></Grid.LayoutTransform>
     <StackPanel>
-      <!-- one row for both, above the owl: the buttons appear under the pointer, the keys while typing -->
-      <Grid x:Name="TopRow" Height="32" MinWidth="190">
-        <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+      <!-- room for the pressed keys and for what the owl says -->
+      <Grid x:Name="TopRow" MinWidth="190">
+        <Border x:Name="KeyChip" Style="{StaticResource Chip}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" Visibility="Collapsed">
           <TextBlock x:Name="KeyText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
         </Border>
-        <StackPanel x:Name="Tools" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Arrow" Visibility="Collapsed">
-          <Button x:Name="PauseButton" Style="{StaticResource Tool}"><TextBlock x:Name="PauseGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
-          <Button x:Name="PinButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.pin}" AutomationProperties.Name="{DynamicResource S.widget.pin}">
-            <TextBlock x:Name="PinGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
-          <Button x:Name="CloseButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.close}" AutomationProperties.Name="{DynamicResource S.widget.close}">
-            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
-        </StackPanel>
       </Grid>
       <pet:OwlPet x:Name="Owl" HorizontalAlignment="Center" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,4">
@@ -44,6 +37,14 @@
         <Border x:Name="NumChip" Style="{StaticResource Chip}"><TextBlock x:Name="NumText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=NumChip}" /></Border>
         <Border x:Name="ScrollChip" Style="{StaticResource Chip}"><TextBlock x:Name="ScrollText" FontSize="12" Foreground="{Binding (TextElement.Foreground), ElementName=ScrollChip}" /></Border>
       </StackPanel>
+    </StackPanel>
+    <!-- appear under the pointer -->
+    <StackPanel x:Name="Tools" VerticalAlignment="Top" Cursor="Arrow" Visibility="Collapsed">
+      <Button x:Name="PauseButton" Style="{StaticResource Tool}"><TextBlock x:Name="PauseGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+      <Button x:Name="PinButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.pin}" AutomationProperties.Name="{DynamicResource S.widget.pin}">
+        <TextBlock x:Name="PinGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+      <Button x:Name="CloseButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.close}" AutomationProperties.Name="{DynamicResource S.widget.close}">
+        <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
     </StackPanel>
   </Grid>
 </Window>
