@@ -57,6 +57,47 @@ public sealed class FtpTransferPlanner
         }
     }
 
+    /// <summary>Expand remote entries into server-to-server requests. The whole tree is listed before anything is
+    /// returned: when both sides are the same server, copying a folder into itself would otherwise keep finding
+    /// the files it just wrote.</summary>
+    public async Task<IReadOnlyList<FtpTransferRequest>> PlanRelayAsync(
+        FtpConnectionSnapshot source,
+        IEnumerable<FtpRemoteEntry> entries,
+        string sourceDirectory,
+        string destinationDirectory,
+        Guid batchId,
+        CancellationToken cancellationToken)
+    {
+        if (_directorySessions == null)
+            throw new InvalidOperationException("A directory session factory is required for remote planning.");
+
+        using var session = await _directorySessions.ConnectAsync(source, cancellationToken).ConfigureAwait(false);
+        var requests = new List<FtpTransferRequest>();
+        await AddAsync(entries, sourceDirectory, destinationDirectory, 0).ConfigureAwait(false);
+        return requests;
+
+        async Task AddAsync(IEnumerable<FtpRemoteEntry> items, string from, string to, int depth)
+        {
+            // A server that reports a linked directory as a plain one can loop forever.
+            if (depth > MaxRelayDepth) throw new IOException($"The folder tree is too deep: {from}");
+            foreach (var entry in items)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // Names are kept as the source reports them; the executor rejects the ones that are unsafe.
+                var sourcePath = from.TrimEnd('/') + "/" + entry.Name;
+                var destinationPath = to.TrimEnd('/') + "/" + entry.Name;
+                requests.Add(new FtpTransferRequest(FtpTransferDirection.Relay, sourcePath, destinationPath,
+                    entry.IsDir ? 0 : entry.Size, batchId,
+                    entry.IsDir ? FtpTransferEntryKind.Directory : FtpTransferEntryKind.File));
+                if (entry.IsDir)
+                    await AddAsync(await session.ListAsync(sourcePath, cancellationToken).ConfigureAwait(false),
+                        sourcePath, destinationPath, depth + 1).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private const int MaxRelayDepth = 64;
+
     private static async IAsyncEnumerable<FtpTransferRequest> PlanLocalAsync(
         string localPath,
         string remotePath,

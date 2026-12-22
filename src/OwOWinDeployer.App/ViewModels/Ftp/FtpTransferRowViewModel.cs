@@ -14,16 +14,27 @@ public sealed class FtpTransferRowViewModel : ObservableObject
     public FtpTransferRowViewModel(FtpTransferJob job) => _job = job;
 
     public Guid Id => _job.Id;
+    public FtpTransferRequest Request => _job.Request;
     public FtpTransferState State => _job.State;
     public string Name => Path.GetFileName(_job.Request.Direction == FtpTransferDirection.Download
         ? _job.Request.SourcePath.TrimEnd('/', '\\')
         : _job.Request.SourcePath.TrimEnd('/', '\\'));
-    public string Target => _job.Request.DestinationPath;
-    public string DirectionIcon => _job.Request.Direction == FtpTransferDirection.Download ? "" : "";
-    public string DirectionText => Localizer.T(_job.Request.Direction == FtpTransferDirection.Download
-        ? "ftp.transfer.download" : "ftp.transfer.upload");
+    public string Target => _job.Request.DestinationName.Length > 0
+        ? $"{_job.Request.DestinationName} · {_job.Request.DestinationPath}" : _job.Request.DestinationPath;
+    public string DirectionIcon => _job.Request.Direction switch
+    {
+        FtpTransferDirection.Download => "\uE896",
+        FtpTransferDirection.Upload => "\uE898",
+        _ => "\uE8AB",
+    };
+    public string DirectionText => Localizer.T(_job.Request.Direction switch
+    {
+        FtpTransferDirection.Download => "ftp.transfer.download",
+        FtpTransferDirection.Upload => "ftp.transfer.upload",
+        _ => "ftp.transfer.relay",
+    });
     public string SizeText => _job.Request.Kind == FtpTransferEntryKind.Directory
-        ? Localizer.T("ftp.client.typeDir") : FtpRemoteRowVm.Human(_job.Request.Size);
+        ? Localizer.T("ftp.client.typeDir") : FtpRowVm.Human(_job.Request.Size);
     public double ProgressValue => _job.Request.Size > 0
         ? Math.Min(100, _job.BytesTransferred * 100.0 / _job.Request.Size)
         : State == FtpTransferState.Completed ? 100 : 0;

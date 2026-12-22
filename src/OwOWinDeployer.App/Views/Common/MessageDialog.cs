@@ -10,6 +10,7 @@ namespace OwOWinDeployer.App.Views.Common;
 /// Yes/No/Cancel/OK buttons in the OS UI language, which breaks i18n; this dialog draws the buttons itself
 /// with localized captions (<c>common.ok/cancel/yes/no</c>) and matches the app theme.
 ///
+/// Optional <c>confirmText</c> names the action on the confirming button instead of OK / Yes.
 /// Same call shape and return type as <c>MessageBox.Show(body, title, buttons, icon)</c> so call sites only
 /// swap the type name. Lives in namespace <c>OwOWinDeployer.App</c> so both ViewModels and Views resolve
 /// <c>Dialogs.Show</c> with no extra using.
@@ -17,14 +18,14 @@ namespace OwOWinDeployer.App.Views.Common;
 public static class Dialogs
 {
     public static MessageBoxResult Show(string body, string title,
-        MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None)
+        MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None, string? confirmText = null)
     {
         // Must run on the UI thread; marshal if a caller is on a worker thread.
         var disp = Application.Current?.Dispatcher;
         if (disp != null && !disp.CheckAccess())
-            return disp.Invoke(() => Show(body, title, buttons, icon));
+            return disp.Invoke(() => Show(body, title, buttons, icon, confirmText));
 
-        var dlg = new MessageDialogWindow(body, title, buttons, icon);
+        var dlg = new MessageDialogWindow(body, title, buttons, icon, confirmText);
         if (Application.Current?.MainWindow is { } mw && !ReferenceEquals(mw, dlg) && mw.IsLoaded)
             dlg.Owner = mw;
         dlg.ShowDialog();
@@ -36,7 +37,7 @@ internal sealed class MessageDialogWindow : Window
 {
     public MessageBoxResult Result { get; private set; }
 
-    public MessageDialogWindow(string body, string title, MessageBoxButton buttons, MessageBoxImage icon)
+    public MessageDialogWindow(string body, string title, MessageBoxButton buttons, MessageBoxImage icon, string? confirmText = null)
     {
         Title = title;
         Width = 460;
@@ -89,7 +90,7 @@ internal sealed class MessageDialogWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 20, 0, 0),
         };
-        foreach (var (caption, result, isDefault, isCancel) in ButtonSpecs(buttons))
+        foreach (var (caption, result, isDefault, isCancel) in ButtonSpecs(buttons, confirmText))
         {
             var b = new Button { Content = caption, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsDefault = isDefault, IsCancel = isCancel };
             var styleKey = isDefault ? "PrimaryButton" : "MiniButton";
@@ -105,10 +106,10 @@ internal sealed class MessageDialogWindow : Window
     }
 
     // (caption, result, isDefault, isCancel) in left-to-right order.
-    private static IEnumerable<(string, MessageBoxResult, bool, bool)> ButtonSpecs(MessageBoxButton b)
+    private static IEnumerable<(string, MessageBoxResult, bool, bool)> ButtonSpecs(MessageBoxButton b, string? confirmText)
     {
-        string ok = Localizer.T("common.ok"), cancel = Localizer.T("common.cancel"),
-               yes = Localizer.T("common.yes"), no = Localizer.T("common.no");
+        string ok = confirmText ?? Localizer.T("common.ok"), cancel = Localizer.T("common.cancel"),
+               yes = confirmText ?? Localizer.T("common.yes"), no = Localizer.T("common.no");
         return b switch
         {
             MessageBoxButton.OKCancel => new[]

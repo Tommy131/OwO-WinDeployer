@@ -6,6 +6,8 @@ public enum FtpTransferDirection
 {
     Download,
     Upload,
+    /// <summary>From one remote server to another, streamed through this process.</summary>
+    Relay,
 }
 
 public enum FtpTransferEntryKind
@@ -33,7 +35,17 @@ public sealed record FtpTransferRequest(
     string DestinationPath,
     long Size,
     Guid BatchId,
-    FtpTransferEntryKind Kind = FtpTransferEntryKind.File);
+    FtpTransferEntryKind Kind = FtpTransferEntryKind.File)
+{
+    /// <summary>What to do when the destination file exists by the time it is written.</summary>
+    public FtpConflictPolicy Conflict { get; init; } = FtpConflictPolicy.Fail;
+
+    /// <summary>The connected server on either side; <see cref="Guid.Empty"/> is this computer.</summary>
+    public Guid SourceServer { get; init; }
+    public Guid DestinationServer { get; init; }
+    /// <summary>Name of the destination server for display.</summary>
+    public string DestinationName { get; init; } = "";
+}
 
 public sealed record FtpConnectionSnapshot(
     string Host,
@@ -135,15 +147,21 @@ public interface IFtpTransferSessionFactory
     Task<IFtpTransferSession> ConnectAsync(FtpConnectionSnapshot connection, CancellationToken cancellationToken);
 }
 
-public interface IFtpTransferSession : IDisposable
+/// <summary>File operations every write to a server needs, whatever the source of the data.</summary>
+public interface IFtpRemoteFiles : IDisposable
+{
+    Task<bool> FileExistsAsync(string remotePath, CancellationToken cancellationToken);
+    Task EnsureDirectoryAsync(string remotePath, CancellationToken cancellationToken);
+    Task DeleteAsync(string remotePath, CancellationToken cancellationToken);
+    Task RenameAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken);
+}
+
+public interface IFtpTransferSession : IFtpRemoteFiles
 {
     Task DownloadAsync(string remotePath, string localPath, IProgress<long>? progress, CancellationToken cancellationToken);
     Task DownloadRangeAsync(string remotePath, string localPath, long offset, long length,
         IProgress<long>? progress, CancellationToken cancellationToken);
     Task UploadAsync(string localPath, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken);
-    Task EnsureDirectoryAsync(string remotePath, CancellationToken cancellationToken);
-    Task DeleteAsync(string remotePath, CancellationToken cancellationToken);
-    Task RenameAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken);
 }
 
 public interface IFtpDirectorySessionFactory
@@ -156,6 +174,34 @@ public interface IFtpDirectorySession : IDisposable
     Task<IReadOnlyList<FtpRemoteEntry>> ListAsync(string remotePath, CancellationToken cancellationToken);
 }
 
+/// <summary>What a server-to-server copy needs from either side.</summary>
+public interface IFtpRelaySession : IFtpRemoteFiles
+{
+    Task DownloadToAsync(string remotePath, Stream output, IProgress<long>? progress, CancellationToken cancellationToken);
+    Task UploadFromAsync(Stream input, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken);
+    Task<long?> GetFileSizeAsync(string remotePath, CancellationToken cancellationToken);
+}
+
+public interface IFtpRelaySessionFactory
+{
+    Task<IFtpRelaySession> ConnectAsync(FtpConnectionSnapshot connection, CancellationToken cancellationToken);
+}
+
+/// <summary>What to do when the destination file already exists.</summary>
+public enum FtpConflictPolicy
+{
+    Fail,
+    Overwrite,
+}
+
+public sealed class FtpDestinationExistsException : IOException
+{
+    public FtpDestinationExistsException(string remotePath)
+        : base($"The destination file already exists: {remotePath}") => RemotePath = remotePath;
+
+    public string RemotePath { get; }
+}
+
 public sealed class FtpRangeNotSupportedException : IOException
 {
     public FtpRangeNotSupportedException(string message) : base(message) { }
@@ -164,7 +210,7 @@ public sealed class FtpRangeNotSupportedException : IOException
 public sealed class FtpUploadCleanupException : IOException
 {
     public FtpUploadCleanupException(string remotePath, Exception innerException)
-        : base($"Upload was canceled, but the partial remote file could not be removed: {remotePath}", innerException)
+        : base($"The upload did not finish, and the partial remote file could not be removed: {remotePath}", innerException)
         => RemotePath = remotePath;
 
     public string RemotePath { get; }

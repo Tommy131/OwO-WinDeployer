@@ -23,6 +23,7 @@ public sealed class FtpViewModel : ObservableObject
         ShowServerCommand = new RelayCommand(_ => Select(0));
         ShowConfigCommand = new RelayCommand(_ => Select(1));
         ShowClientCommand = new RelayCommand(_ => Select(2));
+        Select(Math.Clamp(SettingsStore.Load().FtpTab, 0, 2), remember: false);
     }
 
     private int _tab;
@@ -37,8 +38,9 @@ public sealed class FtpViewModel : ObservableObject
     public RelayCommand ShowConfigCommand { get; }
     public RelayCommand ShowClientCommand { get; }
 
-    private void Select(int t)
+    private void Select(int t, bool remember = true)
     {
+        if (remember && t != _tab) SettingsStore.SetFtpTab(t);
         _tab = t;
         Current = t switch { 1 => Config, 2 => Client, _ => (object)Server };
         OnPropertyChanged(nameof(IsServerTab));

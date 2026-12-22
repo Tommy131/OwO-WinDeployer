@@ -17,13 +17,14 @@ public sealed record FtpRemoteEntry(string Name, bool IsDir, long Size, DateTime
 /// <summary>A minimal, zero-dependency FTP / FTPS client used by the 客户端 tab to browse a remote server and
 /// transfer files. Supports plain FTP, explicit FTPS (AUTH TLS) and implicit FTPS, passive data transfers,
 /// and MLSD with a LIST fallback. Self-signed server certs are accepted (ad-hoc usage).</summary>
-public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
+public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession, IFtpRelaySession
 {
     private TcpClient? _tcp;
     private Stream _ctrl = Stream.Null;
     private string _host = "";
     private int _port;
     private bool _secure;
+    private byte[]? _controlCert;
     private readonly byte[] _rbuf = new byte[4096];
     private int _rpos, _rlen;
 
@@ -61,7 +62,8 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
         if (_secure)
         {
             await SendAsync("PBSZ 0", ct);
-            await SendAsync("PROT P", ct);
+            var prot = await SendAsync("PROT P", ct);
+            if (prot.Code != 200) throw new IOException(Localizer.Format("ftp.client.dataNotEncrypted", prot.Text));
         }
 
         var u = await SendAsync("USER " + user, ct);
@@ -87,6 +89,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
                 TargetHost = _host,
                 EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
             }, to.Token);
+        _controlCert = ssl.RemoteCertificate?.GetRawCertData();
         _ctrl = ssl;
         _secure = true;
         _rpos = _rlen = 0;
@@ -117,6 +120,12 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
         Log?.Invoke(Localizer.Format("ftp.client.certChanged", _host));
         return false;   // pinned cert changed → refuse the connection
     }
+
+    /// <summary>The data channel must present the certificate already accepted on the control channel (or one the
+    /// system trusts), otherwise someone in between could read the files while the login stays protected.</summary>
+    private bool ValidateDataCert(object sender, X509Certificate? cert, X509Chain? chain, SslPolicyErrors errors)
+        => errors == SslPolicyErrors.None ||
+           (cert != null && _controlCert != null && cert.GetRawCertData().AsSpan().SequenceEqual(_controlCert));
 
     // ── browsing ───────────────────────────────────────────────────────────────
     public async Task<List<FtpRemoteEntry>> ListAsync(CancellationToken ct)
@@ -165,6 +174,13 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
 
     public Task UpAsync(CancellationToken ct) => ChangeDirAsync("..", ct);
 
+    /// <summary>Whether the control connection still answers. Servers drop idle clients after a few minutes.</summary>
+    public async Task<bool> IsAliveAsync(CancellationToken ct)
+    {
+        try { return (await SendAsync("NOOP", ct)).Code is >= 200 and < 400; }
+        catch (Exception) when (!ct.IsCancellationRequested) { return false; }
+    }
+
     public async Task MakeDirAsync(string name, CancellationToken ct) => Expect(await SendAsync("MKD " + name, ct), 257);
     public async Task RemoveDirAsync(string name, CancellationToken ct) => Expect(await SendAsync("RMD " + name, ct), 250);
     public async Task DeleteAsync(string name, CancellationToken ct) => Expect(await SendAsync("DELE " + name, ct), 250);
@@ -176,7 +192,19 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
     }
 
     // ── transfers ──────────────────────────────────────────────────────────────
-    public async Task DownloadAsync(string remoteName, string localPath, IProgress<long>? progress, CancellationToken ct)
+    public Task DownloadAsync(string remoteName, string localPath, IProgress<long>? progress, CancellationToken ct)
+        => RetrieveAsync(remoteName, async data =>
+        {
+            await using var fs = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            await PumpAsync(data, fs, progress, ct);
+        }, ct);
+
+    /// <summary>Stream a remote file into <paramref name="output"/>, which stays open. Returns only after the
+    /// server confirmed the transfer, so a connection cut short is an error and not a short file.</summary>
+    public Task DownloadToAsync(string remoteName, Stream output, IProgress<long>? progress, CancellationToken ct)
+        => RetrieveAsync(remoteName, data => PumpAsync(data, output, progress, ct), ct);
+
+    private async Task RetrieveAsync(string remoteName, Func<Stream, Task> consume, CancellationToken ct)
     {
         var conn = await ConnectDataAsync(ct);
         try
@@ -184,8 +212,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
             var r = await SendAsync("RETR " + remoteName, ct);
             if (r.Code is not (150 or 125)) throw new IOException("下载失败：" + r.Text);
             var data = await SecureDataAsync(conn, ct);
-            await using (var fs = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                await PumpAsync(data, fs, progress, ct);
+            await consume(data);
             Close(data, conn);
             Expect(await ReadResponseAsync(ct), 226);
         }
@@ -232,7 +259,37 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
         }
     }
 
-    public async Task UploadAsync(string localPath, string remoteName, IProgress<long>? progress, CancellationToken ct)
+    public Task UploadAsync(string localPath, string remoteName, IProgress<long>? progress, CancellationToken ct)
+        => StoreAsync(remoteName, async data =>
+        {
+            await using var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            await PumpAsync(fs, data, progress, ct);
+        }, ct);
+
+    /// <summary>Store everything read from <paramref name="input"/> as a remote file.</summary>
+    public Task UploadFromAsync(Stream input, string remoteName, IProgress<long>? progress, CancellationToken ct)
+        => StoreAsync(remoteName, data => PumpAsync(input, data, progress, ct), ct);
+
+    /// <summary>The size of a remote file, or null when it is missing or the server does not support SIZE.</summary>
+    public async Task<long?> GetFileSizeAsync(string remotePath, CancellationToken ct)
+    {
+        var r = await SendAsync("SIZE " + remotePath, ct);
+        return r.Code == 213 && long.TryParse(r.Text.Trim(), out var size) ? size : null;
+    }
+
+    /// <summary>Whether a remote file exists. Falls back to listing the parent when SIZE is unsupported.</summary>
+    public async Task<bool> FileExistsAsync(string remotePath, CancellationToken ct)
+    {
+        var r = await SendAsync("SIZE " + remotePath, ct);
+        if (r.Code == 213) return true;
+        if (r.Code == 550) return false;
+        var slash = remotePath.LastIndexOf('/');
+        var parent = slash < 0 ? "" : slash == 0 ? "/" : remotePath[..slash];
+        var name = remotePath[(slash + 1)..];
+        return (await ListPathAsync(parent, ct)).Any(e => !e.IsDir && e.Name == name);
+    }
+
+    private async Task StoreAsync(string remoteName, Func<Stream, Task> produce, CancellationToken ct)
     {
         var conn = await ConnectDataAsync(ct);
         try
@@ -240,8 +297,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
             var r = await SendAsync("STOR " + remoteName, ct);
             if (r.Code is not (150 or 125)) throw new IOException("上传失败：" + r.Text);
             var data = await SecureDataAsync(conn, ct);
-            await using (var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                await PumpAsync(fs, data, progress, ct);
+            await produce(data);
             // Signal EOF gracefully so the server reads a clean end (TLS close_notify / TCP FIN), not a reset.
             if (data is SslStream ssl) { try { await ssl.ShutdownAsync(); } catch { } }
             else { try { conn.Client.Shutdown(SocketShutdown.Send); } catch { } }
@@ -428,7 +484,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession
     {
         Stream s = conn.GetStream();
         if (!_secure) return s;
-        var ssl = new SslStream(s, leaveInnerStreamOpen: false, (_, _, _, _) => true);
+        var ssl = new SslStream(s, leaveInnerStreamOpen: false, ValidateDataCert);
         using (var to = LinkTimeout(ct))
             await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {

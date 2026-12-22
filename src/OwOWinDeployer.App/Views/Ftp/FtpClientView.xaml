@@ -1,7 +1,8 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Ftp.FtpClientView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
+             xmlns:local="clr-namespace:OwOWinDeployer.App.Views.Ftp">
   <UserControl.Resources>
     <Style x:Key="Lbl" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12" />
@@ -18,21 +19,12 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Disconnected: full connection form. -->
-    <Border Grid.Row="0" Padding="16,12">
-      <Border.Style>
-        <Style TargetType="Border" BasedOn="{StaticResource Card}">
-          <Setter Property="Visibility" Value="Visible" />
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding Connected}" Value="True">
-              <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
+    <!-- new connection -->
+    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12"
+            Visibility="{Binding FormOpen, Converter={StaticResource BoolToVis}}">
       <StackPanel>
         <!-- saved credentials (site manager) -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
+        <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
           <TextBlock Text="{DynamicResource S.ftp.client.profileLabel}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,8,0" />
           <ComboBox Width="240" Height="30" VerticalAlignment="Center" ItemsSource="{Binding Profiles}"
                     SelectedItem="{Binding SelectedProfile}" TextSearch.TextPath="Name">
@@ -46,8 +38,8 @@
           <Button Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}" Margin="6,0,0,0" Command="{Binding DeleteProfileCommand}" />
           <TextBlock Text="{DynamicResource S.ftp.client.profileTip}" FontSize="11"
                      Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal">
+        </WrapPanel>
+        <WrapPanel>
           <StackPanel Margin="0,0,12,0">
             <TextBlock Text="{DynamicResource S.ftp.client.host}" Style="{StaticResource Lbl}" />
             <TextBox Width="220" Padding="8,5" b:InputFilter.Mode="host" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
@@ -65,192 +57,35 @@
             <PasswordBox x:Name="PwBox" Width="140" Padding="8,5"
                          Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderStrong}" />
           </StackPanel>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+        </WrapPanel>
+        <WrapPanel Margin="0,10,0,0" VerticalAlignment="Center">
           <RadioButton Content="{DynamicResource S.ftp.client.plaintext}" GroupName="cliTls" IsChecked="{Binding IsTlsNone}" Margin="0,0,14,0" />
           <RadioButton Content="{DynamicResource S.ftp.client.tlsExplicit}" GroupName="cliTls" IsChecked="{Binding IsTlsExplicit}" Margin="0,0,14,0" />
           <RadioButton Content="{DynamicResource S.ftp.client.tlsImplicit}" GroupName="cliTls" IsChecked="{Binding IsTlsImplicit}" Margin="0,0,20,0" />
           <Button Content="{DynamicResource S.ftp.client.connect}" Style="{StaticResource OkButton}" Margin="0,0,8,0" Command="{Binding ConnectCommand}" />
-          <TextBlock Text="{Binding StatusText}" FontSize="12.5" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Connected}" Value="True">
-                    <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-        </StackPanel>
+          <Button Content="{DynamicResource S.common.cancel}" Style="{StaticResource MiniButton}" Command="{Binding CloseFormCommand}" />
+        </WrapPanel>
       </StackPanel>
     </Border>
 
-    <!-- Connected: compact identity and endpoint strip. -->
-    <Border Grid.Row="0" Height="44" Padding="12,0">
-      <Border.Style>
-        <Style TargetType="Border" BasedOn="{StaticResource Card}">
-          <Setter Property="Visibility" Value="Collapsed" />
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding Connected}" Value="True">
-              <Setter Property="Visibility" Value="Visible" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
-      <DockPanel LastChildFill="True">
-        <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.client.disconnect}"
-                Style="{StaticResource DangerButton}" Command="{Binding DisconnectCommand}" />
-        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,10,0"
-                 Fill="{DynamicResource OkFg}" VerticalAlignment="Center" />
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{Binding ConnectedTitle}" FontSize="12.5" FontWeight="SemiBold"
-                     Foreground="{DynamicResource TextPrimary}" />
-          <TextBlock Text="{Binding ConnectedDetails}" FontSize="10.5"
-                     Foreground="{DynamicResource TextTertiary}" TextTrimming="CharacterEllipsis"
-                     ToolTip="{Binding ConnectedDetails}" />
-        </StackPanel>
-      </DockPanel>
-    </Border>
-
-    <!-- dual pane -->
-    <Grid Grid.Row="1" Margin="0,12,0,0">
+    <!-- two equal sides, each showing the local disk or any connected server -->
+    <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" MinWidth="240" />
         <ColumnDefinition Width="12" />
-        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" MinWidth="240" />
       </Grid.ColumnDefinitions>
-
-      <!-- local -->
-      <Border Grid.Column="0" Style="{StaticResource Card}" Padding="2">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <TextBlock Grid.Row="0" Text="{DynamicResource S.ftp.client.local}" FontWeight="SemiBold" FontSize="13" Margin="12,10,12,2" />
-          <DockPanel Grid.Row="1" Margin="10,0,10,6">
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.ftp.client.up}" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding LocalUpCommand}" />
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.ftp.client.pickDir}" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding PickLocalCommand}" />
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.client.upload}" Style="{StaticResource InfoButton}" Command="{Binding UploadCommand}"
-                    ToolTip="{DynamicResource S.ftp.client.uploadTip}" />
-            <TextBlock Text="{Binding LocalDir}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
-                       VerticalAlignment="Center" Margin="6,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding LocalDir}" />
-          </DockPanel>
-          <DataGrid x:Name="LocalGrid" Grid.Row="2" ItemsSource="{Binding LocalEntries}" SelectedItem="{Binding SelectedLocal}"
-                    AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False"
-                    GridLinesVisibility="Horizontal" Background="Transparent" Margin="6,0,6,6"
-                    MouseDoubleClick="LocalGrid_MouseDoubleClick" PreviewMouseRightButtonDown="Grid_RightSelect"
-                    SelectionMode="Extended" SelectionChanged="LocalGrid_SelectionChanged">
-            <DataGrid.ContextMenu>
-              <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                <MenuItem Header="{DynamicResource S.ftp.client.open}" Style="{StaticResource ThemedMenuItem}"
-                          Command="{Binding PlacementTarget.DataContext.OpenLocalItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="{DynamicResource S.ftp.client.uploadToRemote}" Style="{StaticResource ThemedMenuItem}"
-                          Command="{Binding PlacementTarget.DataContext.UploadCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
-                </MenuItem>
-                <Separator Style="{StaticResource ThemedSeparator}" />
-                <MenuItem Header="{DynamicResource S.common.rename}" Style="{StaticResource ThemedMenuItem}"
-                          Command="{Binding PlacementTarget.DataContext.RenameLocalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}"
-                          Command="{Binding PlacementTarget.DataContext.DeleteLocalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
-                </MenuItem>
-              </ContextMenu>
-            </DataGrid.ContextMenu>
-            <DataGrid.Columns>
-              <DataGridTemplateColumn Width="28">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-              <DataGridTextColumn Header="{DynamicResource S.ftp.col.name}" Binding="{Binding Name}" Width="*" />
-              <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="Auto" />
-              <DataGridTextColumn Header="{DynamicResource S.ftp.col.modified}" Binding="{Binding ModifiedText}" Width="Auto" />
-            </DataGrid.Columns>
-          </DataGrid>
-        </Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="160" />
+      </Grid.RowDefinitions>
+      <Border Grid.ColumnSpan="3" Background="{DynamicResource WarnBg}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+              Visibility="{Binding DragBlocked, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{DynamicResource S.ftp.pane.dragBlocked}" FontSize="12" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" />
       </Border>
-
-      <!-- remote -->
-      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="2">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <TextBlock Grid.Row="0" Text="{DynamicResource S.ftp.client.remote}" FontWeight="SemiBold" FontSize="13" Margin="12,10,12,2" />
-          <DockPanel Grid.Row="1" Margin="10,0,10,6">
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.ftp.client.up}" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding RemoteUpCommand}" />
-            <Button DockPanel.Dock="Left" Content="↻" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding RefreshRemoteCommand}" />
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.ftp.client.mkdir}" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding MkdirRemoteCommand}" />
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}" Command="{Binding DeleteRemoteCommand}" />
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.rename}" Style="{StaticResource MiniButton}" Margin="0,0,6,0" Command="{Binding RenameRemoteCommand}" />
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.client.download}" Style="{StaticResource InfoButton}" Margin="0,0,6,0" Command="{Binding DownloadCommand}"
-                    ToolTip="{DynamicResource S.ftp.client.downloadTip}" />
-            <TextBlock Text="{Binding RemoteDir}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
-                       VerticalAlignment="Center" Margin="6,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteDir}" />
-          </DockPanel>
-          <Grid Grid.Row="2">
-            <TextBlock Text="{DynamicResource S.ftp.client.noRemote}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}"
-                       Margin="14,10,0,0" VerticalAlignment="Top"
-                       Visibility="{Binding NoRemote, Converter={StaticResource BoolToVis}}" />
-            <DataGrid x:Name="RemoteGrid" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemote}"
-                      AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False"
-                      GridLinesVisibility="Horizontal" Background="Transparent" Margin="6,0,6,6"
-                      MouseDoubleClick="RemoteGrid_MouseDoubleClick" PreviewMouseRightButtonDown="Grid_RightSelect"
-                      SelectionMode="Extended" SelectionChanged="RemoteGrid_SelectionChanged">
-              <DataGrid.ContextMenu>
-                <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                  <MenuItem Header="{DynamicResource S.ftp.client.open}" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.DataContext.OpenRemoteItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                    <MenuItem.Icon><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="{DynamicResource S.ftp.client.downloadToLocal}" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.DataContext.DownloadCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                    <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
-                  </MenuItem>
-                  <Separator Style="{StaticResource ThemedSeparator}" />
-                  <MenuItem Header="{DynamicResource S.ftp.client.mkdir}" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.DataContext.MkdirRemoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                    <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="{DynamicResource S.common.rename}" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.DataContext.RenameRemoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                    <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.DataContext.DeleteRemoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                    <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
-                  </MenuItem>
-                </ContextMenu>
-              </DataGrid.ContextMenu>
-              <DataGrid.Columns>
-                <DataGridTemplateColumn Width="28">
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{DynamicResource S.ftp.col.name}" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="Auto" />
-                <DataGridTextColumn Header="{DynamicResource S.ftp.col.modified}" Binding="{Binding ModifiedText}" Width="Auto" />
-              </DataGrid.Columns>
-            </DataGrid>
-          </Grid>
-        </Grid>
-      </Border>
+      <local:FtpPaneView Grid.Row="1" Grid.Column="0" DataContext="{Binding Left}" />
+      <GridSplitter Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" Focusable="False" />
+      <local:FtpPaneView Grid.Row="1" Grid.Column="2" DataContext="{Binding Right}" />
     </Grid>
 
     <!-- Background transfer queue. -->
@@ -279,6 +114,9 @@
             <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.transfer.cancelAll}"
                     Style="{StaticResource DangerButton}" Command="{Binding CancelAllTransfersCommand}"
                     Margin="6,0,0,0" />
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.transfer.retryFailed}"
+                    Style="{StaticResource MiniButton}" Command="{Binding RetryFailedCommand}" Margin="6,0,0,0"
+                    Visibility="{Binding HasFailedTransfers, Converter={StaticResource BoolToVis}}" />
             <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.transfer.clearFinished}"
                     Style="{StaticResource MiniButton}" Command="{Binding ClearFinishedTransfersCommand}"
                     Margin="6,0,0,0" />
@@ -290,25 +128,30 @@
           </DockPanel>
           <DataGrid Grid.Row="1" ItemsSource="{Binding TransferRows}" AutoGenerateColumns="False" IsReadOnly="True"
                     HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
-                    Background="Transparent" BorderThickness="0" MaxHeight="220" MinHeight="76"
+                    Background="Transparent" BorderThickness="0" MaxHeight="150" MinHeight="76"
                     EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True"
                     VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
             <DataGrid.Columns>
-            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.direction}" Width="96">
+            <DataGridTemplateColumn Width="34">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding DirectionIcon}" FontFamily="Segoe MDL2 Assets" FontSize="13"
-                               Foreground="{DynamicResource Accent}" Margin="0,0,6,0" />
-                    <TextBlock Text="{Binding DirectionText}" />
-                  </StackPanel>
+                  <TextBlock Text="{Binding DirectionIcon}" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource Accent}"
+                             HorizontalAlignment="Center" ToolTip="{Binding DirectionText}" AutomationProperties.Name="{Binding DirectionText}" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="{DynamicResource S.ftp.col.name}" Binding="{Binding Name}" Width="*" />
-            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.target}" Binding="{Binding Target}" Width="1.2*" />
-            <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="82" />
-            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.progress}" Width="130">
+            <DataGridTemplateColumn Header="{DynamicResource S.ftp.col.name}" Width="*" MinWidth="70">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" /></DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.target}" Width="1.6*" MinWidth="80">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate><TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}" /></DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="70" />
+            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.progress}" Width="96">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Grid>
@@ -321,9 +164,9 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.speed}" Binding="{Binding SpeedText}" Width="86" />
-            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.eta}" Binding="{Binding EtaText}" Width="94" />
-            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.status}" Width="150">
+            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.speed}" Binding="{Binding SpeedText}" Width="76" />
+            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.eta}" Binding="{Binding EtaText}" Width="76" />
+            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.status}" Width="90">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText}">
@@ -344,11 +187,10 @@
             <DataGridTemplateColumn Width="40">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                          Style="{StaticResource MiniButton}" Padding="5,2"
-                          ToolTip="{DynamicResource S.ftp.transfer.cancel}"
+                  <Button Style="{StaticResource MiniButton}" Padding="5,2"
+                          ToolTip="{DynamicResource S.ftp.transfer.cancel}" AutomationProperties.Name="{DynamicResource S.ftp.transfer.cancel}"
                           Command="{Binding DataContext.CancelTransferCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                          CommandParameter="{Binding}" />
+                          CommandParameter="{Binding}"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
@@ -359,7 +201,7 @@
     </Border>
 
     <StackPanel Grid.Row="3" Margin="2,7,0,0">
-      <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
+      <TextBlock Text="{Binding Note}" AutomationProperties.LiveSetting="Polite" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                  TextWrapping="Wrap" Margin="0,0,0,5" />
       <Expander Header="{DynamicResource S.ftp.transfer.protocolLog}" IsExpanded="False"
                 Foreground="{DynamicResource TextSecondary}" FontSize="11.5">

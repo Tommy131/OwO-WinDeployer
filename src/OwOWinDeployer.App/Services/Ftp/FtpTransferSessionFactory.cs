@@ -1,7 +1,7 @@
 namespace OwOWinDeployer.App.Services.Ftp;
 
 /// <summary>Creates an authenticated FTP session for one isolated transfer or directory scan.</summary>
-public sealed class FtpTransferSessionFactory : IFtpTransferSessionFactory, IFtpDirectorySessionFactory
+public sealed class FtpTransferSessionFactory : IFtpTransferSessionFactory, IFtpDirectorySessionFactory, IFtpRelaySessionFactory
 {
     public event Action<string>? Log;
 
@@ -29,4 +29,8 @@ public sealed class FtpTransferSessionFactory : IFtpTransferSessionFactory, IFtp
     async Task<IFtpDirectorySession> IFtpDirectorySessionFactory.ConnectAsync(
         FtpConnectionSnapshot connection, CancellationToken cancellationToken)
         => (IFtpDirectorySession)await ConnectAsync(connection, cancellationToken).ConfigureAwait(false);
+
+    async Task<IFtpRelaySession> IFtpRelaySessionFactory.ConnectAsync(
+        FtpConnectionSnapshot connection, CancellationToken cancellationToken)
+        => (IFtpRelaySession)await ConnectAsync(connection, cancellationToken).ConfigureAwait(false);
 }

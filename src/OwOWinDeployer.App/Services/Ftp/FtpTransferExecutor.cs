@@ -58,6 +58,7 @@ public sealed class FtpTransferExecutor : IFtpTransferExecutor, IDisposable
 
     private async Task DownloadAsync(FtpTransferRequest request, IProgress<long> progress, CancellationToken cancellationToken)
     {
+        RejectExistingLocal(request);
         var destinationDir = Path.GetDirectoryName(request.DestinationPath);
         if (!string.IsNullOrEmpty(destinationDir)) Directory.CreateDirectory(destinationDir);
         var temporaryPath = request.DestinationPath + ".owo-part-" + Guid.NewGuid().ToString("N");
@@ -88,7 +89,8 @@ public sealed class FtpTransferExecutor : IFtpTransferExecutor, IDisposable
             if (request.Size > 0 && actualSize != request.Size)
                 throw new IOException($"Downloaded size mismatch: expected {request.Size}, got {actualSize}.");
 
-            File.Move(temporaryPath, request.DestinationPath, overwrite: true);
+            RejectExistingLocal(request);
+            File.Move(temporaryPath, request.DestinationPath, overwrite: request.Conflict == FtpConflictPolicy.Overwrite);
         }
         finally
         {
@@ -174,33 +176,32 @@ public sealed class FtpTransferExecutor : IFtpTransferExecutor, IDisposable
 
     private async Task UploadAsync(FtpTransferRequest request, IProgress<long> progress, CancellationToken cancellationToken)
     {
-        var temporaryRemotePath = TemporaryRemotePath(request.DestinationPath);
+        var temporaryRemotePath = FtpRemotePublisher.SiblingPath(request.DestinationPath, "owo-upload");
+        var started = false;
         try
         {
             using var slot = await AcquireConnectionAsync(cancellationToken).ConfigureAwait(false);
             using var session = await _sessions.ConnectAsync(_connection, cancellationToken).ConfigureAwait(false);
+            await FtpRemotePublisher.EnsureNoConflictAsync(session, request.DestinationPath, request.Conflict,
+                cancellationToken).ConfigureAwait(false);
             var parent = RemoteParent(request.DestinationPath);
             if (parent.Length > 0) await session.EnsureDirectoryAsync(parent, cancellationToken).ConfigureAwait(false);
             long completed = 0;
             var aggregate = new FtpInlineProgress<long>(delta => progress.Report(Interlocked.Add(ref completed, delta)));
+            started = true;
             await session.UploadAsync(request.SourcePath, temporaryRemotePath, aggregate, cancellationToken).ConfigureAwait(false);
-            await session.RenameAsync(temporaryRemotePath, request.DestinationPath, cancellationToken).ConfigureAwait(false);
+            await FtpRemotePublisher.PublishAsync(session, temporaryRemotePath, request.DestinationPath, request.Conflict,
+                cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception transferError) when (cancellationToken.IsCancellationRequested)
+        catch (Exception transferError) when (started)
         {
-            try
-            {
-                using var cleanupCancellation = new CancellationTokenSource(_cleanupTimeout);
-                var cleanupToken = cleanupCancellation.Token;
-                using var slot = await AcquireConnectionAsync(cleanupToken).ConfigureAwait(false);
-                using var cleanupSession = await _sessions.ConnectAsync(_connection, cleanupToken).ConfigureAwait(false);
-                await cleanupSession.DeleteAsync(temporaryRemotePath, cleanupToken).ConfigureAwait(false);
-            }
-            catch (Exception cleanupError)
-            {
-                throw new FtpUploadCleanupException(temporaryRemotePath, cleanupError);
-            }
-            throw new OperationCanceledException("Upload was canceled.", transferError, cancellationToken);
+            var removed = await FtpRemotePublisher.TryRemoveAsync(
+                async token => await _sessions.ConnectAsync(_connection, token).ConfigureAwait(false),
+                temporaryRemotePath, _cleanupTimeout).ConfigureAwait(false);
+            if (!removed) throw new FtpUploadCleanupException(temporaryRemotePath, transferError);
+            if (cancellationToken.IsCancellationRequested)
+                throw new OperationCanceledException("Upload was canceled.", transferError, cancellationToken);
+            throw;
         }
     }
 
@@ -208,6 +209,12 @@ public sealed class FtpTransferExecutor : IFtpTransferExecutor, IDisposable
     {
         await _connectionSlots.WaitAsync(cancellationToken).ConfigureAwait(false);
         return new SemaphoreLease(_connectionSlots);
+    }
+
+    private static void RejectExistingLocal(FtpTransferRequest request)
+    {
+        if (request.Conflict == FtpConflictPolicy.Fail && File.Exists(request.DestinationPath))
+            throw new FtpDestinationExistsException(request.DestinationPath);
     }
 
     private static void TryDelete(string path)
@@ -220,15 +227,6 @@ public sealed class FtpTransferExecutor : IFtpTransferExecutor, IDisposable
         var normalized = path.Replace('\\', '/').TrimEnd('/');
         var slash = normalized.LastIndexOf('/');
         return slash < 0 ? "" : slash == 0 ? "/" : normalized[..slash];
-    }
-
-    private static string TemporaryRemotePath(string destinationPath)
-    {
-        var normalized = destinationPath.Replace('\\', '/');
-        var slash = normalized.LastIndexOf('/');
-        var parent = slash < 0 ? "" : normalized[..(slash + 1)];
-        var name = slash < 0 ? normalized : normalized[(slash + 1)..];
-        return $"{parent}.{name}.owo-upload-{Guid.NewGuid():N}";
     }
 
     public void Dispose() => _connectionSlots.Dispose();

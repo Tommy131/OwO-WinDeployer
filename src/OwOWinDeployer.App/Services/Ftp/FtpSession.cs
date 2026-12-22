@@ -326,6 +326,15 @@ internal sealed class FtpSession
                 var port = int.Parse(n[4]) * 256 + int.Parse(n[5]);
                 _activeEp = new IPEndPoint(ip, port);
             }
+            // Only dial back to the client itself. Any other target would let a logged-in user reach machines
+            // on this network through the server (FTP bounce).
+            var peer = (_client.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv6();
+            if (!_activeEp.Address.MapToIPv6().Equals(peer) || _activeEp.Port < 1024)
+            {
+                _activeEp = null;
+                await SendAsync(504, "只允许连接回客户端自身的地址");
+                return;
+            }
             await SendAsync(200, "PORT 命令成功");
         }
         catch { await SendAsync(501, "地址解析失败"); }

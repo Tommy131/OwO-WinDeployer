@@ -2,121 +2,93 @@ using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
-using OwOWinDeployer.App;
-using OwOWinDeployer.App.Services;
 using OwOWinDeployer.App.Services.Ftp;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Ftp;
 
-public sealed class FtpRemoteRowVm : ObservableObject
+/// <summary>What is being dragged, pasted or sent: rows of an open place, or files from outside the app
+/// (<see cref="From"/> is null).</summary>
+public sealed record FtpDrag(FtpPaneViewModel? From, IReadOnlyList<FtpRowVm> Rows)
 {
-    public FtpRemoteEntry Model { get; }
-    public FtpRemoteRowVm(FtpRemoteEntry m) { Model = m; }
-    public string Name => Model.Name;
-    public bool IsDir => Model.IsDir;
-    public string Icon => Model.IsDir ? "" : "";       // folder / document (Segoe MDL2)
-    public string TypeText => Model.IsDir ? Localizer.T("ftp.client.typeDir") : Localizer.T("ftp.client.typeFile");
-    public string SizeText => Model.IsDir ? "" : Human(Model.Size);
-    public string ModifiedText => Model.Modified?.ToString("yyyy-MM-dd HH:mm") ?? "";
-
-    // Per-entry permission gating from the MLSD `perm` fact. When the server reports no perm (empty),
-    // assume allowed — a generic FTP server may not advertise perms and we shouldn't false-disable.
-    private bool HasPerm(char c) => Model.Perm.Length == 0 || Model.Perm.IndexOf(c) >= 0;
-    public bool CanDownload => Model.IsDir ? (HasPerm('e') || HasPerm('l')) : HasPerm('r');
-    public bool CanRename => HasPerm('f');
-    public bool CanDelete => HasPerm('d');
-
-    internal static string Human(long b) => b >= 1024L * 1024 * 1024 ? $"{b / 1024.0 / 1024 / 1024:0.0} GB"
-        : b >= 1024 * 1024 ? $"{b / 1024.0 / 1024:0.0} MB" : b >= 1024 ? $"{b / 1024.0:0.0} KB" : $"{b} B";
+    public static FtpDrag FromFiles(IEnumerable<string> paths)
+        => new(null, paths.Select(p => new FtpRowVm(System.IO.Directory.Exists(p) ? new DirectoryInfo(p) : new FileInfo(p))).ToList());
 }
 
-public sealed class FtpLocalRowVm : ObservableObject
-{
-    public FtpLocalRowVm(string path, bool isDir, bool isUp = false)
-    {
-        Path = path; IsDir = isDir; IsUp = isUp;
-        Name = isUp ? ".." : System.IO.Path.GetFileName(path);
-        if (string.IsNullOrEmpty(Name)) Name = path;   // drive root
-        try { Size = isDir ? 0 : new FileInfo(path).Length; } catch { }
-        try { Modified = File.GetLastWriteTime(path); } catch { }
-    }
-    public string Path { get; }
-    public bool IsDir { get; }
-    public bool IsUp { get; }
-    public string Name { get; }
-    public long Size { get; }
-    public DateTime Modified { get; }
-    public string Icon => IsUp ? "" : IsDir ? "" : "";
-    public string TypeText => IsUp ? Localizer.T("ftp.client.typeUp") : IsDir ? Localizer.T("ftp.client.typeDir") : Localizer.T("ftp.client.typeFile");
-    public string SizeText => IsDir ? "" : FtpRemoteRowVm.Human(Size);
-    public string ModifiedText => IsUp ? "" : Modified.ToString("yyyy-MM-dd HH:mm");
-}
-
-/// <summary>The 客户端 tab: connect to a remote FTP/FTPS server and transfer files between a local folder
-/// (left) and the remote directory (right).</summary>
+/// <summary>The 客户端 tab: any number of connected servers next to the local disk, two of them on screen at a
+/// time, and one queue for uploads, downloads and server-to-server copies.</summary>
 public sealed class FtpClientViewModel : LocalizedObject
 {
-    private FtpClient? _client;
-    private CancellationTokenSource? _cts;
-    private FtpConnectionSnapshot? _connectionSnapshot;
-    private FtpTransferSessionFactory? _transferSessions;
-    private FtpTransferExecutor? _transferExecutor;
-    private FtpTransferCoordinator? _transferCoordinator;
-    private FtpTransferPlanner? _transferPlanner;
+    private readonly FtpTransferSessionFactory _sessions = new();
+    private readonly FtpTransferRouter _router;
+    private readonly FtpTransferCoordinator _queue;
+    private readonly FtpTransferPlanner _planner;
     private readonly FtpLogBuffer _logBuffer = new();
     private readonly ConcurrentDictionary<Guid, FtpTransferJob> _dirtyTransferJobs = new();
-    private readonly List<CancellationTokenSource> _planningCancellations = new();
-    private readonly object _planningGate = new();
-    private TaskCompletionSource _planningIdle = CompletedSource();
+    private readonly HashSet<CancellationTokenSource> _planning = new();   // UI thread only
     private readonly Dictionary<Guid, FtpTransferRowViewModel> _transferRowsById = new();
-    private readonly HashSet<Guid> _hiddenTransferIds = new();
     private readonly System.Windows.Threading.DispatcherTimer _transferUiTimer;
-    private int _planningCount;
-    private bool _disconnecting;
+    private FtpSideViewModel _connectFor;
 
     public FtpClientViewModel()
     {
-        _localDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        ConnectCommand = new RelayCommand(_ => _ = ConnectAsync(), _ => !Connected && !Busy);
-        DisconnectCommand = new RelayCommand(_ => _ = DisconnectAsync(), _ => Connected && !_disconnecting);
-        RefreshRemoteCommand = new RelayCommand(_ => _ = ListRemoteAsync(), _ => Connected && !Busy);
-        RemoteUpCommand = new RelayCommand(_ => _ = RemoteUpAsync(), _ => Connected && !Busy);
-        OpenRemoteCommand = new RelayCommand(p => { if (p is FtpRemoteRowVm r) _ = OpenRemoteAsync(r); });
-        DownloadCommand = new RelayCommand(_ => _ = DownloadAsync(), _ => Connected && !Busy &&
-            (_selRemotes.Count > 0 ? _selRemotes.All(r => r.CanDownload) : SelectedRemote is { CanDownload: true }));
-        UploadCommand = new RelayCommand(_ => _ = UploadAsync(), _ => Connected && !Busy && (_selLocals.Count > 0 || SelectedLocal is { IsUp: false }));
-        DeleteRemoteCommand = new RelayCommand(_ => _ = DeleteRemoteAsync(), _ => Connected && !Busy &&
-            (_selRemotes.Count > 0 ? _selRemotes.All(r => r.CanDelete) : SelectedRemote is { CanDelete: true }));
-        MkdirRemoteCommand = new RelayCommand(_ => _ = MkdirRemoteAsync(), _ => Connected && !Busy);
-        RenameRemoteCommand = new RelayCommand(_ => _ = RenameRemoteAsync(), _ => Connected && !Busy && _selRemotes.Count <= 1 && SelectedRemote is { CanRename: true });
-        OpenRemoteItemCommand = new RelayCommand(_ => _ = OpenRemoteItemAsync(), _ => Connected && !Busy && SelectedRemote is { CanDownload: true });
+        _sessions.Log += AppendLog;
+        _router = new FtpTransferRouter(_sessions);
+        _queue = new FtpTransferCoordinator(_router, _fileConcurrency);
+        _queue.JobChanged += job => _dirtyTransferJobs[job.Id] = job;
+        _planner = new FtpTransferPlanner(_sessions);
 
-        OpenLocalCommand = new RelayCommand(p => { if (p is FtpLocalRowVm r) OpenLocal(r); });
-        OpenLocalItemCommand = new RelayCommand(_ => OpenLocalItem(), _ => SelectedLocal is { IsUp: false });
-        RenameLocalCommand = new RelayCommand(_ => RenameLocal(), _ => !Busy && _selLocals.Count <= 1 && SelectedLocal is { IsUp: false });
-        DeleteLocalCommand = new RelayCommand(_ => DeleteLocal(), _ => !Busy && (_selLocals.Count > 0 || SelectedLocal is { IsUp: false }));
-        LocalUpCommand = new RelayCommand(_ => LocalUp());
-        PickLocalCommand = new RelayCommand(_ => PickLocal());
+        Left = new FtpSideViewModel(this, isLeft: true);
+        Right = new FtpSideViewModel(this, isLeft: false);
+        _connectFor = Right;
+        var local = new FtpLocalPaneViewModel();
+        local.Reported += text => Note = text;
+        Places.Add(local);
+        Left.Pane = local;
+        _ = local.NavigateAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
+        ConnectCommand = new RelayCommand(_ => _ = ConnectAsync(), _ => !Connecting);
+        ConnectSiteCommand = new RelayCommand(p => { if (p is FtpClientProfile site) { SelectedProfile = null; SelectedProfile = site; _ = ConnectAsync(); } }, _ => !Connecting);
+        CloseFormCommand = new RelayCommand(_ => FormOpen = false, _ => !Connecting);
+        DisconnectCommand = new RelayCommand(p => { if (p is FtpSessionViewModel session) _ = DisconnectAsync(session); });
         SaveProfileCommand = new RelayCommand(_ => SaveProfile());
         DeleteProfileCommand = new RelayCommand(_ => DeleteProfile(), _ => SelectedProfile != null);
-        CancelTransferCommand = new RelayCommand(p => { if (p is FtpTransferRowViewModel row) CancelTransfer(row); },
+        CancelTransferCommand = new RelayCommand(p => { if (p is FtpTransferRowViewModel row) { _queue.Cancel(row.Id); RefreshTransferUi(); } },
             p => p is FtpTransferRowViewModel { CanCancel: true });
         CancelAllTransfersCommand = new RelayCommand(_ => CancelAllTransfers(), _ => HasActiveTransfers);
-        ClearFinishedTransfersCommand = new RelayCommand(_ => ClearFinishedTransfers(),
-            _ => TransferRows.Any(x => x.State is FtpTransferState.Completed or FtpTransferState.Canceled));
-        ToggleTransferQueueCommand = new RelayCommand(_ => QueueExpanded = !QueueExpanded, _ => HasTransfers);
+        ClearFinishedTransfersCommand = new RelayCommand(_ => RemoveRows(IsFinished), _ => TransferRows.Any(IsFinished));
+        RetryFailedCommand = new RelayCommand(_ => RetryFailed(), _ => HasFailedTransfers);
         LoadProfiles();
-        ListLocal();
 
-        _transferUiTimer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(250),
-        };
+        _transferUiTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _transferUiTimer.Tick += (_, _) => RefreshTransferUi();
         _transferUiTimer.Start();
     }
+
+    // ── places and sides ─────────────────────────────────────────────────────
+    /// <summary>The local disk followed by every connected server.</summary>
+    public ObservableCollection<FtpPaneViewModel> Places { get; } = new();
+    public IEnumerable<FtpSessionViewModel> Sessions => Places.OfType<FtpSessionViewModel>();
+    public FtpSideViewModel Left { get; }
+    public FtpSideViewModel Right { get; }
+
+    /// <summary>Windows blocks drags from a normal Explorer into an elevated window.</summary>
+    public bool DragBlocked => AppInfo.IsAdministrator;
+
+    private string _note = Localizer.T("ftp.client.note");
+    public string Note { get => _note; set => Set(ref _note, value); }
+
+    private string _logText = "";
+    public string LogText { get => _logText; private set => Set(ref _logText, value); }
+
+    // ── new connection ───────────────────────────────────────────────────────
+    private bool _formOpen;
+    public bool FormOpen { get => _formOpen; private set => Set(ref _formOpen, value); }
+
+    private bool _connecting;
+    public bool Connecting { get => _connecting; private set { if (Set(ref _connecting, value)) Requery(); } }
+
+    public void ShowConnectForm(FtpSideViewModel side) { _connectFor = side; FormOpen = true; }
 
     // ── connection form ────────────────────────────────────────────────────────
     private string _host = ""; public string Host { get => _host; set => Set(ref _host, value); }
@@ -136,27 +108,245 @@ public sealed class FtpClientViewModel : LocalizedObject
         else if (m != "implicit" && _port == 990) Port = 21;
     }
 
-    // ── state ────────────────────────────────────────────────────────────────
-    private bool _connected; public bool Connected { get => _connected; private set { if (Set(ref _connected, value)) { OnPropertyChanged(nameof(StatusBrush)); OnPropertyChanged(nameof(StatusText)); Requery(); } } }
-    private bool _busy; public bool Busy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(StatusText)); Requery(); } } }
-    public string StatusText => _connected ? Localizer.Format("ftp.client.connected", Host) : _busy ? Localizer.T("ftp.client.connecting") : Localizer.T("ftp.client.notConnected");
-    public string StatusBrush => _connected ? "OkFg" : "TextTertiary";
-    private string _connectedDisplayName = "";
-    public string ConnectedTitle => Localizer.Format("ftp.client.connectedAs", _connectedDisplayName);
-    public string ConnectedDetails => _connectionSnapshot == null ? "" : Localizer.Format("ftp.client.connectedDetails",
-        string.IsNullOrWhiteSpace(_connectionSnapshot.UserName) ? Localizer.T("ftp.client.anonymous") : _connectionSnapshot.UserName,
-        _connectionSnapshot.Host, _connectionSnapshot.Port, TlsText(_connectionSnapshot.TlsMode));
+    public RelayCommand ConnectCommand { get; }
+    public RelayCommand ConnectSiteCommand { get; }
+    public RelayCommand CloseFormCommand { get; }
+    public RelayCommand DisconnectCommand { get; }
+    public RelayCommand SaveProfileCommand { get; }
+    public RelayCommand DeleteProfileCommand { get; }
+    public RelayCommand CancelTransferCommand { get; }
+    public RelayCommand CancelAllTransfersCommand { get; }
+    public RelayCommand ClearFinishedTransfersCommand { get; }
+    public RelayCommand RetryFailedCommand { get; }
 
-    private string _note = Localizer.T("ftp.client.note");
-    public string Note { get => _note; set => Set(ref _note, value); }
+    public async Task ConnectAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Host)) { Note = Localizer.T("ftp.client.requireHost"); return; }
+        if (Connecting) return;
+        var side = _connectFor;
+        var host = Host.Trim();
+        var connection = new FtpConnectionSnapshot(host, Port, _tlsMode, UserName, Password, SessionName(host));
+        Connecting = true;
+        Note = Localizer.T("ftp.client.connectingNote");
+        try
+        {
+            FtpClient? client;
+            while ((client = await OpenAsync(connection)) == null) { /* the user trusted the new certificate */ }
+            var session = new FtpSessionViewModel(client, connection, AppendLog);
+            session.Reported += text => Note = text;
+            _router.Add(session.Id, connection);
+            Places.Add(session);
+            side.Pane = session;
+            _connectFor = Right;
+            FormOpen = false;
+            await session.RefreshAsync();
+            AuditLog.Action($"FTP 客户端连接 {host}:{connection.Port} · TLS {connection.TlsMode}");
+            Note = Localizer.Format("ftp.client.connectedNote", connection.DisplayName);
+        }
+        catch (Exception ex)
+        {
+            Note = Localizer.Format("ftp.client.connectFailed",
+                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message);
+        }
+        finally { Connecting = false; }
+    }
 
-    private string _logText = "";
-    public string LogText { get => _logText; private set => Set(ref _logText, value); }
+    /// <summary>Null means: the certificate had changed, the user accepted it, try again.</summary>
+    private async Task<FtpClient?> OpenAsync(FtpConnectionSnapshot c)
+    {
+        var client = new FtpClient();
+        client.Log += AppendLog;
+        try
+        {
+            await client.ConnectAsync(c.Host, c.Port, c.TlsMode, c.UserName, c.Password, CancellationToken.None);
+            // A wrong encryption mode often logs in and then fails on the data connection, so only a listing
+            // proves the connection is usable.
+            await client.ListAsync(CancellationToken.None);
+            return client;
+        }
+        catch (Exception ex)
+        {
+            client.Dispose();
+            if (client.PendingCertThumbprint is not { } thumbprint || ex is OperationCanceledException) throw;
+            if (Dialogs.Show(Localizer.Format("ftp.client.certChangedRetrust", c.Host, thumbprint[..16]),
+                    Localizer.T("ftp.client.certChangedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) throw;
+            FtpTrustStore.Remove($"{c.Host}:{c.Port}");
+            return null;
+        }
+    }
 
-    // ── background transfer queue ─────────────────────────────────────────────
+    private string SessionName(string host)
+    {
+        var name = SelectedProfile is { } p && p.Host.Equals(host, StringComparison.OrdinalIgnoreCase) && p.Port == Port && p.UserName == UserName
+            ? p.Name
+            : Localizer.Format("ftp.client.profileDefaultName",
+                string.IsNullOrWhiteSpace(UserName) ? Localizer.T("ftp.client.anonymous") : UserName, host, Port);
+        var unique = name;
+        for (var i = 2; Sessions.Any(x => x.Title == unique); i++) unique = $"{name} ({i})";
+        return unique;
+    }
+
+    /// <summary>Asks before a session is closed; receives the number of its unfinished transfers.</summary>
+    public Func<FtpSessionViewModel, int, bool> ConfirmDisconnect { get; set; } = (session, running) =>
+    {
+        var text = Localizer.Format("ftp.client.disconnectConfirm", session.Title);
+        if (running > 0) text += "\n\n" + Localizer.Format("ftp.client.disconnectRunning", running);
+        return Dialogs.Show(text, Localizer.T("ftp.transfer.disconnectTitle"), MessageBoxButton.OKCancel,
+            running > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question, Localizer.T("ftp.client.disconnect")) == MessageBoxResult.OK;
+    };
+
+    private async Task DisconnectAsync(FtpSessionViewModel session)
+    {
+        bool Uses(FtpTransferJob job) => job.Request.SourceServer == session.Id || job.Request.DestinationServer == session.Id;
+        List<FtpTransferJob> Running() => _queue.Jobs.Where(j => Uses(j) && !j.Completion.IsCompleted).ToList();
+        if (!ConfirmDisconnect(session, Running().Count) || !Places.Contains(session)) return;
+        var running = Running();   // the queue kept moving while the question was open
+
+        foreach (var side in new[] { Left, Right })
+            if (ReferenceEquals(side.Pane, session))
+                side.Pane = Places.FirstOrDefault(x => !ReferenceEquals(x, session) && !ReferenceEquals(x, side.Other.Pane));
+        Places.Remove(session);
+        session.Dispose();   // also stops a folder scan that involves this server
+        foreach (var job in running) _queue.Cancel(job.Id);
+        // Canceled uploads still delete their partial file, which needs the server's entry in the router.
+        try { await Task.WhenAll(running.Select(j => j.Completion)).WaitAsync(TimeSpan.FromSeconds(10)); } catch (TimeoutException) { }
+        _router.Remove(session.Id);
+        Note = Localizer.Format("ftp.client.disconnectedFrom", session.Title);
+    }
+
+    // ── moving files ─────────────────────────────────────────────────────────
+    /// <summary>Asks what to do about files that already exist; receives their names.</summary>
+    public Func<IReadOnlyList<string>, FtpConflictChoice> AskConflict { get; set; } =
+        names => FtpConflictDialog.Ask(names);
+
+    /// <summary>Asks before files are moved inside a server.</summary>
+    public Func<string, bool> ConfirmMove { get; set; } = text =>
+        Dialogs.Show(text, Localizer.T("ftp.pane.moveTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    /// <summary>What dropping would do, or null when it is not possible there.</summary>
+    public string? DescribeDrop(FtpDrag drag, FtpPaneViewModel to, string folder)
+    {
+        if (drag.Rows.Count == 0 || folder.Length == 0) return null;
+        if (ReferenceEquals(drag.From, to))
+        {
+            var separator = to.IsRemote ? "/" : "\\";
+            var inside = drag.Rows.Any(r => (folder + separator).StartsWith(r.Path.TrimEnd('/', '\\') + separator, StringComparison.OrdinalIgnoreCase));
+            return folder == to.Directory || inside ? null : Localizer.Format("ftp.pane.dropMove", drag.Rows.Count, folder);
+        }
+        if (!drag.Rows.All(r => r.CanRead)) return null;
+        if (drag.From?.IsRemote == true)
+            return Localizer.Format(to.IsRemote ? "ftp.pane.dropRelay" : "ftp.pane.dropDownload", drag.Rows.Count, folder);
+        return to.IsRemote ? Localizer.Format("ftp.pane.dropUpload", drag.Rows.Count, folder) : null;
+    }
+
+    public async Task DropAsync(FtpDrag drag, FtpPaneViewModel to, string folder)
+    {
+        if (DescribeDrop(drag, to, folder) is not { } description) return;
+        if (ReferenceEquals(drag.From, to))
+        {
+            if (ConfirmMove(description)) await to.MoveRowsAsync(drag.Rows, folder);
+            return;
+        }
+
+        var source = drag.From as FtpSessionViewModel;
+        var target = to as FtpSessionViewModel;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(source?.Closed ?? default, target?.Closed ?? default);
+        _planning.Add(stop);
+        QueueExpanded = true;
+        Note = Localizer.T("ftp.transfer.scanning");
+        IReadOnlyList<FtpTransferJob> jobs;
+        try
+        {
+            var plan = await Task.Run(() => PlanAsync(drag, source, target, folder, stop.Token), stop.Token);
+            using var listing = target == null ? null
+                : await ((IFtpDirectorySessionFactory)_sessions).ConnectAsync(target.Connection, stop.Token);
+            var conflicts = new FtpConflicts(folder, target == null, path => ListNamesAsync(listing, path, stop.Token));
+            var existing = await conflicts.FindAsync(plan);
+            if (existing.Count > 0)
+            {
+                stop.Token.ThrowIfCancellationRequested();
+                var choice = AskConflict(existing.Select(x => x.DestinationPath).ToList());
+                if (choice == FtpConflictChoice.Cancel) { Note = Localizer.T("ftp.transfer.notStarted"); return; }
+                plan = conflicts.Apply(plan, existing, choice);
+            }
+            stop.Token.ThrowIfCancellationRequested();
+            jobs = _queue.Enqueue(plan);
+            Note = Localizer.Format("ftp.transfer.queuedCount", plan.Count);
+        }
+        catch (OperationCanceledException) { Note = Localizer.T("ftp.transfer.allCanceled"); return; }
+        catch (Exception ex) { Note = Localizer.Format("ftp.transfer.planFailed", ex.Message); return; }
+        finally { _planning.Remove(stop); }
+
+        AuditLog.Action($"FTP 加入传输队列 {jobs.Count} 项 → {to.Title} {folder}");
+        await RefreshWhenDoneAsync(jobs, to);
+    }
+
+    private async Task<IReadOnlyList<FtpTransferRequest>> PlanAsync(
+        FtpDrag drag, FtpSessionViewModel? source, FtpSessionViewModel? target, string folder, CancellationToken token)
+    {
+        var batch = Guid.NewGuid();
+        var plan = new List<FtpTransferRequest>();
+        if (source == null)
+            await foreach (var request in _planner.PlanUploadsAsync(drag.Rows.Select(x => x.Path), folder, batch, token)) plan.Add(request);
+        else
+        {
+            var entries = drag.Rows.Select(x => x.Entry!).ToList();
+            var from = drag.Rows[0].Path[..^(drag.Rows[0].Name.Length + 1)];
+            if (target == null)
+                await foreach (var request in _planner.PlanDownloadsAsync(source.Connection, entries, from, folder, batch, token)) plan.Add(request);
+            else plan.AddRange(await _planner.PlanRelayAsync(source.Connection, entries, from, folder, batch, token));
+        }
+        return plan.Select(x => x with
+        {
+            SourceServer = source?.Id ?? Guid.Empty,
+            DestinationServer = target?.Id ?? Guid.Empty,
+            DestinationName = target?.Title ?? "",
+        }).ToList();
+    }
+
+    private static async Task<IReadOnlyList<FtpExistingName>> ListNamesAsync(IFtpDirectorySession? server, string folder, CancellationToken token)
+        => server != null
+            ? (await server.ListAsync(folder, token)).Select(x => new FtpExistingName(x.Name, x.IsDir)).ToList()
+            : await Task.Run(() => new DirectoryInfo(folder).EnumerateFileSystemInfos()
+                .Select(x => new FtpExistingName(x.Name, x is DirectoryInfo)).ToList(), token);
+
+    private static async Task RefreshWhenDoneAsync(IReadOnlyList<FtpTransferJob> jobs, FtpPaneViewModel pane)
+    {
+        await Task.WhenAll(jobs.Select(x => x.Completion));
+        if (pane is not FtpSessionViewModel { Closed.IsCancellationRequested: true }) await pane.RefreshAsync();
+    }
+
+    /// <summary>Open a file with its program; one on a server is downloaded to the temp folder first.</summary>
+    public async Task OpenFileAsync(FtpPaneViewModel pane, FtpRowVm row)
+    {
+        try
+        {
+            var path = row.Path;
+            if (pane is FtpSessionViewModel session)
+            {
+                var folder = Path.Combine(Path.GetTempPath(), "OwOWinDeployerFtp");
+                System.IO.Directory.CreateDirectory(folder);
+                path = Path.Combine(folder, Guid.NewGuid().ToString("N") + "-" + FtpTransferPlanner.SafeLocalName(row.Name));
+                Note = Localizer.Format("ftp.client.openingRemote", row.Name);
+                var job = _queue.Enqueue(new[]
+                {
+                    new FtpTransferRequest(FtpTransferDirection.Download, row.Path, path, row.Size, Guid.NewGuid()) { SourceServer = session.Id },
+                }).Single();
+                await job.Completion;
+                if (job.State == FtpTransferState.Canceled) { Note = Localizer.T("ftp.transfer.canceled"); return; }
+                if (job.State != FtpTransferState.Completed) throw new IOException(job.Error ?? Localizer.T("ftp.transfer.failedGeneric"));
+                Note = Localizer.Format("ftp.client.openedRemote", row.Name);
+            }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) { Note = Localizer.Format("ftp.client.openFailed", ex.Message); }
+    }
+
+    // ── transfer queue ───────────────────────────────────────────────────────
     public ObservableCollection<FtpTransferRowViewModel> TransferRows { get; } = new();
     private bool _hasTransfers; public bool HasTransfers { get => _hasTransfers; private set => Set(ref _hasTransfers, value); }
-    private bool _hasActiveTransfers; public bool HasActiveTransfers { get => _hasActiveTransfers; private set { if (Set(ref _hasActiveTransfers, value)) Requery(); } }
+    private bool _hasActiveTransfers; public bool HasActiveTransfers { get => _hasActiveTransfers; private set => Set(ref _hasActiveTransfers, value); }
+    private bool _hasFailedTransfers; public bool HasFailedTransfers { get => _hasFailedTransfers; private set => Set(ref _hasFailedTransfers, value); }
     private bool _queueExpanded = true; public bool QueueExpanded { get => _queueExpanded; set => Set(ref _queueExpanded, value); }
     private string _transferSummary = ""; public string TransferSummary { get => _transferSummary; private set => Set(ref _transferSummary, value); }
     private string _aggregateSpeedText = "—"; public string AggregateSpeedText { get => _aggregateSpeedText; private set => Set(ref _aggregateSpeedText, value); }
@@ -167,53 +357,81 @@ public sealed class FtpClientViewModel : LocalizedObject
         set
         {
             var normalized = Math.Clamp(value, 1, 8);
-            if (!Set(ref _fileConcurrency, normalized)) return;
-            _transferCoordinator?.SetMaxConcurrentFiles(normalized);
+            if (Set(ref _fileConcurrency, normalized)) _queue.SetMaxConcurrentFiles(normalized);
         }
     }
     public IReadOnlyList<int> ConcurrencyOptions { get; } = Enumerable.Range(1, 8).ToArray();
 
-    // ── remote / local listings ──────────────────────────────────────────────
-    public ObservableCollection<FtpRemoteRowVm> RemoteEntries { get; } = new();
-    public ObservableCollection<FtpLocalRowVm> LocalEntries { get; } = new();
+    private static bool IsFinished(FtpTransferRowViewModel row) => row.State is FtpTransferState.Completed or FtpTransferState.Canceled;
 
-    private string _remoteDir = "/"; public string RemoteDir { get => _remoteDir; private set => Set(ref _remoteDir, value); }
-    private string _localDir; public string LocalDir { get => _localDir; private set => Set(ref _localDir, value); }
+    private void CancelAllTransfers()
+    {
+        foreach (var scan in _planning) scan.Cancel();
+        _queue.CancelAll();
+        Note = Localizer.T("ftp.transfer.allCanceling");
+        RefreshTransferUi();
+    }
 
-    private FtpRemoteRowVm? _selectedRemote;
-    public FtpRemoteRowVm? SelectedRemote { get => _selectedRemote; set { if (Set(ref _selectedRemote, value)) Requery(); } }
-    private FtpLocalRowVm? _selectedLocal;
-    public FtpLocalRowVm? SelectedLocal { get => _selectedLocal; set { if (Set(ref _selectedLocal, value)) Requery(); } }
+    private void RemoveRows(Func<FtpTransferRowViewModel, bool> which)
+    {
+        foreach (var row in TransferRows.Where(which).ToList())
+        {
+            if (!_queue.Remove(row.Id)) continue;
+            _dirtyTransferJobs.TryRemove(row.Id, out _);
+            _transferRowsById.Remove(row.Id);
+            TransferRows.Remove(row);
+        }
+        RefreshTransferUi();
+    }
 
-    // Multi-selection for batch transfer; kept in sync by the view's SelectionChanged handlers.
-    private IReadOnlyList<FtpRemoteRowVm> _selRemotes = Array.Empty<FtpRemoteRowVm>();
-    private IReadOnlyList<FtpLocalRowVm> _selLocals = Array.Empty<FtpLocalRowVm>();
-    public void SetRemoteSelection(System.Collections.IList items) { _selRemotes = items.OfType<FtpRemoteRowVm>().ToList(); Requery(); }
-    public void SetLocalSelection(System.Collections.IList items) { _selLocals = items.OfType<FtpLocalRowVm>().Where(x => !x.IsUp).ToList(); Requery(); }
+    private void RetryFailed()
+    {
+        var requests = TransferRows.Where(x => x.IsFailed).Select(x => x.Request).ToList();
+        RemoveRows(x => x.IsFailed);
+        var jobs = _queue.Enqueue(requests);
+        foreach (var pane in Places)
+        {
+            var own = jobs.Where(j => j.Request.DestinationServer == pane.Id).ToList();
+            if (own.Count > 0) _ = RefreshWhenDoneAsync(own, pane);
+        }
+    }
 
-    public RelayCommand ConnectCommand { get; }
-    public RelayCommand DisconnectCommand { get; }
-    public RelayCommand RefreshRemoteCommand { get; }
-    public RelayCommand RemoteUpCommand { get; }
-    public RelayCommand OpenRemoteCommand { get; }
-    public RelayCommand DownloadCommand { get; }
-    public RelayCommand UploadCommand { get; }
-    public RelayCommand DeleteRemoteCommand { get; }
-    public RelayCommand MkdirRemoteCommand { get; }
-    public RelayCommand RenameRemoteCommand { get; }
-    public RelayCommand OpenLocalCommand { get; }
-    public RelayCommand LocalUpCommand { get; }
-    public RelayCommand PickLocalCommand { get; }
-    public RelayCommand OpenRemoteItemCommand { get; }
-    public RelayCommand OpenLocalItemCommand { get; }
-    public RelayCommand RenameLocalCommand { get; }
-    public RelayCommand DeleteLocalCommand { get; }
-    public RelayCommand SaveProfileCommand { get; }
-    public RelayCommand DeleteProfileCommand { get; }
-    public RelayCommand CancelTransferCommand { get; }
-    public RelayCommand CancelAllTransfersCommand { get; }
-    public RelayCommand ClearFinishedTransfersCommand { get; }
-    public RelayCommand ToggleTransferQueueCommand { get; }
+    private void RefreshTransferUi()
+    {
+        if (_logBuffer.TryTakeSnapshot(out var logText)) LogText = logText;
+        foreach (var pair in _dirtyTransferJobs.ToArray())
+        {
+            if (!_dirtyTransferJobs.TryRemove(pair.Key, out var job)) continue;
+            if (!_transferRowsById.TryGetValue(job.Id, out var row))
+            {
+                row = new FtpTransferRowViewModel(job);
+                _transferRowsById.Add(job.Id, row);
+                TransferRows.Add(row);
+            }
+            row.Refresh();
+        }
+
+        var active = _planning.Count + TransferRows.Count(x => x.State is FtpTransferState.Connecting
+            or FtpTransferState.Transferring or FtpTransferState.Completing or FtpTransferState.Canceling);
+        var queued = TransferRows.Count(x => x.State == FtpTransferState.Queued);
+        var failed = TransferRows.Count(x => x.IsFailed);
+        var speed = TransferRows.Sum(x => x.BytesPerSecond);
+        HasTransfers = _planning.Count > 0 || TransferRows.Count > 0;
+        HasActiveTransfers = active > 0 || queued > 0;
+        HasFailedTransfers = failed > 0;
+        TransferSummary = Localizer.Format("ftp.transfer.summary", active, queued)
+            + (failed > 0 ? " · " + Localizer.Format("ftp.transfer.failedCount", failed) : "");
+        AggregateSpeedText = speed > 0 ? FtpTransferRowViewModel.FormatSpeed(speed) : "—";
+        Requery();
+    }
+
+    public void Shutdown()
+    {
+        _transferUiTimer.Stop();
+        foreach (var scan in _planning) scan.Cancel();
+        try { _queue.DisposeAsync().AsTask().GetAwaiter().GetResult(); } catch { /* closing anyway */ }
+        foreach (var session in Sessions) session.Dispose();
+    }
 
     // ── saved credentials (site manager) ───────────────────────────────────────
     public ObservableCollection<FtpClientProfile> Profiles { get; } = new();
@@ -229,499 +447,6 @@ public sealed class FtpClientViewModel : LocalizedObject
     /// <summary>Raised when a saved profile is applied, so the view can push the password into its PasswordBox.</summary>
     public event Action<string>? PasswordFilled;
 
-    // ── connection ───────────────────────────────────────────────────────────
-    private async Task ConnectAsync()
-    {
-        if (string.IsNullOrWhiteSpace(Host)) { Note = Localizer.T("ftp.client.requireHost"); return; }
-        Busy = true;
-        Note = Localizer.T("ftp.client.connectingNote");
-        var client = new FtpClient();
-        client.Log += AppendLog;
-        _cts = new CancellationTokenSource();
-        try
-        {
-            await client.ConnectAsync(Host.Trim(), Port, _tlsMode, UserName, Password, _cts.Token);
-            // Confirm the data channel actually works (initial listing) BEFORE declaring connected: a wrong
-            // encryption mode often logs in over the control channel but then stalls/fails on the data
-            // connection — marking 已连接 at that point would mislead the user.
-            var entries = await client.ListAsync(_cts.Token);
-            _client = client;
-            RemoteDir = client.CurrentDir;
-            RemoteEntries.Clear();
-            foreach (var e in entries) RemoteEntries.Add(new FtpRemoteRowVm(e));
-            OnPropertyChanged(nameof(NoRemote));
-            _connectedDisplayName = SelectedProfile is { } profile &&
-                                    profile.Host.Equals(Host.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                                    profile.Port == Port
-                ? profile.Name
-                : Localizer.Format("ftp.client.profileDefaultName",
-                    string.IsNullOrWhiteSpace(UserName) ? Localizer.T("ftp.client.anonymous") : UserName,
-                    Host.Trim(), Port);
-            _connectionSnapshot = new FtpConnectionSnapshot(Host.Trim(), Port, _tlsMode, UserName, Password,
-                _connectedDisplayName);
-            _transferSessions = new FtpTransferSessionFactory();
-            _transferSessions.Log += AppendLog;
-            _transferExecutor = new FtpTransferExecutor(_connectionSnapshot, _transferSessions);
-            _transferCoordinator = new FtpTransferCoordinator(_transferExecutor, FileConcurrency);
-            _transferCoordinator.JobChanged += OnTransferJobChanged;
-            _transferPlanner = new FtpTransferPlanner(_transferSessions);
-            Connected = true;
-            OnPropertyChanged(nameof(ConnectedTitle));
-            OnPropertyChanged(nameof(ConnectedDetails));
-            AuditLog.Action($"FTP 客户端连接 {Host}:{Port} · TLS {_tlsMode}");
-            Note = Localizer.Format("ftp.client.connectedNote", Host);
-        }
-        catch (Exception ex)
-        {
-            // Check whether the failure was a TOFU cert-change rejection before disposing the client,
-            // because PendingCertThumbprint lives on the FtpClient instance.
-            var pendingThumb = client.PendingCertThumbprint;
-            try { client.Dispose(); } catch { }
-            _client = null;
-            Connected = false;
-            RemoteEntries.Clear();
-            OnPropertyChanged(nameof(NoRemote));
-
-            if (pendingThumb != null && !(ex is OperationCanceledException))
-            {
-                // Offer to re-trust the new cert and retry once.
-                var hostKey = $"{Host.Trim()}:{Port}";
-                var msg = Localizer.Format("ftp.client.certChangedRetrust", Host.Trim(), pendingThumb[..16]);
-                var result = Dialogs.Show(msg, Localizer.T("ftp.client.certChangedTitle"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (result == MessageBoxResult.Yes)
-                {
-                    FtpTrustStore.Remove(hostKey);
-                    Busy = false;
-                    _ = ConnectAsync();   // retry — new FtpClient will re-pin the new cert
-                    return;
-                }
-            }
-
-            Note = Localizer.Format("ftp.client.connectFailed",
-                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message);
-        }
-        finally { Busy = false; }
-    }
-
-    private async Task DisconnectAsync()
-    {
-        if (_disconnecting) return;
-        if (HasActiveTransfers && Dialogs.Show(Localizer.T("ftp.transfer.disconnectConfirm"),
-                Localizer.T("ftp.transfer.disconnectTitle"), MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-
-        _disconnecting = true;
-        Requery();
-        try
-        {
-            await StopTransfersAsync();
-            try { _cts?.Cancel(); } catch { }
-            try { if (_client != null) _ = _client.QuitAsync(CancellationToken.None); } catch { }
-            _client?.Dispose();
-            _client = null;
-            _cts?.Dispose();
-            _cts = null;
-            Connected = false;
-            RemoteEntries.Clear();
-            OnPropertyChanged(nameof(NoRemote));
-            Note = Localizer.T("ftp.client.disconnected");
-        }
-        finally
-        {
-            _disconnecting = false;
-            Requery();
-        }
-    }
-
-    private async Task StopTransfersAsync()
-    {
-        CancelPlanning();
-        await WaitForPlanningAsync().ConfigureAwait(true);
-        var coordinator = _transferCoordinator;
-        coordinator?.CancelAll();
-        if (coordinator != null)
-        {
-            try { await coordinator.DisposeAsync(); } catch { }
-        }
-        RefreshTransferUi();
-        if (coordinator != null) coordinator.JobChanged -= OnTransferJobChanged;
-        _transferCoordinator = null;
-        if (_transferSessions != null) _transferSessions.Log -= AppendLog;
-        var executor = _transferExecutor;
-        _transferExecutor = null;
-        DisposeExecutorAfterWorkers(coordinator, executor);
-        _transferSessions = null;
-        _transferPlanner = null;
-        _connectionSnapshot = null;
-        OnPropertyChanged(nameof(ConnectedTitle));
-        OnPropertyChanged(nameof(ConnectedDetails));
-    }
-
-    public void Shutdown()
-    {
-        _transferUiTimer.Stop();
-        CancelPlanning();
-        try { WaitForPlanningAsync().WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult(); } catch { }
-        var coordinator = _transferCoordinator;
-        _transferCoordinator = null;
-        coordinator?.CancelAll();
-        if (coordinator != null) coordinator.JobChanged -= OnTransferJobChanged;
-        if (coordinator != null)
-        {
-            try { coordinator.DisposeAsync().AsTask().GetAwaiter().GetResult(); } catch { }
-        }
-        if (_transferSessions != null) _transferSessions.Log -= AppendLog;
-        var executor = _transferExecutor;
-        _transferExecutor = null;
-        DisposeExecutorAfterWorkers(coordinator, executor);
-        _transferSessions = null;
-        _transferPlanner = null;
-        try { _cts?.Cancel(); } catch { }
-        _cts?.Dispose();
-        _cts = null;
-        _client?.Dispose();
-        _client = null;
-    }
-
-    public bool NoRemote => RemoteEntries.Count == 0;
-
-    // ── remote browsing ──────────────────────────────────────────────────────
-    private async Task ListRemoteAsync()
-    {
-        if (_client == null) return;
-        Busy = true;
-        try
-        {
-            var entries = await _client.ListAsync(_cts!.Token);
-            RemoteEntries.Clear();
-            foreach (var e in entries) RemoteEntries.Add(new FtpRemoteRowVm(e));
-            RemoteDir = _client.CurrentDir;
-            OnPropertyChanged(nameof(NoRemote));
-        }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.listFailed", ex.Message); }
-        finally { Busy = false; }
-    }
-
-    private async Task OpenRemoteAsync(FtpRemoteRowVm row)
-    {
-        if (_client == null || Busy) return;
-        if (!row.IsDir) { await DownloadAsync(); return; }
-        Busy = true;
-        try { await _client.ChangeDirAsync(row.Name, _cts!.Token); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.enterDirFailed", ex.Message); Busy = false; return; }
-        Busy = false;
-        await ListRemoteAsync();
-    }
-
-    private async Task RemoteUpAsync()
-    {
-        if (_client == null) return;
-        Busy = true;
-        try { await _client.UpAsync(_cts!.Token); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.upFailed", ex.Message); Busy = false; return; }
-        Busy = false;
-        await ListRemoteAsync();
-    }
-
-    // ── background transfers ──────────────────────────────────────────────────
-    private async Task DownloadAsync()
-    {
-        if (_transferCoordinator == null || _transferPlanner == null || _connectionSnapshot == null) return;
-        var items = BatchRemote();
-        if (items.Count == 0) return;
-        var coordinator = _transferCoordinator;
-        var planner = _transferPlanner;
-        var connection = _connectionSnapshot;
-        var remoteDirectory = RemoteDir;
-        var localDirectory = LocalDir;
-        var batchId = Guid.NewGuid();
-        using var planning = RegisterPlanning();
-        QueueExpanded = true;
-        Note = Localizer.T("ftp.transfer.scanning");
-        var queued = 0;
-        try
-        {
-            await Task.Run(async () =>
-            {
-                await foreach (var request in planner.PlanDownloadsAsync(connection,
-                                   items.Select(x => x.Model).ToList(), remoteDirectory, localDirectory,
-                                   batchId, planning.Token))
-                {
-                    coordinator.Enqueue(new[] { request });
-                    queued++;
-                }
-            }, planning.Token);
-            Note = Localizer.Format("ftp.transfer.queuedCount", queued);
-            await coordinator.WhenIdleAsync(planning.Token);
-            AuditLog.Action($"FTP 下载批次完成 · {queued} 项 → {localDirectory}");
-            ListLocal();
-        }
-        catch (OperationCanceledException) { Note = Localizer.T("ftp.transfer.allCanceled"); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.downloadFailed", ex.Message); }
-        finally { UnregisterPlanning(planning); }
-    }
-
-    private async Task UploadAsync()
-    {
-        if (_transferCoordinator == null || _transferPlanner == null) return;
-        var items = BatchLocal();
-        if (items.Count == 0) return;
-        var coordinator = _transferCoordinator;
-        var planner = _transferPlanner;
-        var remoteDirectory = RemoteDir;
-        var batchId = Guid.NewGuid();
-        using var planning = RegisterPlanning();
-        QueueExpanded = true;
-        Note = Localizer.T("ftp.transfer.scanning");
-        var queued = 0;
-        try
-        {
-            await Task.Run(async () =>
-            {
-                await foreach (var request in planner.PlanUploadsAsync(items.Select(x => x.Path).ToList(),
-                                   remoteDirectory, batchId, planning.Token))
-                {
-                    coordinator.Enqueue(new[] { request });
-                    queued++;
-                }
-            }, planning.Token);
-            Note = Localizer.Format("ftp.transfer.queuedCount", queued);
-            await coordinator.WhenIdleAsync(planning.Token);
-            AuditLog.Action($"FTP 上传批次完成 · {queued} 项 → {remoteDirectory}");
-            if (Connected && !Busy) await ListRemoteAsync();
-        }
-        catch (OperationCanceledException) { Note = Localizer.T("ftp.transfer.allCanceled"); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.uploadFailed", ex.Message); }
-        finally { UnregisterPlanning(planning); }
-    }
-
-    private CancellationTokenSource RegisterPlanning()
-    {
-        var cancellation = _cts == null
-            ? new CancellationTokenSource()
-            : CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-        lock (_planningGate)
-        {
-            if (Interlocked.Increment(ref _planningCount) == 1) _planningIdle = NewSource();
-            _planningCancellations.Add(cancellation);
-        }
-        return cancellation;
-    }
-
-    private void UnregisterPlanning(CancellationTokenSource cancellation)
-    {
-        lock (_planningGate)
-        {
-            _planningCancellations.Remove(cancellation);
-            if (Interlocked.Decrement(ref _planningCount) == 0) _planningIdle.TrySetResult();
-        }
-    }
-
-    private Task WaitForPlanningAsync()
-    {
-        lock (_planningGate) return _planningIdle.Task;
-    }
-
-    private static void DisposeExecutorAfterWorkers(FtpTransferCoordinator? coordinator, FtpTransferExecutor? executor)
-    {
-        if (executor == null) return;
-        if (coordinator == null || coordinator.WorkersCompletion.IsCompleted)
-        {
-            executor.Dispose();
-            return;
-        }
-        _ = coordinator.WorkersCompletion.ContinueWith(_ => executor.Dispose(), CancellationToken.None,
-            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-    }
-
-    private static TaskCompletionSource NewSource()
-        => new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    private static TaskCompletionSource CompletedSource()
-    {
-        var source = NewSource();
-        source.SetResult();
-        return source;
-    }
-
-    private void CancelPlanning()
-    {
-        CancellationTokenSource[] cancellations;
-        lock (_planningGate) cancellations = _planningCancellations.ToArray();
-        foreach (var cancellation in cancellations)
-        {
-            try { cancellation.Cancel(); } catch (ObjectDisposedException) { }
-        }
-    }
-
-    private void CancelTransfer(FtpTransferRowViewModel row)
-    {
-        _transferCoordinator?.Cancel(row.Id);
-        RefreshTransferUi();
-    }
-
-    private void CancelAllTransfers()
-    {
-        CancelPlanning();
-        _transferCoordinator?.CancelAll();
-        Note = Localizer.T("ftp.transfer.allCanceling");
-        RefreshTransferUi();
-    }
-
-    private void ClearFinishedTransfers()
-    {
-        foreach (var row in TransferRows
-                     .Where(x => x.State is FtpTransferState.Completed or FtpTransferState.Canceled)
-                     .ToList())
-        {
-            _hiddenTransferIds.Add(row.Id);
-            _transferRowsById.Remove(row.Id);
-            TransferRows.Remove(row);
-            _transferCoordinator?.Remove(row.Id);
-        }
-        RefreshTransferUi();
-    }
-
-    private void RefreshTransferUi()
-    {
-        FlushPendingLogLines();
-        foreach (var pair in _dirtyTransferJobs.ToArray())
-        {
-            if (!_dirtyTransferJobs.TryRemove(pair.Key, out var job)) continue;
-            if (_hiddenTransferIds.Contains(job.Id)) continue;
-            if (!_transferRowsById.TryGetValue(job.Id, out var row))
-            {
-                row = new FtpTransferRowViewModel(job);
-                _transferRowsById.Add(job.Id, row);
-                TransferRows.Add(row);
-            }
-            row.Refresh();
-        }
-
-        var planning = Volatile.Read(ref _planningCount);
-        var active = planning + TransferRows.Count(x => x.State is FtpTransferState.Connecting
-            or FtpTransferState.Transferring or FtpTransferState.Completing or FtpTransferState.Canceling);
-        var queued = TransferRows.Count(x => x.State == FtpTransferState.Queued);
-        var speed = TransferRows.Sum(x => x.BytesPerSecond);
-        HasTransfers = planning > 0 || TransferRows.Count > 0;
-        HasActiveTransfers = active > 0 || queued > 0;
-        TransferSummary = Localizer.Format("ftp.transfer.summary", active, queued);
-        AggregateSpeedText = speed > 0 ? FtpTransferRowViewModel.FormatSpeed(speed) : "—";
-        Requery();
-    }
-
-    private void FlushPendingLogLines()
-    {
-        if (_logBuffer.TryTakeSnapshot(out var logText)) LogText = logText;
-    }
-
-    private static string TlsText(string mode) => Localizer.T(mode switch
-    {
-        "none" => "ftp.client.plaintext",
-        "implicit" => "ftp.client.tlsImplicit",
-        _ => "ftp.client.tlsExplicit",
-    });
-
-    // The right-clicked single row (Grid_RightSelect selects exactly one) or the multi-selection.
-    private List<FtpRemoteRowVm> BatchRemote()
-        => _selRemotes.Count > 0 ? _selRemotes.ToList()
-         : SelectedRemote != null ? new List<FtpRemoteRowVm> { SelectedRemote } : new();
-
-    private List<FtpLocalRowVm> BatchLocal()
-        => _selLocals.Count > 0 ? _selLocals.ToList()
-         : SelectedLocal is { IsUp: false } s ? new List<FtpLocalRowVm> { s } : new();
-
-    private async Task DeleteRemoteAsync()
-    {
-        if (_client == null) return;
-        var items = BatchRemote();
-        if (items.Count == 0) return;
-        var label = items.Count == 1
-            ? Localizer.Format("ftp.client.deleteRemoteLabelOne", items[0].IsDir ? Localizer.T("ftp.client.typeDir") : Localizer.T("ftp.client.typeFile"), items[0].Name)
-            : Localizer.Format("ftp.client.deleteRemoteLabelMany", items.Count);
-        var dirNote = items.Any(x => x.IsDir) ? Localizer.T("ftp.client.deleteDirNote") : "";
-        if (Dialogs.Show(Localizer.Format("ftp.client.deleteConfirm", label, dirNote), Localizer.T("ftp.client.deleteTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        Busy = true;
-        var ok = 0;
-        try
-        {
-            foreach (var r in items)
-            {
-                _cts!.Token.ThrowIfCancellationRequested();
-                if (r.IsDir) await _client.DeleteDirectoryAsync(r.Name, _cts.Token);   // recursive: clears contents then RMD
-                else await _client.DeleteAsync(r.Name, _cts.Token);
-                ok++;
-            }
-            AuditLog.Action($"FTP 删除远端 {ok} 项");
-            Note = Localizer.Format("ftp.client.deleted", ok);
-        }
-        catch (OperationCanceledException) { Note = Localizer.Format("ftp.client.deleteCanceled", ok); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.deleteFailed", ok, ex.Message); }
-        finally { Busy = false; }
-        await ListRemoteAsync();
-    }
-
-    private async Task MkdirRemoteAsync()
-    {
-        if (_client == null) return;
-        var dlg = new InputDialog(Localizer.T("ftp.client.mkdirRemoteTitle"), Localizer.T("ftp.client.mkdirRemotePrompt"), Localizer.T("ftp.client.mkdirRemoteDefault")) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
-        Busy = true;
-        try { await _client.MakeDirAsync(dlg.Value, _cts!.Token); Note = Localizer.Format("ftp.client.mkdirDone", dlg.Value); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.mkdirFailed", ex.Message); }
-        finally { Busy = false; }
-        await ListRemoteAsync();
-    }
-
-    private async Task RenameRemoteAsync()
-    {
-        if (_client == null || SelectedRemote is not { } r) return;
-        var dlg = new InputDialog(Localizer.T("ftp.client.renameTitle"), Localizer.Format("ftp.client.renamePrompt", r.Name), r.Name, r.Name) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Value == r.Name) return;
-        Busy = true;
-        try { await _client.RenameAsync(r.Name, dlg.Value, _cts!.Token); Note = Localizer.Format("ftp.client.renamed", dlg.Value); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.renameFailed", ex.Message); }
-        finally { Busy = false; }
-        await ListRemoteAsync();
-    }
-
-    // ── local browsing ───────────────────────────────────────────────────────
-    private void ListLocal()
-    {
-        LocalEntries.Clear();
-        try
-        {
-            var parent = Directory.GetParent(LocalDir);
-            if (parent != null) LocalEntries.Add(new FtpLocalRowVm(parent.FullName, true, isUp: true));
-            foreach (var d in Directory.GetDirectories(LocalDir).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                LocalEntries.Add(new FtpLocalRowVm(d, true));
-            foreach (var f in Directory.GetFiles(LocalDir).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                LocalEntries.Add(new FtpLocalRowVm(f, false));
-        }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.localDirReadFailed", ex.Message); }
-    }
-
-    private void OpenLocal(FtpLocalRowVm row)
-    {
-        if (row.IsDir) { LocalDir = row.Path; ListLocal(); }
-        else SelectedLocal = row;
-    }
-
-    private void LocalUp()
-    {
-        var parent = Directory.GetParent(LocalDir);
-        if (parent != null) { LocalDir = parent.FullName; ListLocal(); }
-    }
-
-    private void PickLocal()
-    {
-        var d = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("ftp.client.pickLocalTitle"), InitialDirectory = LocalDir };
-        if (d.ShowDialog() == true) { LocalDir = d.FolderName; ListLocal(); }
-    }
-
-    // ── saved credentials ──────────────────────────────────────────────────────
     private void LoadProfiles()
     {
         Profiles.Clear();
@@ -781,99 +506,21 @@ public sealed class FtpClientViewModel : LocalizedObject
         Note = Localizer.Format("ftp.client.profileDeleted", p.Name);
     }
 
-    // ── context-menu actions (local & remote, file or folder) ──────────────────
-    /// <summary>Open a local file with its associated app, or a local folder in Explorer.</summary>
-    private void OpenLocalItem()
+    internal static string TlsText(string mode) => Localizer.T(mode switch
     {
-        if (SelectedLocal is not { IsUp: false } l) return;
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(l.Path) { UseShellExecute = true }); }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.openFailed", ex.Message); }
-    }
-
-    private void RenameLocal()
-    {
-        if (SelectedLocal is not { IsUp: false } l) return;
-        var dlg = new InputDialog(Localizer.T("ftp.client.renameTitle"), Localizer.Format("ftp.client.renamePrompt", l.Name), l.Name, l.Name) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Value.Length == 0 || dlg.Value == l.Name) return;
-        try
-        {
-            var dest = Path.Combine(Path.GetDirectoryName(l.Path)!, dlg.Value);
-            if (l.IsDir) Directory.Move(l.Path, dest); else File.Move(l.Path, dest);
-            Note = Localizer.Format("ftp.client.renamed", dlg.Value);
-            ListLocal();
-        }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.renameFailed", ex.Message); }
-    }
-
-    private void DeleteLocal()
-    {
-        var items = BatchLocal();
-        if (items.Count == 0) return;
-        var label = items.Count == 1
-            ? Localizer.Format("ftp.client.localDeleteLabelOne", items[0].IsDir ? Localizer.T("ftp.client.typeDir") : Localizer.T("ftp.client.typeFile"), items[0].Name)
-            : Localizer.Format("ftp.client.localDeleteLabelMany", items.Count);
-        var dirNote = items.Any(x => x.IsDir) ? Localizer.T("ftp.client.localDeleteDirNote") : "";
-        if (Dialogs.Show(Localizer.Format("ftp.client.deleteConfirm", label, dirNote), Localizer.T("ftp.client.deleteTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        var ok = 0;
-        try
-        {
-            foreach (var l in items)
-            {
-                if (l.IsDir) Directory.Delete(l.Path, true); else File.Delete(l.Path);
-                ok++;
-            }
-            Note = Localizer.Format("ftp.client.deleted", ok);
-        }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.deleteFailed", ok, ex.Message); }
-        ListLocal();
-    }
-
-    /// <summary>Open a remote folder (enter it) or a remote file (download to temp, then open locally).</summary>
-    private async Task OpenRemoteItemAsync()
-    {
-        if (_client == null || SelectedRemote is not { } r) return;
-        if (r.IsDir) { await OpenRemoteAsync(r); return; }
-        if (_transferCoordinator == null || _connectionSnapshot == null) return;
-        var coordinator = _transferCoordinator;
-        try
-        {
-            var dir = Path.Combine(Path.GetTempPath(), "OwOWinDeployerFtp");
-            Directory.CreateDirectory(dir);
-            var tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + "-" + FtpTransferPlanner.SafeLocalName(r.Name));
-            Note = Localizer.Format("ftp.client.openingRemote", r.Name);
-            QueueExpanded = true;
-            var request = new FtpTransferRequest(FtpTransferDirection.Download,
-                FtpTransferPlanner.CombineRemote(RemoteDir, r.Name), tmp, r.Model.Size, Guid.NewGuid());
-            var job = coordinator.Enqueue(new[] { request }).Single();
-            await job.Completion;
-            if (job.State != FtpTransferState.Completed)
-            {
-                Note = job.State == FtpTransferState.Canceled
-                    ? Localizer.T("ftp.transfer.canceled")
-                    : Localizer.Format("ftp.client.openFailed", job.Error ?? Localizer.T("ftp.transfer.failedGeneric"));
-                return;
-            }
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tmp) { UseShellExecute = true });
-            Note = Localizer.Format("ftp.client.openedRemote", r.Name);
-        }
-        catch (Exception ex) { Note = Localizer.Format("ftp.client.openFailed", ex.Message); }
-    }
+        "none" => "ftp.client.plaintext",
+        "implicit" => "ftp.client.tlsImplicit",
+        _ => "ftp.client.tlsExplicit",
+    });
 
     private void AppendLog(string line) => _logBuffer.Append(line);
-
-    private void OnTransferJobChanged(FtpTransferJob job) => _dirtyTransferJobs[job.Id] = job;
 
     private static void Requery() => System.Windows.Input.CommandManager.InvalidateRequerySuggested();
 
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
-        foreach (var r in RemoteEntries) r.RaiseAllPropertiesChanged();
-        foreach (var l in LocalEntries) l.RaiseAllPropertiesChanged();
         foreach (var row in TransferRows) row.RaiseAllPropertiesChanged();
-        OnPropertyChanged(nameof(ConnectedTitle));
-        OnPropertyChanged(nameof(ConnectedDetails));
         RefreshTransferUi();
     }
 }

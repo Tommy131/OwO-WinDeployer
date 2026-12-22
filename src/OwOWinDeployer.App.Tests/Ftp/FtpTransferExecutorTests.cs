@@ -67,7 +67,8 @@ public sealed class FtpTransferExecutorTests
         await File.WriteAllBytesAsync(destination, original);
         using var cancellation = new CancellationTokenSource();
 
-        var running = executor.ExecuteAsync(Download(destination, content.Length), new Progress<long>(), cancellation.Token);
+        var running = executor.ExecuteAsync(
+            Download(destination, content.Length) with { Conflict = FtpConflictPolicy.Overwrite }, new Progress<long>(), cancellation.Token);
         await factory.FirstTransferStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellation.Cancel();
 
@@ -273,6 +274,8 @@ public sealed class FtpTransferExecutorTests
             public Task UploadAsync(string localPath, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken)
                 => throw new NotSupportedException();
 
+            public Task<bool> FileExistsAsync(string remotePath, CancellationToken cancellationToken) => Task.FromResult(false);
+
             public Task EnsureDirectoryAsync(string remotePath, CancellationToken cancellationToken) => Task.CompletedTask;
 
             public Task DeleteAsync(string remotePath, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -346,6 +349,9 @@ public sealed class FtpTransferExecutorTests
                     throw new IOException("transport aborted");
                 }
             }
+
+            public Task<bool> FileExistsAsync(string remotePath, CancellationToken cancellationToken)
+                => Task.FromResult(remotePath.Contains(".owo-upload-") && _owner.PartialRemoteFileExists);
 
             public Task EnsureDirectoryAsync(string remotePath, CancellationToken cancellationToken)
                 => Task.CompletedTask;
