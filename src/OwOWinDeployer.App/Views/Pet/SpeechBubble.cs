@@ -6,7 +6,7 @@ using System.Windows.Threading;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>What the owl says, above its head. Lives in a canvas and disappears after the time it takes to read.</summary>
+/// <summary>What the pet says, above its head. Lives in a canvas and disappears after the time it takes to read.</summary>
 public sealed class SpeechBubble : StackPanel
 {
     private readonly TextBlock _words = new() { FontSize = 13, MaxWidth = 190, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };

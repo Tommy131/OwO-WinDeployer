@@ -107,11 +107,17 @@ public sealed class AppSettings
     /// <summary>用户已确认过「会监听键盘」的说明。</summary>
     public bool KeyWidgetNoticeAccepted { get; set; }
     public bool KeyWidgetShowPet { get; set; } = true;
+    /// <summary>桌宠的 id：内置的 owl / budgie / budgie-blue / hamster / cat，或宠物文件夹里的。找不到时用猫头鹰。</summary>
+    public string KeyWidgetPet { get; set; } = "owl";
+    /// <summary>桌宠面板中间的快捷方式（页面 nav.*，软件 app:&lt;id&gt;），最多 6 个；null 为默认。</summary>
+    public List<string>? PanelShortcuts { get; set; }
+    /// <summary>桌宠跟着电脑正在播放的音乐动。默认关闭：需要读取系统的声音输出（只在本机计算节拍，不保存）。</summary>
+    public bool KeyWidgetMusic { get; set; }
     /// <summary>在组件上显示实时打字速度。</summary>
     public bool KeyWidgetShowSpeed { get; set; } = true;
     /// <summary>打字测速的最好成绩（语言 → 字/分 或 WPM）。</summary>
     public Dictionary<string, double> TypingBest { get; set; } = new();
-    /// <summary>空闲时猫头鹰会离开键盘出去玩（飞走、在任务栏上散步、探头）。全屏时不会。</summary>
+    /// <summary>空闲时桌宠会离开键盘出去玩（飞走、在任务栏上散步、探头）。全屏时不会。</summary>
     public bool KeyWidgetTrips { get; set; } = true;
     /// <summary>在组件上显示按下的键。默认关闭：密码也会显示出来。</summary>
     public bool KeyWidgetShowKeys { get; set; }

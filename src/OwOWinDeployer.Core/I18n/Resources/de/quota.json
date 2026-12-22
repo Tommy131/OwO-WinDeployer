@@ -1,6 +1,6 @@
 {
   "quota.title": "KI-Kontingente",
-  "quota.subtitle": "Zeigt, was von KI-Abos und API-Guthaben übrig ist. Aktualisiert beim Öffnen dieser Seite oder des Eulen-Panels, nie im Hintergrund.",
+  "quota.subtitle": "Zeigt, was von KI-Abos und API-Guthaben übrig ist. Aktualisiert beim Öffnen dieser Seite oder des Tier-Panels, nie im Hintergrund.",
   "quota.refresh": "Aktualisieren",
   "quota.add": "Konto hinzufügen",
   "quota.remove": "Entfernen",

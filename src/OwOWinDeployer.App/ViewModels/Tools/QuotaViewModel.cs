@@ -138,7 +138,7 @@ public sealed class QuotaViewModel : LocalizedObject
 
     public ObservableCollection<QuotaAccountViewModel> Accounts { get; } = new();
     public bool IsEmpty => Accounts.Count == 0;
-    /// <summary>The accounts with numbers, for the owl's panel. The others are explained on the page only.</summary>
+    /// <summary>The accounts with numbers, for the pet's panel. The others are explained on the page only.</summary>
     public IReadOnlyList<QuotaAccountViewModel> Ready => Accounts.Where(a => a.HasData).ToList();
     public bool HasReady => Accounts.Any(a => a.HasData);
 

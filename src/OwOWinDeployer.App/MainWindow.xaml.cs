@@ -199,8 +199,8 @@ public partial class MainWindow : Window
         _audioWidget.Show();
     }
 
-    /// <summary>Right click on the owl.</summary>
-    private void ShowOwlPanel()
+    /// <summary>Right click on the pet.</summary>
+    private void ShowPetPanel()
     {
         if (DataContext is not MainViewModel vm || _keyWidget is not { } widget || Services.Sys.UserPresence.Pointer is not { } pointer) return;
         var actions = new List<PanelTile>
@@ -208,10 +208,16 @@ public partial class MainWindow : Window
             new(widget.IsPaused ? "\uE768" : "\uE769", Localizer.T(widget.IsPaused ? "pet.resume" : "pet.pause"), widget.TogglePause),
             new("\uE8BB", Localizer.T("widget.close"), () => vm.Settings.ShowKeyWidget = false),
         };
-        if (!widget.IsPaused && SettingsStore.Load().KeyWidgetShowPet) actions.Insert(0, new("\uE805", Localizer.T("panel.sendOut"), widget.SendOut));
+        if (!widget.IsPaused && SettingsStore.Load().KeyWidgetShowPet)
+        {
+            var music = vm.Settings.KeyWidgetMusic;
+            actions.Insert(0, new("\uE805", Localizer.T("panel.sendOut"), widget.SendOut));
+            actions.Insert(1, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
+            actions.Insert(2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
+        }
         var dpi = PresentationSource.FromVisual(widget)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
         _ = vm.Quota.RefreshAsync(force: false);
-        new OwlPanelWindow(vm.CreateOwlPanel(RestoreFromTray, actions), pointer, DesktopWindow.WorkArea(widget), dpi).Show();
+        new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions), pointer, DesktopWindow.WorkArea(widget), dpi).Show();
     }
 
     private void SetKeyWidget(bool on)
@@ -222,7 +228,7 @@ public partial class MainWindow : Window
         {
             _keyWidget = new KeyWidgetWindow();
             _keyWidget.CloseRequested += () => vm.Settings.ShowKeyWidget = false;
-            _keyWidget.PanelRequested += ShowOwlPanel;
+            _keyWidget.PanelRequested += ShowPetPanel;
             _keyWidget.TypingTestRequested += () => RestoreAndNavigate(vm.GoToTypingTest);
         }
         _keyWidget.Show();

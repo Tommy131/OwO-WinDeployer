@@ -73,7 +73,7 @@ public class KeyWidgetTests
     }
 
     [Fact]
-    public void WithoutPermission_TheOwlStaysAtHome()
+    public void WithoutPermission_ThePetStaysAtHome()
     {
         var plan = new IdlePlan(new Random(1));
         Assert.DoesNotContain(Doing.Away, Enumerable.Range(0, 1200).Select(s => plan.At(TimeSpan.FromSeconds(s), mayLeave: false)));
@@ -94,7 +94,7 @@ public class KeyWidgetTests
     public void OtherPointerMovements_AreNotCircles()
     {
         var watch = new CircleWatch();
-        for (var i = 0; i < 200; i++)   // back and forth beside the owl
+        for (var i = 0; i < 200; i++)   // back and forth beside the pet
             Assert.InRange(watch.Turns(Start.AddMilliseconds(40 * i), new(300 * Math.Cos(i * 0.4), 80)), 0, 1);
         for (var i = 0; i <= 50; i++) Circle(watch, i, 1);
         Assert.Equal(0, watch.Turns(Start.AddSeconds(30), Place(50)));                 // paused
@@ -108,7 +108,7 @@ public class KeyWidgetTests
     [Fact]
     public void EveryAct_BeginsAndEndsCloseToStandingStill()
     {
-        var acts = OwlActs.Antics.Concat(new[] { OwlActs.Hop, OwlActs.WaveHello, OwlActs.Sway, OwlActs.Giggle, OwlActs.Annoyed, OwlActs.Forgive, OwlActs.Woozy, OwlActs.Dizzy, OwlActs.WakeUp, OwlActs.Land });
+        var acts = PetActs.Antics.Concat(new[] { PetActs.Hop, PetActs.WaveHello, PetActs.Sway, PetActs.Giggle, PetActs.Annoyed, PetActs.Forgive, PetActs.Woozy, PetActs.Dizzy, PetActs.WakeUp, PetActs.Land });
         foreach (var act in acts)
             foreach (var pose in new[] { act.At(0), act.At(act.Seconds) })
             {
@@ -139,18 +139,18 @@ public class KeyWidgetTests
     [Fact]
     public void Eyes_TurnTowardsThePointer_WithinTheirRim()
     {
-        Assert.Equal(default, OwlPet.Towards(default));
-        Assert.Equal(new System.Windows.Vector(-9, 0), OwlPet.Towards(new(-2000, 0)));
-        var near = OwlPet.Towards(new(0, 50));
+        Assert.Equal(default, DeskPet.Towards(default));
+        Assert.Equal(new System.Windows.Vector(-9, 0), DeskPet.Towards(new(-2000, 0)));
+        var near = DeskPet.Towards(new(0, 50));
         Assert.InRange(near.Y, 0.5, 8);
-        Assert.InRange(OwlPet.Towards(new(900, 900)).Length, 8.99, 9.01);
+        Assert.InRange(DeskPet.Towards(new(900, 900)).Length, 8.99, 9.01);
     }
 
     [Fact]
     public void EveryReaction_HasLines_AndTheyDoNotRepeat()
     {
         var lines = new PetLines(new Random(1));
-        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back" }))
+        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover" }))
         {
             var said = Enumerable.Range(0, 20).Select(_ => lines.Pick(group)).ToList();
             Assert.DoesNotContain("", said);

@@ -5,12 +5,12 @@ using OwOWinDeployer.App.Services.Infra;
 namespace OwOWinDeployer.App.Services.Audio;
 
 /// <summary>Captures the system's audio <b>output</b> (WASAPI loopback of the default render device) and feeds mono
-/// samples to a <see cref="SpectrumAnalyzer"/>. Capture only runs while the widget is visible, so there is no
+/// samples to an <see cref="IAudioSink"/>. Capture only runs while its owner needs it, so there is no
 /// background listening. Everything is best-effort and wrapped: a machine with no audio device, or a device that
 /// disappears, must degrade to a flat line — never crash the app.</summary>
 public sealed class AudioCaptureService : IDisposable
 {
-    private readonly SpectrumAnalyzer _analyzer;
+    private readonly IAudioSink _analyzer;
     private WasapiLoopbackCapture? _capture;
     private float[] _mono = new float[4096];   // reused scratch, grown as needed
     private float[] _left = new float[4096];
@@ -18,7 +18,7 @@ public sealed class AudioCaptureService : IDisposable
     private bool _running;                      // caller intends capture to be on (survives device-switch restarts)
     private bool _restarting;
 
-    public AudioCaptureService(SpectrumAnalyzer analyzer) => _analyzer = analyzer;
+    public AudioCaptureService(IAudioSink analyzer) => _analyzer = analyzer;
 
     /// <summary>True once loopback capture is actually running (a device was found and started).</summary>
     public bool IsRunning => _capture != null;
@@ -51,7 +51,7 @@ public sealed class AudioCaptureService : IDisposable
         catch (Exception ex)
         {
             // No output device / driver blocked loopback: leave _capture null → widget shows an idle line.
-            AuditLog.Action($"音频波形组件：无法启动音频采集（{ex.Message}）");
+            AuditLog.Action($"无法启动系统音频采集（{ex.Message}）");
             Close();
         }
     }

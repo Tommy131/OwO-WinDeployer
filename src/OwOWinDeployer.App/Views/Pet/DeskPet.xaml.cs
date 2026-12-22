@@ -1,20 +1,24 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using OwOWinDeployer.App.Services.Audio;
+using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.App.Services.Sys;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>The owl at its desk. It types along, watches the mouse pointer, answers clicks, gets dizzy when the
+/// <summary>The pet at its desk. It types along, watches the mouse pointer, answers clicks, gets dizzy when the
 /// pointer keeps circling it, and finds something to do when nobody is there. Going out is only announced
-/// (<see cref="Leaving"/>); <see cref="OwlTripWindow"/> shows the trip.</summary>
-public partial class OwlPet : UserControl
+/// (<see cref="Leaving"/>); <see cref="PetTripWindow"/> shows the trip.</summary>
+public partial class DeskPet : UserControl
 {
     private static readonly TimeSpan ThinkEvery = TimeSpan.FromSeconds(0.4), HandRests = TimeSpan.FromSeconds(1.2);
+    /// <summary>Not a word about every song.</summary>
+    private static readonly TimeSpan SongPause = TimeSpan.FromSeconds(20);
     private const double TurnsToWarn = 2, TurnsToDizzy = 4;
 
     public event Action<Trip>? Leaving;
-    /// <summary>The owl is out and should come home.</summary>
+    /// <summary>The pet is out and should come home.</summary>
     public event Action<Recall>? Recalled;
 
     private readonly TypingPace _pace = new();
@@ -23,23 +27,27 @@ public partial class OwlPet : UserControl
     private readonly Random _random = new();
     private readonly IdlePlan _plan;
     private readonly FrameLoop _loop;
-    private readonly Wing _left = new(new Point(44, 106), new Point(68, 106), new Point(78, 139)), _right = new(new Point(176, 106), new Point(152, 106), new Point(142, 139));
+    private readonly Wing _left = new(new Point(78, 139)), _right = new(new Point(142, 139));
 
-    private OwlAct? _act;
+    private PetAct? _act;
     private double _actTime, _doingTime, _seconds, _sway, _bob;
-    private OwlPose _shown;
+    private PetPose _shown;
     private Vector _gaze;
     private double _blink = 1;   // 0 … 1 through a blink, 1 = none
     private DateTime _now, _nextThought, _nextBlink, _nextAntic, _nextDream;
     private TypingMood _typing;
     private Wing _lastWing;
     private bool _warned, _still;
+    private Groove? _music;
+    private DateTime _musicSaid, _nextMoodLine;
+    private MusicMood _saidMood;
     private DateTime? _sentOutUntil;
 
     /// <summary>One wing, left and right as the user sees them, in the coordinates of the scene.</summary>
-    private sealed class Wing(Point outer, Point inner, Point rest)
+    private sealed class Wing(Point rest)
     {
-        public readonly Point Outer = outer, Inner = inner, Rest = rest;
+        public readonly Point Rest = rest;
+        public Point Outer, Inner;
         public Point? Goal;
         public DateTime UsedAt;
         public Point Tip = rest;
@@ -47,11 +55,12 @@ public partial class OwlPet : UserControl
         public (Point, Point, Point) Drawn;
     }
 
-    public OwlPet()
+    public DeskPet()
     {
         InitializeComponent();
         _plan = new IdlePlan(_random);
         Lines = new PetLines(_random);
+        Design = Figure.Design;
         _lastWing = _left;
         _loop = new FrameLoop(OnFrame);
         IsVisibleChanged += (_, e) => { if (e.NewValue is true) _loop.Rate = FrameRate.Calm; else Halt(); };
@@ -61,22 +70,39 @@ public partial class OwlPet : UserControl
     }
 
     public PetLines Lines { get; }
+
+    public PetDesign Design
+    {
+        get => Figure.Design;
+        set
+        {
+            Figure.Design = Lines.Design = value;
+            (_plan.Sleepy, _pokes.Patience) = (value.Temper.Sleepy, value.Temper.Patience);
+            LeftWing.Wear(value);
+            RightWing.Wear(value);
+            (_left.Outer, _left.Inner) = value.LeftShoulder;
+            (_right.Outer, _right.Inner) = value.RightShoulder;
+            _left.Drawn = _right.Drawn = default;
+        }
+    }
     public Doing Doing { get; private set; }
     public KeyboardBoard Keyboard => Board;
-    /// <summary>The owl is out; its keyboard stays.</summary>
+    /// <summary>The pet is out; its keyboard stays.</summary>
     public bool IsAway { get; private set; }
 
-    /// <summary>Off while the widget is paused: the owl then neither reacts to the pointer nor gets bored.</summary>
+    /// <summary>Off while the widget is paused: the pet then neither reacts to the pointer nor gets bored.</summary>
     public bool IsLive { get; set; } = true;
     public bool CapsLock { get; set; }
+    /// <summary>The music that plays right now, if the pet may listen.</summary>
+    public Func<Groove?> Music { get; set; } = () => null;
     /// <summary>Whether going out is allowed right now.</summary>
     public Func<bool> MayLeave { get; set; } = () => false;
     public Func<TimeSpan> Idle { get; set; } = () => UserPresence.Idle;
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
 
-    /// <summary>Where the feet of the owl are when it sits here, in screen pixels.</summary>
-    public Point FeetOnScreen => Scene.PointToScreen(new Point(OwlFigure.CenterX, OwlFigure.FeetY));
+    /// <summary>Where the feet of the pet are when it sits here, in screen pixels.</summary>
+    public Point FeetOnScreen => Scene.PointToScreen(new Point(PetFigure.CenterX, PetFigure.FeetY));
 
     // ── typing ───────────────────────────────────────────────────────────────
     public void Tap(KeyTap tap)
@@ -87,9 +113,9 @@ public partial class OwlPet : UserControl
         var target = Board.Press(tap.Zone, tap.Press) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
         if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }
 
-        // The owl faces the user, so the keys of the left hand are on the right. Each wing keeps to its side of the
+        // The pet faces the user, so the keys of the left hand are on the right. Each wing keeps to its side of the
         // middle, so they never cross; the space bar is for both in turn.
-        var wing = target.X < OwlFigure.CenterX ? _left : _right;
+        var wing = target.X < PetFigure.CenterX ? _left : _right;
         if (tap.Zone == KeyZone.Space)
         {
             wing = _lastWing == _left ? _right : _left;
@@ -109,8 +135,8 @@ public partial class OwlPet : UserControl
     public void ReleaseAll() { Board.ReleaseAll(); _left.Goal = _right.Goal = null; }
 
     // ── clicks ───────────────────────────────────────────────────────────────
-    /// <summary>Whether the element under the pointer belongs to the owl rather than to its keyboard.</summary>
-    public bool IsOwl(object? element) => element is Visual v && (ReferenceEquals(v, LeftWing) || ReferenceEquals(v, RightWing) || v.IsDescendantOf(Owl));
+    /// <summary>Whether the element under the pointer belongs to the pet rather than to its keyboard.</summary>
+    public bool IsPet(object? element) => element is Visual v && (v.IsDescendantOf(LeftWing) || v.IsDescendantOf(RightWing) || v.IsDescendantOf(Figure));
 
     public Poke? Click()
     {
@@ -119,34 +145,37 @@ public partial class OwlPet : UserControl
         if (poke is not { } reaction) return null;
         Play(reaction switch
         {
-            Poke.Hello => _random.Next(4) switch { 0 => OwlActs.Hop, 1 => OwlActs.WaveHello, 2 => OwlActs.Sway, _ => OwlActs.Dance },
-            Poke.Giggle => OwlActs.Giggle,
-            Poke.Annoyed => OwlActs.Annoyed,
-            Poke.Dizzy => OwlActs.Dizzy,
-            Poke.Wake => OwlActs.WakeUp,
-            Poke.Forgive => OwlActs.Forgive,
-            _ => OwlActs.Glance,
+            Poke.Hello => _random.Next(4) switch { 0 => PetActs.Hop, 1 => PetActs.WaveHello, 2 => PetActs.Sway, _ => PetActs.Dance },
+            Poke.Giggle => PetActs.Giggle,
+            Poke.Annoyed => PetActs.Annoyed,
+            Poke.Dizzy => PetActs.Dizzy,
+            Poke.Wake => PetActs.WakeUp,
+            Poke.Forgive => PetActs.Forgive,
+            _ => PetActs.Glance,
         });
         Say(reaction == Poke.Hello ? Lines.Greeting(DateTime.Now, CapsLock) : Lines.Pick(reaction.ToString().ToLowerInvariant()));
         return reaction;
     }
 
-    public void Play(OwlAct act)
+    public void Play(PetAct act)
     {
         (_act, _actTime) = (act, 0);
         if (_loop.Rate != FrameRate.Off) _loop.Rate = FrameRate.Full;
     }
 
-    private void Say(string words) => Bubble.Say(words, new Point(OwlFigure.CenterX, 27), Scene.Width);
+    /// <summary>Whether it feels like talking; an average pet does with this probability.</summary>
+    private bool Feels(double probability) => _random.NextDouble() < probability * Design.Temper.Chatty;
+
+    private void Say(string words) => Bubble.Say(words, new Point(PetFigure.CenterX, Figure.Design.HeadTop), Scene.Width);
 
     // ── leaving and coming back ──────────────────────────────────────────────
-    /// <summary>The trip is over and the owl sits at its desk again.</summary>
+    /// <summary>The trip is over and the pet sits at its desk again.</summary>
     public void ComeHome(bool welcome)
     {
         if (!IsAway) return;
         SetAway(false);
         if (!welcome) return;
-        Play(OwlActs.Land);
+        Play(PetActs.Land);
         Say(Lines.Pick("back"));
     }
 
@@ -162,7 +191,7 @@ public partial class OwlPet : UserControl
     public void Cheer(string words)
     {
         if (IsAway) return;
-        Play(OwlActs.Dance);
+        Play(PetActs.Dance);
         Say(words);
     }
 
@@ -172,7 +201,7 @@ public partial class OwlPet : UserControl
         IsAway = away;
         Bubble.Hush();
         _act = null;
-        Owl.Visibility = LeftWing.Visibility = RightWing.Visibility = away ? Visibility.Hidden : Visibility.Visible;
+        Figure.Visibility = LeftWing.Visibility = RightWing.Visibility = away ? Visibility.Hidden : Visibility.Visible;
         Note.Visibility = away ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -191,55 +220,71 @@ public partial class OwlPet : UserControl
 
         var before = Doing;
         Doing = IsLive ? _plan.At(idle, IsAway || Animate && MayLeave()) : Doing.Awake;
+        // Nobody sleeps or leaves during a good song, until probably nobody is listening either.
+        if (_music != null && !IsAway && !_still) Doing = Doing.Dancing;
         if (Doing != before)
         {
             _doingTime = 0;
             if (IsAway) { if (Doing != Doing.Away) Recalled?.Invoke(Doing == Doing.Awake ? Recall.Pointer : Recall.Enough); }
             else if (Doing == Doing.Away) { SetAway(true); Leaving?.Invoke(_plan.Trip); }
-            else if (Doing == Doing.Awake && before is Doing.Drowsy or Doing.Asleep)
+            else if (Doing is Doing.Awake or Doing.Dancing && before is Doing.Drowsy or Doing.Asleep)
             {
-                Play(OwlActs.WakeUp);
-                if (_random.Next(3) == 0) Say(Lines.Pick("wake"));
+                Play(PetActs.WakeUp);
+                if (Feels(0.35)) Say(Lines.Pick("wake"));
             }
+            if (!IsAway && (Doing == Doing.Dancing || before == Doing.Dancing && _music == null) && _now - _musicSaid > SongPause)
+            {
+                _musicSaid = _now;
+                Say(Lines.Pick(Doing == Doing.Dancing ? "music" : "musicover"));
+            }
+            if (Doing == Doing.Dancing) (_saidMood, _nextMoodLine) = (MusicMood.Unknown, _now.AddSeconds(5));
             if (Doing == Doing.Bored) _nextAntic = _now.AddSeconds(2);
             if (Doing == Doing.Asleep) _nextDream = _now.AddSeconds(12);
         }
         if (IsAway) return;
 
+        // Says how the music feels when it notices, and now and then again.
+        if (Doing == Doing.Dancing && _music is { Mood: not MusicMood.Unknown } heard && (_now >= _nextMoodLine || heard.IsTaught && heard.Mood != _saidMood) && (_typing == TypingMood.None || heard.Mood != _saidMood))
+        {
+            var changed = heard.Mood != _saidMood;
+            _saidMood = heard.Mood;
+            _nextMoodLine = _now.AddSeconds(changed ? 30 : 60 / Design.Temper.Chatty);
+            if (changed || Feels(0.7)) Say(Lines.Pick("music" + heard.Mood.ToString().ToLowerInvariant()));
+        }
         if (Doing == Doing.Bored && _now >= _nextAntic)
         {
-            _nextAntic = _now.AddSeconds(8 + _random.Next(6));
-            Play(OwlActs.Antics[_random.Next(OwlActs.Antics.Length)]);
-            if (_random.Next(3) == 0) Say(Lines.Pick("bored"));
+            _nextAntic = _now.AddSeconds((8 + _random.Next(6)) / Design.Temper.Playful);
+            Play(PetActs.Antic(Design, _random));
+            if (Feels(0.35)) Say(Lines.Pick("bored"));
         }
         if (Doing == Doing.Asleep && !_still && _now >= _nextDream)
         {
-            _nextDream = _now.AddSeconds(35 + _random.Next(40));
+            _nextDream = _now.AddSeconds((35 + _random.Next(40)) / Design.Temper.Chatty);
             Say(Lines.Pick("dream"));
         }
     }
 
     /// <summary>The pointer relative to the eyes, in screen pixels.</summary>
     private Vector? PointerOffset()
-        => IsLive && Owl.IsVisible && UserPresence.Pointer is { } pointer ? pointer - Scene.PointToScreen(new Point(OwlFigure.CenterX, OwlFigure.EyesY)) : null;
+        => IsLive && Figure.IsVisible && UserPresence.Pointer is { } pointer ? pointer - Scene.PointToScreen(new Point(PetFigure.CenterX, PetFigure.EyesY)) : null;
 
     /// <summary>Following the pointer round and round makes dizzy.</summary>
     public void Watch(Vector offset, DateTime now)
     {
-        if (_pokes.IsDizzy(now) || Doing is not (Doing.Awake or Doing.Bored)) { _circles.Reset(); return; }
+        if (_pokes.IsDizzy(now) || Doing is not (Doing.Awake or Doing.Bored or Doing.Dancing)) { _circles.Reset(); return; }
         var turns = _circles.Turns(now, offset);
         if (turns < TurnsToWarn) { _warned = false; return; }
         if (turns >= TurnsToDizzy)
         {
             _circles.Reset();
             _pokes.MakeDizzy(now);
-            Play(OwlActs.Dizzy);
+            Play(PetActs.Dizzy);
             Say(Lines.Pick("dizzy"));
         }
         else if (!_warned)
         {
             _warned = true;
-            Play(OwlActs.Woozy);
+            Play(PetActs.Woozy);
             Say(Lines.Pick("spin"));
         }
     }
@@ -252,6 +297,7 @@ public partial class OwlPet : UserControl
         _now = DateTime.UtcNow;
         var ms = Math.Min(elapsed, 60);   // after a pause continue instead of jumping
         Board.Advance(ms);
+        _music = IsLive && IsVisible ? Music() : null;
         if (_now >= _nextThought && IsVisible) { _nextThought = _now + ThinkEvery; Think(Idle()); }
         if (IsAway) { _loop.Rate = Board.IsMoving ? FrameRate.Full : FrameRate.Calm; return; }
 
@@ -262,8 +308,14 @@ public partial class OwlPet : UserControl
         var pointer = PointerOffset();
         if (pointer is { } offset && IsVisible) Watch(offset, _now);
 
-        var goal = _act?.At(_actTime) ?? Doing switch { Doing.Drowsy => OwlActs.NodOff(_doingTime), Doing.Asleep => OwlActs.Sleep(_seconds), _ => default };
-        var pose = Animate ? Soften(goal, ms) : goal with { Tilt = 0, Rise = 0, Stretch = 0, LeftWing = null, RightWing = null };
+        var goal = _act?.At(_actTime) ?? Doing switch
+        {
+            Doing.Dancing when _music is { } m => _typing != TypingMood.None ? PetActs.Bobbing(m.Beats) : PetActs.Dancing(m.Beats, m.Energy + 0.25 * (Design.Temper.Playful - 1), m.Mood),
+            Doing.Drowsy => PetActs.NodOff(_doingTime), Doing.Asleep => PetActs.Sleep(_seconds),
+            _ => default,
+        };
+        if (Animate && !_still) goal = PetActs.Fidget(goal, _seconds);
+        var pose = Animate ? Soften(goal, ms) : goal with { Tilt = 0, Rise = 0, Stretch = 0, Slide = 0, Tail = 0, Ears = 0, LeftWing = null, RightWing = null };
         _shown = pose;
         // Cut off the endless tails, so that at rest nothing changes from frame to frame.
         _sway = Math.Abs(_sway) < 0.02 ? 0 : _sway * (1 - Step(ms, 120));
@@ -274,9 +326,10 @@ public partial class OwlPet : UserControl
 
         var look = pose.Gaze ?? (_typing != TypingMood.None ? new Vector(0, 8) : pointer is { } p && Animate ? Towards(p) : default);
         if ((look - _gaze).Length > 0.05) _gaze += (look - _gaze) * (Animate ? Step(ms, 60) : 1);
-        Owl.Frowning = CapsLock;
-        Owl.Blushing = _typing == TypingMood.Excited;
-        Owl.Display(pose, _gaze, _act != null ? _actTime : _seconds);
+        Figure.Frowning = CapsLock;
+        Figure.Listening = _music != null;
+        Figure.Blushing = _typing == TypingMood.Excited;
+        Figure.Display(pose, _gaze, _act != null ? _actTime : _seconds);
 
         var moving = Move(_left, LeftWing, pose.LeftWing, ms) | Move(_right, RightWing, pose.RightWing, ms);
         if (_loop.Rate == FrameRate.Off) return;
@@ -285,7 +338,7 @@ public partial class OwlPet : UserControl
     }
 
     /// <summary>One act follows another without a jump.</summary>
-    private OwlPose Soften(OwlPose goal, double ms)
+    private PetPose Soften(PetPose goal, double ms)
     {
         var share = Step(ms, 35);
         double Near(double from, double to, double close) => Math.Abs(to - from) < close ? to : from + (to - from) * share;
@@ -293,6 +346,9 @@ public partial class OwlPet : UserControl
         {
             Tilt = Near(_shown.Tilt, goal.Tilt, 0.02),
             Rise = Near(_shown.Rise, goal.Rise, 0.02),
+            Slide = Near(_shown.Slide, goal.Slide, 0.02),
+            Tail = Near(_shown.Tail, goal.Tail, 0.005),
+            Ears = Near(_shown.Ears, goal.Ears, 0.005),
             Stretch = Near(_shown.Stretch, goal.Stretch, 0.0005),
             Lids = Near(_shown.Lids, goal.Lids, 0.005),
             Mouth = Near(_shown.Mouth, goal.Mouth, 0.005),
@@ -312,19 +368,19 @@ public partial class OwlPet : UserControl
         return Math.Sin(Math.PI * Math.Clamp(_blink, 0, 1));
     }
 
-    private bool Move(Wing wing, System.Windows.Shapes.Path shape, Point? posed, double ms)
+    private bool Move(Wing wing, PetArm shape, Point? posed, double ms)
     {
         if (wing.Goal != null && _now - wing.UsedAt > HandRests) wing.Goal = null;
         // A posed wing belongs to the body; a typing one to the keyboard, which does not move.
-        var goal = posed is { } place ? Owl.OnBody(place) : wing.Goal ?? wing.Rest + new Vector(0, Math.Max(0, -_shown.Rise * 0.4));
+        var goal = posed is { } place ? Figure.OnBody(place) : wing.Goal ?? wing.Rest + new Vector(0, Math.Max(0, -_shown.Rise * 0.4));
         wing.Tip += (goal - wing.Tip) * (Animate ? Step(ms, 26) : 1);
         wing.Lift *= Animate ? 1 - Step(ms, 38) : 0;
         // Redrawing the window is what costs; most of the time the wings lie still.
-        var now = (Owl.OnBody(wing.Outer), Owl.OnBody(wing.Inner), wing.Tip - new Vector(0, 11 * wing.Lift));
+        var now = (Figure.OnBody(wing.Outer), Figure.OnBody(wing.Inner), wing.Tip - new Vector(0, 11 * wing.Lift));
         if (Differs(now.Item1, wing.Drawn.Item1) || Differs(now.Item2, wing.Drawn.Item2) || Differs(now.Item3, wing.Drawn.Item3))
         {
             wing.Drawn = now;
-            shape.Data = WingShape.Build(now.Item1, now.Item2, now.Item3);
+            shape.Reach(now.Item1, now.Item2, now.Item3);
         }
         return (goal - wing.Tip).Length > 0.4 || wing.Lift > 0.03;
     }

@@ -1,4 +1,4 @@
-<Window x:Class="OwOWinDeployer.App.Views.Pet.OwlPanelWindow"
+<Window x:Class="OwOWinDeployer.App.Views.Pet.PetPanelWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource S.panel.title}" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
@@ -10,13 +10,35 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{DynamicResource PageBg}" CornerRadius="8" Padding="6,10">
+            <Grid>
+            <Border x:Name="Bd" Background="{DynamicResource PageBg}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="5,9">
               <StackPanel>
-                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                <Grid Height="22">
+                  <TextBlock x:Name="Symbol" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Image Source="{Binding Icon}" Width="22" Height="22" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
+                </Grid>
                 <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
               </StackPanel>
             </Border>
+            <Button x:Name="Cross" Visibility="Collapsed" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0" Cursor="Hand"
+                    Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                    ToolTip="{DynamicResource S.panel.remove}" AutomationProperties.Name="{DynamicResource S.panel.remove}">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Background="{DynamicResource FailFg}" CornerRadius="10"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+            </Grid>
             <ControlTemplate.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding DataContext.IsEditing, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                  <Condition Binding="{Binding IsOwn}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </MultiDataTrigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
             </ControlTemplate.Triggers>
@@ -39,7 +61,7 @@
       <Grid>
         <!-- shortcuts -->
         <StackPanel Visibility="{Binding IsNotSearching, Converter={StaticResource BoolToVis}}">
-          <ItemsControl ItemsSource="{Binding Tiles}" Margin="-3,8,-3,0" Focusable="False">
+          <ItemsControl x:Name="Shortcuts" ItemsSource="{Binding Tiles}" Margin="-3,8,-3,0" Focusable="False">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -47,6 +69,11 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <DockPanel Margin="4,4,4,0" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Padding="10,3" Content="{DynamicResource S.panel.done}" Command="{Binding DoneCommand}" />
+            <TextBlock Text="{DynamicResource S.panel.editing}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Text="{DynamicResource S.panel.room}" FontSize="12" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="4,6,4,0" Visibility="{Binding HasRoom, Converter={StaticResource BoolToVis}}" />
 
           <StackPanel>
             <StackPanel.Style>
@@ -76,8 +103,28 @@
             </ItemsControl>
           </StackPanel>
 
-          <TextBlock Text="{DynamicResource S.panel.owl}" Style="{StaticResource Section}" />
-          <ItemsControl ItemsSource="{Binding OwlActions}" Focusable="False">
+          <StackPanel Visibility="{Binding HasMoods, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding MoodText}" Style="{StaticResource Section}" />
+            <TextBlock Text="{DynamicResource S.panel.moodWrong}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="4,0,4,6" />
+            <ItemsControl ItemsSource="{Binding Moods}" Focusable="False">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource MiniButton}" Padding="10,4" Margin="0,0,6,6" Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Text}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,5,0" /><Style.Triggers><DataTrigger Binding="{Binding Glyph}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                      </TextBlock>
+                      <TextBlock Text="{Binding Text}" FontSize="12" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <TextBlock Text="{DynamicResource S.panel.pet}" Style="{StaticResource Section}" />
+          <ItemsControl ItemsSource="{Binding PetActions}" Focusable="False">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -95,11 +142,11 @@
         <!-- results -->
         <Grid Visibility="{Binding IsSearching, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
           <TextBlock Text="{DynamicResource S.shell.search.none}" FontSize="13" Margin="0,20" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}" Visibility="{Binding Search.HasNoResults, Converter={StaticResource BoolToVis}}" />
-          <ListBox x:Name="List" ItemsSource="{Binding Search.Results}" SelectedItem="{Binding Search.Selected}" MaxHeight="380" Background="Transparent" BorderThickness="0" Focusable="False"
+          <ListBox x:Name="List" ItemsSource="{Binding Results}" SelectedValuePath="Entry" SelectedValue="{Binding Search.Selected}" MaxHeight="380" Background="Transparent" BorderThickness="0" Focusable="False"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource S.shell.search.results}">
             <ListBox.ItemContainerStyle>
               <Style TargetType="ListBoxItem">
-                <Setter Property="Focusable" Value="False" /><Setter Property="Cursor" Value="Hand" /><Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                <Setter Property="Focusable" Value="False" /><Setter Property="Cursor" Value="Hand" /><Setter Property="AutomationProperties.Name" Value="{Binding Entry.Title}" />
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -117,11 +164,23 @@
               <DataTemplate>
                 <DockPanel>
                   <Grid Width="18" Height="18" Margin="0,0,10,0">
-                    <Image Source="{Binding Icon}" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image Source="{Binding Entry.Icon}" Visibility="{Binding Entry.HasIcon, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding Entry.Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Grid>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding KindText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                  <TextBlock Text="{Binding Title}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="26" Height="24" Padding="0" Margin="8,-2,0,-2" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                          Visibility="{Binding HasButton, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanPress}" ToolTip="{Binding ButtonText}" AutomationProperties.Name="{Binding ButtonText}"
+                          Command="{Binding DataContext.PinCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                    <TextBlock Text="{Binding ButtonGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                  </Button>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Entry.KindText}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+                        <Style.Triggers><DataTrigger Binding="{Binding IsMissing}" Value="True"><Setter Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger></Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Text="{Binding Entry.Title}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>

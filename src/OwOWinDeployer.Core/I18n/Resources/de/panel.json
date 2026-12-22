@@ -1,7 +1,20 @@
 {
-  "panel.title": "Eulen-Panel",
+  "panel.title": "Tier-Panel",
   "panel.open": "App öffnen",
-  "panel.owl": "Eule",
   "panel.sendOut": "Geh spielen",
-  "panel.install": "Installieren"
+  "panel.install": "Installieren",
+  "panel.pet": "Tier",
+  "panel.musicOn": "Musik hören",
+  "panel.musicOff": "Keine Musik hören",
+  "panel.changePet": "Tier wechseln",
+  "panel.pin": "Als Verknüpfung hinzufügen",
+  "panel.unpin": "Aus den Verknüpfungen entfernen",
+  "panel.full": "Alle 6 Verknüpfungen sind belegt. Entfernen Sie zuerst eine",
+  "panel.remove": "Verknüpfung entfernen",
+  "panel.back": "Nach vorn",
+  "panel.forward": "Nach hinten",
+  "panel.editing": "Ziehen zum Sortieren, ✕ zum Entfernen",
+  "panel.done": "Fertig",
+  "panel.room": "Suchen Sie eine Seite oder installierte Software und klicken Sie auf +, um sie hinzuzufügen",
+  "panel.moodWrong": "Falsch? Klicken Sie auf die richtige Stimmung"
 }

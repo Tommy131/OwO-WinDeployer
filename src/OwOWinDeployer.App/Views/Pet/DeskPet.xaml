@@ -1,14 +1,14 @@
-<UserControl x:Class="OwOWinDeployer.App.Views.Pet.OwlPet"
+<UserControl x:Class="OwOWinDeployer.App.Views.Pet.DeskPet"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet">
-  <Canvas x:Name="Scene" Width="220" Height="204" AutomationProperties.Name="{DynamicResource S.pet.owl}">
-    <pet:OwlFigure x:Name="Owl" Cursor="Hand" />
+  <Canvas x:Name="Scene" Width="220" Height="204" AutomationProperties.Name="{DynamicResource S.pet.name}">
+    <pet:PetFigure x:Name="Figure" Cursor="Hand" />
     <pet:KeyboardBoard x:Name="Board" Canvas.Left="12" Canvas.Top="130" />
     <!-- drawn in code, from the shoulder to the keys -->
-    <Path x:Name="LeftWing" Cursor="Hand" Fill="#0B3F97" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round" />
-    <Path x:Name="RightWing" Cursor="Hand" Fill="#0B3F97" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round" />
-    <!-- left on the keyboard while the owl is out -->
+    <pet:PetArm x:Name="LeftWing" Cursor="Hand" />
+    <pet:PetArm x:Name="RightWing" Cursor="Hand" />
+    <!-- left on the keyboard while the pet is out -->
     <Border x:Name="Note" Canvas.Left="64" Canvas.Top="112" Background="#FFF6D0" BorderBrush="#E0C36A" BorderThickness="1" CornerRadius="2" Padding="10,5" Visibility="Collapsed">
       <Border.RenderTransform><RotateTransform Angle="-5" /></Border.RenderTransform>
       <TextBlock Text="{DynamicResource S.pet.away}" FontSize="12" FontWeight="SemiBold" Foreground="#5B4A12" />

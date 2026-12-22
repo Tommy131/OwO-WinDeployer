@@ -57,6 +57,7 @@ public sealed class MainViewModel : LocalizedObject
     public StringToolsViewModel StringTools { get; } = new();
     public TypingTestViewModel TypingTest { get; } = new();
     public QuotaViewModel Quota { get; } = new();
+    public PetsViewModel Pets { get; } = new();
 
     // ── shell chrome ──
     public NavRail Rail { get; } = new(SettingsStore.Load().NavCollapsed, SettingsStore.SetNavCollapsed);
@@ -103,6 +104,8 @@ public sealed class MainViewModel : LocalizedObject
         TempMonitor.Overheat += OnTempOverheat;
         TempMonitor.Resolved += OnTempResolved;
         SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) NavigateTo(n.Page); });
+        Pets.Settings = Settings;
+        Settings.ChoosePetCommand = new RelayCommand(_ => NavigateTo(Pets));
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
@@ -316,16 +319,37 @@ public sealed class MainViewModel : LocalizedObject
         Current = page;
     }
 
-    /// <summary>What the panel of the owl offers. <paramref name="showMainWindow"/> is called before anything that opens a page.</summary>
-    public OwlPanelViewModel CreateOwlPanel(Action showMainWindow, IReadOnlyList<PanelTile> owlActions)
+    /// <summary>What the panel of the pet offers. <paramref name="showMainWindow"/> is called before anything that opens a page.</summary>
+    public PetPanelViewModel CreatePetPanel(Action showMainWindow, IReadOnlyList<PanelTile> petActions)
     {
-        PanelTile Page(object page) => AllNavItems.First(n => ReferenceEquals(n.Page, page)) is var n ? new(n.Glyph, n.Label, () => { showMainWindow(); NavigateTo(page); }) : null!;
-        var tiles = new List<PanelTile> { new("\uE80F", Localizer.T("panel.open"), showMainWindow), new("\uE8FD", Localizer.T("panel.install"), () => { showMainWindow(); NavigateTo(Install); }) };
-        tiles.AddRange(new object[] { SystemOverview, QuickLaunch, TypingTest, Quota, IsPageAvailable(Terminal) ? Terminal : Logs, Settings }.Select(Page));
-        return new OwlPanelViewModel(CollectSearchEntries, showMainWindow, tiles, owlActions, Quota);
+        _showMainWindow = showMainWindow;
+        var chosen = SettingsStore.Load().PanelShortcuts
+            ?? new List<string> { "nav.installCenter", "nav.systemOverview", "nav.launcher", "nav.typingTest", "nav.quota", IsPageAvailable(Terminal) ? "nav.terminal" : "nav.logs" };
+        var shortcuts = new PanelShortcuts(chosen, keys => { var s = SettingsStore.Load(); s.PanelShortcuts = keys.ToList(); SettingsStore.Save(s); });
+        var settings = AllNavItems.First(n => ReferenceEquals(n.Page, Settings));
+        var ear = MusicEar.Shared;
+        ear.AskForSong();
+        var music = ear.Now;
+        var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => ear.Teach(m))).ToArray();
+        return new PetPanelViewModel(CollectSearchEntries, showMainWindow, shortcuts,
+            new PanelTile("\uE80F", Localizer.T("panel.open"), showMainWindow),
+            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); NavigateTo(Settings); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods);
+    }
+
+    private Action? _showMainWindow;
+
+    /// <summary>A shortcut starts the software without bringing up this app; when that fails, its page tells more.</summary>
+    private async Task LaunchFromPanelAsync(AppItemViewModel app)
+    {
+        var (ok, detail) = await Task.Run(() => (Launcher.TryLaunch(app.Model, _resolver, out var d, _ => { }), d));
+        AuditLog.Action($"桌宠面板：启动 {app.Name} — {(ok ? "成功" : "失败")} {detail}".TrimEnd());
+        if (ok) return;
+        _showMainWindow?.Invoke();
+        OnDetailRequested(app);
     }
 
     public void GoToTypingTest() => NavigateTo(TypingTest);
+    public void GoToPets() => NavigateTo(Pets);
 
     /// <summary>Everything the global search can open right now. Pages above the usage level are offered with
     /// an explanation first; pages the Windows build lacks are left out.</summary>
@@ -333,7 +357,7 @@ public sealed class MainViewModel : LocalizedObject
     {
         foreach (var group in NavGroups)
             foreach (var n in group.Items.Where(n => n.IsVisible))
-                yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph, n.PageKey ?? "", () => NavigateTo(n.Page));
+                yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph, n.PageKey ?? "", () => NavigateTo(n.Page)) { Key = n.PageKey ?? "", ShortTitle = ReferenceEquals(n.Page, Install) ? Localizer.T("panel.install") : null };
 
         SearchEntry Inside(object page, string glyph, string title, string keywords, RelayCommand select)
             => new(SearchKind.Action, title, AllNavItems.First(n => ReferenceEquals(n.Page, page)).Label, glyph, keywords,
@@ -367,7 +391,7 @@ public sealed class MainViewModel : LocalizedObject
         yield return Theme("dark", () => Settings.IsThemeDark = true);
         yield return Theme("system", () => Settings.IsThemeSystem = true);
         yield return new(SearchKind.Action, Localizer.T(Rail.IsCollapsed ? "shell.rail.expand" : "shell.rail.collapse"), "", "\uE700", "sidebar", Rail.Toggle);
-        yield return new(SearchKind.Action, Localizer.T("pet.title"), Localizer.T(Settings.ShowKeyWidget ? "pet.turnOff" : "pet.turnOn"), "\uE765", "keyboard caps num lock owl pet",
+        yield return new(SearchKind.Action, Localizer.T("pet.title"), Localizer.T(Settings.ShowKeyWidget ? "pet.turnOff" : "pet.turnOn"), "\uE765", "keyboard caps num lock owl cat hamster budgie pet",
             () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget) { OpensWindow = false };
         yield return new(SearchKind.Action, Localizer.T("shell.search.checkUpdate"), "", "\uE895", "update",
             () => { NavigateTo(About); About.CheckUpdateCommand.Execute(null); });
@@ -379,7 +403,8 @@ public sealed class MainViewModel : LocalizedObject
 
         foreach (var group in Install.Groups.Where(g => Install.CategoryVisible(g.Key)))
             foreach (var app in group.Items)
-                yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C", app.Id, () => OnDetailRequested(app), app.IconImage);
+                yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C", app.Id, () => OnDetailRequested(app), app.IconImage)
+                    { Key = PanelShortcuts.AppPrefix + app.Id, Installed = app.Installed, Shortcut = () => _ = LaunchFromPanelAsync(app) };
     }
 
     /// <summary>The installed Web servers (nginx / Apache / Tomcat / PHP) that support process control, for the
@@ -480,6 +505,7 @@ public sealed class MainViewModel : LocalizedObject
         misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings"));
 
         var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
+        tools.Items.Add(new("\uEB52", "nav.pets", Pets, pageKey: "nav.pets"));
         tools.Items.Add(new("\uE765", "nav.typingTest", TypingTest, pageKey: "nav.typingTest"));
         tools.Items.Add(new("\uEC4A", "nav.quota", Quota, pageKey: "nav.quota"));
         tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, UsageLevel.Standard, pageKey: "nav.networkTools"));

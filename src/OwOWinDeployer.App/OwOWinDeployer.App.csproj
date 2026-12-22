@@ -59,6 +59,7 @@
     <Using Include="OwOWinDeployer.App.Services.Clip" />
     <Using Include="OwOWinDeployer.App.Services.Launch" />
     <Using Include="OwOWinDeployer.App.Services.Audio" />
+    <Using Include="OwOWinDeployer.App.Services.Pets" />
     <Using Include="OwOWinDeployer.App.ViewModels" />
     <Using Include="OwOWinDeployer.App.ViewModels.Deploy" />
     <Using Include="OwOWinDeployer.App.ViewModels.Sys" />
@@ -98,6 +99,11 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OwOWinDeployer.App.Tests" />
+  </ItemGroup>
+
+  <!-- The built-in desktop pets, in the same format as pets made by users. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Services\Pets\BuiltIn\*.pet.json" LogicalName="Pets.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

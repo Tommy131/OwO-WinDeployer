@@ -9,7 +9,7 @@ namespace OwOWinDeployer.App.Services.Audio;
 /// single FFT + analysis) and then reads the results / fills buffers.
 ///
 /// A tiny lock guards only the ring copy (playbook: lock → copy → unlock → compute) so the FFT runs lock-free.</summary>
-public sealed class SpectrumAnalyzer
+public sealed class SpectrumAnalyzer : IAudioSink
 {
     // 2^11 = 2048-point FFT: ~21 Hz resolution at 44.1 kHz, cheap enough to run every render frame.
     private const int FftM = 11;

@@ -1,6 +1,6 @@
 {
   "quota.title": "AI quotas",
-  "quota.subtitle": "See what is left of your AI subscriptions and API balances. Updated when you open this page or the owl panel, never in the background.",
+  "quota.subtitle": "See what is left of your AI subscriptions and API balances. Updated when you open this page or the pet panel, never in the background.",
   "quota.refresh": "Refresh",
   "quota.add": "Add account",
   "quota.remove": "Remove",

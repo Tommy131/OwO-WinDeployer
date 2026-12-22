@@ -62,7 +62,7 @@
         <Setter Property="FontFamily" Value="Segoe UI" />
       </Style>
 
-      <!-- A quota's traffic light (QuotaLevel). The only mapping from level to colour, for the quota page and the owl's panel. -->
+      <!-- A quota's traffic light (QuotaLevel). The only mapping from level to colour, for the quota page and the pet's panel. -->
       <Style x:Key="QuotaBar" TargetType="ProgressBar">
         <Setter Property="Height" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
@@ -862,6 +862,9 @@
 
       <DataTemplate DataType="{x:Type vmtools:TypingTestViewModel}">
         <vtools:TypingTestView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:PetsViewModel}">
+        <vtools:PetsView />
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmtools:QuotaViewModel}">
         <vtools:QuotaView />

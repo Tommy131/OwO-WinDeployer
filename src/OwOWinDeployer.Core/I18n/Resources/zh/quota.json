@@ -1,6 +1,6 @@
 {
   "quota.title": "AI 额度",
-  "quota.subtitle": "查看 AI 订阅的剩余额度和 API 余额。打开本页或猫头鹰面板时更新，不会在后台查询。",
+  "quota.subtitle": "查看 AI 订阅的剩余额度和 API 余额。打开本页或桌宠面板时更新，不会在后台查询。",
   "quota.refresh": "刷新",
   "quota.add": "添加账号",
   "quota.remove": "移除",

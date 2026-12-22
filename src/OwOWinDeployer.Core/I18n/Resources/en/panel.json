@@ -1,7 +1,20 @@
 {
-  "panel.title": "Owl panel",
+  "panel.title": "Pet panel",
   "panel.open": "Open app",
-  "panel.owl": "Owl",
   "panel.sendOut": "Go out and play",
-  "panel.install": "Install"
+  "panel.install": "Install",
+  "panel.pet": "Pet",
+  "panel.musicOn": "Listen to music",
+  "panel.musicOff": "Stop listening",
+  "panel.changePet": "Change pet",
+  "panel.pin": "Add as a shortcut",
+  "panel.unpin": "Remove from the shortcuts",
+  "panel.full": "All 6 shortcuts are in use. Remove one first",
+  "panel.remove": "Remove shortcut",
+  "panel.back": "Move back",
+  "panel.forward": "Move forward",
+  "panel.editing": "Drag to sort, ✕ to remove",
+  "panel.done": "Done",
+  "panel.room": "Search for a page or installed software and click + to add a shortcut",
+  "panel.moodWrong": "Wrong? Click the right mood"
 }

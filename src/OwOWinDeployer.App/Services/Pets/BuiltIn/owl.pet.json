@@ -1,0 +1,159 @@
+{
+  "format": 1,
+  "id": "owl",
+  "version": "1.0.0",
+  "author": "HanskiJay",
+  "license": "CC BY-NC-SA 4.0",
+  "name": {"zh": "猫头鹰", "en": "Owl", "de": "Eule"},
+  "about": {"zh": "温和的熬夜学者，总惦记你的作息", "en": "A gentle night-time scholar who minds your bedtime", "de": "Sanfte Nachtgelehrte, die auf deinen Schlaf achtet"},
+  "temper": {"chatty": 0.9, "playful": 0.8, "sleepy": 1, "patience": 1.6, "likes": ["lookAround", "hum"]},
+  "flies": true,
+  "eyes": {"left": [85, 68], "size": 48, "look": 9, "lid": "#0F4BAE", "dark": "#0B3F97", "line": "#FFFFFF"},
+  "arm": {"fill": "#0B3F97", "stroke": "#FFFFFF", "width": 19, "bulge": 1},
+  "head": {"top": 28, "side": [50, 70]},
+  "parts": {
+    "foot": [
+      {"path": "M 84,148 L 98,148 L 98,156 Q 104,158 102,163 Q 91,166 80,163 Q 78,158 84,156 Z", "fill": "#F6A623"}
+    ],
+    "body": [
+      {"path": "M 60,14 L 92,32 C 102,29 118,29 128,32 L 160,14 C 163,30 161,41 157,50 C 172,66 178,84 176,104 C 174,136 148,154 110,154 C 72,154 46,136 44,104 C 42,84 48,66 63,50 C 59,41 57,30 60,14 Z", "fill": "#1457C4", "stroke": "#FFFFFF", "width": 3},
+      {"oval": [110, 121, 80, 62], "fill": "#FFFFFF"},
+      {"path": "M 92,112 q 6,6 12,0 M 116,112 q 6,6 12,0 M 104,124 q 6,6 12,0", "stroke": "#D5E5FB", "width": 4}
+    ],
+    "eyes": [
+      {"oval": [85, 68, 48, 48], "fill": "#FFFFFF", "mirror": true}
+    ],
+    "pupils": [
+      {"oval": [86, 69, 24, 24], "fill": "#0B3F97"},
+      {"oval": [134, 69, 24, 24], "fill": "#0B3F97"},
+      {"oval": [90, 64, 8, 8], "fill": "#FFFFFF"},
+      {"oval": [138, 64, 8, 8], "fill": "#FFFFFF"}
+    ],
+    "cheeks": [
+      {"oval": [65, 95, 18, 10], "fill": "#FF9BB0", "mirror": true}
+    ],
+    "mouthOpen": [
+      {"oval": [110, 97, 22, 26], "fill": "#B23A48", "stroke": "#F6A623", "width": 4}
+    ],
+    "mouth": [
+      {"path": "M 100,82 Q 110,76 120,82 L 112,97 Q 110,100 108,97 Z", "fill": "#F6A623"}
+    ]
+  },
+  "lines": {
+    "hello": {
+      "zh": ["咕咕？找我吗？", "晚上好，今天学到什么了？", "喝口水再继续吧，咕", "坐直一点，你的背会感谢你", "有难题吗？我们一起想想"],
+      "en": ["Hoo? You called?", "Good evening. What did you learn today?", "Have some water first, hoo", "Sit up straight. Your back will thank you", "A tricky problem? Let’s think together"],
+      "de": ["Uhu? Du hast gerufen?", "Guten Abend. Was hast du heute gelernt?", "Trink erst einen Schluck Wasser, uhu", "Sitz gerade. Dein Rücken wird es dir danken", "Ein kniffliges Problem? Denken wir gemeinsam nach"]
+    },
+    "giggle": {
+      "zh": ["咕呵呵，学者也怕痒的", "羽毛都要被你戳乱了！", "咳咳，请保持严肃……噗"],
+      "en": ["Hoo-hoo, even scholars are ticklish", "You’re ruffling my feathers!", "Ahem, be serious… pfft"],
+      "de": ["Uhu-hu, auch Gelehrte sind kitzlig", "Du zerzaust mir die Federn!", "Ähem, bitte ernst bleiben… pff"]
+    },
+    "annoyed": {
+      "zh": ["我数到三，一、二……", "脾气再好也是有限度的，咕！", "再戳我就给你布置作业！"],
+      "en": ["I’ll count to three. One, two…", "Even my patience has an end, hoo!", "One more and I’ll give you homework!"],
+      "de": ["Ich zähle bis drei. Eins, zwei…", "Auch meine Geduld hat ein Ende, uhu!", "Noch einmal und du bekommst Hausaufgaben!"]
+    },
+    "dizzy": {
+      "zh": ["书上……没写过……这种转法……", "我的脖子能转很多，但不是这样……"],
+      "en": ["No book… ever mentioned… this…", "My neck turns far, but not like this…"],
+      "de": ["Davon… stand nichts… im Buch…", "Mein Hals dreht sich weit, aber nicht so…"]
+    },
+    "wake": {
+      "zh": ["咕？我只是在闭目思考", "唔，读到哪一页了？", "天还亮着呢，让我再眯一会儿"],
+      "en": ["Hoo? I was thinking with my eyes closed", "Mm, which page were we on?", "It’s still light out. A little longer…"],
+      "de": ["Uhu? Ich habe nur mit geschlossenen Augen nachgedacht", "Hm, auf welcher Seite waren wir?", "Es ist noch hell. Nur ein bisschen noch…"]
+    },
+    "busy": {
+      "zh": ["嘘，思路正顺呢", "写得不错，继续", "慢一点，对的比快的重要"],
+      "en": ["Shh, we’re in the flow", "Nicely written. Go on", "Slowly. Right matters more than fast"],
+      "de": ["Pst, wir sind gerade im Fluss", "Schön geschrieben. Weiter so", "Langsam. Richtig ist wichtiger als schnell"]
+    },
+    "forgive": {
+      "zh": ["没关系，我早就不生气了", "下次轻一点就好，咕"],
+      "en": ["It’s fine, I got over it long ago", "Just be gentler next time, hoo"],
+      "de": ["Schon gut, ich bin längst nicht mehr böse", "Nächstes Mal einfach sanfter, uhu"]
+    },
+    "night": {
+      "zh": ["猫头鹰可以熬夜，你不行！", "剩下的交给我守着，你去睡吧", "明天的你会感谢现在睡觉的你"],
+      "en": ["Owls may stay up. You may not!", "I’ll keep watch. You go to bed", "Tomorrow you’ll be glad you slept"],
+      "de": ["Eulen dürfen wach bleiben. Du nicht!", "Ich halte Wache. Geh du schlafen", "Morgen bist du froh, dass du geschlafen hast"]
+    },
+    "caps": {
+      "zh": ["大写锁定开着呢，是在写标题吗？", "小声点，图书馆里不能喊"],
+      "en": ["Caps Lock is on. Writing a headline?", "Quiet, no shouting in the library"],
+      "de": ["Die Feststelltaste ist an. Wird das eine Überschrift?", "Leise, in der Bibliothek wird nicht geschrien"]
+    },
+    "spin": {
+      "zh": ["我能转头，可也有个限度", "你是在研究圆周运动吗？"],
+      "en": ["I can turn my head, but only so far", "Are you studying circular motion?"],
+      "de": ["Ich kann den Kopf drehen, aber nicht endlos", "Erforschst du gerade Kreisbewegungen?"]
+    },
+    "bored": {
+      "zh": ["我在想，云为什么不会掉下来", "要不要听个冷知识？", "安静的时候，最适合想事情"],
+      "en": ["I wonder why clouds don’t fall", "Care for a curious fact?", "Quiet moments are good for thinking"],
+      "de": ["Warum fallen Wolken eigentlich nicht herunter?", "Lust auf unnützes Wissen?", "Stille Momente sind gut zum Nachdenken"]
+    },
+    "dream": {
+      "zh": ["呼……第三百页……", "呼……图书馆……好大……", "这个结论……还需要验证……"],
+      "en": ["Zzz… page three hundred…", "Zzz… such a big library…", "That needs… more evidence…"],
+      "de": ["Zzz… Seite dreihundert…", "Zzz… so eine große Bibliothek…", "Das braucht… noch Belege…"]
+    },
+    "leave": {
+      "zh": ["我去夜巡一圈，咕", "我去查点资料，很快回来"],
+      "en": ["Off on my night patrol, hoo", "I’ll go look something up. Back soon"],
+      "de": ["Ich drehe meine Nachtrunde, uhu", "Ich schlage kurz etwas nach. Bis gleich"]
+    },
+    "trip": {
+      "zh": ["这片图标的分布很有规律", "散步有助于思考"],
+      "en": ["These icons follow a pattern", "Walking helps thinking"],
+      "de": ["Diese Symbole folgen einem Muster", "Spazieren hilft beim Denken"]
+    },
+    "found": {
+      "zh": ["啊，我在做田野调查", "你回来啦，休息好了吗？"],
+      "en": ["Ah, I’m doing field research", "You’re back. Well rested?"],
+      "de": ["Ah, ich betreibe Feldforschung", "Du bist zurück. Gut erholt?"]
+    },
+    "back": {
+      "zh": ["我回来了，刚才说到哪儿？", "夜巡完毕，一切平安"],
+      "en": ["I’m back. Where were we?", "Patrol done. All is well"],
+      "de": ["Ich bin zurück. Wo waren wir?", "Runde beendet. Alles ruhig"]
+    },
+    "music": {
+      "zh": ["咕咕、咕咕～跟上节奏！", "这段和弦走得真漂亮", "音乐能让人专心，嗯，不错"],
+      "en": ["Hoo-hoo, hoo-hoo~ on the beat!", "What a lovely chord progression", "Music helps to focus. Mm, nice"],
+      "de": ["Uhu, uhu~ im Takt!", "Was für eine schöne Akkordfolge", "Musik hilft beim Konzentrieren. Hm, schön"]
+    },
+    "musichappy": {
+      "zh": ["这曲子明快，适合配一杯热茶", "大调，轻快，咕，好心情！"],
+      "en": ["A bright tune. It goes well with tea", "A major key and a light step. Hoo, how nice!"],
+      "de": ["Ein heiteres Stück. Dazu passt Tee", "Dur und beschwingt. Uhu, wie schön!"]
+    },
+    "musicwild": {
+      "zh": ["咕！连我的羽毛都竖起来了", "这种能量，可以写完一整篇论文！"],
+      "en": ["Hoo! Even my feathers stand up", "With this energy I could finish a whole thesis!"],
+      "de": ["Uhu! Mir stellen sich die Federn auf", "Mit der Energie schaffe ich eine ganze Abhandlung!"]
+    },
+    "musiccalm": {
+      "zh": ["夜里就该听这样的曲子", "慢慢来，让思绪沉下去"],
+      "en": ["This is music for the night", "Take your time. Let your thoughts settle"],
+      "de": ["So klingt eine gute Nacht", "Lass dir Zeit. Lass die Gedanken ruhen"]
+    },
+    "musictender": {
+      "zh": ["有些歌，要有了故事才听得懂", "唱得真深情……擦擦眼镜，咕", "想念一个人，不是软弱"],
+      "en": ["Some songs make sense only once you have a story", "Sung with such feeling… let me wipe my glasses, hoo", "Missing someone is not weakness"],
+      "de": ["Manche Lieder versteht man erst mit einer Geschichte", "So gefühlvoll gesungen… ich putze kurz die Brille, uhu", "Jemanden zu vermissen ist keine Schwäche"]
+    },
+    "musicsad": {
+      "zh": ["难过的歌，是有人替你把话说出来", "要是心里有事，我守着你，慢慢说"],
+      "en": ["A sad song says it for you", "If something weighs on you, I’m listening"],
+      "de": ["Ein trauriges Lied spricht es für dich aus", "Wenn dich etwas bedrückt, höre ich zu"]
+    },
+    "musicover": {
+      "zh": ["余音还在，真好", "听完了，我们继续？"],
+      "en": ["It still echoes. Lovely", "That was it. Shall we go on?"],
+      "de": ["Es klingt noch nach. Schön", "Das war’s. Machen wir weiter?"]
+    }
+  }
+}

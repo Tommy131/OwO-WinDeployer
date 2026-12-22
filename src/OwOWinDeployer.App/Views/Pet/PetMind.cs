@@ -1,4 +1,5 @@
 using System.Windows;
+using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Pet;
@@ -30,12 +31,12 @@ public sealed class TypingPace
     private void Trim(DateTime now) { while (_recent.Count > 0 && now - _recent.Peek() > Window) _recent.Dequeue(); }
 }
 
-/// <summary>What the owl does with itself. <c>Bored</c> means small antics at the keyboard.</summary>
-public enum Doing { Awake, Bored, Drowsy, Asleep, Away }
+/// <summary>What the pet does with itself. <c>Bored</c> means small antics at the keyboard.</summary>
+public enum Doing { Awake, Bored, Drowsy, Asleep, Away, Dancing }
 
 public enum Trip { FlyOff, Walk, Peek }
 
-/// <summary>Plans how the owl passes the time while the user does nothing: first small antics, then naps and trips in
+/// <summary>Plans how the pet passes the time while the user does nothing: first small antics, then naps and trips in
 /// random order, and in the end a long sleep. Any input starts over with a new plan.</summary>
 public sealed class IdlePlan(Random random)
 {
@@ -45,6 +46,9 @@ public sealed class IdlePlan(Random random)
 
     private readonly List<(TimeSpan Until, Doing Doing)> _steps = new();
     private Trip? _lastTrip;
+
+    /// <summary>1 is average; more means more and longer naps.</summary>
+    public double Sleepy { get; set; } = 1;
 
     /// <summary>The destination of the current or next trip.</summary>
     public Trip Trip { get; private set; }
@@ -67,19 +71,19 @@ public sealed class IdlePlan(Random random)
         // Not the same trip twice in a row, and one trip per plan so that coming back means something.
         do Trip = (Trip)random.Next(3); while (Trip == _lastTrip);
         _lastTrip = Trip;
-        if (random.Next(3) == 0) { Add(Doing.Drowsy, 12, 12); Add(Doing.Asleep, 60, 120); }
+        if (random.NextDouble() < Sleepy / 3) { Add(Doing.Drowsy, 12, 12); Add(Doing.Asleep, 60 * Sleepy, 120 * Sleepy); }
         Add(Doing.Away, 70, 110);
         Add(Doing.Drowsy, 12, 12);
         _steps.Add((TimeSpan.MaxValue, Doing.Asleep));
     }
 }
 
-/// <summary>How the owl takes something done to it. The names are also the groups of its lines
+/// <summary>How the pet takes something done to it. The names are also the groups of its lines
 /// (<c>pet.say.&lt;name&gt;.1…</c>).</summary>
 public enum Poke { Hello, Giggle, Annoyed, Dizzy, Wake, Busy, Forgive }
 
 /// <summary>Turns the rhythm of the clicks into a reaction: a single click is a greeting, a series first tickles,
-/// then annoys, and in the end makes the owl dizzy. It calms down when left alone.</summary>
+/// then annoys, and in the end makes the pet dizzy. It calms down when left alone.</summary>
 public sealed class PokeRhythm
 {
     private static readonly TimeSpan SeriesGap = TimeSpan.FromSeconds(1.6);
@@ -90,11 +94,15 @@ public sealed class PokeRhythm
     private int _series;
     private bool _wasAnnoyed;
 
+    /// <summary>1 is average; more takes more clicks to annoy.</summary>
+    public double Patience { get; set; } = 1;
+    private int Annoyed => Math.Clamp((int)Math.Round(AnnoyedFrom * Patience), GiggleFrom + 1, DizzyAt - 1);
+
     public bool IsDizzy(DateTime now) => now < _dizzyUntil;
 
     public void MakeDizzy(DateTime now) => (_series, _wasAnnoyed, _dizzyUntil) = (0, true, now + DizzyFor);
 
-    /// <summary>Null while the owl is too dizzy to react.</summary>
+    /// <summary>Null while the pet is too dizzy to react.</summary>
     public Poke? At(DateTime now, bool asleep, bool typing)
     {
         if (IsDizzy(now)) return null;
@@ -102,7 +110,7 @@ public sealed class PokeRhythm
         _last = now;
 
         if (_series >= DizzyAt) { MakeDizzy(now); return Poke.Dizzy; }
-        if (_series >= AnnoyedFrom) { _wasAnnoyed = true; return Poke.Annoyed; }
+        if (_series >= Annoyed) { _wasAnnoyed = true; return Poke.Annoyed; }
         if (_series >= GiggleFrom) return Poke.Giggle;
         if (asleep) return Poke.Wake;
         if (_wasAnnoyed && _series == 1) { _wasAnnoyed = false; return Poke.Forgive; }
@@ -110,18 +118,18 @@ public sealed class PokeRhythm
     }
 }
 
-/// <summary>Counts how often the pointer has circled the owl without a break or a change of direction.</summary>
+/// <summary>Counts how often the pointer has circled the pet without a break or a change of direction.</summary>
 public sealed class CircleWatch
 {
     private static readonly TimeSpan Break = TimeSpan.FromSeconds(0.7);
-    /// <summary>Distance in screen pixels: closer the direction is meaningless, further away it is not about the owl.</summary>
+    /// <summary>Distance in screen pixels: closer the direction is meaningless, further away it is not about the pet.</summary>
     private const double Nearest = 30, Farthest = 900;
 
     private double? _angle;
     private double _turned;
     private DateTime _movedAt;
 
-    /// <summary>Full turns so far, for the pointer at <paramref name="offset"/> from the owl.</summary>
+    /// <summary>Full turns so far, for the pointer at <paramref name="offset"/> from the pet.</summary>
     public double Turns(DateTime now, Vector offset)
     {
         if (offset.Length is < Nearest or > Farthest) { Reset(); return 0; }
@@ -139,21 +147,23 @@ public sealed class CircleWatch
     public void Reset() => (_angle, _turned) = (null, 0);
 }
 
-/// <summary>Picks what the owl says. Adding a line means adding the next number to the language files.</summary>
+/// <summary>Picks what the pet says: the common lines and those of its own kind. Adding a common line means adding the
+/// next number to the language files.</summary>
 public sealed class PetLines(Random random)
 {
     private string _last = "";
 
+    public PetDesign? Design { get; set; }
+
     /// <summary>A line of the group in the current language, never the same twice in a row.</summary>
     public string Pick(string group)
     {
-        var count = 0;
-        while (Localizer.Has($"pet.say.{group}.{count + 1}")) count++;
-        if (count == 0) return "";
-        string key;
-        do key = $"pet.say.{group}.{random.Next(count) + 1}"; while (count > 1 && key == _last);
-        _last = key;
-        return Localizer.T(key);
+        var lines = new List<string>();
+        for (var i = 1; Localizer.Has($"pet.say.{group}.{i}"); i++) lines.Add(Localizer.T($"pet.say.{group}.{i}"));
+        // Its own lines make the character, so it keeps to them. With only one for this occasion it adds the common ones.
+        if (Design?.Lines(group) is { Count: > 0 } own && (lines.Count == 0 || own.Count > 1 || random.Next(5) < 2 && own[0] != _last)) lines = own.ToList();
+        lines.Remove(lines.Count > 1 ? _last : "");
+        return lines.Count == 0 ? "" : _last = lines[random.Next(lines.Count)];
     }
 
     /// <summary>A greeting sometimes refers to the situation.</summary>

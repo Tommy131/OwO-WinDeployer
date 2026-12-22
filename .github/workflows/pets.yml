@@ -1,0 +1,19 @@
+name: pets
+
+# 检查投稿的桌宠文件：格式、大小、id、作者与许可，以及是否登记在 pets/index.json。
+on:
+  pull_request:
+    paths: ['pets/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test src/OwOWinDeployer.App.Tests --filter "FullyQualifiedName~ContributedPets" --nologo

@@ -1,7 +1,20 @@
 {
-  "panel.title": "猫头鹰面板",
+  "panel.title": "桌宠面板",
   "panel.open": "打开主界面",
-  "panel.owl": "猫头鹰",
   "panel.sendOut": "出去玩吧",
-  "panel.install": "安装中心"
+  "panel.install": "安装中心",
+  "panel.pet": "桌宠",
+  "panel.musicOn": "听音乐",
+  "panel.musicOff": "不听音乐",
+  "panel.changePet": "换一只",
+  "panel.pin": "加入快捷方式",
+  "panel.unpin": "从快捷方式移除",
+  "panel.full": "快捷方式已满 6 个，请先删除一个",
+  "panel.remove": "删除快捷方式",
+  "panel.back": "前移",
+  "panel.forward": "后移",
+  "panel.editing": "拖动可排序，点 ✕ 删除",
+  "panel.done": "完成",
+  "panel.room": "搜索页面或已安装的软件，点 + 加入快捷方式",
+  "panel.moodWrong": "不对？点正确的情绪"
 }

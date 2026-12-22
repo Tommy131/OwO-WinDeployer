@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "id": "budgie",
+  "version": "1.0.0",
+  "author": "HanskiJay",
+  "license": "CC BY-NC-SA 4.0",
+  "name": {"zh": "虎皮鹦鹉", "en": "Budgie", "de": "Wellensittich"},
+  "about": {"zh": "停不下来的话痨小太阳，好话说三遍", "en": "A ray of sunshine who never stops talking", "de": "Ein Sonnenschein, der nie aufhört zu plappern"},
+  "temper": {"chatty": 2, "playful": 1.8, "sleepy": 0.6, "patience": 1.1, "likes": ["dance", "hum"]},
+  "flies": true,
+  "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#FFE43A", "dark": "#26241F", "line": "#26241F"},
+  "arm": {"fill": "#E9E24A", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},
+  "head": {"top": 33, "side": [68, 70]},
+  "parts": {
+    "tail": { "pivot": [132, 148], "swing": 7, "shapes": [
+      {"path": "M 124,140 C 148,134 166,120 180,104 Q 192,95 191,109 C 185,129 166,144 138,149 Z", "fill": "#35A892", "stroke": "#FFFFFF", "width": 3},
+      {"path": "M 142,141 C 160,134 173,123 184,108", "stroke": "#1F7F6D", "width": 3.5}
+    ] },
+    "foot": [
+      {"path": "M 97,146 L 97,159 M 97,158 L 89,162.5 M 97,158 L 97,163.5 M 97,158 L 105,162.5", "stroke": "#EDA9A4", "width": 4}
+    ],
+    "body": [
+      {"path": "M 110,31 C 134,31 151,48 151,70 C 151,83 157,93 157,109 C 157,134 136,154 110,154 C 84,154 63,134 63,109 C 63,93 69,83 69,70 C 69,48 86,31 110,31 Z", "fill": "#74C93A", "stroke": "#FFFFFF", "width": 3},
+      {"oval": [110, 130, 54, 38], "fill": "#9ADB5C"},
+      {"path": "M 110,32 C 134.2,32 150.2,48.8 150.2,69.8 C 150.2,90.1 133.4,103.4 110,103.4 C 86.6,103.4 69.8,90.1 69.8,69.8 C 69.8,48.8 85.8,32 110,32 Z", "fill": "#FFE43A"},
+      {"path": "M 110,32 C 120.9,32 128.7,35.5 131.8,41.7 C 133.4,52.7 124,60.5 110,60.5 C 96,60.5 86.6,52.7 88.2,41.7 C 91.3,35.5 99.1,32 110,32 Z", "fill": "#FFED6E"},
+      {"path": "M 80.4,44.1 Q 85.8,41.7 89.7,45.6 M 74.9,51.9 Q 80.4,49.5 84.3,52.7 M 71.8,60.5 Q 74.9,58.1 77.2,59.7 M 71.8,80 Q 76.5,83.1 81.1,81.5 M 75.7,87.8 Q 80.4,90.9 85.8,88.5", "stroke": "#33332B", "width": 2.7, "mirror": true},
+      {"path": "M 96,122 q 5,5 10,0 M 114,122 q 5,5 10,0 M 105,132 q 5,5 10,0", "stroke": "#C4EE95", "width": 3}
+    ],
+    "eyes": [
+      {"oval": [89.5, 68.5, 23, 23], "fill": "#FFF9C9", "mirror": true}
+    ],
+    "pupils": [
+      {"oval": [89.5, 68.5, 18.5, 19.5], "fill": "#26241F", "mirror": true},
+      {"oval": [93, 64, 6.5, 6.5], "fill": "#FFFFFF"},
+      {"oval": [134, 64, 6.5, 6.5], "fill": "#FFFFFF"},
+      {"oval": [86, 73, 3, 3], "fill": "#A9A498"},
+      {"oval": [127, 73, 3, 3], "fill": "#A9A498"}
+    ],
+    "cheeks": [
+      {"oval": [76.5, 78.4, 10.9, 6.2], "fill": "#FF9BB0", "mirror": true}
+    ],
+    "mouthOpen": [
+      {"oval": [110.0, 88.5, 11.7, 14.0], "fill": "#8E3B46", "stroke": "#E0912F", "width": 2.1}
+    ],
+    "mouth": [
+      {"path": "M 102.6,79.2 C 103,75.3 117,75.3 117.4,79.2 C 117.8,86.2 113.9,91.7 110,92.4 C 106.1,91.7 102.2,86.2 102.6,79.2 Z", "fill": "#F2A93C"},
+      {"path": "M 106.1,81.5 Q 105.3,85.4 107.7,88.5", "stroke": "#FBD08A", "width": 2.0}
+    ],
+    "front": [
+      {"path": "M 100.6,76.8 C 99.9,71.4 106.1,70.6 110,72.5 C 113.9,70.6 120.1,71.4 119.4,76.8 C 118.6,80.7 113.1,80.3 110,79.2 C 106.9,80.3 101.4,80.7 100.6,76.8 Z", "fill": "#C2B4DD"},
+      {"oval": [106.1, 75.7, 2.3, 2.3], "fill": "#7A6A9C", "mirror": true},
+      {"oval": [89.7, 89.3, 12.5, 7.8], "fill": "#7B76DD", "mirror": true},
+      {"oval": [99.9, 101.0, 6.2, 6.2], "fill": "#33332B", "mirror": true},
+      {"oval": [88.2, 97.9, 5.5, 5.5], "fill": "#33332B", "mirror": true}
+    ]
+  },
+  "lines": {
+    "hello": {
+      "zh": ["啾啾！你来啦你来啦你来啦！", "你好！你好！你好！", "今天超开心的，你呢你呢？", "我刚学会一个新词：加油！加油！", "猜猜我想说什么？全都想说！"],
+      "en": ["Chirp! You’re here, you’re here, you’re here!", "Hello! Hello! Hello!", "I’m so happy today! And you? And you?", "I learned a new word: go! Go! Go!", "Guess what I want to say? Everything!"],
+      "de": ["Piep! Du bist da, du bist da, du bist da!", "Hallo! Hallo! Hallo!", "Heute bin ich so fröhlich! Und du? Und du?", "Ich kann ein neues Wort: los! Los! Los!", "Rate, was ich sagen will? Alles!"]
+    },
+    "giggle": {
+      "zh": ["别挠我的小肚子，啾！", "啾哈哈哈！再来再来！", "好痒好痒好痒！"],
+      "en": ["Not my belly, chirp!", "Chirp-hahaha! Again, again!", "Tickles, tickles, tickles!"],
+      "de": ["Nicht am Bauch, piep!", "Piephahaha! Noch mal, noch mal!", "Kitzelt, kitzelt, kitzelt!"]
+    },
+    "annoyed": {
+      "zh": ["啾啾啾！我要叫给全楼听！", "不许戳！不许戳！不许戳！", "我生气了！……三秒！"],
+      "en": ["CHIRP! The whole house will hear!", "No poking! No poking! No poking!", "I’m angry! …For three seconds!"],
+      "de": ["PIEP! Das hört das ganze Haus!", "Nicht piksen! Nicht piksen! Nicht piksen!", "Ich bin böse! …Drei Sekunden lang!"]
+    },
+    "dizzy": {
+      "zh": ["啾……三个你……你好你好你好……", "转转转……还想……再转一次……"],
+      "en": ["Chirp… three of you… hello, hello, hello…", "Round and round… one more… time…"],
+      "de": ["Piep… drei von dir… hallo, hallo, hallo…", "Rundherum… noch… einmal…"]
+    },
+    "wake": {
+      "zh": ["啾！开饭了吗开饭了吗？", "醒啦！我错过什么了？", "早上好早上好！咦，是下午？"],
+      "en": ["Chirp! Is it breakfast? Is it?", "I’m up! What did I miss?", "Good morning, good morning! Oh, afternoon?"],
+      "de": ["Piep! Gibt es Frühstück? Ja?", "Bin wach! Was hab ich verpasst?", "Guten Morgen, guten Morgen! Oh, Nachmittag?"]
+    },
+    "busy": {
+      "zh": ["哒哒哒、哒哒哒！我也会！", "你在写什么写什么写什么？", "快点快点，再快点！啾！"],
+      "en": ["Tap tap tap! I can do it too!", "What are you writing? What? What?", "Faster, faster, faster! Chirp!"],
+      "de": ["Tipp tipp tipp! Das kann ich auch!", "Was schreibst du? Was? Was?", "Schneller, schneller, schneller! Piep!"]
+    },
+    "forgive": {
+      "zh": ["和好啦和好啦！抱抱！", "刚才的事？我早忘啦！"],
+      "en": ["Friends again, friends again! Hug!", "What happened? I forgot already!"],
+      "de": ["Wieder Freunde, wieder Freunde! Drück mich!", "Was war denn? Schon vergessen!"]
+    },
+    "night": {
+      "zh": ["天黑啦！鸟儿都睡啦！你也睡！", "啾……我小声说……晚安晚安……"],
+      "en": ["It’s dark! Birds sleep! You too!", "Chirp… I’ll whisper… good night…"],
+      "de": ["Es ist dunkel! Vögel schlafen! Du auch!", "Piep… ich flüstere… gute Nacht…"]
+    },
+    "caps": {
+      "zh": ["大写！大写！大写！好大声！", "你也喜欢大声说话！我也是！"],
+      "en": ["CAPS! CAPS! CAPS! So loud!", "You like being loud! ME TOO!"],
+      "de": ["GROSS! GROSS! GROSS! So laut!", "Du bist auch gern laut! ICH AUCH!"]
+    },
+    "spin": {
+      "zh": ["哇哇哇！是飞盘吗？", "左边右边左边右边……啾？"],
+      "en": ["Whoa! Is it a frisbee?", "Left, right, left, right… chirp?"],
+      "de": ["Uiuiui! Ist das eine Frisbee?", "Links, rechts, links, rechts… piep?"]
+    },
+    "bored": {
+      "zh": ["有没有镜子？我想和自己聊天", "陪我玩陪我玩陪我玩！", "我来学你说话：……你没说话呀", "看我看我！我会倒着看世界！"],
+      "en": ["Got a mirror? I want to chat with myself", "Play with me, play with me!", "I’ll repeat you: … You said nothing", "Look, look! I can see upside down!"],
+      "de": ["Hast du einen Spiegel? Ich will mit mir plaudern", "Spiel mit mir, spiel mit mir!", "Ich spreche dir nach: … Du sagst ja nichts", "Schau, schau! Ich sehe die Welt kopfüber!"]
+    },
+    "dream": {
+      "zh": ["啾……小米……好多小米……", "啾……话还……没说完……", "铃铛……叮铃……嘿嘿……"],
+      "en": ["Chirp… millet… so much millet…", "Chirp… I wasn’t… finished…", "Little bell… ding… hehe…"],
+      "de": ["Piep… Hirse… so viel Hirse…", "Piep… ich war noch… nicht fertig…", "Glöckchen… bim… hihi…"]
+    },
+    "leave": {
+      "zh": ["我去找人聊天啦！", "出去飞一圈！马上回来！马上！"],
+      "en": ["Off to find someone to chat with!", "A quick flight! Back soon! Soon!"],
+      "de": ["Ich such mir jemanden zum Plaudern!", "Kurz eine Runde fliegen! Bis gleich! Gleich!"]
+    },
+    "trip": {
+      "zh": ["你好图标！你好回收站！", "这里好大好大好大呀！", "有人吗有人吗？啾！"],
+      "en": ["Hello, icon! Hello, recycle bin!", "It’s so big, big, big here!", "Anyone here? Anyone? Chirp!"],
+      "de": ["Hallo, Symbol! Hallo, Papierkorb!", "Hier ist es so groß, groß, groß!", "Ist hier jemand? Jemand? Piep!"]
+    },
+    "found": {
+      "zh": ["被你找到啦！换我来找你！", "你回来啦！我攒了好多话！"],
+      "en": ["You found me! My turn to seek!", "You’re back! I have so much to tell!"],
+      "de": ["Gefunden! Jetzt such ich dich!", "Du bist zurück! Ich hab so viel zu erzählen!"]
+    },
+    "back": {
+      "zh": ["我回来啦！我跟你说我跟你说！", "想我了吗想我了吗？"],
+      "en": ["I’m back! Listen, listen!", "Did you miss me? Did you?"],
+      "de": ["Bin wieder da! Hör zu, hör zu!", "Hast du mich vermisst? Hast du?"]
+    },
+    "music": {
+      "zh": ["啾～啾啾～我会唱这首！", "这个节奏我能摇一天！", "大声点大声点！跳起来！"],
+      "en": ["Chirp~ I know this one!", "I could bob to this all day!", "Louder, louder! Let’s dance!"],
+      "de": ["Piep~ das kenne ich!", "Dazu wippe ich den ganzen Tag!", "Lauter, lauter! Wir tanzen!"]
+    },
+    "musichappy": {
+      "zh": ["开心开心开心！啾啾啾！", "这首歌在笑！你听你听！"],
+      "en": ["Happy, happy, happy! Chirp!", "This song is laughing! Listen, listen!"],
+      "de": ["Fröhlich, fröhlich, fröhlich! Piep!", "Das Lied lacht! Hör doch, hör doch!"]
+    },
+    "musicwild": {
+      "zh": ["哇哇哇！屋顶要掀翻啦！", "甩头甩头甩头！啾——！"],
+      "en": ["Whoa, whoa! The roof is coming off!", "Bang, bang, bang your head! CHIRP!"],
+      "de": ["Uiuiui! Gleich fliegt das Dach weg!", "Kopf schütteln, schütteln, schütteln! PIEP!"]
+    },
+    "musiccalm": {
+      "zh": ["啾……我也可以很安静的……真的", "软软的歌……像晒太阳……"],
+      "en": ["Chirp… I can be quiet too… really", "A soft song… like sunbathing…"],
+      "de": ["Piep… ich kann auch leise sein… wirklich", "Ein weiches Lied… wie Sonnenbaden…"]
+    },
+    "musictender": {
+      "zh": ["啾……这首歌，我只说一遍：好想哭", "唱歌的人在想谁呀？想谁呀？", "我不吵了……我们一起听……"],
+      "en": ["Chirp… I’ll say it only once: I could cry", "Who is the singer missing? Who?", "I’ll hush… let’s listen together…"],
+      "de": ["Piep… ich sag’s nur einmal: Ich könnte weinen", "An wen denkt die Stimme denn? An wen?", "Ich bin still… wir hören zusammen zu…"]
+    },
+    "musicsad": {
+      "zh": ["啾？别哭别哭别哭！我在我在！", "我把我的铃铛借给你玩，好不好？"],
+      "en": ["Chirp? Don’t cry, don’t cry! I’m here, I’m here!", "You can borrow my little bell, okay?"],
+      "de": ["Piep? Nicht weinen, nicht weinen! Ich bin da!", "Ich leih dir mein Glöckchen, ja?"]
+    },
+    "musicover": {
+      "zh": ["再来一首！再来十首！", "没有音乐？那我来唱！啾啾啾！"],
+      "en": ["One more! Ten more!", "No music? Then I’ll sing! Chirp!"],
+      "de": ["Noch eins! Noch zehn!", "Keine Musik? Dann singe ich! Piep!"]
+    }
+  }
+}

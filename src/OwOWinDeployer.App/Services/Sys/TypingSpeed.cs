@@ -94,7 +94,7 @@ public static class TypingTexts
         },
         ["en"] = new[]
         {
-            "The morning light slowly spread across the desk.", "An owl yawned and decided to work hard today.", "He read the code he had left half finished last night.", "A cup of tea and some music make a good start.",
+            "The morning light slowly spread across the desk.", "An pet yawned and decided to work hard today.", "He read the code he had left half finished last night.", "A cup of tea and some music make a good start.",
             "Keep more than one copy of the files you care about.", "Rain tapped on the window while the keys clicked softly.", "When you learn something new, going slowly takes you further.", "We are going to watch the stars in the mountains this weekend.",
             "If you get stuck, take a short break and drink some water.", "The small shop on the corner sells the best noodles in town.", "She turned the photos from her trip into a little book.", "Good tools make difficult things feel simple.",
             "The evening wind moved the lights on the river.", "The train left the tunnel and suddenly there was the sea.",

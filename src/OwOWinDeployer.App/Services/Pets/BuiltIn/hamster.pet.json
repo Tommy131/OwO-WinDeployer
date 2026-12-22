@@ -1,0 +1,172 @@
+{
+  "format": 1,
+  "id": "hamster",
+  "version": "1.0.0",
+  "author": "HanskiJay",
+  "license": "CC BY-NC-SA 4.0",
+  "name": {"zh": "小仓鼠", "en": "Hamster", "de": "Hamster"},
+  "about": {"zh": "胆小的囤粮大王，满脑子瓜子", "en": "A timid hoarder with seeds on the brain", "de": "Ein ängstlicher Hamsterer, der nur an Kerne denkt"},
+  "temper": {"chatty": 1.1, "playful": 1.2, "sleepy": 1.5, "patience": 0.9, "likes": ["lookAround", "stretch"]},
+  "flies": false,
+  "eyes": {"left": [80, 62], "size": 21, "look": 2.5, "lid": "#EFC288", "dark": "#1F1A1A", "line": "#1F1A1A"},
+  "arm": {"fill": "#EBB878", "stroke": "#FFFFFF", "hand": "#FFB9B7", "width": 19, "bulge": 0.5, "rest": [90, 122]},
+  "head": {"top": 24, "side": [56, 66]},
+  "parts": {
+    "foot": [
+      {"oval": [84, 158, 32, 13], "fill": "#FFA9A8", "stroke": "#FFFFFF", "width": 2}
+    ],
+    "ear": { "pivot": [74, 44], "swing": 9, "shapes": [
+      {"path": "M 58,52 C 46,38 46,20 58,17 C 72,14 84,26 86,38 Z", "fill": "#574A4F", "stroke": "#FFFFFF", "width": 3},
+      {"path": "M 62,44 C 54,36 54,25 61,23 C 70,22 77,30 78,37 Z", "fill": "#8A6F74"}
+    ] },
+    "body": [
+      {"path": "M 110,25 C 116,22 122,23 126,27 C 146,31 158,46 161,63 C 175,78 184,98 183,116 C 181,140 150,155 110,155 C 70,155 39,140 37,116 C 36,98 45,78 59,63 C 62,46 74,31 94,27 C 98,23 104,22 110,25 Z", "fill": "#EFC288", "stroke": "#FFFFFF", "width": 3},
+      {"path": "M 60,72 Q 54,88 66,99 M 52,96 Q 46,112 54,126", "stroke": "#DFA765", "width": 4, "mirror": true},
+      {"oval": [110, 133, 92, 42], "fill": "#FFF8EC"},
+      {"path": "M 104,34 Q 110,30 116,34 C 118,50 126,58 134,70 C 144,84 138,100 128,106 C 138,112 146,122 146,132 L 74,132 C 74,122 82,112 92,106 C 82,100 76,84 86,70 C 94,58 102,50 104,34 Z", "fill": "#FFF8EC"},
+      {"path": "M 97,31 L 95,38 M 90,34 L 87,41", "stroke": "#DFA765", "width": 3, "mirror": true},
+      {"path": "M 101,121 l 4,6 M 110,119 l 0,7 M 119,121 l -4,6", "stroke": "#EBD9BC", "width": 3}
+    ],
+    "pupils": [
+      {"oval": [80, 62, 21, 23], "fill": "#1F1A1A", "mirror": true},
+      {"oval": [83.5, 57, 7.5, 7.5], "fill": "#FFFFFF"},
+      {"oval": [143.5, 57, 7.5, 7.5], "fill": "#FFFFFF"},
+      {"oval": [76, 67, 3.5, 3.5], "fill": "#9C8F8A"},
+      {"oval": [136, 67, 3.5, 3.5], "fill": "#9C8F8A"}
+    ],
+    "cheeks": [
+      {"oval": [68, 83, 18, 10], "fill": "#FFAFB4", "mirror": true}
+    ],
+    "mouthOpen": [
+      {"oval": [110, 95, 17, 18], "fill": "#A8434F"}
+    ],
+    "mouth": [
+      {"path": "M 110,85 L 110,90 M 98,90 Q 104,96 110,90 Q 116,96 122,90", "stroke": "#9A5B52", "width": 2.6}
+    ],
+    "mouthSad": [
+      {"path": "M 110,85 L 110,89 M 101,97 Q 110,87 119,97", "stroke": "#9A5B52", "width": 2.6}
+    ],
+    "front": [
+      {"path": "M 101,74 Q 110,68 119,74 Q 121,82 113,85 Q 110,87 107,85 Q 99,82 101,74 Z", "fill": "#F4908E"},
+      {"path": "M 105,77 q 2,-1.5 3,1 M 115,77 q -2,-1.5 -3,1", "stroke": "#B9555A", "width": 1.8},
+      {"path": "M 88,82 L 46,74 M 87,87 L 42,88 M 89,92 L 48,102", "stroke": "#CDB08A", "width": 1.5, "mirror": true}
+    ]
+  },
+  "lines": {
+    "hello": {
+      "zh": ["吱！有瓜子吗？", "先等等，嘴里还塞着东西……", "啊！吓我一跳，是你呀", "分你一颗……半颗！半颗！", "我的粮仓很安全，对吧？"],
+      "en": ["Squeak! Got any seeds?", "One moment, my cheeks are full…", "Eek! You scared me. Oh, it’s you", "You can have one… half! Half of one!", "My pantry is safe, right?"],
+      "de": ["Quiek! Hast du Kerne?", "Moment, ich hab die Backen voll…", "Iih! Hast du mich erschreckt. Ach, du bist es", "Du kriegst einen… einen halben! Einen halben!", "Meine Vorratskammer ist doch sicher, oder?"]
+    },
+    "giggle": {
+      "zh": ["别捏我的脸蛋！", "吱嘻嘻，瓜子要掉出来了！", "那里是装坚果的！"],
+      "en": ["Not my cheeks!", "Squee-hee, my seeds will fall out!", "That’s where the nuts go!"],
+      "de": ["Nicht die Backen!", "Quiekhihi, mir fallen die Kerne raus!", "Da kommen die Nüsse rein!"]
+    },
+    "annoyed": {
+      "zh": ["吱吱吱！我要去跑轮了！", "今天的瓜子没你份了！", "我虽然小，但我会咬人的！……大概"],
+      "en": ["Squeak! I’m off to my wheel!", "No seeds for you today!", "I’m small, but I bite! …Probably"],
+      "de": ["Quiek! Ich geh jetzt ins Laufrad!", "Heute kriegst du keine Kerne!", "Ich bin klein, aber ich beiße! …Vielleicht"]
+    },
+    "dizzy": {
+      "zh": ["好多……好多瓜子在飞……", "跑轮……停不下来了……"],
+      "en": ["So many… flying seeds…", "The wheel… won’t stop…"],
+      "de": ["So viele… fliegende Kerne…", "Das Laufrad… hält nicht an…"]
+    },
+    "wake": {
+      "zh": ["吱？！谁动了我的粮？", "没、没有偷吃！我在睡觉！", "开饭了？"],
+      "en": ["Squeak?! Who touched my food?", "I-I wasn’t snacking! I was asleep!", "Dinner time?"],
+      "de": ["Quiek?! Wer war an meinem Futter?", "I-ich hab nicht genascht! Ich hab geschlafen!", "Gibt’s Essen?"]
+    },
+    "busy": {
+      "zh": ["忙完有零食吗？", "小爪子要冒烟啦！", "一个键，一颗瓜子，成交？"],
+      "en": ["Is there a snack when we’re done?", "My tiny paws are smoking!", "One key, one seed. Deal?"],
+      "de": ["Gibt’s danach was zu knabbern?", "Meine Pfötchen rauchen schon!", "Eine Taste, ein Kern. Abgemacht?"]
+    },
+    "forgive": {
+      "zh": ["有瓜子就原谅你", "刚才我躲在木屑里，没哭哦"],
+      "en": ["I forgive you, for a seed", "I hid in the shavings. I didn’t cry"],
+      "de": ["Für einen Kern verzeihe ich dir", "Ich war in den Spänen. Geweint hab ich nicht"]
+    },
+    "night": {
+      "zh": ["我是夜行动物，你可不是！", "半夜是我数粮的时间，你去睡", "夜宵？……我是说，晚安！"],
+      "en": ["I’m nocturnal. You’re not!", "Midnight is for counting seeds. Off to bed", "Midnight snack? …I mean, good night!"],
+      "de": ["Ich bin nachtaktiv. Du nicht!", "Nachts zähle ich Kerne. Du gehst ins Bett", "Mitternachtssnack? …Ich meine, gute Nacht!"]
+    },
+    "caps": {
+      "zh": ["吱！字好大，别凶我", "大写的瓜子，会更大颗吗？"],
+      "en": ["Squeak! Big letters. Don’t yell at me", "Are capital SEEDS bigger?"],
+      "de": ["Quiek! Große Buchstaben. Schrei mich nicht an", "Sind großgeschriebene KERNE größer?"]
+    },
+    "spin": {
+      "zh": ["是新的跑轮吗？", "别转了，瓜子要吐出来了……"],
+      "en": ["Is that a new wheel?", "Stop, my seeds are coming up…"],
+      "de": ["Ist das ein neues Laufrad?", "Hör auf, mir kommen die Kerne hoch…"]
+    },
+    "bored": {
+      "zh": ["数一数存粮：一颗、两颗……", "藏哪儿好呢……你别看！", "肚子好像又空了"],
+      "en": ["Counting my seeds: one, two…", "Where to hide it… don’t look!", "My tummy feels empty again"],
+      "de": ["Ich zähle Kerne: einer, zwei…", "Wohin damit… nicht gucken!", "Mein Bauch ist schon wieder leer"]
+    },
+    "dream": {
+      "zh": ["呼……好大一颗瓜子……", "不许抢……都是我的……", "葵花……一整片……"],
+      "en": ["Zzz… such a big seed…", "Hands off… all mine…", "Sunflowers… a whole field…"],
+      "de": ["Zzz… so ein großer Kern…", "Finger weg… alles meins…", "Sonnenblumen… ein ganzes Feld…"]
+    },
+    "leave": {
+      "zh": ["我去进点货！", "闻到坚果味了，我去看看"],
+      "en": ["Off to stock up!", "I smell nuts. Let me check"],
+      "de": ["Ich geh Vorräte holen!", "Ich rieche Nüsse. Ich seh mal nach"]
+    },
+    "trip": {
+      "zh": ["地上会不会有瓜子？", "好、好空旷……贴着边走", "这个图标能吃吗？"],
+      "en": ["Any seeds down here?", "S-so open… stick to the edge", "Can you eat this icon?"],
+      "de": ["Liegen hier Kerne?", "S-so viel Platz… immer am Rand lang", "Kann man das Symbol essen?"]
+    },
+    "found": {
+      "zh": ["吱！我什么都没藏！", "你回来啦，带吃的了吗？"],
+      "en": ["Squeak! I’m not hiding anything!", "You’re back! Did you bring food?"],
+      "de": ["Quiek! Ich verstecke gar nichts!", "Du bist zurück! Hast du was zu essen dabei?"]
+    },
+    "back": {
+      "zh": ["呼，还是家里安全", "收获满满！别问是什么"],
+      "en": ["Phew, home is safest", "What a haul! Don’t ask"],
+      "de": ["Puh, zu Hause ist es am sichersten", "Reiche Beute! Frag nicht"]
+    },
+    "music": {
+      "zh": ["吱吱～圆滚滚地摇起来！", "边吃边跳，最幸福了", "咔嚓、咔嚓，正好合拍！"],
+      "en": ["Squeak~ let’s get rolling!", "Snacking and dancing, pure bliss", "Crunch, crunch, right on the beat!"],
+      "de": ["Quiek~ ab geht’s!", "Knabbern und tanzen, das Größte", "Knack, knack, genau im Takt!"]
+    },
+    "musichappy": {
+      "zh": ["这首歌是爆米花味的！", "吱吱！肚子跟着一抖一抖的！"],
+      "en": ["This song tastes like popcorn!", "Squeak! My belly jiggles along!"],
+      "de": ["Das Lied schmeckt nach Popcorn!", "Quiek! Mein Bauch wackelt mit!"]
+    },
+    "musicwild": {
+      "zh": ["吱！！跑轮全速前进！", "好、好大声，瓜子都震出来了！"],
+      "en": ["Squeak!! Wheel at full speed!", "S-so loud, it shook my seeds out!"],
+      "de": ["Quiek!! Laufrad auf Höchsttempo!", "S-so laut, mir fallen die Kerne raus!"]
+    },
+    "musiccalm": {
+      "zh": ["暖暖的，像刚换的木屑", "听着听着……就想……囤个觉……"],
+      "en": ["Warm, like fresh shavings", "This makes me want to… hoard some sleep…"],
+      "de": ["Warm, wie frische Späne", "Da möchte ich… ein bisschen Schlaf hamstern…"]
+    },
+    "musictender": {
+      "zh": ["这首歌……让瓜子都不香了", "吱……把难过藏进颊囊里", "我把最软的木屑分你一半"],
+      "en": ["This song… even seeds taste of nothing", "Squeak… I’ll hide the sadness in my cheeks", "You can have half of my softest shavings"],
+      "de": ["Dieses Lied… nicht mal Kerne schmecken mehr", "Quiek… ich verstecke die Traurigkeit in den Backen", "Du kriegst die Hälfte meiner weichsten Späne"]
+    },
+    "musicsad": {
+      "zh": ["给你，我最大的一颗瓜子", "吱……难过的时候，要吃饱一点"],
+      "en": ["Here, my very biggest seed", "Squeak… when you’re sad, eat well"],
+      "de": ["Hier, mein allergrößter Kern", "Quiek… wer traurig ist, muss gut essen"]
+    },
+    "musicover": {
+      "zh": ["呼……跳饿了", "停了？那是不是该开饭了？"],
+      "en": ["Phew… dancing makes me hungry", "It stopped? Dinner, then?"],
+      "de": ["Puh… Tanzen macht hungrig", "Aus? Dann gibt’s jetzt Essen?"]
+    }
+  }
+}

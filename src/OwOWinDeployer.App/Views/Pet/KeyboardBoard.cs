@@ -4,7 +4,7 @@ using OwOWinDeployer.App.Services.Sys;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>The little keyboard in front of the owl, facing it: the space bar is next to the owl, and what the user
+/// <summary>The little keyboard in front of the pet, facing it: the space bar is next to the pet, and what the user
 /// types with the left hand is on the right. It knows areas, not keys: a press pushes down one or two random caps of
 /// its area.</summary>
 public sealed class KeyboardBoard : FrameworkElement
@@ -13,7 +13,7 @@ public sealed class KeyboardBoard : FrameworkElement
     private const double Edge = 8, CapWidth = 20, RowHeight = 14, Depth = 4.5, MinDownMs = 110;
     private const int Columns = 9, Rows = 3;
 
-    // Part of the drawing, like the colours of the owl.
+    // Part of the drawing, like the colours of the pet.
     private static readonly Brush Case = Frozen("#BFD4F2"), CaseSide = Frozen("#7F9FD0"), CaseEdge = Frozen("#0B3F97"), Well = Frozen("#9DB8E0"), CapSide = Frozen("#86A3D0");
     private static readonly Color Up = (Color)ColorConverter.ConvertFromString("#FFFFFF"), Down = (Color)ColorConverter.ConvertFromString("#5DB2FA");
     private static readonly Pen CasePen = FrozenPen(CaseEdge, 2);

@@ -12,12 +12,24 @@ public sealed record SearchEntry(SearchKind Kind, string Title, string Detail, s
     /// <summary>Whether running it only makes sense with the main window on screen.</summary>
     public bool OpensWindow { get; init; } = true;
 
-    public string KindText => Localizer.T(Kind switch
+    /// <summary>Names it in the settings when it becomes a shortcut; empty for what cannot be one.</summary>
+    public string Key { get; init; } = "";
+    /// <summary>Fits on a shortcut, where the title may be too long.</summary>
+    public string? ShortTitle { get; init; }
+    /// <summary>For software: null while that is still being checked.</summary>
+    public bool? Installed { get; init; }
+    /// <summary>What a shortcut does, when that differs from picking it in the search.</summary>
+    public Action? Shortcut { get; init; }
+
+    /// <summary>A page that exists or software that is there.</summary>
+    public bool CanBeShortcut => Key.Length > 0 && (Kind != SearchKind.App || Installed == true);
+
+    public string KindText => Kind switch
     {
-        SearchKind.Page => "shell.search.page",
-        SearchKind.Action => "shell.search.action",
-        _ => "shell.search.app",
-    });
+        SearchKind.Page => Localizer.T("shell.search.page"),
+        SearchKind.Action => Localizer.T("shell.search.action"),
+        _ => $"{Localizer.T("shell.search.app")} · {Localizer.T(Installed switch { null => "install.status.checking", true => "detail.status.installed", _ => "detail.status.notInstalled" })}",
+    };
     public bool HasIcon => Icon != null;
 }
 

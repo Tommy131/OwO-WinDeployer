@@ -255,6 +255,9 @@
             <TextBlock Text="{DynamicResource S.pet.showDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <StackPanel IsEnabled="{Binding ShowKeyWidget}">
               <CheckBox Content="{DynamicResource S.pet.showPet}" IsChecked="{Binding KeyWidgetShowPet}" FontSize="13" Margin="0,12,0,0" />
+              <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pet.choose}" Command="{Binding ChoosePetCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+              <CheckBox Content="{DynamicResource S.pet.music}" IsChecked="{Binding KeyWidgetMusic}" IsEnabled="{Binding KeyWidgetShowPet}" FontSize="13" Margin="0,10,0,0" />
+              <TextBlock Text="{DynamicResource S.pet.musicDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <CheckBox Content="{DynamicResource S.pet.trips}" IsChecked="{Binding KeyWidgetTrips}" IsEnabled="{Binding KeyWidgetShowPet}" FontSize="13" Margin="0,8,0,0" />
               <TextBlock Text="{DynamicResource S.pet.tripsDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <CheckBox Content="{DynamicResource S.pet.showSpeed}" IsChecked="{Binding KeyWidgetShowSpeed}" FontSize="13" Margin="0,8,0,0" />

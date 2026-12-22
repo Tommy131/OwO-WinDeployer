@@ -1,0 +1,178 @@
+{
+  "format": 1,
+  "id": "cat",
+  "version": "1.0.0",
+  "author": "HanskiJay",
+  "license": "CC BY-NC-SA 4.0",
+  "name": {"zh": "小橘猫", "en": "Ginger cat", "de": "Rote Katze"},
+  "about": {"zh": "嘴硬心软的傲娇，一天要睡很久", "en": "Proud, sleepy, and secretly fond of you", "de": "Stolz, verschlafen und dir heimlich zugetan"},
+  "temper": {"chatty": 0.8, "playful": 0.8, "sleepy": 2, "patience": 0.6, "likes": ["yawn", "stretch"]},
+  "flies": false,
+  "eyes": {"left": [81, 68], "size": 34, "look": 5, "lid": "#F6A24B", "dark": "#33251C", "line": "#33251C"},
+  "arm": {"fill": "#EE9238", "stroke": "#FFFFFF", "hand": "#FFF4E4", "width": 19, "bulge": 0.4, "marks": "#DB7A24"},
+  "head": {"top": 25, "side": [52, 72]},
+  "parts": {
+    "tail": { "pivot": [164, 146], "swing": 12, "shapes": [
+      {"path": "M 160,146 C 196,146 206,124 200,104 C 197,94 206,86 214,92", "stroke": "#FFFFFF", "width": 20},
+      {"path": "M 160,146 C 196,146 206,124 200,104 C 197,94 206,86 214,92", "stroke": "#F6A24B", "width": 15},
+      {"path": "M 201,108 C 197,94 206,86 214,92", "stroke": "#DB7A24", "width": 15}
+    ] },
+    "foot": [
+      {"oval": [86, 157, 32, 14], "fill": "#EE9238", "stroke": "#FFFFFF", "width": 2}
+    ],
+    "ear": { "pivot": [74, 44], "swing": 10, "shapes": [
+      {"path": "M 54,56 L 55,13 Q 56,6 63,10 L 100,34 Z", "fill": "#F6A24B", "stroke": "#FFFFFF", "width": 3},
+      {"path": "M 62,44 L 62,21 L 82,34 Z", "fill": "#FFB9B4"}
+    ] },
+    "body": [
+      {"path": "M 110,24 C 144,24 165,42 167,68 C 176,82 179,94 176,108 C 173,139 147,154 110,154 C 73,154 47,139 44,108 C 41,94 44,82 53,68 C 55,42 76,24 110,24 Z", "fill": "#F6A24B", "stroke": "#FFFFFF", "width": 3},
+      {"path": "M 110,27 L 110,44 M 97,29 L 99,41 M 123,29 L 121,41", "stroke": "#DB7A24", "width": 6},
+      {"path": "M 47,92 L 59,94 M 46,105 L 58,106", "stroke": "#DB7A24", "width": 5, "mirror": true},
+      {"oval": [97, 92, 32, 24], "fill": "#FFF4E4", "mirror": true},
+      {"oval": [110, 134, 74, 54], "fill": "#FFF4E4"}
+    ],
+    "eyes": [
+      {"oval": [81, 68, 34, 34], "fill": "#BFE36B", "mirror": true}
+    ],
+    "pupils": [
+      {"oval": [81, 68, 20, 27], "fill": "#33251C", "mirror": true},
+      {"oval": [85, 61, 9, 9], "fill": "#FFFFFF"},
+      {"oval": [143, 61, 9, 9], "fill": "#FFFFFF"},
+      {"oval": [78, 76, 4, 4], "fill": "#D8EFA6"},
+      {"oval": [136, 76, 4, 4], "fill": "#D8EFA6"}
+    ],
+    "cheeks": [
+      {"oval": [61, 88, 18, 10], "fill": "#FF9E9E", "mirror": true}
+    ],
+    "mouthOpen": [
+      {"oval": [110, 97, 18, 20], "fill": "#B2434F"}
+    ],
+    "mouth": [
+      {"path": "M 110,87 L 110,91 M 99,90 Q 104.5,97 110,91 Q 115.5,97 121,90", "stroke": "#33251C", "width": 2.8}
+    ],
+    "mouthSad": [
+      {"path": "M 110,87 L 110,91 M 101,99 Q 110,88 119,99", "stroke": "#33251C", "width": 2.8}
+    ],
+    "front": [
+      {"path": "M 104,81 Q 110,78.5 116,81 Q 114,87 110,87.5 Q 106,87 104,81 Z", "fill": "#F07F86"},
+      {"path": "M 66,88 L 38,82 M 65,94 L 36,95 M 67,100 L 40,107", "stroke": "#B98A5A", "width": 1.8, "mirror": true}
+    ]
+  },
+  "lines": {
+    "hello": {
+      "zh": ["喵？开罐头的来啦？", "哼，我才没有在等你", "允许你摸一下，就一下", "这个座位是我的，你可以用", "喵～……什么都没说！"],
+      "en": ["Meow? Is the can opener here?", "Hmph, I wasn’t waiting for you", "You may pet me. Once", "This seat is mine. You may use it", "Meow~ …I said nothing!"],
+      "de": ["Miau? Ist der Dosenöffner da?", "Hmpf, ich hab nicht auf dich gewartet", "Du darfst mich streicheln. Einmal", "Der Platz gehört mir. Du darfst ihn benutzen", "Miau~ …Ich hab nichts gesagt!"]
+    },
+    "giggle": {
+      "zh": ["呼噜呼噜……不、不许停", "再、再挠一下，左边一点", "我没有在享受！呼噜……"],
+      "en": ["Purr… d-don’t stop", "O-once more, a bit to the left", "I’m not enjoying this! Purr…"],
+      "de": ["Schnurr… n-nicht aufhören", "N-noch mal, etwas weiter links", "Ich genieße das nicht! Schnurr…"]
+    },
+    "annoyed": {
+      "zh": ["喵！！要伸爪子了！", "哈——！", "说好一下的！"],
+      "en": ["Meow!! The claws are coming out!", "Hiss!", "I said once!"],
+      "de": ["Miau!! Gleich kommen die Krallen!", "Fauch!", "Ich hab gesagt, einmal!"]
+    },
+    "dizzy": {
+      "zh": ["喵……谁在……晃我的沙发……", "我没晕……是地板在动……"],
+      "en": ["Meow… who’s shaking… my sofa…", "I’m not dizzy… the floor is moving…"],
+      "de": ["Miau… wer rüttelt… an meinem Sofa…", "Mir ist nicht schwindlig… der Boden bewegt sich…"]
+    },
+    "wake": {
+      "zh": ["喵？！最好是有罐头", "才睡了十四个小时而已……", "本喵的午觉！你赔！"],
+      "en": ["Meow?! There had better be a can", "I’ve only slept fourteen hours…", "My nap! You owe me one!"],
+      "de": ["Miau?! Wehe, es gibt keine Dose", "Ich hab erst vierzehn Stunden geschlafen…", "Mein Nickerchen! Das schuldest du mir!"]
+    },
+    "busy": {
+      "zh": ["我只是想踩一踩键盘嘛", "打得还行吧，勉强及格", "别看屏幕了，看我"],
+      "en": ["I just like walking on keyboards", "Not bad typing. Barely a pass", "Stop looking at the screen. Look at me"],
+      "de": ["Ich laufe eben gern über Tastaturen", "Ganz passabel getippt. Gerade so", "Schau nicht auf den Bildschirm. Schau mich an"]
+    },
+    "forgive": {
+      "zh": ["给条小鱼干就原谅你", "哼，看在你认错的份上"],
+      "en": ["One fish and you’re forgiven", "Hmph, since you said sorry"],
+      "de": ["Für einen Fisch verzeihe ich dir", "Hmpf, weil du dich entschuldigst"]
+    },
+    "night": {
+      "zh": ["还不睡？你挡着我的床了", "我不是担心你，只是……快去睡"],
+      "en": ["Still up? You’re in my bed", "I’m not worried. Just… go to bed"],
+      "de": ["Noch wach? Du blockierst mein Bett", "Ich mach mir keine Sorgen. Nur… geh schlafen"]
+    },
+    "caps": {
+      "zh": ["吼什么吼，我听得见", "大写锁定开着，笨"],
+      "en": ["Why shout? I can hear you", "Caps Lock is on, silly"],
+      "de": ["Warum schreist du? Ich höre dich", "Die Feststelltaste ist an, Dummerchen"]
+    },
+    "spin": {
+      "zh": ["是红点吗？是红点吗！", "我才不会追……再近一点试试"],
+      "en": ["Is it the red dot? Is it?!", "I won’t chase it… come closer, I dare you"],
+      "de": ["Ist das der rote Punkt? Ja?!", "Ich jag das nicht… komm doch näher"]
+    },
+    "bored": {
+      "zh": ["那个杯子，我能推下去吗？", "无聊。你可以给我唱首歌", "我盯着墙角，是有原因的"],
+      "en": ["May I push that cup off the desk?", "Boring. You may sing for me", "I stare at that corner for a reason"],
+      "de": ["Darf ich die Tasse vom Tisch schubsen?", "Langweilig. Du darfst mir was vorsingen", "Ich starre aus gutem Grund in die Ecke"]
+    },
+    "dream": {
+      "zh": ["呼噜……小鱼干……", "别走……不是，我是说……呼……", "纸箱……合身……"],
+      "en": ["Purr… little fish…", "Don’t go… no, I mean… zzz…", "A box… just my size…"],
+      "de": ["Schnurr… kleine Fische…", "Geh nicht… nein, ich meine… zzz…", "Ein Karton… passt genau…"]
+    },
+    "leave": {
+      "zh": ["我去巡视领地，别跟来", "出门了，不用想我"],
+      "en": ["Off to inspect my territory. Don’t follow", "I’m going out. Don’t miss me"],
+      "de": ["Ich inspiziere mein Revier. Bleib hier", "Ich geh raus. Vermiss mich nicht"]
+    },
+    "trip": {
+      "zh": ["这条任务栏，归我了", "嗯，这块地方晒太阳不错"],
+      "en": ["This taskbar is mine now", "Mm, a fine spot for sunbathing"],
+      "de": ["Diese Taskleiste gehört jetzt mir", "Hm, ein guter Platz zum Sonnen"]
+    },
+    "found": {
+      "zh": ["看什么看，我在散步", "你回来了？……哦，随便"],
+      "en": ["What? I’m taking a walk", "You’re back? …Oh, whatever"],
+      "de": ["Was guckst du? Ich gehe spazieren", "Du bist zurück? …Na, egal"]
+    },
+    "back": {
+      "zh": ["我是回来吃饭的，别误会", "领地巡视完毕，都是我的"],
+      "en": ["I’m here for dinner. Don’t get ideas", "Inspection done. It’s all mine"],
+      "de": ["Ich bin wegen des Essens hier. Bild dir nichts ein", "Inspektion beendet. Alles meins"]
+    },
+    "music": {
+      "zh": ["喵～尾巴自己动起来了！", "我没在跳舞，是在伸懒腰", "品味不错嘛，勉强"],
+      "en": ["Meow~ my tail moves by itself!", "I’m not dancing. I’m stretching", "You have taste. Somewhat"],
+      "de": ["Miau~ mein Schwanz wippt von allein!", "Ich tanze nicht. Ich strecke mich", "Du hast Geschmack. Einigermaßen"]
+    },
+    "musichappy": {
+      "zh": ["尾巴在打拍子，不关我的事", "还挺好听……我是说，还行"],
+      "en": ["My tail keeps the beat. Not my doing", "It’s lovely… I mean, it’s all right"],
+      "de": ["Mein Schwanz schlägt den Takt. Ich nicht", "Wunderschön… ich meine, ganz okay"]
+    },
+    "musicwild": {
+      "zh": ["喵嗷——！今晚这条街归我！", "深夜跑酷，就要这种歌"],
+      "en": ["Meooow! This street is mine tonight!", "Perfect for racing around at midnight"],
+      "de": ["Miauuu! Heute Nacht gehört die Straße mir!", "Genau richtig zum nächtlichen Herumrasen"]
+    },
+    "musiccalm": {
+      "zh": ["呼噜……这首歌可以留下", "正好，拿来当午觉的背景"],
+      "en": ["Purr… this song may stay", "Good. Background music for my nap"],
+      "de": ["Schnurr… das Lied darf bleiben", "Gut. Musik für mein Nickerchen"]
+    },
+    "musictender": {
+      "zh": ["我没哭，是灰尘进眼睛了", "……你也别走，听见没有", "哼，唱得这么好听干嘛"],
+      "en": ["I’m not crying. It’s the dust", "…Don’t you leave either, got it?", "Hmph, why sing it so beautifully"],
+      "de": ["Ich weine nicht. Das ist der Staub", "…Geh du auch nicht weg, klar?", "Hmpf, muss man das so schön singen"]
+    },
+    "musicsad": {
+      "zh": ["……肚子借你抱一下，只有今天", "我不会安慰人。我就坐这儿，不走"],
+      "en": ["…You may hug my belly. Just today", "I’m no good at comforting. I’ll just sit here"],
+      "de": ["…Du darfst meinen Bauch umarmen. Nur heute", "Trösten kann ich nicht. Ich bleib einfach hier sitzen"]
+    },
+    "musicover": {
+      "zh": ["谁准你停的？", "刚才的事，不许说出去"],
+      "en": ["Who said you could stop?", "Not a word about what you saw"],
+      "de": ["Wer hat erlaubt aufzuhören?", "Kein Wort über das, was du gesehen hast"]
+    }
+  }
+}

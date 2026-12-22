@@ -4,13 +4,15 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
+using OwOWinDeployer.App.Services.Audio;
 using OwOWinDeployer.App.Services.Infra;
+using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.App.Services.Sys;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>The floating keyboard widget: lock-key indicators and the owl that types along. It listens to the
+/// <summary>The floating keyboard widget: lock-key indicators and the pet that types along. It listens to the
 /// keyboard only while it is visible and not paused, and never takes the focus from the program being typed in.</summary>
 public partial class KeyWidgetWindow : Window
 {
@@ -24,45 +26,49 @@ public partial class KeyWidgetWindow : Window
     private readonly TypingMeter _meter = new();
     private readonly DispatcherTimer _showSpeed;
     private readonly KeyboardMonitor _keyboard = new();
+    private readonly MusicEar _ear = MusicEar.Shared;
     private readonly DispatcherTimer _hideKeys, _hideTools;
     private bool _paused, _failed;
     private Point? _pressedAt;   // pointer position in the window when the button went down
-    private bool _dragging, _onOwl;
+    private bool _dragging, _onPet;
 
     public KeyWidgetWindow()
     {
         InitializeComponent();
         _hideKeys = OneShot(1200, () => KeyChip.Visibility = Visibility.Collapsed);
-        // The gap between the owl and the buttons is see-through and does not count as "over the window".
+        // The gap between the pet and the buttons is see-through and does not count as "over the window".
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
 
         _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _showSpeed.Tick += (_, _) => ShowSpeed();
+        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); };
         SpeedChip.MouseLeftButtonDown += (_, e) => { e.Handled = true; TypingTestRequested?.Invoke(); };
         MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
-        _keyboard.Released += Owl.Release;
+        _keyboard.Released += Buddy.Release;
         _keyboard.LocksChanged += _ => ShowLocks();
-        Owl.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
-        Owl.Leaving += GoOut;
-        Owl.Recalled += reason => _trip?.CallHome(reason);
+        Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
+        Buddy.Music = () => _ear.Now;
+        Buddy.Leaving += GoOut;
+        Buddy.Recalled += reason => _trip?.CallHome(reason);
         PauseButton.Click += (_, _) => TogglePause();
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
         MouseEnter += (_, _) => { _hideTools.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
         MouseLeave += (_, _) => _hideTools.Start();
-        MouseLeftButtonDown += (_, e) => { (_pressedAt, _dragging, _onOwl) = (e.GetPosition(this), false, Owl.IsOwl(e.OriginalSource)); CaptureMouse(); };
+        MouseLeftButtonDown += (_, e) => { (_pressedAt, _dragging, _onPet) = (e.GetPosition(this), false, Buddy.IsPet(e.OriginalSource)); CaptureMouse(); };
         MouseMove += OnDrag;
-        MouseLeftButtonUp += (_, _) => { var click = _pressedAt != null && !_dragging && _onOwl; EndDrag(); if (click) Owl.Click(); };
+        MouseLeftButtonUp += (_, _) => { var click = _pressedAt != null && !_dragging && _onPet; EndDrag(); if (click) Buddy.Click(); };
         LostMouseCapture += (_, _) => EndDrag();
 
         Topmost = SettingsStore.Load().KeyWidgetPinned;
         ShowPinned();
         SourceInitialized += (_, _) => ApplyWindowStyles();
         Loaded += (_, _) => Place();
-        IsVisibleChanged += (_, _) => Listen();
+        IsVisibleChanged += (_, _) => Watch();
+        PetLibrary.Changed += ApplySettings;
+        PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; _keyboard.Dispose(); EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
+        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
         ApplySettings();
     }
 
@@ -70,9 +76,11 @@ public partial class KeyWidgetWindow : Window
     public void ApplySettings()
     {
         var s = SettingsStore.Load();
-        Owl.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
+        var design = PetLibrary.Get(s.KeyWidgetPet);
+        if (!ReferenceEquals(design, Buddy.Design)) { EndTrip(); Buddy.Design = design; }
+        Buddy.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
         if (!s.KeyWidgetShowPet || !s.KeyWidgetTrips) EndTrip();
-        // Beside the owl there is room for the buttons; without it they take the row above.
+        // Beside the pet there is room for the buttons; without it they take the row above.
         TopRow.Height = s.KeyWidgetShowPet ? 46 : 32;
         Tools.Orientation = s.KeyWidgetShowPet ? Orientation.Vertical : Orientation.Horizontal;
         Tools.HorizontalAlignment = s.KeyWidgetShowPet ? HorizontalAlignment.Right : HorizontalAlignment.Center;
@@ -81,16 +89,26 @@ public partial class KeyWidgetWindow : Window
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
         _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
         if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
+        Listen();
         ApplyWindowStyles();
     }
 
     // ── keyboard ─────────────────────────────────────────────────────────────
+    /// <summary>The sound is of interest only to a pet that is there, during something that is not a full-screen game,
+    /// and as long as somebody may be watching.</summary>
     private void Listen()
     {
+        var s = SettingsStore.Load();
+        _ear.IsOn = IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+    }
+
+    private void Watch()
+    {
         if (IsVisible && !_paused) _failed = !_keyboard.Start();
-        else { _keyboard.Stop(); Owl.ReleaseAll(); EndTrip(); }
+        else { _keyboard.Stop(); Buddy.ReleaseAll(); EndTrip(); }
         if (IsVisible && !_paused) _showSpeed.Start(); else _showSpeed.Stop();
         ShowSpeed();
+        Listen();
         KeyText.Text = "";
         KeyChip.Visibility = Visibility.Collapsed;
         PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
@@ -102,7 +120,7 @@ public partial class KeyWidgetWindow : Window
 
     private void OnTap(KeyTap tap)
     {
-        Owl.Tap(tap);
+        Buddy.Tap(tap);
         if (tap.IsText) _meter.Tap(DateTime.UtcNow);
         if (tap.Label == null || Tools.IsVisible) return;
         KeyText.Text = tap.Label;
@@ -124,17 +142,17 @@ public partial class KeyWidgetWindow : Window
     }
 
     public bool IsPaused => _paused;
-    public void TogglePause() { _paused = !_paused; Listen(); }
-    public void SendOut() => Owl.SendOut();
-    public void Cheer(string words) => Owl.Cheer(words);
+    public void TogglePause() { _paused = !_paused; Watch(); }
+    public void SendOut() => Buddy.SendOut();
+    public void Cheer(string words) => Buddy.Cheer(words);
 
     private void ShowLocks()
     {
         var live = _keyboard.IsRunning;
         var now = _keyboard.Locks;
-        Owl.CapsLock = live && now.Caps;
-        Owl.IsLive = live;
-        Owl.Opacity = live ? 1 : 0.55;
+        Buddy.CapsLock = live && now.Caps;
+        Buddy.IsLive = live;
+        Buddy.Opacity = live ? 1 : 0.55;
         Chip(CapsChip, CapsText, "Caps", "pet.caps", now.Caps);
         Chip(NumChip, NumText, "Num", "pet.num", now.Num);
         Chip(ScrollChip, ScrollText, "Scroll", "pet.scroll", now.Scroll);
@@ -152,26 +170,26 @@ public partial class KeyWidgetWindow : Window
         }
     }
 
-    private void OnCultureChanged() => Dispatcher.BeginInvoke(Listen);
+    private void OnCultureChanged() => Dispatcher.BeginInvoke(Watch);
 
     // ── trips ────────────────────────────────────────────────────────────────
-    private OwlTripWindow? _trip;
+    private PetTripWindow? _trip;
 
     private void GoOut(Trip where)
     {
         var s = SettingsStore.Load();
         var dpi = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
-        _trip = new OwlTripWindow(where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), dpi, () => Owl.FeetOnScreen, DesktopWindow.WorkArea(this), Owl.Lines, s.KeyWidgetClickThrough);
-        _trip.Landed += called => { _trip = null; Owl.ComeHome(welcome: called); };
+        _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), dpi, () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
+        _trip.Landed += called => { _trip = null; Buddy.ComeHome(welcome: called); };
         _trip.Show();
     }
 
-    /// <summary>Back at once, without the flight: the widget is closed, paused or no longer shows the owl.</summary>
+    /// <summary>Back at once, without the flight: the widget is closed, paused or no longer shows the pet.</summary>
     private void EndTrip()
     {
         _trip?.Close();
         _trip = null;
-        Owl.ComeHome(welcome: false);
+        Buddy.ComeHome(welcome: false);
     }
 
     // ── window ───────────────────────────────────────────────────────────────
