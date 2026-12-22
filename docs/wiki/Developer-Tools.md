@@ -29,5 +29,5 @@ nginx / Apache / Tomcat configuration and virtual hosts; install, start, stop an
 | AI quotas | What is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter: green from 51%, yellow 20–50%, red at 19% or less |
 | Quick launch | Your own list of apps, files, sites and commands, with a desktop widget |
 
-## Keyboard widget
-An owl on the desktop types along with you and shows Caps / Num / Scroll Lock. Off by default and asks before turning on; keys are never stored, logged or sent. Right-click it to open any page.
+## Keyboard widget and pets
+A pet on the desktop types along with you and shows Caps / Num / Scroll Lock. Off by default and asks before turning on; keys are never stored, logged or sent. Right-click it to open any page. See [Desktop pets](Desktop-Pet).

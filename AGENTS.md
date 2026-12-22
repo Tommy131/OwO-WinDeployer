@@ -15,7 +15,7 @@ Windows 环境复刻器：一键在新设备安装软件/工具链/环境并同�
 M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；按使用场景显示，见 DESIGN §19）**。均已实现；之后的 M6 局域网剪贴板同步、磁盘清理（§20）、发行版一键部署（§21）也已实现。用户手册在 `docs/wiki/`（GitHub Wiki 的源文件）。
 
 ## 目录结构（App，folder = namespace）
-- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp,Audio,Clip,Launch}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell,Clip,Launch}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet,Audio,Clip,Launch}`。
+- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp,Audio,Clip,Launch,Pets}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell,Clip,Launch}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet,Audio,Clip,Launch}`。
 - 子命名空间在 `OwOWinDeployer.App.csproj` 里 **global `<Using>`**，故 C# 引用可不带前缀；**XAML 必须显式 `xmlns`**（见 App.xaml 的 `vmX`/`vX` 前缀 + 每个 View 的 `x:Class`）。
 - **命名避坑**：子命名空间不要叫会遮蔽 BCL/类型的名字 —— 用 `Sys`（非 System，否则遮蔽 `global::System`）、`Infra`（非 App，遮蔽 App 类）、`Common`（非 Dialogs，遮蔽 `Dialogs` 主题对话框类）、`Pet`（非 Keyboard，遮蔽 `System.Windows.Input.Keyboard`）。
 - 弹窗用 `Dialogs.Show(body, title, MessageBoxButton, MessageBoxImage)`（`Views/Common/MessageDialog.cs`，按钮跟随应用语言）替代系统 `MessageBox`；崩溃弹窗仍用系统 MessageBox。
@@ -25,6 +25,7 @@ M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装
 - **商业版 / 定制版（待定）**：当前不维护。只有出现商业合作方或个人用户的定制需求、且由开发者明确提出时，才从 `main` 单独开分支；命名、授权和同步方式届时再定。客户专属内容不得进入 `main` 或公开仓库。
 - **历史分支**：`pro` 的功能已压缩合并进 `main`，该分支与 `custom/*` 仅作存档：不要在其上开发新功能，也不要推送到公开仓库或删除（`pro` 的历史含内部资料；标签 `v1.3.1.5` 指向 `pro` 的提交，因此不要对公开仓库执行 `git push --tags`）。
 - 加软件 = 改 `catalog.json`（主清单）+ `catalog/i18n/{en,de}.json`（软件 `summary` 译文，zh 用 catalog.json 原文），不动引擎。
+- 加内置桌宠 = 在 `src/OwOWinDeployer.App/Services/Pets/BuiltIn/` 加一个 `.pet.json`（三语台词）+ `PetLibrary.BuiltInIds` 加 id；格式见 `docs/wiki/Desktop-Pet-zh.md`。大家投稿的放 `pets/` 并登记到 `pets/index.json`。
 - 加界面文案 = 在 `src/OwOWinDeployer.Core/I18n/Resources/{en,zh,de}/<area>.json` 三语同步加 key（保持键集一致），XAML 用 `{DynamicResource S.<key>}`，代码用 `Localizer.T/Format`。改后跑 `scripts/check-i18n.ps1` 校验三语键对齐。
 - Core 中匹配外部工具输出的中文（如 winget stdout 的 `Contains("已是最新")`）**绝不本地化**（已加 `// MATCHED:` 注释）。
 - 提交信息不要加 AI 署名。

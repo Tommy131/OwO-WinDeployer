@@ -184,7 +184,7 @@ All milestones are complete:
 
 - **Global search**: press `Ctrl+K` to open any page, tool or software
 - **Collapsible sidebar and status bar**: more room for the page, and running tasks visible everywhere
-- **Keyboard widget**: floating Caps/Num/Scroll Lock indicators with an owl that types along; keys are never stored
+- **Desktop pets**: an owl, two budgies, a hamster and a cat that type along, dance to your music and show Caps/Num/Scroll Lock; keys and sound are never stored. [Make your own](docs/wiki/Desktop-Pet.md) and share it
 - **Typing test**: speed and accuracy in Chinese, English and German
 - **AI quotas**: what is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter accounts, in green / yellow / red by remaining share
 - **Quick launch**: your own list of apps, files, sites and commands, with a desktop widget

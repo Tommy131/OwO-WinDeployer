@@ -6,6 +6,7 @@
 - [配置同步与多机](Config-Sync-zh)
 - [系统维护与磁盘清理](System-Maintenance-zh)
 - [开发与运维工具](Developer-Tools-zh)
+- [桌面宠物](Desktop-Pet-zh)
 - [命令行](CLI-zh)
 - [常见问题](FAQ-zh)
 
@@ -15,5 +16,6 @@
 - [Config sync](Config-Sync)
 - [System maintenance](System-Maintenance)
 - [Developer tools](Developer-Tools)
+- [Desktop pets](Desktop-Pet)
 - [Command line](CLI)
 - [FAQ](FAQ)
