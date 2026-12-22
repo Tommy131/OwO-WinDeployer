@@ -15,9 +15,9 @@ Windows 环境复刻器：一键在新设备安装软件/工具链/环境并同�
 M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装中心）→ M4 多机同步+发布 → **M5 系统管理与专业工具（系统概览/维护、WSL、系统调优、高级工具；开发人员模式门控）**。均已实现。
 
 ## 目录结构（App，folder = namespace）
-- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Cloudflare,Server,Terminal,Tools,Shell,Common}`。
+- `OwOWinDeployer.App` 按功能分子文件夹，**文件夹名 = 子命名空间**：`Services/{Sys,Net,Software,Terminal,Infra,Ftp}`、`ViewModels/{Deploy,Sys,Ftp,Net,Terminal,Tools,Shell}`（`ObservableObject/LocalizedObject/MainViewModel/ItemViewModels` 留根）、`Views/{Deploy,Sys,Ftp,Net,Cloudflare,Server,Terminal,Tools,Shell,Common,Pet}`。
 - 子命名空间在 `OwOWinDeployer.App.csproj` 里 **global `<Using>`**，故 C# 引用可不带前缀；**XAML 必须显式 `xmlns`**（见 App.xaml 的 `vmX`/`vX` 前缀 + 每个 View 的 `x:Class`）。
-- **命名避坑**：子命名空间不要叫会遮蔽 BCL/类型的名字 —— 用 `Sys`（非 System，否则遮蔽 `global::System`）、`Infra`（非 App，遮蔽 App 类）、`Common`（非 Dialogs，遮蔽 `Dialogs` 主题对话框类）。
+- **命名避坑**：子命名空间不要叫会遮蔽 BCL/类型的名字 —— 用 `Sys`（非 System，否则遮蔽 `global::System`）、`Infra`（非 App，遮蔽 App 类）、`Common`（非 Dialogs，遮蔽 `Dialogs` 主题对话框类）、`Pet`（非 Keyboard，遮蔽 `System.Windows.Input.Keyboard`）。
 - 弹窗用 `Dialogs.Show(body, title, MessageBoxButton, MessageBoxImage)`（`Views/Common/MessageDialog.cs`，按钮跟随应用语言）替代系统 `MessageBox`；崩溃弹窗仍用系统 MessageBox。
 
 ## 约定

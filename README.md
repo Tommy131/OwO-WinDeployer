@@ -92,7 +92,9 @@ All milestones are complete:
 
 - **Hosts manager**: grouped mappings with notes and switches, automatic backups, and a UAC prompt for each write only
 - **GNOME remote desktop**: saved Ubuntu GNOME RDP connections with drive and USB device sharing
-- **Network tools**: ping, performance, site and port checks
+- **Network tools**: ping, TCP/UDP performance, site checks and a parallel port scanner
+- **Keyboard widget**: floating Caps/Num/Scroll Lock indicators with an owl that types along; keys are never stored
+- **Global search**: press `Ctrl+K` to open any page, tool or software
 - **String tools**: Base64, URL, JSON, UUID, hash and password generator
 
 ### FTP Server & Client (M5)
