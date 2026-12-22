@@ -34,6 +34,7 @@ public static class ThemeManager
         ("FailBg",        "#FCEBEB", "#3A1515"),
         ("WarnFg",        "#9A5B00", "#E0A24E"),
         ("WarnBg",        "#FBEFDD", "#3A2A12"),
+        ("Scrim",         "#40000000", "#99000000"),   // behind in-window overlays
         ("NavBg",         "#FBFBF9", "#232323"),
         // Frosted "material" tint for the desktop widget, layered over the real blur-behind (iOS-glass look):
         // translucent enough to see the blurred background through it, opaque enough to keep text legible.

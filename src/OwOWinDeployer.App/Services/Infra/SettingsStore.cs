@@ -36,6 +36,9 @@ public sealed class AppSettings
     /// <summary>始终在系统托盘显示常驻图标：开启后无论窗口是否最小化都常驻一个托盘图标。默认关闭。</summary>
     public bool AlwaysShowTray { get; set; }
 
+    /// <summary>侧栏收起为图标栏。只记录窗口足够宽时用户的选择，窄窗口自动收起不改变它。</summary>
+    public bool NavCollapsed { get; set; }
+
     /// <summary>启动应用时自动打开「快速启动」页（否则回到上次停留的页面）。默认关闭。</summary>
     public bool ShowLauncherOnStartup { get; set; }
 
@@ -147,7 +150,17 @@ public static class SettingsStore
     public static string FilePath => FilePathValue;
     public static string Folder => DirPath;
 
+    private static readonly object Gate = new();
+    private static AppSettings? _current;
+
+    /// <summary>The process-wide settings. Everyone gets the same instance: with separate copies, a page that
+    /// kept its own (the settings page) wrote back stale values for everything changed elsewhere since.</summary>
     public static AppSettings Load()
+    {
+        lock (Gate) return _current ??= Read();
+    }
+
+    private static AppSettings Read()
     {
         try
         {
@@ -164,8 +177,11 @@ public static class SettingsStore
 
     public static void Save(AppSettings s)
     {
-        try { Directory.CreateDirectory(DirPath); File.WriteAllText(FilePathValue, JsonSerializer.Serialize(s, Opt)); }
-        catch { /* best effort */ }
+        lock (Gate)
+        {
+            try { Directory.CreateDirectory(DirPath); File.WriteAllText(FilePathValue, JsonSerializer.Serialize(s, Opt)); }
+            catch { /* best effort */ }
+        }
     }
 
     /// <summary>Persist the close-button behavior (ask | tray | exit). Load-modify-save.</summary>
@@ -177,6 +193,11 @@ public static class SettingsStore
     public static void SetFtpTab(int tab)
     {
         try { var s = Load(); s.FtpTab = tab; Save(s); } catch { /* best effort */ }
+    }
+
+    public static void SetNavCollapsed(bool collapsed)
+    {
+        try { var s = Load(); s.NavCollapsed = collapsed; Save(s); } catch { /* best effort */ }
     }
 
     /// <summary>Persist the navigation page the user was last on, so the next launch can return to it.</summary>
@@ -204,11 +225,14 @@ public static class SettingsStore
     {
         try
         {
-            var s = Load();
-            s.InstallPaths ??= new();
-            if (string.IsNullOrWhiteSpace(path)) s.InstallPaths.Remove(id);
-            else s.InstallPaths[id] = path.Trim();
-            Save(s);
+            lock (Gate)
+            {
+                var s = Load();
+                s.InstallPaths ??= new();
+                if (string.IsNullOrWhiteSpace(path)) s.InstallPaths.Remove(id);
+                else s.InstallPaths[id] = path.Trim();
+                Save(s);
+            }
         }
         catch { /* best effort */ }
     }

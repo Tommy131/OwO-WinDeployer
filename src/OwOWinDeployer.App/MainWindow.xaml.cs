@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => ShowWelcomeIfNeeded();
         // Returning to the app while a device keeps overheating → show the advanced ignore/adjust prompt.
         Activated += (_, _) => (DataContext as MainViewModel)?.ShowOverheatPromptIfPending();
+        SizeChanged += (_, e) => vm.Rail.OnWindowWidth(e.NewSize.Width);
+        PreviewKeyDown += OnSearchKey;
         PreviewKeyDown += OnHistoryKey;
         PreviewMouseDown += OnHistoryMouse;
         Closing += OnClosing;
@@ -56,11 +58,20 @@ public partial class MainWindow : Window
         };
     }
 
+    private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.K || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+        // Ctrl+K deletes to the end of the line in shells; the search button still works on that page.
+        if (DataContext is not MainViewModel vm || ReferenceEquals(vm.Current, vm.Terminal)) return;
+        (vm.Search.IsOpen ? vm.Search.CloseCommand : vm.Search.OpenCommand).Execute(null);
+        e.Handled = true;
+    }
+
     private void OnHistoryKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Alt) return;
         // Shells use Alt+arrows themselves; the buttons and the mouse keys still work on that page.
-        if (DataContext is not MainViewModel vm || ReferenceEquals(vm.Current, vm.Terminal)) return;
+        if (DataContext is not MainViewModel vm || ReferenceEquals(vm.Current, vm.Terminal) || vm.Search.IsOpen) return;
         var command = e.SystemKey switch
         {
             System.Windows.Input.Key.Left => vm.BackCommand,

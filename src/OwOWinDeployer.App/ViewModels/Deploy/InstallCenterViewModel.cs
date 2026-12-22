@@ -22,7 +22,8 @@ public sealed class InstallCenterViewModel : LocalizedObject
 
     private bool _developerMode = SettingsStore.Load().DeveloperMode;
 
-    private bool CategoryVisible(string key) => _developerMode || BasicCategories.Contains(key);
+    /// <summary>False for categories only shown in 开发人员模式 while that is off.</summary>
+    public bool CategoryVisible(string key) => _developerMode || BasicCategories.Contains(key);
 
     /// <summary>设置页切换开发人员模式时调用：重算分类可见性，并取消隐藏分类的勾选。</summary>
     public void SetDeveloperMode(bool on)

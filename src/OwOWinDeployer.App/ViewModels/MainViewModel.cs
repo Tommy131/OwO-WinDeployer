@@ -55,6 +55,11 @@ public sealed class MainViewModel : LocalizedObject
     public NetworkToolsViewModel NetworkTools { get; } = new();
     public StringToolsViewModel StringTools { get; } = new();
 
+    // ── shell chrome ──
+    public NavRail Rail { get; } = new(SettingsStore.Load().NavCollapsed, SettingsStore.SetNavCollapsed);
+    public StatusBarViewModel Status { get; }
+    public GlobalSearchViewModel Search { get; }
+
     public string AppName => OwOWinDeployer.App.AppInfo.Name;
     public string WindowTitle => OwOWinDeployer.App.AppInfo.TitleWithRole;
     public string Copyright => $"{OwOWinDeployer.App.AppInfo.Copyright} · v{OwOWinDeployer.App.AppInfo.Version}";
@@ -93,6 +98,8 @@ public sealed class MainViewModel : LocalizedObject
         SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) NavigateTo(n.Page); });
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
+        Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
+        Search = new GlobalSearchViewModel(CollectSearchEntries);
         Load();
 
         // Read before RebuildNav: selecting the fallback page there already overwrites LastPage.
@@ -234,6 +241,54 @@ public sealed class MainViewModel : LocalizedObject
         Current = page;
     }
 
+    /// <summary>Everything the global search can open right now. Hidden pages (developer mode off, Windows too
+    /// old) contribute nothing, including the shortcuts into them.</summary>
+    private IEnumerable<SearchEntry> CollectSearchEntries()
+    {
+        foreach (var group in NavGroups)
+            foreach (var n in group.Items.Where(n => n.IsVisible))
+                yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph, n.PageKey ?? "", () => NavigateTo(n.Page));
+
+        SearchEntry Inside(object page, string glyph, string title, string keywords, RelayCommand select)
+            => new(SearchKind.Action, title, AllNavItems.First(n => ReferenceEquals(n.Page, page)).Label, glyph, keywords,
+                () => { select.Execute(null); NavigateTo(page); });
+        if (IsPageAvailable(Ftp))
+        {
+            yield return Inside(Ftp, "\uE896", Localizer.T("ftp.tab.client"), "ftp client", Ftp.ShowClientCommand);
+            yield return Inside(Ftp, "\uE968", Localizer.T("ftp.tab.server"), "ftp server", Ftp.ShowServerCommand);
+            yield return Inside(Ftp, "\uE713", Localizer.T("ftp.tab.config"), "ftp server config", Ftp.ShowConfigCommand);
+        }
+        if (IsPageAvailable(NetworkTools))
+        {
+            yield return Inside(NetworkTools, "\uE9D9", Localizer.T("nettools.tab.ping"), "ping", NetworkTools.ShowPingCommand);
+            yield return Inside(NetworkTools, "\uE945", Localizer.T("nettools.tab.perf"), "tcp udp performance", NetworkTools.ShowPerfCommand);
+            yield return Inside(NetworkTools, "\uE72E", Localizer.T("nettools.tab.site"), "site security http", NetworkTools.ShowSiteCommand);
+            yield return Inside(NetworkTools, "\uE968", Localizer.T("nettools.tab.port"), "port scan", NetworkTools.ShowPortCommand);
+        }
+        if (IsPageAvailable(StringTools))
+        {
+            yield return Inside(StringTools, "\uE943", "Base64", "encode decode", StringTools.ShowBase64Command);
+            yield return Inside(StringTools, "\uE71B", "URL", "encode decode", StringTools.ShowUrlCommand);
+            yield return Inside(StringTools, "\uE943", "JSON", "format", StringTools.ShowJsonCommand);
+            yield return Inside(StringTools, "\uE8C8", "UUID", "guid", StringTools.ShowUuidCommand);
+            yield return Inside(StringTools, "\uE72E", Localizer.T("strtools.tab.hash"), "hash md5 sha", StringTools.ShowHashCommand);
+            yield return Inside(StringTools, "\uE928", Localizer.T("strtools.tab.password"), "password", StringTools.ShowPasswordCommand);
+        }
+
+        SearchEntry Theme(string key, Action apply)
+            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key, apply);
+        yield return Theme("light", () => Settings.IsThemeLight = true);
+        yield return Theme("dark", () => Settings.IsThemeDark = true);
+        yield return Theme("system", () => Settings.IsThemeSystem = true);
+        yield return new(SearchKind.Action, Localizer.T(Rail.IsCollapsed ? "shell.rail.expand" : "shell.rail.collapse"), "", "\uE700", "sidebar", Rail.Toggle);
+        yield return new(SearchKind.Action, Localizer.T("shell.search.checkUpdate"), "", "\uE895", "update",
+            () => { NavigateTo(About); About.CheckUpdateCommand.Execute(null); });
+
+        foreach (var group in Install.Groups.Where(g => Install.CategoryVisible(g.Key)))
+            foreach (var app in group.Items)
+                yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C", app.Id, () => OnDetailRequested(app), app.IconImage);
+    }
+
     /// <summary>The installed Web servers (nginx / Apache / Tomcat / PHP) that support process control, for the
     /// tray's per-service start/stop/restart submenu. Empty until the catalog is loaded.</summary>
     public IReadOnlyList<ServerInfo> InstalledWebServices()
@@ -306,7 +361,7 @@ public sealed class MainViewModel : LocalizedObject
 
         var system = new NavGroupViewModel("", "nav.group.system");
         system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
-        system.Items.Add(new("", "nav.power", Power, advanced: true, pageKey: "nav.power"));
+        system.Items.Add(new("\uE945", "nav.power", Power, advanced: true, pageKey: "nav.power"));
         system.Items.Add(new("", "nav.maintenance", Maintenance, advanced: true, pageKey: "nav.maintenance"));
         system.Items.Add(new("", "nav.processes", Processes, advanced: true, pageKey: "nav.processes"));
         system.Items.Add(new("", "nav.startup", Startup, advanced: true, pageKey: "nav.startup"));
@@ -319,7 +374,7 @@ public sealed class MainViewModel : LocalizedObject
         dev.Items.Add(new("", "nav.ftp", Ftp, advanced: true, pageKey: "nav.ftp"));
         dev.Items.Add(new("", "nav.clip", ClipSync, advanced: true, pageKey: "nav.clip"));
         dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, advanced: true, pageKey: "nav.cloudflare"));
-        dev.Items.Add(new("", "nav.wsl", Wsl, advanced: true, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
+        dev.Items.Add(new("\uE977", "nav.wsl", Wsl, advanced: true, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
         dev.Items.Add(new("", "nav.tweaks", Tweaks, advanced: true, pageKey: "nav.tweaks"));
         dev.Items.Add(new("\uE774", "nav.hosts", Hosts, advanced: true, pageKey: "nav.hosts"));
         dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, advanced: true, pageKey: "nav.advancedTools"));
