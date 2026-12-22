@@ -27,5 +27,8 @@
   "nav.settings": "设置",
   "nav.about": "关于",
   "nav.back": "后退 (Alt+←)",
-  "nav.forward": "前进 (Alt+→)"
+  "nav.forward": "前进 (Alt+→)",
+  "nav.group.tools": "工具箱",
+  "nav.networkTools": "网络工具",
+  "nav.stringTools": "字符串工具"
 }

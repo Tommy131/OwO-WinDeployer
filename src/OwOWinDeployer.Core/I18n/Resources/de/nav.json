@@ -27,5 +27,8 @@
   "nav.settings": "Einstellungen",
   "nav.about": "Über",
   "nav.back": "Zurück (Alt+Links)",
-  "nav.forward": "Vor (Alt+Rechts)"
+  "nav.forward": "Vor (Alt+Rechts)",
+  "nav.group.tools": "Werkzeuge",
+  "nav.networkTools": "Netzwerk-Tools",
+  "nav.stringTools": "String-Werkzeuge"
 }

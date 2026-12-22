@@ -586,6 +586,76 @@
         </Setter>
       </Style>
 
+      <!-- Left sub-nav item (网络工具 / 字符串工具 secondary nav): icon (Tag glyph) + label; selected = accent -->
+      <Style x:Key="SubNavItem" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="B" CornerRadius="6" Padding="9,8" Background="Transparent"
+                      BorderThickness="3,0,0,0" BorderBrush="Transparent">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                             VerticalAlignment="Center" Margin="2,0,10,0" Foreground="{TemplateBinding Foreground}" />
+                  <TextBlock x:Name="T" Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center"
+                             Foreground="{TemplateBinding Foreground}" />
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="B" Property="Background" Value="{DynamicResource PageBg}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
+                  <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                  <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
+                  <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Terminal-style console: green monospace on near-black, read-only (border supplied by NetConsoleBorder) -->
+      <Style x:Key="NetConsole" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#69F0AE" />
+        <Setter Property="CaretBrush" Value="#69F0AE" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+      </Style>
+      <Style x:Key="NetConsoleBorder" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="#E60D1117" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+      </Style>
+
+      <!-- Editable / read-only monospace text areas (字符串工具 input & output) -->
+      <Style x:Key="MonoArea" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+      </Style>
+      <Style x:Key="MonoAreaRO" TargetType="TextBox" BasedOn="{StaticResource MonoArea}">
+        <Setter Property="IsReadOnly" Value="True" />
+      </Style>
+
       <!-- Page → View map (feature sub-namespaces: vmX = ViewModels.X, vX = Views.X) -->
       <DataTemplate DataType="{x:Type vmd:InstallCenterViewModel}">
         <vd:InstallCenterView />
@@ -685,6 +755,46 @@
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmnet:HostsViewModel}">
         <vnet:HostsView />
+      </DataTemplate>
+
+      <!-- 网络工具 (Network Tools) -->
+      <DataTemplate DataType="{x:Type vmnet:NetworkToolsViewModel}">
+        <vnet:NetworkToolsView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmnet:PingToolViewModel}">
+        <vnet:PingTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmnet:PerfTestViewModel}">
+        <vnet:PerfTestTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmnet:SiteTestViewModel}">
+        <vnet:SiteTestTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmnet:PortScanViewModel}">
+        <vnet:PortScanTabView />
+      </DataTemplate>
+
+      <!-- 字符串工具 (String Tools) -->
+      <DataTemplate DataType="{x:Type vmtools:StringToolsViewModel}">
+        <vtools:StringToolsView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:Base64ToolViewModel}">
+        <vtools:Base64TabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:UrlToolViewModel}">
+        <vtools:UrlTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:JsonToolViewModel}">
+        <vtools:JsonTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:UuidToolViewModel}">
+        <vtools:UuidTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:HashToolViewModel}">
+        <vtools:HashTabView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmtools:PasswordToolViewModel}">
+        <vtools:PasswordTabView />
       </DataTemplate>
 
     </ResourceDictionary>

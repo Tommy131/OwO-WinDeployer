@@ -52,6 +52,8 @@ public sealed class MainViewModel : LocalizedObject
     public HostsViewModel Hosts { get; } = new();
     // Named QuickLaunch (not Launcher) to avoid shadowing the Core `Launcher` type referenced elsewhere in this VM.
     public LaunchCenterViewModel QuickLaunch { get; } = new();
+    public NetworkToolsViewModel NetworkTools { get; } = new();
+    public StringToolsViewModel StringTools { get; } = new();
 
     public string AppName => OwOWinDeployer.App.AppInfo.Name;
     public string WindowTitle => OwOWinDeployer.App.AppInfo.TitleWithRole;
@@ -328,7 +330,11 @@ public sealed class MainViewModel : LocalizedObject
         misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about"));
         misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings"));
 
-        foreach (var g in new[] { deploy, system, dev, misc }) NavGroups.Add(g);
+        var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
+        tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, advanced: true, pageKey: "nav.networkTools"));
+        tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, advanced: true, pageKey: "nav.stringTools"));
+
+        foreach (var g in new[] { deploy, system, dev, tools, misc }) NavGroups.Add(g);
     }
 
     /// <summary>Recompute each item's visibility (developer mode + OS build) and each group's visibility,
@@ -376,6 +382,8 @@ public sealed class MainViewModel : LocalizedObject
             // DetailViewModel is created per card-click (a LocalizedObject); dispose the outgoing one so it
             // doesn't stay rooted on the static CultureChanged event for the app's lifetime (memory leak).
             if (_current is DetailViewModel old && !ReferenceEquals(old, value)) old.Dispose();
+            // Leaving 网络工具 → stop any running ping/perf/port-scan so sockets and the ping process are released.
+            if (_current is NetworkToolsViewModel net && !ReferenceEquals(net, value)) net.Deactivate();
             if (!Set(ref _current, value)) return;
             UpdateInstallWatch();
             if (value != null) _history.Visit(value is DetailViewModel detail ? detail.Item : value);
