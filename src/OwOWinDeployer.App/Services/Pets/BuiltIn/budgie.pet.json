@@ -249,6 +249,21 @@
       "zh": ["忘了说！拜拜拜拜拜！", "还有一句！明天见！好了没了！"],
       "en": ["Forgot to say! Bye bye bye!", "One more thing! See you! Okay, that’s all!"],
       "de": ["Hab was vergessen! Tschüss tschüss!", "Noch was! Bis morgen! So, das war’s!"]
+    },
+    "quotalow": {
+      "zh": ["额度！额度！额度！快没了快没了！", "报告报告！额度要用完啦！听到了吗？"],
+      "en": ["Quota! Quota! Quota! Nearly gone, nearly gone!", "News, news! Your quota is running out! Did you hear?"],
+      "de": ["Kontingent! Kontingent! Kontingent! Fast weg!", "Meldung, Meldung! Dein Kontingent geht aus! Gehört?"]
+    },
+    "quotagone": {
+      "zh": ["没了！没了！真的没了！那跟我聊天吧！", "用完啦！我的话可用不完！"],
+      "en": ["Gone! Gone! Really gone! Talk to me instead!", "All used up! My words never run out!"],
+      "de": ["Weg! Weg! Wirklich weg! Dann rede mit mir!", "Aufgebraucht! Meine Worte gehen nie aus!"]
+    },
+    "quotaback": {
+      "zh": ["回来啦回来啦！额度回来啦！", "好消息！好消息！又可以用啦！"],
+      "en": ["It’s back, it’s back! The quota is back!", "Good news! Good news! You can use it again!"],
+      "de": ["Wieder da, wieder da! Das Kontingent ist da!", "Gute Nachricht! Gute Nachricht! Es geht wieder!"]
     }
   },
   "diary": {

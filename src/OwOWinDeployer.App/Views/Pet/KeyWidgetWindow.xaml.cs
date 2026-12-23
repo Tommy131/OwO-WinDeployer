@@ -173,6 +173,15 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Reminding?.Invoke(Buddy.Design, Buddy.Lines.Pick(need.ToString().ToLowerInvariant()));
     }
 
+    /// <summary>Something about the AI quotas. Null while it still tells something else; false when nobody is here to tell it.</summary>
+    public bool? Tell(QuotaAlert alert)
+    {
+        if (!CanTake) return false;
+        if (Buddy.IsReporting) return null;
+        var act = alert.News switch { QuotaNews.Low => PetActs.Alarm, QuotaNews.Gone => PetActs.Mope, QuotaNews.Back => PetActs.Dance, _ => PetActs.Glance };
+        return Buddy.Report(act, alert.Spoken(DateTime.Now).Prepend(alert.Occasion.Length > 0 ? Buddy.Lines.Pick(alert.Occasion) : ""));
+    }
+
     public bool CanTake => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
     public void Serve(Snack snack) { if (CanTake) Buddy.Take(snack, _care.Feed(snack, DateTime.UtcNow, Today)); }

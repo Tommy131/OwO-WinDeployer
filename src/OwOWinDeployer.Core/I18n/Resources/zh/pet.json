@@ -171,5 +171,11 @@
   "pet.say.bye.2": "我先走咯，拜拜～",
   "pet.say.bye.3": "要早点休息哦！",
   "pet.farewell": "退出时告别",
-  "pet.farewellDesc": "退出时用几秒钟告别，点它可以跳过。"
+  "pet.farewellDesc": "退出时用几秒钟告别，点它可以跳过。",
+  "pet.say.quotalow.1": "额度快不够啦！",
+  "pet.say.quotalow.2": "悄悄告诉你，额度不多了",
+  "pet.say.quotagone.1": "额度用完啦……",
+  "pet.say.quotagone.2": "用光了，休息一下吧",
+  "pet.say.quotaback.1": "额度回来啦！",
+  "pet.say.quotaback.2": "又可以用啦！"
 }

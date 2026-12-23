@@ -49,7 +49,7 @@ public sealed class PetDesign
     public static readonly string[] Occasions =
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
-        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye",
+        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>

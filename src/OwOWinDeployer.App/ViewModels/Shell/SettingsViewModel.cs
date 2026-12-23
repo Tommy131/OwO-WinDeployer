@@ -533,10 +533,11 @@ public sealed class SettingsViewModel : LocalizedObject
             OnPropertyChanged();
             AuditLog.Action($"键盘状态组件：{(value ? "开启" : "关闭")}");
             ShowKeyWidgetChanged?.Invoke(value);
+            OnPropertyChanged(nameof(IsPetHidden));
         }
     }
 
-    public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
+    public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set { SetKeyWidget(() => _s.KeyWidgetShowPet = value); OnPropertyChanged(nameof(IsPetHidden)); } }
     public string KeyWidgetPet { get => _s.KeyWidgetPet; set => SetKeyWidget(() => _s.KeyWidgetPet = value); }
     public bool KeyWidgetMusic { get => _s.KeyWidgetMusic; set => SetKeyWidget(() => _s.KeyWidgetMusic = value); }
     public bool KeyWidgetFarewell { get => _s.KeyWidgetFarewell; set => SetKeyWidget(() => _s.KeyWidgetFarewell = value); }
@@ -544,6 +545,15 @@ public sealed class SettingsViewModel : LocalizedObject
     /// <summary>In the order of the list on the page.</summary>
     public static readonly int[] ReminderMinutes = { 30, 60, 120, 240 };
     public int ReminderEveryIndex { get => Array.IndexOf(ReminderMinutes, _s.KeyWidgetReminderMinutes) is >= 0 and var i ? i : 2; set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetReminderMinutes = ReminderMinutes[value]); } }
+    // ── AI quotas ──
+    public bool QuotaWatch { get => _s.QuotaWatch; set { SetKeyWidget(() => _s.QuotaWatch = value); AuditLog.Action($"AI 额度提醒：{(value ? "开启" : "关闭")}"); } }
+    public bool QuotaWatchNotify { get => _s.QuotaWatchNotify; set => SetKeyWidget(() => _s.QuotaWatchNotify = value); }
+    public IReadOnlyList<string> QuotaLines { get; } = Tools.QuotaWatch.Lines.Select(l => l + "%").ToList();
+    public int QuotaLineIndex { get => Array.IndexOf(Tools.QuotaWatch.Lines, _s.QuotaWatchLine) is >= 0 and var i ? i : Array.IndexOf(Tools.QuotaWatch.Lines, 20); set { if (value >= 0) SetKeyWidget(() => _s.QuotaWatchLine = Tools.QuotaWatch.Lines[value]); } }
+    /// <summary>Whether there is a pet on the desktop that could tell something.</summary>
+    public bool IsPetHidden => !(_s.ShowKeyWidget && _s.KeyWidgetShowPet);
+    /// <summary>Opens the page with the quotas; set by the shell.</summary>
+    public RelayCommand? QuotasCommand { get; set; }
     public bool KeyWidgetBedtime { get => _s.KeyWidgetBedtime; set => SetKeyWidget(() => _s.KeyWidgetBedtime = value); }
     /// <summary>Every half hour of the day.</summary>
     public IReadOnlyList<string> HalfHours { get; } = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{i % 2 * 30:00}").ToList();

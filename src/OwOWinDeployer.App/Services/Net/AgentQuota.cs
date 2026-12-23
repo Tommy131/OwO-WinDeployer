@@ -39,7 +39,9 @@ public sealed record SeenBalance(decimal Full, decimal Last)
 
 /// <summary>A limit that fills up and is reset, e.g. "5 hours, 40 % used". <paramref name="UsedPercent"/> is null when
 /// the answer did not say.</summary>
-public sealed record QuotaWindow(string Label, double? UsedPercent, string Resets);
+/// <param name="Resets">As the service put it.</param>
+/// <param name="ResetsAt">Local time, where the answer was exact enough.</param>
+public sealed record QuotaWindow(string Label, double? UsedPercent, string Resets, DateTime? ResetsAt = null);
 
 /// <summary>How much is left, as a traffic light. The colours of the levels are the styles <c>QuotaBar</c> and
 /// <c>QuotaText</c> in App.xaml.</summary>
@@ -154,11 +156,41 @@ public static partial class AgentQuota
             windows.Add(new QuotaWindow(ClaudeLabel(title), double.Parse(used.Groups[1].Value, CultureInfo.InvariantCulture), resets.Success ? resets.Groups[1].Value.Trim() : ""));
             title = "";
         }
-        if (windows.Count > 0) return new(windows, Array.Empty<QuotaBalance>());
+        if (windows.Count > 0) return new(windows.Select(w => w with { ResetsAt = ParseReset(w.Resets, DateTimeOffset.Now) }).ToList(), Array.Empty<QuotaBalance>());
         // Only the cost of this very call: signed in without a subscription, e.g. with an API key.
         if (text.Contains("cost", StringComparison.OrdinalIgnoreCase)) return QuotaReport.Failed(Localizer.T("quota.noSubscription"));
         var first = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
         return QuotaReport.Failed(first.Length > 0 ? first[..Math.Min(first.Length, 200)] : Localizer.T("quota.unknownAnswer"));
+    }
+
+    /// <summary>Reads "Dec 23, 11:40pm (Europe/Berlin)" or "3pm" into local time. Null when there is no time of day in it: a
+    /// countdown that is hours off would be worse than none.</summary>
+    public static DateTime? ParseReset(string text, DateTimeOffset now)
+    {
+        var parts = ResetMoment().Match(text.Trim());
+        if (!parts.Success || !parts.Groups["hour"].Success) return null;
+        var zone = TimeZoneInfo.Local;
+        if (parts.Groups["zone"].Success && !TimeZoneInfo.TryFindSystemTimeZoneById(parts.Groups["zone"].Value.Trim(), out zone!)) return null;
+
+        int hour = int.Parse(parts.Groups["hour"].Value), minute = parts.Groups["minute"].Success ? int.Parse(parts.Groups["minute"].Value) : 0;
+        var half = parts.Groups["half"].Value.ToLowerInvariant();
+        if (half.Length > 0) { if (hour is < 1 or > 12) return null; hour = hour % 12 + (half == "pm" ? 12 : 0); }
+        if (hour > 23 || minute > 59) return null;
+
+        var there = TimeZoneInfo.ConvertTime(now, zone);
+        DateTime at;
+        if (parts.Groups["month"].Success)
+        {
+            if (!DateTime.TryParseExact($"{parts.Groups["month"].Value[..3]} {parts.Groups["day"].Value} {there.Year}", "MMM d yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return null;
+            at = day.AddHours(hour).AddMinutes(minute);
+            if (at < there.DateTime.AddDays(-60)) at = at.AddYears(1);   // January, asked in December
+        }
+        else
+        {
+            at = there.Date.AddHours(hour).AddMinutes(minute);
+            if (at <= there.DateTime) at = at.AddDays(1);
+        }
+        return zone.IsInvalidTime(at) ? null : TimeZoneInfo.ConvertTime(DateTime.SpecifyKind(at, DateTimeKind.Unspecified), zone, TimeZoneInfo.Local);
     }
 
     private static string ClaudeLabel(string title)
@@ -170,6 +202,7 @@ public static partial class AgentQuota
 
     [GeneratedRegex(@"(\d+(?:\.\d+)?)\s*% used")] private static partial Regex UsedPercent();
     [GeneratedRegex(@"^Current (?:session|week(?: \([^)]*\))?):?", RegexOptions.IgnoreCase)] private static partial Regex CurrentTitle();
+    [GeneratedRegex(@"^(?:(?<month>[A-Za-z]{3,9})\s+(?<day>\d{1,2}))?(?:,?\s*(?:at\s+)?(?<hour>\d{1,2})(?::(?<minute>\d{2}))?\s*(?<half>am|pm)?)?\s*(?:\((?<zone>[^)]+)\))?$", RegexOptions.IgnoreCase)] private static partial Regex ResetMoment();
     [GeneratedRegex(@"resets?:? (.+)$", RegexOptions.IgnoreCase)] private static partial Regex ResetsAt();
 
     // ── Codex ────────────────────────────────────────────────────────────────
@@ -213,7 +246,7 @@ public static partial class AgentQuota
         var windows = new List<QuotaWindow>();
         foreach (var name in new[] { "primary", "secondary" })
             if (limits.TryGetProperty(name, out var window) && window.ValueKind == JsonValueKind.Object)
-                windows.Add(new QuotaWindow(Duration(Number(window, "windowDurationMins")), Number(window, "usedPercent"), Moment(Number(window, "resetsAt"))));
+                windows.Add(new QuotaWindow(Duration(Number(window, "windowDurationMins")), Number(window, "usedPercent"), Moment(Number(window, "resetsAt")), Local(Number(window, "resetsAt"))));
 
         var balances = new List<QuotaBalance>();
         if (limits.TryGetProperty("credits", out var credits) && credits.ValueKind == JsonValueKind.Object && credits.TryGetProperty("balance", out var balance)
@@ -232,8 +265,8 @@ public static partial class AgentQuota
         _ => Localizer.Format("quota.hours", Math.Round(minutes.Value / 60, 1)),
     };
 
-    private static string Moment(double? unixSeconds)
-        => unixSeconds is { } s ? DateTimeOffset.FromUnixTimeSeconds((long)s).LocalDateTime.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture) : "";
+    private static DateTime? Local(double? unixSeconds) => unixSeconds is { } s ? DateTimeOffset.FromUnixTimeSeconds((long)s).LocalDateTime : null;
+    private static string Moment(double? unixSeconds) => Local(unixSeconds)?.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "";
 
     // ── services with an API key ─────────────────────────────────────────────
     public static QuotaReport ParseDeepSeek(string json)

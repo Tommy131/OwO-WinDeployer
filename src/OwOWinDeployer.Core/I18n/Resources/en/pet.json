@@ -171,5 +171,11 @@
   "pet.say.bye.2": "I’m off, bye-bye~",
   "pet.say.bye.3": "Get some rest soon!",
   "pet.farewell": "Say goodbye when closing",
-  "pet.farewellDesc": "Says goodbye for a few seconds when you exit. Click it to skip."
+  "pet.farewellDesc": "Says goodbye for a few seconds when you exit. Click it to skip.",
+  "pet.say.quotalow.1": "Your quota is running low!",
+  "pet.say.quotalow.2": "Psst, there is not much quota left",
+  "pet.say.quotagone.1": "The quota is used up…",
+  "pet.say.quotagone.2": "All gone. Take a break",
+  "pet.say.quotaback.1": "The quota is back!",
+  "pet.say.quotaback.2": "You can use it again!"
 }

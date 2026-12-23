@@ -42,6 +42,9 @@
           </ComboBox>
           <Button Style="{StaticResource MiniButton}" MinHeight="32" Content="{DynamicResource S.pet.remindTry}" Command="{Binding TryReminderCommand}" />
         </WrapPanel>
+        <TextBlock Text="{DynamicResource S.quota.watchLink}" FontSize="14" Margin="0,16,0,0" />
+        <TextBlock Text="{DynamicResource S.quota.watchLinkDesc}" Style="{StaticResource Explain}" Margin="0,4,72,0" />
+        <Button Style="{StaticResource MiniButton}" MinHeight="32" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{DynamicResource S.quota.watchLinkOpen}" Command="{Binding Settings.QuotasCommand}" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.trips}" IsChecked="{Binding Settings.KeyWidgetTrips}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.tripsDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.farewell}" IsChecked="{Binding Settings.KeyWidgetFarewell}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />

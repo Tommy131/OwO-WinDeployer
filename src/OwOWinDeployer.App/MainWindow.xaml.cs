@@ -48,6 +48,12 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
         vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet }.Pick("hungry"));
+        // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
+        var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
+        vm.Quota.TellNow = guard.TellNowAsync;
+        _quotaTimer.Tick += (_, _) => _ = guard.TickAsync(DateTime.Now, Services.Sys.UserPresence.Idle, Services.Sys.UserPresence.MayDisturb);
+        Loaded += (_, _) => _quotaTimer.Start();
+        Closed += (_, _) => _quotaTimer.Stop();
         vm.Pets.Taker = () => _keyWidget is { CanTake: true } widget ? widget : null;
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
@@ -243,6 +249,15 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm) return;
         ToastService.TryShow(pet.Name, words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
+    }
+
+    private readonly System.Windows.Threading.DispatcherTimer _quotaTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+
+    /// <summary>Every limit of the account, from the pet; a click leads to the page.</summary>
+    private void NotifyQuota(QuotaAlert alert)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        ToastService.TryShow(alert.Title, alert.Written(DateTime.Now), PetPortrait.File(PetLibrary.Get(vm.Settings.KeyWidgetPet)), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToQuotas)));
     }
 
     private void SetKeyWidget(bool on)

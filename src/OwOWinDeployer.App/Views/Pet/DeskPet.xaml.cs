@@ -79,6 +79,7 @@ public partial class DeskPet : UserControl
     public DeskPet()
     {
         InitializeComponent();
+        Bubble.Finished += () => { if (IsReporting) ReportNext(); };
         _plan = new IdlePlan(_random);
         Lines = new PetLines(_random);
         Design = Figure.Design;
@@ -229,6 +230,7 @@ public partial class DeskPet : UserControl
         var (time, calm) = (_liftedFor, Nerves < 0.3);
         _dangle = null;
         _later.Clear();
+        EndReport();
         _dust = 0;
         Bubble.Hush();
         if (_night) return;
@@ -381,6 +383,30 @@ public partial class DeskPet : UserControl
     /// <summary>Something it says by itself, on its own terms.</summary>
     public void Tell(string words) { if (CanEat && MayTalk()) Say(words); }
 
+    private readonly Queue<string> _report = new();   // the rest of a message in several bubbles
+    /// <summary>In the middle of a message.</summary>
+    public bool IsReporting { get; private set; }
+
+    /// <summary>Tells something that matters, one bubble after the other. False when it cannot speak now.</summary>
+    public bool Report(PetAct act, IEnumerable<string> words)
+    {
+        if (!CanEat || _offered != null || !MayTalk()) return false;
+        Play(act);
+        _report.Clear();
+        foreach (var line in words.Where(w => w.Length > 0)) _report.Enqueue(line);
+        IsReporting = _report.Count > 0;
+        ReportNext();
+        return true;
+    }
+
+    private void ReportNext()
+    {
+        // Numbers take longer to read than chatter.
+        if (IsReporting = _report.TryDequeue(out var line)) Say(line!, linger: 1.4);
+    }
+
+    private void EndReport() { _report.Clear(); IsReporting = false; }
+
     private void Play(PetAct act, string words, double at)
     {
         Play(act);
@@ -397,7 +423,7 @@ public partial class DeskPet : UserControl
     /// <summary>Whether it feels like talking; an average pet does with this probability.</summary>
     private bool Feels(double probability) => _random.NextDouble() < probability * Design.Temper.Chatty;
 
-    private void Say(string words) => Bubble.Say(words.Replace("{time}", DateTime.Now.ToString("HH:mm")), new Point(PetFigure.CenterX, Figure.Design.HeadTop - (_night ? 16 : 0) - (IsLifted ? PetActs.LiftHeight : 0)), Scene.Width, -44);
+    private void Say(string words, double linger = 0) => Bubble.Say(words.Replace("{time}", DateTime.Now.ToString("HH:mm")), new Point(PetFigure.CenterX, Figure.Design.HeadTop - (_night ? 16 : 0) - (IsLifted ? PetActs.LiftHeight : 0)), Scene.Width, -44, linger);
 
     // ── leaving and coming back ──────────────────────────────────────────────
     /// <summary>The trip is over and the pet sits at its desk again.</summary>
@@ -440,6 +466,7 @@ public partial class DeskPet : UserControl
         IsAway = away;
         (_dangle, _offered) = (null, null);
         _later.Clear();
+        EndReport();
         Food.Visibility = Visibility.Collapsed;
         Bubble.Hush();
         _act = null;
@@ -562,7 +589,7 @@ public partial class DeskPet : UserControl
     }
 
     // ── drawing ──────────────────────────────────────────────────────────────
-    private void Halt() { _loop.Rate = FrameRate.Off; (_dangle, _offered) = (null, null); _later.Clear(); Bubble.Hush(); }
+    private void Halt() { _loop.Rate = FrameRate.Off; (_dangle, _offered) = (null, null); _later.Clear(); EndReport(); Bubble.Hush(); }
 
     private void OnFrame(double elapsed)
     {

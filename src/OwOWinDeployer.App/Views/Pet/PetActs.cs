@@ -374,6 +374,13 @@ public static class PetActs
         Face = t < 0.9 ? PetFace.Scared : PetFace.Happy, Floating = Floating.Sparks, Mouth = 0.55 * Bell(t, 1.4), Stretch = 0.07 * Bell(t, 0.8), Rise = 5 * Math.Abs(Wave(t / 0.9)) * Plateau(t, 2.6), Gaze = new Vector(0, 7), Tail = Wave(t / 0.6), Ears = 0.7 * Bell(t, 1.2),
     });
 
+    /// <summary>Has noticed something and must tell it: jumps up, then looks worried. The hands stay free for typing.</summary>
+    public static readonly PetAct Alarm = new(3.6, t => new()
+    {
+        Face = t < 1.3 ? PetFace.Scared : t < 3 ? PetFace.Sad : PetFace.Normal, Floating = t < 1.3 ? Floating.Shock : Floating.None,
+        Mouth = 0.4 * Bell(t, 0.9), Rise = 9 * Math.Abs(Wave(t / 0.7)) * Plateau(t, 1.4), Stretch = 0.08 * Bell(t, 0.6), Slide = t < 1.4 ? 2 * Wave(t * 4) * Plateau(t, 1.4) : 0, Tilt = t > 1.4 ? 4 * Wave((t - 1.4) / 1.1) * Plateau(t - 1.4, 2.2) : 0, Ears = 0.8 * Bell(t, 1.4),
+    });
+
     /// <summary>Stars before the eyes, but not for long.</summary>
     public static readonly PetAct Tipsy = new(1.7, t => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = 9 * Wave(t / 0.85) * (1 - t / 1.7), Stretch = 0.02 * Wave(t / 0.4) });
 

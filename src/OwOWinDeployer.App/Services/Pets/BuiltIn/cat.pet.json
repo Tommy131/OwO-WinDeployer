@@ -252,6 +252,21 @@
       "zh": ["哼，走了走了，才不会想你", "下班。明天记得带罐头"],
       "en": ["Hmph, I’m off. I won’t miss you", "Done for today. Bring a can tomorrow"],
       "de": ["Hmpf, ich gehe. Vermissen werd ich dich nicht", "Feierabend. Morgen bringst du eine Dose mit"]
+    },
+    "quotalow": {
+      "zh": ["喵。你的额度快见底了，别说我没提醒", "哼，才不是担心你，是额度快没了"],
+      "en": ["Meow. Your quota is running dry. I did warn you", "Not that I worry about you. Your quota does"],
+      "de": ["Miau. Dein Kontingent geht zur Neige. Ich hab’s gesagt", "Ich sorge mich nicht um dich. Nur um dein Kontingent"]
+    },
+    "quotagone": {
+      "zh": ["用光了。正好，陪我躺一会儿", "空了，跟我的碗一样"],
+      "en": ["All gone. Good, come and lie down with me", "Empty. Just like my bowl"],
+      "de": ["Alles weg. Gut, leg dich zu mir", "Leer. Genau wie mein Napf"]
+    },
+    "quotaback": {
+      "zh": ["额度回来了。别乱花，罐头钱也是钱", "喏，又能用了。不用谢我"],
+      "en": ["The quota is back. Don’t waste it", "There, it works again. No need to thank me"],
+      "de": ["Das Kontingent ist zurück. Verschwende es nicht", "Da, geht wieder. Danken musst du mir nicht"]
     }
   },
   "diary": {
