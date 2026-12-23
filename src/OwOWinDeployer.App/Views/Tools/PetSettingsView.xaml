@@ -33,8 +33,19 @@
           <TextBlock Text="{DynamicResource S.pet.bedtimeTo}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Settings.HalfHours}" SelectedIndex="{Binding Settings.BedtimeToIndex}" Width="92" Height="30" Margin="8,0,0,0" AutomationProperties.Name="{DynamicResource S.pet.bedtimeTo}" />
         </StackPanel>
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.remind}" IsChecked="{Binding Settings.KeyWidgetReminders}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.remindDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <WrapPanel Margin="0,8,0,0" IsEnabled="{Binding Settings.KeyWidgetReminders}">
+          <TextBlock Text="{DynamicResource S.pet.remindEvery}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <ComboBox SelectedIndex="{Binding Settings.ReminderEveryIndex}" Width="120" Height="32" Margin="8,0,12,0" AutomationProperties.Name="{DynamicResource S.pet.remindEvery}">
+            <ComboBoxItem Content="{DynamicResource S.pet.remind.30}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.60}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.120}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.240}" />
+          </ComboBox>
+          <Button Style="{StaticResource MiniButton}" MinHeight="32" Content="{DynamicResource S.pet.remindTry}" Command="{Binding TryReminderCommand}" />
+        </WrapPanel>
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.trips}" IsChecked="{Binding Settings.KeyWidgetTrips}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.tripsDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.farewell}" IsChecked="{Binding Settings.KeyWidgetFarewell}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.farewellDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.music}" IsChecked="{Binding Settings.KeyWidgetMusic}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.musicDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <TextBlock Text="{Binding Hearing}" Style="{StaticResource Notice}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />

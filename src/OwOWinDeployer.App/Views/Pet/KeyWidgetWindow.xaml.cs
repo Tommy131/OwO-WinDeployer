@@ -53,7 +53,10 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Buddy.MayTalk = () => UserPresence.MayDisturb;
         Buddy.Feelings = () => _care.Feelings(Buddy.Design.Id, DateTime.UtcNow);
         Buddy.Bond = () => _care.Stage(Buddy.Design.Id);
-        Buddy.Petted += () => _care.Stroke(DateTime.UtcNow, Today);
+        Buddy.Need = () => _care.Need;
+        Buddy.Whirled = () => _care.Whirl(DateTime.UtcNow, Today);
+        Buddy.Felt += OnFelt;
+        _care.Bonded += Buddy.Show;
         Buddy.Carry += by => { var at = DesktopWindow.Bounds(this); DesktopWindow.MoveMiddleTo(this, at.TopLeft + new Vector(at.Width / 2, at.Height / 2) + by); };
         Buddy.Leaving += GoOut;
         Buddy.Recalled += reason => _trip?.CallHome(reason);
@@ -75,7 +78,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PetLibrary.Changed += ApplySettings;
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
+        Closed += (_, _) => { _care.Bonded -= Buddy.Show; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
         ApplySettings();
     }
 
@@ -124,6 +127,50 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         // A long gap was no time together: the computer slept, or the widget was hidden.
         if (passed > TimeSpan.FromSeconds(5) || passed < TimeSpan.Zero || !SettingsStore.Load().KeyWidgetShowPet || Bedtime.IsNow || UserPresence.Idle > AtWork) return;
         _care.Spend(passed, now, Today);
+        Admire(now);
+        Remind(now);
+    }
+
+    private void OnFelt(BondCause cause)
+    {
+        var now = DateTime.UtcNow;
+        switch (cause)
+        {
+            case BondCause.Stroke: _care.Stroke(now, Today); break;
+            case BondCause.Greet: _care.Greet(now, Today); break;
+            case BondCause.Carry: _care.Carry(now, Today); break;
+            default: _care.Annoy(cause, now, Today); break;
+        }
+    }
+
+    // ── fast typing ──
+    /// <summary>Not for a short burst, and not all the time.</summary>
+    private static readonly TimeSpan FastFor = TimeSpan.FromSeconds(5), AdmirePause = TimeSpan.FromMinutes(12);
+    private DateTime? _fastSince;
+    private DateTime _nextAdmire;
+    private double _fastest;
+
+    private void Admire(DateTime now)
+    {
+        if (_meter.PerMinute(now) is not { } speed || speed < PetCare.FastTyping) { (_fastSince, _fastest) = (null, 0); return; }
+        _fastSince ??= now;
+        _fastest = Math.Max(_fastest, speed);
+        if (now - _fastSince < FastFor || now < _nextAdmire || !Buddy.Admire(PetStatus.Speed(speed))) return;
+        _nextAdmire = now + AdmirePause;
+        _care.Admire(_fastest, now, Today);
+    }
+
+    // ── reminders ──
+    /// <summary>The pet would like something: its name, and what it says. Only when the user has asked for reminders.</summary>
+    public event Action<PetDesign, string>? Reminding;
+    private DateTime _nextReminder;
+
+    private void Remind(DateTime now)
+    {
+        var s = SettingsStore.Load();
+        if (!s.KeyWidgetReminders || now < _nextReminder || !UserPresence.MayDisturb || _care.Need is not { } need) return;
+        _nextReminder = now.AddMinutes(Math.Clamp(s.KeyWidgetReminderMinutes, 10, 24 * 60));
+        Reminding?.Invoke(Buddy.Design, Buddy.Lines.Pick(need.ToString().ToLowerInvariant()));
     }
 
     public bool CanTake => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
@@ -231,6 +278,33 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _trip?.Close();
         _trip = null;
         Buddy.ComeHome(welcome: false);
+    }
+
+    /// <summary>The program closes: the pet leaves in its own way while the keyboard fades. Null when there is nothing to
+    /// see or nobody to disturb; otherwise it ends when the pet is gone.</summary>
+    public Task? Farewell()
+    {
+        var s = SettingsStore.Load();
+        if (!s.KeyWidgetFarewell || !s.KeyWidgetShowPet || !IsVisible || _paused || !SystemParameters.ClientAreaAnimation || !UserPresence.MayDisturb) return null;
+        // From wherever it is, even from a walk.
+        var from = _trip?.Feet ?? Buddy.FeetOnScreen;
+        _trip?.Close();
+        _trip = null;
+        _keyboard.Stop();
+        _showSpeed.Stop();
+        _ear.IsOn = false;
+        Buddy.PutDown();
+        Buddy.LeaveForGood();
+        BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromSeconds(0.9)));
+
+        var gone = new TaskCompletionSource();
+        var last = new PetTripWindow(Buddy.Design, Trip.FlyOff, Math.Clamp(s.KeyWidgetScale, 0.5, 2), DesktopWindow.ScaleOf(this), () => from, DesktopWindow.WorkArea(this), Buddy.Lines, clickThrough: false)
+        {
+            Farewell = Bedtime.IsNow ? Services.Pets.Farewell.Asleep : Buddy.Design.Farewell, IsFriend = _care.Stage(Buddy.Design.Id) >= BondStage.Close,
+        };
+        last.Closed += (_, _) => gone.TrySetResult();
+        last.Show();
+        return gone.Task;
     }
 
     // ── window ───────────────────────────────────────────────────────────────

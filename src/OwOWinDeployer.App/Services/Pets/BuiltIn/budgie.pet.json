@@ -7,7 +7,10 @@
   "name": {"zh": "虎皮鹦鹉", "en": "Budgie", "de": "Wellensittich"},
   "about": {"zh": "停不下来的话痨小太阳，好话说三遍", "en": "A ray of sunshine who never stops talking", "de": "Ein Sonnenschein, der nie aufhört zu plappern"},
   "temper": {"chatty": 2, "playful": 1.8, "sleepy": 0.6, "patience": 1.1, "appetite": 1.2, "likes": ["dance", "hum"]},
-  "tastes": {"loves": ["greens"], "dislikes": ["fish"]},
+  "menu": ["millet", "greens", "carrot", "apple", "broccoli"],
+  "tastes": {"loves": ["millet"], "dislikes": ["carrot"]},
+  "habit": {"zh": "草原上的食谷鸟，以草籽为主，也爱新鲜蔬果。牛油果和巧克力对它有毒。", "en": "A seed eater from the grasslands that also likes fresh fruit and greens. Avocado and chocolate are poisonous to it.", "de": "Ein Körnerfresser aus dem Grasland, der auch frisches Obst und Gemüse mag. Avocado und Schokolade sind giftig für ihn."},
+  "farewell": "loop",
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#FFE43A", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#E9E24A", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},
@@ -226,6 +229,26 @@
       "zh": ["说太多话，嗓子冒烟啦！", "喝水喝水！你也喝你也喝！"],
       "en": ["Too much talking, my throat’s on fire!", "Water time! You too, you too!"],
       "de": ["Zu viel geredet, mein Hals brennt!", "Trinkpause! Du auch, du auch!"]
+    },
+    "glum": {
+      "zh": ["啾……今天不想唱歌", "陪我聊天嘛，聊什么都行！"],
+      "en": ["Chirp… no singing today", "Talk to me? About anything!"],
+      "de": ["Piep … heute kein Gesang", "Redest du mit mir? Egal worüber!"]
+    },
+    "whee": {
+      "zh": ["呜呼呼！再来再来再来！", "我是陀螺！最会说话的陀螺！"],
+      "en": ["Woohoo! Again, again, again!", "I’m a spinning top! A talking one!"],
+      "de": ["Juhu! Nochmal, nochmal, nochmal!", "Ich bin ein Kreisel! Ein sprechender!"]
+    },
+    "fast": {
+      "zh": ["哇哇哇！{speed}！你的手会飞！", "{speed}！比我说话还快！怎么可能！"],
+      "en": ["Wow, wow, wow! {speed}! Your hands can fly!", "{speed}! Faster than I talk! How?!"],
+      "de": ["Wow, wow, wow! {speed}! Deine Hände fliegen!", "{speed}! Schneller, als ich rede! Wie?!"]
+    },
+    "bye": {
+      "zh": ["忘了说！拜拜拜拜拜！", "还有一句！明天见！好了没了！"],
+      "en": ["Forgot to say! Bye bye bye!", "One more thing! See you! Okay, that’s all!"],
+      "de": ["Hab was vergessen! Tschüss tschüss!", "Noch was! Bis morgen! So, das war’s!"]
     }
   },
   "diary": {
@@ -279,6 +302,30 @@
       "de": "So viel zu erzählen! Erstens: hallo! Zweitens: du bist toll! Der Rest morgen!" },
     "thoughtResting": { "zh": "在小窝里和影子聊天！影子很会听！但是没有你会听！",
       "en": "Chatting with my shadow in the house! It listens well! You listen better!",
-      "de": "Ich plaudere im Häuschen mit meinem Schatten! Er hört gut zu! Du noch besser!" }
+      "de": "Ich plaudere im Häuschen mit meinem Schatten! Er hört gut zu! Du noch besser!" },
+    "hungry": { "zh": "肚子叫了！它平时不说话的！连它都开口了，说明很严重！",
+      "en": "My tummy spoke! It never talks! If even it speaks up, it’s serious!",
+      "de": "Mein Bauch hat geredet! Der redet sonst nie! Also ist es ernst!" },
+    "thirsty": { "zh": "渴渴渴！我讲到第八百个字的时候，声音变成沙沙沙了！",
+      "en": "Thirsty, thirsty! At word eight hundred my voice went all scratchy!",
+      "de": "Durst, Durst! Beim achthundertsten Wort wurde meine Stimme ganz kratzig!" },
+    "glum": { "zh": "今天我五分钟没说话。五分钟！你就知道我有多不开心了！",
+      "en": "I didn’t talk for five minutes. Five! That’s how sad I was!",
+      "de": "Ich hab fünf Minuten nicht geredet. Fünf! So traurig war ich!" },
+    "annoyed": { "zh": "哼！今天有人一直戳我！我讲了三遍不要，三遍！三遍！",
+      "en": "Hmph! Somebody kept poking me! I said stop three times! Three! Three!",
+      "de": "Hmpf! Jemand hat mich dauernd gepikst! Dreimal hab ich Stopp gesagt! Dreimal! Dreimal!" },
+    "stuffed": { "zh": "我都变成一颗球了！球是飞不起来的！不能再喂球了！",
+      "en": "I turned into a ball! Balls can’t fly! Stop feeding the ball!",
+      "de": "Ich bin eine Kugel geworden! Kugeln fliegen nicht! Die Kugel nicht weiter füttern!" },
+    "dizzy": { "zh": "又转又转又转！第一次好玩，第二次就想吐了！啾……",
+      "en": "Round and round again! Fun the first time, but the second… chirp… I felt sick.",
+      "de": "Schon wieder rundherum! Einmal lustig, beim zweiten Mal … piep … war mir schlecht." },
+    "ride": { "zh": "转圈圈！！我是龙卷风！！全世界最快的绿色龙卷风！！再来！！",
+      "en": "Spinning!! I’m a tornado!! The fastest green tornado in the world!! Again!!",
+      "de": "Karussell!! Ich bin ein Tornado!! Der schnellste grüne Tornado der Welt!! Nochmal!!" },
+    "typing": { "zh": "{0}！！你的手指比我的嘴还快！不可能！可是真的！",
+      "en": "{0}!! Your fingers beat my beak! Impossible! But true!",
+      "de": "{0}!! Deine Finger sind schneller als mein Schnabel! Unmöglich! Aber wahr!" }
   }
 }

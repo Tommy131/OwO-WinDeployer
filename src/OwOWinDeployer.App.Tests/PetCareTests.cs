@@ -35,7 +35,7 @@ public class PetCareTests
         Assert.Equal(PetCare.Least, care.Of("owl").Fed);
         Assert.Equal(PetCare.Least, care.Of("owl").Watered);
         Assert.True(care.Of("owl").Mood >= 40);
-        Assert.Equal(0, care.Of("owl").Bond);                             // never less, and nothing for waiting
+        Assert.Equal(1, care.Of("owl").Bond);                             // for meeting that day; waiting costs nothing
     }
 
     [Fact]
@@ -49,20 +49,21 @@ public class PetCareTests
     public void Eating_DependsOnTaste_AndOnlyWhatIsEatenIsGone()
     {
         var care = With("cat");
-        int Left(Snack s) => care.Household.Pantry[s];
+        int Left(Snack s) => care.Left("cat", s);
         care.Of("cat").Fed = 30;
-        var (fish, greens) = (Left(Snack.Fish), Left(Snack.Greens));
-        Assert.Equal(Serving.Pushed, care.Feed(Snack.Greens, Noon, Day));
-        Assert.Equal(greens, Left(Snack.Greens));
+        var (fish, greens) = (Left(Snack.Fish), Left(Snack.CatGrass));
+        Assert.Equal(Serving.Pushed, care.Feed(Snack.CatGrass, Noon, Day));
+        Assert.Equal(greens, Left(Snack.CatGrass));
         Assert.Equal(30, care.Of("cat").Fed);
         Assert.Equal(Serving.Loved, care.Feed(Snack.Fish, Noon, Day));
         Assert.Equal(fish - 1, Left(Snack.Fish));
-        Assert.Equal(Serving.Eaten, care.Feed(Snack.Cookie, Noon, Day));
+        Assert.Equal(Serving.Eaten, care.Feed(Snack.Shrimp, Noon, Day));
         care.Of("cat").Fed = 95;
         Assert.Equal(Serving.Full, care.Feed(Snack.Fish, Noon, Day));
         Assert.Equal(fish - 1, Left(Snack.Fish));
-        care.Household.Pantry[Snack.Berry] = 0;
-        Assert.Equal(Serving.None, care.Feed(Snack.Berry, Noon, Day));
+        (care.Of("cat").Fed, care.Of("cat").Pantry[Snack.Chicken]) = (30, 0);
+        Assert.Equal(Serving.None, care.Feed(Snack.Chicken, Noon, Day));
+        Assert.Equal(Serving.None, care.Feed(Snack.Seeds, Noon, Day));    // not what a cat eats
         Assert.Equal(new[] { DiaryKind.Met, DiaryKind.Dislikes, DiaryKind.Loves }, care.Of("cat").Diary.Select(d => d.Kind));
     }
 
@@ -72,19 +73,19 @@ public class PetCareTests
         var care = With("owl");
         care.Of("owl").Watered = 20;
         Assert.Equal(new[] { Serving.Eaten, Serving.Eaten, Serving.Eaten, Serving.Full }, Enumerable.Range(0, 4).Select(_ => care.Feed(Snack.Water, Noon, Day)));
-        Assert.DoesNotContain(Snack.Water, care.Household.Pantry.Keys);
+        Assert.Empty(care.Of("owl").Pantry);
     }
 
     [Fact]
-    public void ThePantryIsShared_AndEachPetKeepsItsOwnFeelings()
+    public void EachPet_HasItsOwnPantryAndFeelings()
     {
         var care = With("owl");
         (care.Of("owl").Fed, care.Of("owl").Bond) = (30, 120);
-        care.Feed(Snack.Cookie, Noon, Day);
-        var cookies = care.Household.Pantry[Snack.Cookie];
+        care.Feed(Snack.Mealworm, Noon, Day);
         Assert.Equal("owl", care.Welcome(Pet("hamster"), Noon, Day));     // it has heard about the user
         Assert.InRange(care.Of("hamster").Bond, 10, 20);
-        Assert.Equal(cookies, care.Household.Pantry[Snack.Cookie]);
+        // Both eat mealworms, each its own.
+        Assert.Equal((PetCare.FirstSnacks - 1, PetCare.FirstSnacks), (care.Left("owl", Snack.Mealworm), care.Left("hamster", Snack.Mealworm)));
         Assert.Null(care.Welcome(Pet("hamster"), Noon, Day));
 
         // The one that rests recovers, and does not get hungry with the other one.
@@ -126,7 +127,7 @@ public class PetCareTests
     public void Snacks_ComeWithTheDay_AndWithTyping()
     {
         var care = With("owl");
-        int All() => care.Household.Pantry.Values.Sum();
+        int All() => Pet("owl").Menu.Sum(s => care.Left("owl", s));
         var before = All();
         care.Spend(TimeSpan.FromSeconds(1), Noon, Day);
         care.Spend(TimeSpan.FromSeconds(1), Noon, Day);
@@ -138,8 +139,10 @@ public class PetCareTests
         before = All();
         Assert.Equal(1, Enumerable.Range(0, PetCare.KeysForSnack).Count(_ => care.Type(Noon) != null));
         Assert.Equal(before + 1, All());
-        foreach (var s in Snacks.Stored) care.Household.Pantry[s] = PetCare.MostSnacks;
-        Assert.Null(care.Earn(Noon));
+        Assert.All(care.Of("owl").Pantry.Keys, s => Assert.Contains(s, Pet("owl").Menu));
+        foreach (var s in Pet("owl").Menu) care.Of("owl").Pantry[s] = PetCare.MostSnacks;
+        Assert.Null(care.Earn(Pet("owl"), Noon));
+        Assert.Contains(care.Earn(Pet("cat"), Noon)!.Value, Pet("cat").Menu);
     }
 
     [Fact]
@@ -153,7 +156,7 @@ public class PetCareTests
             care.Of("cat").Fed = 30;
             care.Feed(Snack.Fish, Noon, Day);
             var again = new PetCare(file);
-            Assert.Equal(care.Household.Pantry, again.Household.Pantry);
+            Assert.Equal(PetCare.FirstSnacks - 1, again.Left("cat", Snack.Fish));
             Assert.Equal(care.Of("cat").Diary, again.Of("cat").Diary);
             Assert.Equal(care.Of("cat").Bond, again.Of("cat").Bond);
             Assert.Equal("cat", again.Household.Current);
@@ -168,14 +171,184 @@ public class PetCareTests
     [Fact]
     public void EveryPet_HasAFavourite_AndNothingElseIsInTheFileNeeded()
     {
-        foreach (var id in PetLibrary.BuiltInIds) Assert.Contains(Snacks.Stored, s => Pet(id).TasteOf(s) == Taste.Loved);
+        foreach (var id in PetLibrary.BuiltInIds)
+            foreach (var taste in new[] { Taste.Loved, Taste.Disliked }) Assert.Single(Pet(id).Menu, s => Pet(id).TasteOf(s) == taste);
         for (var i = 0; i < 40; i++)
         {
             var pet = PetDesign.Parse($$"""{ "format": 1, "id": "pet-{{i}}", "name": { "en": "X" }, "eyes": { "left": [82, 66], "size": 24, "lid": "#FFFFFF", "dark": "#000000" }, "arm": { "fill": "#112233" }, "parts": { "body": [ { "oval": [110, 90, 100, 100] } ], "pupils": [ { "oval": [82, 66, 10, 10] } ] } }""");
-            Assert.Equal(1, Snacks.Stored.Count(s => pet.TasteOf(s) == Taste.Loved));
-            Assert.Equal(1, Snacks.Stored.Count(s => pet.TasteOf(s) == Taste.Disliked));
+            Assert.Equal(1, pet.Menu.Count(s => pet.TasteOf(s) == Taste.Loved));
+            Assert.Equal(1, pet.Menu.Count(s => pet.TasteOf(s) == Taste.Disliked));
             Assert.Equal(new Point(110, 90), pet.MouthAt);
         }
+    }
+
+    /// <summary>By what these animals really eat.</summary>
+    [Fact]
+    public void EveryKind_GetsOnlyWhatItEats()
+    {
+        Snack[] meat = { Snack.Meat, Snack.Cricket, Snack.Moth, Snack.Mealworm, Snack.Fish, Snack.Chicken, Snack.Shrimp, Snack.Can };
+        Snack[] plants = { Snack.Seeds, Snack.Millet, Snack.Greens, Snack.Carrot, Snack.Apple, Snack.Broccoli, Snack.Corn, Snack.Nut, Snack.Berry };
+        Assert.All(Pet("owl").Menu, s => Assert.Contains(s, meat));
+        Assert.All(new[] { "budgie", "budgie-blue" }, id => Assert.All(Pet(id).Menu, s => Assert.Contains(s, plants)));
+        Assert.All(Pet("cat").Menu, s => Assert.Contains(s, meat.Append(Snack.CatGrass)));
+        Assert.All(Pet("hamster").Menu, s => Assert.Contains(s, plants.Append(Snack.Mealworm)));
+        foreach (var id in PetLibrary.BuiltInIds)
+        {
+            Assert.InRange(Pet(id).Menu.Count, Snacks.FewestOnMenu, Snacks.MostOnMenu);
+            Assert.DoesNotContain(Snack.Cookie, Pet(id).Menu);
+            Assert.NotEqual("", Pet(id).Habit);
+        }
+    }
+
+    // ── ups and downs ────────────────────────────────────────────────────────
+    private static readonly BondCause[] Annoying = { BondCause.Poked, BondCause.Overpoked, BondCause.Grabbed, BondCause.Overstroked, BondCause.Sick, BondCause.Pestered };
+
+    [Fact]
+    public void PlayingBringsCloser_AndAnnoyingCosts_WithACauseForEachChange()
+    {
+        var care = With("owl");
+        var told = new List<BondChange>();
+        care.Bonded += told.Add;
+        care.Of("owl").Bond = 50;
+        for (var i = 0; i < 5; i++) care.Greet(Noon.AddSeconds(i), Day);
+        care.Carry(Noon, Day);
+        Assert.Equal(51, care.Of("owl").Bond);
+        var mood = care.Of("owl").Mood;
+        care.Annoy(BondCause.Poked, Noon, Day);
+        care.Annoy(BondCause.Poked, Noon.AddSeconds(5), Day);             // one fit of anger, not two
+        Assert.Equal(49.5, care.Of("owl").Bond);
+        Assert.True(care.Of("owl").Mood < mood);
+        Assert.Equal(new[] { BondCause.Greet, BondCause.Carry, BondCause.Poked }, told.Select(t => t.Cause));
+        Assert.Equal(told, care.Of("owl").Bonds);
+        Assert.Contains(care.Of("owl").Diary, d => d.Kind == DiaryKind.Annoyed);
+        // Whatever annoys costs something, and nothing else does.
+        Assert.All(PetCare.Rules, r => Assert.Equal(Annoying.Contains(r.Key), r.Value.By < 0));
+    }
+
+    [Fact]
+    public void Losses_HaveALimit_AndNeverUndoAStage()
+    {
+        var care = With("owl");
+        care.Of("owl").Bond = 60;
+        for (var i = 0; i < 50; i++) care.Annoy(BondCause.Overpoked, Noon.AddMinutes(i), Day);
+        Assert.Equal(60 - PetCare.MostLossADay, care.Of("owl").Bond);
+        for (var day = 1; day < 20; day++) for (var i = 0; i < 20; i++) care.Annoy(BondCause.Overpoked, Noon.AddMinutes(i), Day.AddDays(day));
+        Assert.Equal(30, care.Of("owl").Bond);
+        Assert.Equal(BondStage.Known, care.Stage("owl"));
+        var fresh = With("cat");
+        fresh.Annoy(BondCause.Poked, Noon, Day);
+        Assert.Equal(0, fresh.Of("cat").Bond);
+        Assert.Empty(fresh.Of("cat").Bonds);                              // what changed nothing is not listed
+    }
+
+    [Theory]
+    [InlineData("cat", 1)]
+    [InlineData("owl", 3)]
+    public void OfferingMoreThanItWants_IsPolitelyRefused_ButNotForever(string id, int polite)
+    {
+        var care = With(id);
+        care.Of(id).Bond = 50;
+        var snack = Pet(id).Menu.First(s => Pet(id).TasteOf(s) == Taste.Fine);
+        Serving Offer(double seconds) { care.Of(id).Fed = 98; return care.Feed(snack, Noon.AddSeconds(seconds), Day); }
+        for (var i = 0; i < polite; i++) Assert.Equal(Serving.Full, Offer(i));
+        Assert.Equal(Serving.Pestered, Offer(polite));
+        Assert.Equal(49, care.Of(id).Bond);
+        Assert.Contains(care.Of(id).Diary, d => d.Kind == DiaryKind.Stuffed);
+        Assert.Equal(PetCare.FirstSnacks, care.Left(id, snack));          // nothing was eaten
+        Assert.Equal(Serving.Full, Offer(600));                           // after a while it has forgotten
+    }
+
+    [Fact]
+    public void Whirling_IsFunForSome_OnceInAWhile()
+    {
+        var bold = With("budgie");
+        Assert.True(bold.Whirl(Noon, Day));
+        Assert.True(bold.Of("budgie").Bond > 0);
+        bold.Of("budgie").Bond = 50;
+        Assert.False(bold.Whirl(Noon.AddMinutes(1), Day));                // again at once is too much for anybody
+        Assert.Equal(48, bold.Of("budgie").Bond);
+
+        var timid = With("hamster");
+        timid.Of("hamster").Bond = 50;
+        Assert.False(timid.Whirl(Noon, Day));
+        Assert.Equal(48, timid.Of("hamster").Bond);
+        timid.Of("hamster").Bond = 300;                                   // trusts the user by now
+        Assert.True(timid.Whirl(Noon.AddHours(1), Day));
+        Assert.Equal(new[] { DiaryKind.Dizzy, DiaryKind.Ride }, timid.Of("hamster").Diary.Select(d => d.Kind).Where(k => k is DiaryKind.Dizzy or DiaryKind.Ride));
+    }
+
+    [Fact]
+    public void WhatItIsMissing_IsWrittenDownOnce_UntilThatIsBetter()
+    {
+        var care = With("cat");
+        int Written(DiaryKind kind) => care.Of("cat").Diary.Count(d => d.Kind == kind);
+        void Pass(DateOnly day) { for (var i = 0; i < 5; i++) care.Spend(TimeSpan.FromSeconds(1), Noon, day); }
+        Pass(Day);
+        Assert.Null(care.Need);
+        care.Of("cat").Watered = 38;
+        Pass(Day);
+        Assert.Equal(PetNeed.Thirsty, care.Need);
+        Assert.Equal(1, Written(DiaryKind.Thirsty));
+        Pass(Day.AddDays(1));                                             // still the same thirst
+        Assert.Equal(1, Written(DiaryKind.Thirsty));
+        care.Feed(Snack.Water, Noon, Day.AddDays(1));
+        Pass(Day.AddDays(1));
+        care.Of("cat").Watered = 38;
+        Pass(Day.AddDays(1));
+        Assert.Equal(2, Written(DiaryKind.Thirsty));
+
+        (care.Of("cat").Watered, care.Of("cat").Mood) = (80, 60);
+        for (var i = 0; i < 4; i++) care.Annoy(BondCause.Overpoked, Noon.AddMinutes(i), Day.AddDays(1));
+        Assert.Equal(PetNeed.Glum, care.Need);
+        Assert.Equal(1, Written(DiaryKind.Glum));
+        Assert.NotNull(care.Of("cat").Diary[^1].At);
+    }
+
+    [Fact]
+    public void FastTyping_IsAdmired_AndARecordIsWrittenDown()
+    {
+        var care = With("owl");
+        care.Admire(200, Noon, Day);
+        Assert.Equal(0, care.Household.FastestTyping);
+        care.Admire(380, Noon, Day);
+        care.Admire(350, Noon, Day.AddDays(1));                           // fast, but no record
+        care.Admire(450, Noon, Day.AddDays(2));
+        Assert.Equal(new[] { "380", "450" }, care.Of("owl").Diary.Where(d => d.Kind == DiaryKind.Typing).Select(d => d.Detail));
+    }
+
+    [Fact]
+    public void Reminders_AreOffUntilAskedFor()
+    {
+        var s = new OwOWinDeployer.App.Services.Infra.AppSettings();
+        Assert.False(s.KeyWidgetReminders);
+        Assert.Contains(s.KeyWidgetReminderMinutes, SettingsViewModel.ReminderMinutes);
+    }
+
+    [Theory]
+    [InlineData("zh")]
+    [InlineData("en")]
+    [InlineData("de")]
+    public void TheHistory_ExplainsEveryChange(string language)
+    {
+        var before = Localizer.Current;
+        try
+        {
+            Localizer.SetLanguage(language);
+            var care = With("cat");
+            var at = Noon.ToLocalTime();
+            foreach (var cause in Enum.GetValues<BondCause>())
+                care.Of("cat").Bonds.Add(new BondChange(at.AddDays((int)cause % 3), cause, Annoying.Contains(cause) ? -1.5 : 2, cause switch { BondCause.Friend => "owl", BondCause.Meal or BondCause.Treat or BondCause.Pestered => "Fish", _ => "" }));
+            var history = new PetBondViewModel(new PetStatus(Pet("cat"), care), care, Day.AddDays(2));
+            Assert.Equal(3, history.Days.Count);
+            var lines = history.Days.SelectMany(d => d.Lines).ToList();
+            Assert.Equal(Enum.GetValues<BondCause>().Length, lines.Count);
+            var texts = lines.Select(l => l.Text).Concat(history.Gains.Concat(history.Losses).SelectMany(r => new[] { r.Text, r.By })).Concat(new[] { history.Title, history.TotalText, history.RulesNote });
+            Assert.All(texts, t => Assert.DoesNotMatch(@"^$|pets\.|\{\d", t));
+            history.ShowCommand.Execute("2");
+            Assert.All(history.Days.SelectMany(d => d.Lines), l => Assert.StartsWith("−", l.By));
+            Assert.Equal(PetCare.Rules.Count, history.Gains.Count + history.Losses.Count);
+        }
+        finally { Localizer.SetLanguage(before); }
     }
 
     // ── carried and stroked ──────────────────────────────────────────────────
@@ -259,14 +432,14 @@ public class PetCareTests
                 {
                     var text = Pet(id).Diary(topic, "42");
                     Assert.DoesNotMatch(@"^$|pets\.|\{\d", text);
-                    if (topic is "loves" or "dislikes" or "days") Assert.Contains("42", text);
+                    if (topic is "loves" or "dislikes" or "days" or "typing") Assert.Contains("42", text);
                     written.Add(text);
                 }
             Assert.Equal(written.Count, written.Distinct().Count());
 
             var care = With("cat");
             foreach (var kind in Enum.GetValues<DiaryKind>())
-                care.Of("cat").Diary.Add(new DiaryEntry(Day, kind, kind switch { DiaryKind.Bond => "Close", DiaryKind.Days => "30", DiaryKind.Loves or DiaryKind.Dislikes => "Fish", _ => "" }));
+                care.Of("cat").Diary.Add(new DiaryEntry(Day, kind, kind switch { DiaryKind.Bond => "Close", DiaryKind.Days => "30", DiaryKind.Typing => "420", DiaryKind.Loves or DiaryKind.Dislikes => "Fish", _ => "" }));
             var status = new PetStatus(Pet("cat"), care);
             status.Journal.OlderCommand.Execute(null);
             Assert.Equal(care.Of("cat").Diary.Count, status.Journal.Page!.Notes.Count);
@@ -285,14 +458,14 @@ public class PetCareTests
     {
         var care = With("cat");
         care.Stroke(Noon, Day);
-        care.Feed(Snack.Greens, Noon, Day.AddDays(3));
+        care.Feed(Snack.CatGrass, Noon, Day.AddDays(3));
         var status = new PetStatus(Pet("cat"), care);
         var journal = status.Journal;
         Assert.Equal((3, 3), (journal.Number, journal.Count));            // two days, and today
         Assert.NotNull(journal.Page!.Thought);
         Assert.False(journal.NewerCommand.CanExecute(null));
         journal.OlderCommand.Execute(null);
-        Assert.Equal(Snack.Greens, Assert.Single(journal.Page.Notes).Snack);
+        Assert.Equal(Snack.CatGrass, Assert.Single(journal.Page.Notes).Snack);
         journal.OlderCommand.Execute(null);
         Assert.Equal(2, journal.Page.Notes.Count);
         Assert.False(journal.OlderCommand.CanExecute(null));
@@ -340,7 +513,11 @@ public class PetCareTests
             Assert.Equal(page.Mine.Count - 1, page.PickedIndex);
             Assert.True(page.CanPick && page.Says.Length > 0);
             Assert.Equal("owl", settings.KeyWidgetPet);
+            // Its pantry can be looked at, but only the one on the desktop is fed.
+            Assert.Equal(page.Picked!.Design.Menu.Append(Snack.Water), page.Shelves.Select(s => s.Snack));
+            Assert.False(page.CanFeed);
             page.UseCommand.Execute(page.Picked);
+            Assert.True(page.CanFeed);
             Assert.Equal(page.Picked!.Design.Id, settings.KeyWidgetPet);
             Assert.True(page.Picked.IsCurrent && !page.CanPick);
             page.NextCommand.Execute(null);

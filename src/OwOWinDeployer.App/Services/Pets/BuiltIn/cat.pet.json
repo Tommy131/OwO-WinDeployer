@@ -7,7 +7,10 @@
   "name": {"zh": "小橘猫", "en": "Ginger cat", "de": "Rote Katze"},
   "about": {"zh": "嘴硬心软的傲娇，一天要睡很久", "en": "Proud, sleepy, and secretly fond of you", "de": "Stolz, verschlafen und dir heimlich zugetan"},
   "temper": {"chatty": 0.8, "playful": 0.8, "sleepy": 2, "patience": 0.6, "appetite": 1.1, "likes": ["yawn", "stretch"]},
-  "tastes": {"loves": ["fish"], "dislikes": ["greens"]},
+  "menu": ["can", "fish", "chicken", "shrimp", "catGrass"],
+  "tastes": {"loves": ["fish"], "dislikes": ["catGrass"]},
+  "habit": {"zh": "天生的肉食动物，离不开动物蛋白。洋葱、葡萄和巧克力对猫有毒。", "en": "A born meat eater that cannot do without animal protein. Onions, grapes and chocolate are poisonous to cats.", "de": "Ein geborener Fleischfresser, der tierisches Eiweiß braucht. Zwiebeln, Trauben und Schokolade sind für Katzen giftig."},
+  "farewell": "aloof",
   "flies": false,
   "eyes": {"left": [81, 68], "size": 34, "look": 5, "lid": "#F6A24B", "dark": "#33251C", "line": "#33251C"},
   "arm": {"fill": "#EE9238", "stroke": "#FFFFFF", "hand": "#FFF4E4", "width": 19, "bulge": 0.4, "marks": "#DB7A24"},
@@ -229,6 +232,26 @@
       "zh": ["水。要流动的那种", "你不喝，那杯我可喝了"],
       "en": ["Water. The moving kind", "If you won’t drink that, I will"],
       "de": ["Wasser. Das fließende", "Wenn du das nicht trinkst, trink ich es"]
+    },
+    "glum": {
+      "zh": ["别看我。……也别走太远", "心情不好，允许你想想办法"],
+      "en": ["Don’t look at me. …Don’t go far either", "I’m in a bad mood. You may do something about it"],
+      "de": ["Sieh mich nicht an. … Geh aber nicht weit weg", "Schlechte Laune. Du darfst dir etwas einfallen lassen"]
+    },
+    "whee": {
+      "zh": ["……再转一圈，我没说喜欢", "哼，也就比追激光点好玩一点"],
+      "en": ["…One more turn. I didn’t say I like it", "Hmph. Only slightly better than the laser dot"],
+      "de": ["… Noch eine Runde. Ich sagte nicht, dass es mir gefällt", "Hmpf. Nur etwas besser als der Laserpunkt"]
+    },
+    "fast": {
+      "zh": ["{speed}？哼，差点看得我追上去扑", "手指动得那么快，是在挑衅我吗？{speed}"],
+      "en": ["{speed}? Hmph, I nearly pounced", "Fingers that quick… are you teasing me? {speed}"],
+      "de": ["{speed}? Hmpf, fast wäre ich gesprungen", "So flinke Finger … willst du mich reizen? {speed}"]
+    },
+    "bye": {
+      "zh": ["哼，走了走了，才不会想你", "下班。明天记得带罐头"],
+      "en": ["Hmph, I’m off. I won’t miss you", "Done for today. Bring a can tomorrow"],
+      "de": ["Hmpf, ich gehe. Vermissen werd ich dich nicht", "Feierabend. Morgen bringst du eine Dose mit"]
     }
   },
   "diary": {
@@ -282,6 +305,30 @@
       "de": "Sonnenbad, Schlafen, den Diener beim Tippen beaufsichtigen. Viel zu tun." },
     "thoughtResting": { "zh": "在小窝里睡午觉。换别人去桌上了，听说没有我可爱。",
       "en": "Napping in the house. Somebody else is on the desk. Less charming, I hear.",
-      "de": "Mittagsschlaf im Häuschen. Jemand anderes sitzt auf dem Tisch. Weniger charmant, wie man hört." }
+      "de": "Mittagsschlaf im Häuschen. Jemand anderes sitzt auf dem Tisch. Weniger charmant, wie man hört." },
+    "hungry": { "zh": "碗空了十分钟。整整十分钟。我已经开始考虑换仆人。",
+      "en": "The bowl was empty for ten minutes. Ten. I have begun to consider other servants.",
+      "de": "Der Napf war zehn Minuten leer. Zehn. Ich denke über einen neuen Diener nach." },
+    "thirsty": { "zh": "没人给我倒水。我盯着水龙头看了很久，它也不肯认错。",
+      "en": "Nobody poured me any water. I stared at the tap for a long time. It would not apologise.",
+      "de": "Niemand gab mir Wasser. Ich starrte lange den Hahn an. Entschuldigt hat er sich nicht." },
+    "glum": { "zh": "今天谁都不想理。……门没有关，只是说一声。",
+      "en": "I did not want to see anybody today. …The door was not closed, just so you know.",
+      "de": "Heute wollte ich niemanden sehen. … Die Tür war nicht zu, nur zur Information." },
+    "annoyed": { "zh": "说好一下，摸了十下。我亮了爪子，还算客气，没有真抓。",
+      "en": "One touch was agreed. There were ten. I showed my claws, politely, and did not use them.",
+      "de": "Eine Berührung war abgemacht. Es waren zehn. Ich zeigte die Krallen, höflich, ohne sie zu benutzen." },
+    "stuffed": { "zh": "我已经饱了，仆人还在喂。它是不是想把我养成沙发？",
+      "en": "I was full and the servant kept feeding me. Am I to become a sofa?",
+      "de": "Ich war satt, und der Diener fütterte weiter. Soll ich ein Sofa werden?" },
+    "dizzy": { "zh": "今天有人把本喵当拖把甩。名字已经记在小本子上了。",
+      "en": "Somebody swung me around like a mop. The name has been noted.",
+      "de": "Jemand schwang mich herum wie einen Wischmopp. Der Name ist notiert." },
+    "ride": { "zh": "转了几圈，毛都吹蓬了。……不难看。明天同一时间，可以再来。",
+      "en": "A few turns, and my fur went all fluffy. …Not a bad look. Same time tomorrow.",
+      "de": "Ein paar Runden, und das Fell stand ab. … Steht mir. Morgen um dieselbe Zeit." },
+    "typing": { "zh": "仆人打字打到了 {0}。我把尾巴放在键盘上，它居然没停。有点意思。",
+      "en": "The servant typed at {0}. I put my tail on the keys and it did not stop. Interesting.",
+      "de": "Der Diener tippte mit {0}. Ich legte den Schwanz auf die Tasten, und er hörte nicht auf. Interessant." }
   }
 }

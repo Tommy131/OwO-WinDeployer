@@ -41,7 +41,8 @@ public partial class MainWindow : Window
         vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
-        vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
+        vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
+        vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet }.Pick("hungry"));
         vm.Pets.Taker = () => _keyWidget is { CanTake: true } widget ? widget : null;
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
@@ -59,6 +60,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += OnHistoryKey;
         PreviewMouseDown += OnHistoryMouse;
         Closing += OnClosing;
+        Application.Current.SessionEnding += (_, _) => _sessionEnds = true;
         Closed += (_, _) =>
         {
             _widget?.Close();
@@ -69,6 +71,8 @@ public partial class MainWindow : Window
             (DataContext as MainViewModel)?.Ftp.Shutdown();
             (DataContext as MainViewModel)?.ClipSync.Shutdown();
             (DataContext as MainViewModel)?.Cloudflare.Shutdown();
+            // Not only when the last window is gone: a pet may still be saying goodbye.
+            Application.Current.Shutdown();
         };
     }
 
@@ -220,6 +224,13 @@ public partial class MainWindow : Window
         new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions, widget.CanTake ? widget : null), pointer, DesktopWindow.WorkArea(widget), DesktopWindow.ScaleOf(widget)).Show();
     }
 
+    /// <summary>A pet would like something and says so in a notification; a click leads to its pantry.</summary>
+    private void Remind(PetDesign pet, string words)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        ToastService.TryShow(pet.Name, words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
+    }
+
     private void SetKeyWidget(bool on)
     {
         if (!on) { _keyWidget?.Hide(); return; }   // hiding it also stops listening to the keyboard
@@ -229,6 +240,7 @@ public partial class MainWindow : Window
             _keyWidget = new KeyWidgetWindow();
             _keyWidget.CloseRequested += () => vm.Settings.ShowKeyWidget = false;
             _keyWidget.PanelRequested += ShowPetPanel;
+            _keyWidget.Reminding += Remind;
             _keyWidget.TypingTestRequested += () => RestoreAndNavigate(vm.GoToTypingTest);
         }
         _keyWidget.Show();
@@ -267,7 +279,7 @@ public partial class MainWindow : Window
 
         var action = SettingsStore.Load().CloseAction ?? "ask";
 
-        if (action == "exit") { _exiting = true; return; }
+        if (action == "exit") { if (e.Cancel = SayGoodbye()) return; _exiting = true; return; }
         if (action == "tray") { e.Cancel = true; HideToTray(); return; }
 
         // ask
@@ -278,7 +290,31 @@ public partial class MainWindow : Window
         if (dlg.Remember) SettingsStore.SetCloseAction(dlg.Choice == CloseChoice.Tray ? "tray" : "exit");
 
         if (dlg.Choice == CloseChoice.Tray) { e.Cancel = true; HideToTray(); }
-        else _exiting = true;   // CloseChoice.Exit → allow close
+        else if (!(e.Cancel = SayGoodbye())) _exiting = true;   // CloseChoice.Exit → allow close
+    }
+
+    // ── goodbye ──
+    /// <summary>However it goes, the program is closed by then.</summary>
+    private static readonly TimeSpan LongestGoodbye = TimeSpan.FromSeconds(6);
+    private bool _saidGoodbye, _sessionEnds;
+
+    /// <summary>Lets the pet leave first. False when the program can close right away: there is no pet to see, Windows is
+    /// shutting down, or the user asks for the second time.</summary>
+    private bool SayGoodbye()
+    {
+        if (_saidGoodbye || _sessionEnds) return false;
+        _saidGoodbye = true;
+        if (_keyWidget?.Farewell() is not { } leaving) return false;
+        Hide();
+        _ = CloseAfterAsync(leaving);
+        return true;
+    }
+
+    private async Task CloseAfterAsync(Task leaving)
+    {
+        await Task.WhenAny(leaving, Task.Delay(LongestGoodbye));
+        if (_exiting) return;   // asked again meanwhile
+        ExitFromTray();
     }
 
     private void HideToTray()
@@ -455,6 +491,7 @@ public partial class MainWindow : Window
 
     private void ExitFromTray()
     {
+        if (SayGoodbye()) return;
         _exiting = true;
         _tray?.Dispose();
         Application.Current.Shutdown();

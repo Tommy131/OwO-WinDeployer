@@ -211,7 +211,7 @@ public class KeyWidgetTests
     [Fact]
     public void EveryAct_BeginsAndEndsCloseToStandingStill()
     {
-        var acts = PetActs.Antics.Concat(new[] { PetActs.Hop, PetActs.WaveHello, PetActs.Sway, PetActs.Giggle, PetActs.Annoyed, PetActs.Forgive, PetActs.Woozy, PetActs.Dizzy, PetActs.WakeUp, PetActs.Land, PetActs.Savour, PetActs.NoMore, PetActs.Stroked, PetActs.Hungry, PetActs.Thirsty });
+        var acts = PetActs.Antics.Concat(new[] { PetActs.Hop, PetActs.WaveHello, PetActs.Sway, PetActs.Giggle, PetActs.Annoyed, PetActs.Forgive, PetActs.Woozy, PetActs.Dizzy, PetActs.WakeUp, PetActs.Land, PetActs.Savour, PetActs.NoMore, PetActs.Stroked, PetActs.Hungry, PetActs.Thirsty, PetActs.Mope, PetActs.Amazed, PetActs.Tipsy });
         foreach (var act in acts)
             foreach (var pose in new[] { act.At(0), act.At(act.Seconds) })
             {
@@ -253,7 +253,7 @@ public class KeyWidgetTests
     public void EveryReaction_HasLines_AndTheyDoNotRepeat()
     {
         var lines = new PetLines(new Random(1));
-        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover", "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty" }))
+        foreach (var group in Enum.GetNames<Poke>().Select(n => n.ToLowerInvariant()).Concat(new[] { "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover", "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye" }))
         {
             var said = Enumerable.Range(0, 20).Select(_ => lines.Pick(group)).ToList();
             Assert.DoesNotContain("", said);

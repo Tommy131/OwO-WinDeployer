@@ -7,7 +7,10 @@
   "name": {"zh": "蓝色虎皮鹦鹉", "en": "Blue budgie", "de": "Blauer Wellensittich"},
   "about": {"zh": "害羞的小诗人，说话轻轻的", "en": "A shy little poet with a soft voice", "de": "Ein schüchterner kleiner Poet mit leiser Stimme"},
   "temper": {"chatty": 0.7, "playful": 0.8, "sleepy": 1.1, "patience": 1.4, "appetite": 0.8, "likes": ["hum", "lookAround"]},
-  "tastes": {"loves": ["berry"], "dislikes": ["fish"]},
+  "menu": ["millet", "greens", "carrot", "apple", "broccoli"],
+  "tastes": {"loves": ["apple"], "dislikes": ["broccoli"]},
+  "habit": {"zh": "和绿色那只是同一种鸟：草籽打底，加一点新鲜蔬果。苹果核不能给，里面有毒。", "en": "The same kind of bird as the green one: seeds, and a little fresh fruit and greens. Never the apple pips, they are poisonous.", "de": "Dieselbe Vogelart wie der grüne: Samen, dazu etwas Obst und Gemüse. Nie Apfelkerne geben, sie sind giftig."},
+  "farewell": "drift",
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#F1F4F9", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#EEF2F8", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},
@@ -226,6 +229,26 @@
       "zh": ["想念……一滴雨", "你的杯子……也空了吗"],
       "en": ["I’m longing… for a drop of rain", "Is your glass… empty as well?"],
       "de": ["Ich sehne mich … nach einem Regentropfen", "Ist dein Glas … auch leer?"]
+    },
+    "glum": {
+      "zh": ["今天……心里有一片云", "可以……靠近一点吗"],
+      "en": ["There’s a cloud in me… today", "Could you… come a little closer?"],
+      "de": ["In mir ist heute … eine Wolke", "Kommst du … ein wenig näher?"]
+    },
+    "whee": {
+      "zh": ["星星……在跳圆圈舞", "原来风……是这种感觉"],
+      "en": ["The stars… are dancing in a ring", "So this… is how the wind feels"],
+      "de": ["Die Sterne … tanzen im Kreis", "So also … fühlt sich der Wind an"]
+    },
+    "fast": {
+      "zh": ["{speed}……像骤雨落在琴键上", "你的指尖……在下流星雨，{speed}"],
+      "en": ["{speed}… like a shower on piano keys", "Your fingertips… a meteor shower, {speed}"],
+      "de": ["{speed} … wie Regen auf Klaviertasten", "Deine Fingerspitzen … Sternschnuppen, {speed}"]
+    },
+    "bye": {
+      "zh": ["风来接我了……明天见", "把今天折好，放进口袋里"],
+      "en": ["The wind has come for me… see you", "I fold today and put it in my pocket"],
+      "de": ["Der Wind holt mich ab … bis bald", "Ich falte den Tag und stecke ihn ein"]
     }
   },
   "diary": {
@@ -279,6 +302,30 @@
       "de": "Nichts ist geschehen. Solche Tage schreibt man am besten ganz leise auf." },
     "thoughtResting": { "zh": "在小窝里，把听见的键盘声，一声一声抄成雨。",
       "en": "In the house, I copy the sound of your keys, one by one, as rain.",
-      "de": "Im Häuschen schreibe ich deine Tasten ab, eine nach der anderen, als Regen." }
+      "de": "Im Häuschen schreibe ich deine Tasten ab, eine nach der anderen, als Regen." },
+    "hungry": { "zh": "肚子里的那首歌，今天唱到了没有歌词的一段。",
+      "en": "The song in my belly reached the part without words today.",
+      "de": "Das Lied in meinem Bauch kam heute an die Stelle ohne Worte." },
+    "thirsty": { "zh": "我梦见了一条小溪。醒来时，杯子里只有光。",
+      "en": "I dreamt of a brook. When I woke, there was only light in the glass.",
+      "de": "Ich träumte von einem Bach. Als ich erwachte, war nur Licht im Glas." },
+    "glum": { "zh": "今天的墨水是灰色的。也许明天，它会慢慢变回蓝色。",
+      "en": "The ink is grey today. Perhaps tomorrow it will slowly turn blue again.",
+      "de": "Die Tinte ist heute grau. Vielleicht wird sie morgen langsam wieder blau." },
+    "annoyed": { "zh": "有些触碰像雨点，太密了……就成了冰雹。",
+      "en": "Some touches are like rain. When they fall too fast… they turn to hail.",
+      "de": "Manche Berührungen sind wie Regen. Fallen sie zu dicht … werden sie Hagel." },
+    "stuffed": { "zh": "杯子满了，再倒就会洒出来。我也是一只小小的杯子。",
+      "en": "A full cup spills when you go on pouring. I am a small cup, too.",
+      "de": "Ein volles Glas läuft über, wenn man weitergießt. Auch ich bin ein kleines Glas." },
+    "dizzy": { "zh": "天空和地面换了好几次位置……我写不出押韵的句子了。",
+      "en": "Sky and ground changed places, over and over… I could not find a single rhyme.",
+      "de": "Himmel und Boden tauschten die Plätze, immer wieder … kein einziger Reim fiel mir ein." },
+    "ride": { "zh": "原来旋转的时候，世界会变成一条彩色的线。我想记住它。",
+      "en": "When you spin, the world becomes one coloured line. I want to remember it.",
+      "de": "Wenn man sich dreht, wird die Welt zu einer bunten Linie. Das will ich behalten." },
+    "typing": { "zh": "今天的键盘声是一场急雨，{0}。我坐在屋檐下，听得入了神。",
+      "en": "Your keys were a sudden shower today, {0}. I sat under the eaves and listened.",
+      "de": "Deine Tasten waren heute ein Platzregen, {0}. Ich saß unter dem Vordach und lauschte." }
   }
 }

@@ -85,12 +85,12 @@ public sealed class PetPanelViewModel : ObservableObject
     private readonly PanelTile _first, _last;
     private readonly Dictionary<string, SearchEntry> _entries;
 
-    public PetPanelViewModel(Func<IEnumerable<SearchEntry>> collect, Action showMainWindow, PanelShortcuts shortcuts, PanelTile first, PanelTile last, IReadOnlyList<PanelTile> petActions, QuotaViewModel quota, string moodText = "", IReadOnlyList<PanelTile>? moods = null, ITreatTaker? taker = null, PetCare? care = null)
+    public PetPanelViewModel(Func<IEnumerable<SearchEntry>> collect, Action showMainWindow, PanelShortcuts shortcuts, PanelTile first, PanelTile last, IReadOnlyList<PanelTile> petActions, QuotaViewModel quota, string moodText = "", IReadOnlyList<PanelTile>? moods = null, ITreatTaker? taker = null, PetCare? care = null, PetDesign? pet = null)
     {
         (_shortcuts, _first, _last, PetActions, Quota) = (shortcuts, first, last, petActions, quota);
         (MoodText, Moods) = (moodText, moods ?? Array.Empty<PanelTile>());
         Taker = taker;
-        if (taker != null && care != null) Treats = Snacks.Stored.Select(s => new PanelTreat(s, care.Household.Pantry[s])).Append(new PanelTreat(Snack.Water, null)).ToList();
+        if (taker != null && care != null && pet != null) Treats = pet.Menu.Select(s => new PanelTreat(s, care.Left(pet.Id, s))).Append(new PanelTreat(Snack.Water, null)).ToList();
         ServeCommand = new RelayCommand(p => { if (p is not PanelTreat t) return; Closed?.Invoke(); Taker?.Serve(t.Snack); }, p => p is PanelTreat { IsThere: true });
         var entries = collect().Select(e => e.OpensWindow ? e with { Run = () => { showMainWindow(); e.Run(); }, Shortcut = e.Shortcut } : e).ToList();
         _entries = entries.Where(e => e.CanBeShortcut).GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.First());

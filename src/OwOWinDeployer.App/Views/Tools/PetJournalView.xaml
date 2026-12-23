@@ -18,8 +18,9 @@
             <pet:SnackPicture Kind="{Binding Snack}" />
             <TextBlock Text="{Binding Symbol}" FontSize="34" Foreground="{DynamicResource Rose}" Opacity="0.85" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasSymbol, Converter={StaticResource BoolToVis}}" />
           </Grid>
-          <TextBlock Text="{Binding Text}" Style="{StaticResource Hand}" />
+          <TextBlock Style="{StaticResource Hand}"><Run x:Name="When" Text="{Binding Time, Mode=OneWay}" Foreground="{DynamicResource Rose}" /><Run x:Name="Gap" Text="  " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
         </DockPanel>
+        <DataTemplate.Triggers><DataTrigger Binding="{Binding HasTime}" Value="False"><Setter TargetName="Gap" Property="Text" Value="" /></DataTrigger></DataTemplate.Triggers>
       </DataTemplate>
     </ResourceDictionary>
   </UserControl.Resources>

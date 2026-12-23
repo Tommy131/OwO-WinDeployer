@@ -58,6 +58,8 @@ public class PetTests
         }
         finally { OwOWinDeployer.Core.I18n.Localizer.SetLanguage(before); }
         Assert.Equal(pets.Count, pets.Select(p => p.Temper).Distinct().Count());
+        Assert.Equal(pets.Count, pets.Select(p => p.Farewell).Distinct().Count());
+        Assert.Equal(Farewell.Wave, PetDesign.Parse(Small).Farewell);
         Assert.Equal(PetDesign.Antics.Length, PetActs.Antics.Length);
     }
 
@@ -114,9 +116,15 @@ public class PetTests
     [InlineData("\"arm\"", "\"temper\": { \"chatty\": 9 }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"temper\": { \"likes\": [\"homework\"] }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"lines\": { \"party\": {} }, \"arm\"", "unknownLines")]
+    [InlineData("\"arm\"", "\"menu\": [\"fish\", \"can\"], \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"menu\": [\"fish\", \"can\", \"fish\"], \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"menu\": [\"fish\", \"can\", \"water\"], \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"menu\": [\"fish\", \"can\", \"shrimp\"], \"tastes\": { \"loves\": [\"seeds\"] }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"homework\"] }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"water\"] }, \"arm\"", "value")]
-    [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"fish\"], \"dislikes\": [\"fish\"] }, \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"corn\"], \"dislikes\": [\"corn\"] }, \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"farewell\": \"explode\", \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"farewell\": \"asleep\", \"arm\"", "value")]
     [InlineData("\"arm\"", "\"diary\": { \"homework\": {} }, \"arm\"", "value")]
     [InlineData("\"Tiny\"", "\"line\\nbreak\"", "value")]
     [InlineData("{ \"format\"", "\"format\"", "json")]
@@ -189,7 +197,7 @@ public class PetTests
     {
         var guide = File.ReadAllText(Path.Combine(Root, "docs", "wiki", file));
         Assert.Equal("my-pet", PetDesign.Parse(guide.Split("```json")[1].Split("```")[0]).Id);
-        foreach (var name in Enum.GetNames<PetPart>().Select(JsonNamingPolicy.CamelCase.ConvertName).Concat(PetDesign.Occasions).Concat(PetDesign.DiaryTopics)) Assert.Contains($"`{name}`", guide);
+        foreach (var name in Enum.GetNames<PetPart>().Select(JsonNamingPolicy.CamelCase.ConvertName).Concat(PetDesign.Occasions).Concat(PetDesign.DiaryTopics).Concat(Snacks.Food.Select(s => JsonNamingPolicy.CamelCase.ConvertName(s.ToString()))).Concat(PetDesign.Farewells.Select(w => JsonNamingPolicy.CamelCase.ConvertName(w.ToString())))) Assert.Contains($"`{name}`", guide);
     }
 
     /// <summary>Runs for every pull request that touches <c>pets/</c>.</summary>
