@@ -98,5 +98,9 @@
   "nettools.site.missing": "Missing",
   "nettools.perf.hint": "Set the parameters and start; the log appears here.",
   "nettools.perf.running": "Test running…",
-  "nettools.perf.log": "Log"
+  "nettools.perf.log": "Log",
+  "nettools.empty.title": "No results yet",
+  "nettools.empty.ping": "Enter an address to check the connection and its delay.",
+  "nettools.empty.port": "Enter an address to see which ports are open.",
+  "nettools.empty.site": "Enter a website to check its certificate and security settings."
 }

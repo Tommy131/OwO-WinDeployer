@@ -50,9 +50,8 @@ public sealed class HostsEntryRow : ObservableObject
 
     public string Address => Entry.Address;
     public string Host => Entry.Host;
-    public string Note => Entry.Note.Length > 0 ? Entry.Note : Localizer.T("hosts.note.empty");
-    public bool HasNote => Entry.Note.Length > 0;
-    public string GroupName => Group.Name;
+    /// <summary>The second line of the row: group and note.</summary>
+    public string Info => Entry.Note.Length > 0 ? Group.Name + " · " + Entry.Note : Group.Name;
     public bool Enabled => Entry.Enabled;
     public string SwitchText => Localizer.T(Entry.Enabled ? "common.disable" : "common.enable");
     public bool Active => Entry.Enabled && Group.Enabled;

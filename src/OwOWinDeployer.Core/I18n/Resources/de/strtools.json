@@ -26,15 +26,15 @@
   "strtools.password.noSet": "Mindestens einen Zeichensatz auswählen",
   "strtools.uuid.count": "{0} erzeugt, neueste zuerst",
   "strtools.hint.run": "Strg+Enter führt aus",
-  "strtools.hint.uuid": "v4 ist zufällig, v1 zeitbasiert; die letzten 50 bleiben erhalten.",
+  "strtools.hint.uuid": "v4 ist zufällig, v1 zeitbasiert.",
   "strtools.act.copyAll": "Alle kopieren",
   "strtools.empty.title": "Noch kein Ergebnis",
   "strtools.empty.failed": "Kein Ergebnis",
   "strtools.empty.retry": "Eingabe anhand der Meldung oben prüfen und erneut ausführen.",
-  "strtools.empty.base64": "Oben Text eingeben und „Kodieren“ oder „Dekodieren“ wählen. Danach lässt sich das Ergebnis kopieren.",
-  "strtools.empty.url": "Oben eine URL oder Text einfügen und „Kodieren“ oder „Dekodieren“ wählen. Danach lässt sich das Ergebnis kopieren.",
-  "strtools.empty.json": "Oben JSON einfügen und „Formatieren“ wählen. Der aufbereitete Text erscheint hier zum Kopieren.",
-  "strtools.empty.hash": "Oben Text eingeben, Algorithmus wählen und „Generieren“ anklicken. Danach lässt sich der Hash kopieren.",
+  "strtools.empty.base64": "Text eingeben und „Kodieren“ oder „Dekodieren“ klicken.",
+  "strtools.empty.url": "Adresse oder Text einfügen und „Kodieren“ oder „Dekodieren“ klicken.",
+  "strtools.empty.json": "JSON einfügen und „Formatieren“ klicken.",
+  "strtools.empty.hash": "Text eingeben, Algorithmus wählen und „Erzeugen“ klicken.",
   "strtools.empty.password": "Länge und Zeichensätze festlegen und „Generieren“ wählen. Danach lässt sich das Passwort kopieren.",
-  "strtools.empty.uuid": "„UUID v4“ oder „UUID v1“ erzeugen. Sie erscheinen hier und lassen sich einzeln oder alle kopieren."
+  "strtools.empty.uuid": "Oben erzeugen; einzeln oder alle kopieren."
 }

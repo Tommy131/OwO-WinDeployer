@@ -2,9 +2,9 @@ namespace OwOWinDeployer.Core.Net;
 
 /// <summary>
 /// One machine's hosts file as this app manages it. The Windows file
-/// (<c>%SystemRoot%\System32\drivers\etc\hosts</c>) stays the only copy: groups, notes and the
-/// on/off switch of each mapping are written into a marked block as comments, so a text editor
-/// can still read the file and nothing lives in a second database.
+/// (<c>%SystemRoot%\System32\drivers\etc\hosts</c>) holds the mappings: groups and the on/off switch
+/// of each mapping are written into a marked block as comments, so a text editor can still read the file. Notes are
+/// not written there, see <see cref="HostsEntry.Note"/>.
 ///
 /// Lines outside the block (<see cref="Prefix"/>, <see cref="Suffix"/>) are the system's own
 /// lines and are written back unchanged. Lines inside the block that this app does not understand
@@ -22,6 +22,10 @@ public sealed class HostsDocument
 
     /// <summary>True when the file already contained this app's block. False means the mappings were read from a plain hosts file and have not been written back yet.</summary>
     public bool Managed { get; set; }
+
+    /// <summary>The block was written by an earlier version, with notes behind the mappings or names that are not ASCII.
+    /// Writing it once puts that right.</summary>
+    public bool Outdated { get; set; }
 
     public List<HostsGroup> Groups { get; } = new();
 
@@ -54,7 +58,7 @@ public sealed class HostsEntry
     public string Address { get; set; } = "";
     public string Host { get; set; } = "";
 
-    /// <summary>Free text shown next to the mapping. Written after <c>#</c> on the same line.</summary>
+    /// <summary>Free text shown next to the mapping. The app keeps it in its own data; it never reaches the hosts file.</summary>
     public string Note { get; set; } = "";
 
     /// <summary>A disabled entry is written as a comment, so it stays in the file without taking effect.</summary>

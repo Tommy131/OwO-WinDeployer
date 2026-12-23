@@ -73,7 +73,7 @@
 
       <!-- Card -->
       <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource CardBg}" />
+        <Setter Property="Background" Value="{DynamicResource CardFill}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource R.10}" />
@@ -81,6 +81,7 @@
 
       <!-- A card that floats: the content of a popup -->
       <Style x:Key="PopupCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Background" Value="{DynamicResource CardBg}" />
         <Setter Property="Effect" Value="{DynamicResource Popup.Shadow}" />
         <Setter Property="Margin" Value="{DynamicResource Popup.Margin}" />
       </Style>
@@ -177,6 +178,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FieldEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="9,0" />
+        <Setter Property="MinHeight" Value="28" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template" Value="{DynamicResource T.ComboBox}" />
@@ -295,7 +297,7 @@
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="10" />
         <Setter Property="VerticalContentAlignment" Value="Top" />

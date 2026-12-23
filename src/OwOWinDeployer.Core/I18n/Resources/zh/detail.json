@@ -6,7 +6,7 @@
   "detail.downgrade": "降级",
   "detail.downgrade.tip": "安装所选的较低版本（仅 winget）",
   "detail.envVars": "设置环境变量 …",
-  "detail.envVars.hint": "开发工具链：winget 安装通常会自动加入 PATH；如需 JAVA_HOME / ANDROID_HOME 等可在此手动配置。",
+  "detail.envVars.hint": "通常会自动加入 PATH。需要 JAVA_HOME 等变量时可以手动设置。",
   "detail.envVars.tip": "打开环境变量页，手动配置 PATH / JAVA_HOME 等",
   "detail.field.homepage": "官网",
   "detail.field.id": "标识",
@@ -25,7 +25,7 @@
   "detail.manualDownload": "前往官网下载",
   "detail.manualDownload.tip": "该软件需从官网手动下载安装",
   "detail.pathHint.portable": "便携包 / git 的解压目录，可改",
-  "detail.pathHint.winget": "留空 = 默认位置；填写则用 winget --location（部分软件支持）",
+  "detail.pathHint.winget": "留空使用默认位置（部分软件不支持自选位置）",
   "detail.restart": "↻ 重启",
   "detail.restart.tip": "结束后重新启动",
   "detail.source.conda": "conda 环境",
@@ -47,7 +47,7 @@
   "detail.uninstall.confirmTitle": "卸载",
   "detail.uninstall.tip": "卸载该软件",
   "detail.update": "检查 / 更新",
-  "detail.update.tip": "winget upgrade / git pull / 便携包重拉，更新到最新版本",
+  "detail.update.tip": "更新到最新版本",
   "detail.version.latest": "最新",
   "detail.version.tip": "选择要安装的版本（默认最新）"
 }

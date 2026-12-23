@@ -44,7 +44,7 @@
     </Style>
   </UserControl.Resources>
 
-  <Border x:Name="Frame" AllowDrop="True" Background="{DynamicResource CardBg}" CornerRadius="{DynamicResource R.10}" BorderThickness="1"
+  <Border x:Name="Frame" AllowDrop="True" Background="{DynamicResource CardFill}" CornerRadius="{DynamicResource R.10}" BorderThickness="1"
           DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
     <Border.Style>
       <Style TargetType="Border">

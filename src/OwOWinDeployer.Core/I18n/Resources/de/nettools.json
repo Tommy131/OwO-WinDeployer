@@ -98,5 +98,9 @@
   "nettools.site.missing": "Fehlt",
   "nettools.perf.hint": "Parameter einstellen und starten; hier erscheint das Protokoll.",
   "nettools.perf.running": "Test läuft…",
-  "nettools.perf.log": "Protokoll"
+  "nettools.perf.log": "Protokoll",
+  "nettools.empty.title": "Noch keine Ergebnisse",
+  "nettools.empty.ping": "Adresse eingeben, um Verbindung und Verzögerung zu prüfen.",
+  "nettools.empty.port": "Adresse eingeben, um offene Ports zu finden.",
+  "nettools.empty.site": "Website eingeben, um Zertifikat und Sicherheit zu prüfen."
 }

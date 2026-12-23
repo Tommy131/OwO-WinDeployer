@@ -1,6 +1,8 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Tools.WslView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -9,49 +11,57 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.wsl.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
-      <TextBlock Text="{DynamicResource S.wsl.subtitle}"
-                 FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
-    </StackPanel>
-
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <Button Content="{DynamicResource S.common.refresh}" Style="{StaticResource MiniButton}" Command="{Binding RefreshCommand}" />
-      <Button Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding ShutdownCommand}"
+    <DockPanel Grid.Row="0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="0" VerticalAlignment="Top" Command="{Binding RefreshCommand}"
+              ToolTip="{DynamicResource S.common.refresh}" AutomationProperties.Name="{DynamicResource S.common.refresh}"><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="13" /></Button>
+      <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,8,0" VerticalAlignment="Top" Command="{Binding ShutdownCommand}"
               Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}" />
-      <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="14,0,0,0"
-                 TextWrapping="Wrap" MaxWidth="520" />
-    </StackPanel>
+      <StackPanel>
+        <TextBlock Text="{DynamicResource S.wsl.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Text="{DynamicResource S.wsl.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+    </DockPanel>
+
+    <TextBlock Grid.Row="1" Text="{Binding Note}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="0,10,0,0" TextWrapping="Wrap">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+          <Style.Triggers><DataTrigger Binding="{Binding Note}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
 
     <!-- Install row (only when the WSL feature is enabled) -->
     <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,11" Margin="0,12,0,0"
             Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}">
-      <StackPanel Orientation="Horizontal">
-        <TextBlock Text="{DynamicResource S.wsl.install.label}" FontSize="13" VerticalAlignment="Center" />
-        <ComboBox Width="240" Height="30" Margin="8,0,0,0" ItemsSource="{Binding Online}" SelectedItem="{Binding SelectedOnline}"
-                  DisplayMemberPath="Friendly" VerticalAlignment="Center" />
-        <Button Content="{DynamicResource S.wsl.btn.install}" Style="{StaticResource InfoButton}" Margin="8,0,0,0" Command="{Binding InstallCommand}" />
-        <TextBlock Text="{DynamicResource S.wsl.install.hint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
-                   VerticalAlignment="Center" Margin="10,0,0,0" />
-      </StackPanel>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.install}" Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" Margin="10,0,0,0" Command="{Binding InstallCommand}" />
+        <TextBlock Text="{DynamicResource S.wsl.install.label}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
+        <ComboBox Height="32" ItemsSource="{Binding Online}" SelectedItem="{Binding SelectedOnline}" DisplayMemberPath="Friendly" />
+      </DockPanel>
     </Border>
 
     <!-- Margin right -24 / Padding right 24: scrollbar flush at the page's outer edge, content unchanged. -->
     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,12,-24,0" Padding="0,0,24,0">
       <StackPanel>
-        <!-- WSL 功能未启用：先去控制面板启用 -->
-        <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,2,0,0"
-                Visibility="{Binding FeatureDisabled, Converter={StaticResource BoolToVis}}">
+        <!-- the Windows feature is still off -->
+        <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,2,0,0" Visibility="{Binding FeatureDisabled, Converter={StaticResource BoolToVis}}">
           <StackPanel>
-            <TextBlock Text="{DynamicResource S.wsl.feature.disabled.title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource WarnFg}" />
-            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,0"
-                       Text="{DynamicResource S.wsl.feature.disabled.body}" />
-            <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,10,0,0" LineHeight="22"
-                       Text="{DynamicResource S.wsl.feature.disabled.steps}" />
-            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-              <Button Content="{DynamicResource S.wsl.btn.openFeatures}" Style="{StaticResource PrimaryButton}" Command="{Binding OpenFeaturesCommand}" />
-              <Button Content="{DynamicResource S.wsl.btn.enableFeature}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding EnableFeatureCommand}" />
-              <Button Content="{DynamicResource S.wsl.btn.refreshDetect}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
+            <TextBlock Text="{DynamicResource S.wsl.feature.disabled.title}" FontSize="15" FontWeight="SemiBold" />
+            <DockPanel Margin="0,14,0,0">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBg}" VerticalAlignment="Top"><TextBlock Text="1" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <TextBlock Text="{DynamicResource S.wsl.step1}" FontSize="13" TextWrapping="Wrap" Margin="12,3,0,0" />
+            </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBg}" VerticalAlignment="Top"><TextBlock Text="2" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <TextBlock Text="{DynamicResource S.wsl.step2}" FontSize="13" TextWrapping="Wrap" Margin="12,3,0,0" />
+            </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBg}" VerticalAlignment="Top"><TextBlock Text="3" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <TextBlock Text="{DynamicResource S.wsl.step3}" FontSize="13" TextWrapping="Wrap" Margin="12,3,0,0" />
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+              <Button Content="{DynamicResource S.wsl.btn.enableFeature}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" Command="{Binding EnableFeatureCommand}" />
+              <Button Content="{DynamicResource S.wsl.btn.openFeatures}" Style="{StaticResource MiniButton}" Height="34" Padding="14,0" Margin="8,0,0,0" Command="{Binding OpenFeaturesCommand}" />
             </StackPanel>
           </StackPanel>
         </Border>
@@ -81,16 +91,29 @@
                     </TextBlock>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource S.common.start}" Style="{StaticResource OkButton}"
+                    <Button Content="{DynamicResource S.common.start}" Style="{StaticResource InfoButton}" Height="30" Padding="14,0"
                             Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.wsl.distro.setDefault}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.SetDefaultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.common.stop}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.TerminateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.wsl.distro.export}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.ExportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.wsl.distro.unregister}" Style="{StaticResource DangerButton}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.UnregisterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                    <Button Style="{StaticResource MiniButton}" Width="32" Height="30" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
+                      <Button.ContextMenu>
+                        <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                          <MenuItem Header="{DynamicResource S.common.stop}" Style="{StaticResource ThemedMenuItem}" Command="{Binding PlacementTarget.Tag.TerminateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
+                            <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{DynamicResource S.wsl.distro.setDefault}" Style="{StaticResource ThemedMenuItem}" Command="{Binding PlacementTarget.Tag.SetDefaultCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
+                            <MenuItem.Icon><TextBlock Text="&#xE735;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{DynamicResource S.wsl.distro.export}" Style="{StaticResource ThemedMenuItem}" Command="{Binding PlacementTarget.Tag.ExportCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
+                            <MenuItem.Icon><TextBlock Text="&#xE74E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <Separator Style="{StaticResource ThemedSeparator}" />
+                          <MenuItem Header="{DynamicResource S.wsl.distro.unregister}" Style="{StaticResource ThemedMenuItem}" Command="{Binding PlacementTarget.Tag.UnregisterCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
+                            <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                        </ContextMenu>
+                      </Button.ContextMenu>
+                      <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
+                    </Button>
                   </StackPanel>
                 </Grid>
               </Border>

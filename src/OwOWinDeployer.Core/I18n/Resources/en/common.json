@@ -29,5 +29,6 @@
   "common.unknown": "Unknown",
   "common.none": "(none)",
   "common.all": "All",
-  "common.auto": "Auto"
+  "common.auto": "Auto",
+  "common.more": "More actions"
 }

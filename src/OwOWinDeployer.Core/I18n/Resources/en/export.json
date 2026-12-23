@@ -1,9 +1,9 @@
 {
   "export.capture": "Capture local config",
-  "export.done": "Written back to configs/. Remember to git commit in the repository.",
+  "export.done": "Saved to configs/. Remember to commit it to git.",
   "export.processing": "Processing …",
   "export.schedule": "Scheduled capture",
-  "export.schedule.tip": "Register a Windows scheduled task that periodically captures this machine's configs into the repo (runs headlessly, non-sensitive only).",
+  "export.schedule.tip": "Captures regularly with a Windows scheduled task, without sensitive data",
   "export.schedule.daily": "Daily 12:00",
   "export.schedule.weekly": "Weekly (Mon)",
   "export.schedule.onlogon": "On sign-in",
@@ -16,6 +16,9 @@
   "export.status.skip": "Skipped",
   "export.sensitive.title": "Export sensitive data?",
   "export.sensitive.body": "Include sensitive data (SSH / GPG private keys, tokens, credentials) and ignore the redaction rules?\n\n[Yes] Export as-is — private keys / tokens are written in plaintext into the config repo; make sure the repo is private!\n[No] Capture non-sensitive content only and redact text configs (recommended)\n[Cancel] Don't export",
-  "export.subtitle": "Scan this machine and capture installed-software configs plus environment configs (SSH / GPG / git / Codex / Claude …) back into the repository. Clicking “Capture local config” first asks whether to include sensitive data (redacted by default). Click an item to expand its file path / size / preview.",
-  "export.title": "Export"
+  "export.subtitle": "Save the app and environment settings of this PC to the repository, ready for the next one.",
+  "export.title": "Export",
+  "export.empty.title": "Nothing captured yet",
+  "export.empty.hint": "Each captured item is listed here with its files. Use them to restore your setup on another PC.",
+  "export.empty.apps": "App settings"
 }

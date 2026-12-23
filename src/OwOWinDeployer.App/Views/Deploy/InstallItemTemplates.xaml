@@ -62,7 +62,7 @@
   </ContextMenu>
 
   <DataTemplate x:Key="AppCard">
-    <Border Style="{StaticResource Card}" Width="188" MinHeight="150" Margin="0,0,10,10" Padding="12"
+    <Border Style="{StaticResource Card}" MinHeight="150" Margin="0,0,10,10" Padding="12"
             Cursor="Hand" ContextMenu="{StaticResource AppMenu}"
             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
       <Border.InputBindings>
@@ -123,7 +123,7 @@
   </DataTemplate>
 
   <DataTemplate x:Key="AppLine">
-    <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,6" Cursor="Hand" ContextMenu="{StaticResource AppMenu}"
+    <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,10,6" Cursor="Hand" ContextMenu="{StaticResource AppMenu}"
             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
       <Border.InputBindings>
         <MouseBinding MouseAction="LeftClick"

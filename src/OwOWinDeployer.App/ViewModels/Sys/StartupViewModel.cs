@@ -118,6 +118,7 @@ public sealed class StartupViewModel : LocalizedObject
         var (ok, msg) = StartupService.SetEnabled(r.Entry, !r.Entry.Enabled);
         if (!ok)
         {
+            r.RaiseAllPropertiesChanged();   // the switch has moved already; back to what is true
             Dialogs.Show(Localizer.Format("startup.toggle.fail", msg),
                 Localizer.T("startup.titleBox"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;

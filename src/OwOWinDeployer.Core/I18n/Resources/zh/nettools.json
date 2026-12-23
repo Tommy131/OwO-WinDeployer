@@ -98,5 +98,9 @@
   "nettools.site.missing": "缺失",
   "nettools.perf.hint": "设置好参数后开始测试，日志显示在这里。",
   "nettools.perf.running": "测试进行中…",
-  "nettools.perf.log": "日志"
+  "nettools.perf.log": "日志",
+  "nettools.empty.title": "还没有结果",
+  "nettools.empty.ping": "输入地址开始测试，看连接是否通畅、延迟多少。",
+  "nettools.empty.port": "输入地址开始扫描，看哪些端口是开放的。",
+  "nettools.empty.site": "输入网址开始检查，看证书和安全设置是否正常。"
 }

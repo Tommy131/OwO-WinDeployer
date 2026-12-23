@@ -4,10 +4,12 @@
   "log.clear.confirmTitle": "Clear log",
   "log.clear.tip": "Clear app.log (irreversible)",
   "log.openFolder": "Open folder",
-  "log.subtitle": "Global audit trail: app launch, install / update / uninstall / start, settings and environment-variable changes, etc.",
+  "log.subtitle": "A record of installs, updates and changed settings.",
   "log.title": "Log",
   "log.viewer.clear": "Clear log",
   "log.viewer.clearConfirmBody": "Clear the log file?\n{0}\n\n(irreversible)",
   "log.viewer.openFolder": "Open containing folder",
-  "log.viewer.titleSuffix": "{0} · Log"
+  "log.viewer.titleSuffix": "{0} · Log",
+  "log.empty.title": "No entries yet",
+  "log.empty.hint": "Installs, updates and changed settings are recorded here."
 }

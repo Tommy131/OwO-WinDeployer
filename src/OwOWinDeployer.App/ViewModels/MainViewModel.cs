@@ -107,6 +107,7 @@ public sealed class MainViewModel : LocalizedObject
         Pets.Settings = Quota.Settings = Settings;
         Settings.QuotasCommand = new RelayCommand(_ => GoToQuotas());
         Settings.ChoosePetCommand = new RelayCommand(_ => { Pets.ShowOptionsCommand.Execute(null); NavigateTo(Pets); });
+        Progress.OpenInstallCommand = new RelayCommand(_ => NavigateTo(Install));
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));

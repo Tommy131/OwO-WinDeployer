@@ -156,7 +156,7 @@
                               </MenuItem>
                             </ContextMenu>
                           </Grid.ContextMenu>
-                          <TextBlock Grid.Column="0" Text="{Binding Name}" FontFamily="Consolas" FontSize="12.5" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="0" Text="{Binding Name}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Pid}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding CpuText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding MemText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />

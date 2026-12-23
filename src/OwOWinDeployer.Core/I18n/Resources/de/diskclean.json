@@ -1,7 +1,7 @@
 {
   "clean.failed": "Nicht abgeschlossen: {0}",
   "clean.title": "Datenträgerbereinigung",
-  "clean.subtitle": "System- und App-Caches, Reste von Entwicklerwerkzeugen und KI-Assistenten sowie Build-Ausgaben in Projekten entfernen. Erst scannen, auswählen und bestätigen; vorher wird nichts gelöscht.",
+  "clean.subtitle": "Caches, Reste und Build-Ausgaben bereinigen. Gelöscht wird erst nach Bestätigung.",
   "clean.tab.cache": "Caches und Reste",
   "clean.tab.project": "Build-Ausgaben und Agent-Worktrees",
   "clean.scan": "Scannen",
@@ -11,7 +11,7 @@
   "clean.scanning": "Wird gescannt …",
   "clean.cancelled": "Scan abgebrochen",
   "clean.selected": "{0} ausgewählt, {1} · {2} gefunden",
-  "clean.adminHint": "Nicht als Administrator gestartet: Entsprechend markierte Einträge lassen sich nur teilweise leeren und werden eventuell zu klein angezeigt.",
+  "clean.adminHint": "Als Administrator wird gründlicher bereinigt.",
   "clean.drive.free": "{0} frei von {1}",
   "clean.cache.note": "„Scannen“ drücken, um Löschbares zu ermitteln",
   "clean.cache.empty": "Nichts zu bereinigen",
@@ -32,7 +32,7 @@
   "clean.busy.title": "Bereinigung läuft",
   "clean.busy.body": "Die {0} ausgewählten Einträge werden bereinigt; große Ordner können einige Minuten dauern.",
   "clean.done": "{0} freigegeben ({1} Dateien gelöscht).",
-  "clean.done.skipped": "{0} übersprungen: in Benutzung, Zugriff verweigert oder seit dem Scan geändert. Betroffene Programme schließen und erneut versuchen.",
+  "clean.done.skipped": "{0} übersprungen, da in Benutzung. Programme schließen und erneut versuchen.",
   "clean.group.system": "Windows",
   "clean.group.apps": "Browser und Apps",
   "clean.group.dev": "Caches der Entwicklerwerkzeuge",
@@ -129,5 +129,7 @@
   "clean.item.agent-browsers.name": "Browser für Automatisierung",
   "clean.item.agent-browsers.desc": "Von Playwright und Puppeteer geladene Browser; bei Bedarf neu geladen",
   "clean.item.hf-models.name": "Cache für KI-Modelle und Datensätze",
-  "clean.item.hf-models.desc": "Downloads von Hugging Face und PyTorch, meist groß"
+  "clean.item.hf-models.desc": "Downloads von Hugging Face und PyTorch, meist groß",
+  "clean.empty.title": "Erst scannen, dann sehen, was bereinigt werden kann",
+  "clean.empty.hint": "Beim Scannen werden nur Größen ermittelt, nichts wird gelöscht."
 }

@@ -1,6 +1,6 @@
 {
   "remote.title": "Remote-Bereitstellung",
-  "remote.subtitle": "Eine Datei oder einen Ordner auf einen anderen Rechner kopieren — per SSH/SCP (Ihr SSH-Schlüssel; keine Passwörter) oder FTP/FTPS — und per SSH optional dort einen Bereitstellungsbefehl ausführen.",
+  "remote.subtitle": "Dateien oder Ordner auf einen anderen PC kopieren. Per SSH lässt sich dort auch ein Befehl ausführen.",
   "remote.method": "Methode",
   "remote.method.ssh": "SSH / SCP",
   "remote.method.ftp": "FTP",

@@ -53,6 +53,7 @@ public sealed class TweaksViewModel : LocalizedObject
         var (ok, msg) = RegTweaks.Set(r.T, target);
         if (!ok)
         {
+            r.RaiseAllPropertiesChanged();   // the switch has moved already; back to what is true
             Dialogs.Show(Localizer.Format("tweaks.toggle.failed", msg) + (r.NeedsAdmin ? Localizer.T("tweaks.toggle.needAdminHint") : ""),
                 Localizer.T("tweaks.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;

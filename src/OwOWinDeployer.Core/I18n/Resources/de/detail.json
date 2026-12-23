@@ -6,7 +6,7 @@
   "detail.downgrade": "Herabstufen",
   "detail.downgrade.tip": "Die ausgewählte niedrigere Version installieren (nur winget)",
   "detail.envVars": "Umgebungsvariablen festlegen …",
-  "detail.envVars.hint": "Entwickler-Toolchains: Eine winget-Installation fügt sich meist automatisch zum PATH hinzu; falls Sie JAVA_HOME / ANDROID_HOME usw. benötigen, konfigurieren Sie diese hier manuell.",
+  "detail.envVars.hint": "PATH wird meist automatisch gesetzt. Variablen wie JAVA_HOME bei Bedarf selbst anlegen.",
   "detail.envVars.tip": "Die Umgebungsvariablen-Seite öffnen, um PATH / JAVA_HOME usw. manuell zu konfigurieren",
   "detail.field.homepage": "Startseite",
   "detail.field.id": "Kennung",
@@ -25,7 +25,7 @@
   "detail.manualDownload": "Von der Startseite herunterladen",
   "detail.manualDownload.tip": "Diese Software muss manuell von ihrer Startseite heruntergeladen und installiert werden",
   "detail.pathHint.portable": "Entpackverzeichnis für das portable Paket / git; änderbar",
-  "detail.pathHint.winget": "Leer lassen = Standardort; wenn gesetzt, wird winget --location verwendet (von einiger Software unterstützt)",
+  "detail.pathHint.winget": "Leer = Standardort (nicht jedes Programm erlaubt eine Auswahl)",
   "detail.restart": "↻ Neu starten",
   "detail.restart.tip": "Beenden und dann erneut starten",
   "detail.source.conda": "conda-Umgebung",
@@ -47,7 +47,7 @@
   "detail.uninstall.confirmTitle": "Deinstallieren",
   "detail.uninstall.tip": "Diese Software deinstallieren",
   "detail.update": "Prüfen / Aktualisieren",
-  "detail.update.tip": "winget upgrade / git pull / portables Paket neu laden, Aktualisierung auf die neueste Version",
+  "detail.update.tip": "Auf die neueste Version aktualisieren",
   "detail.version.latest": "Neueste",
   "detail.version.tip": "Die zu installierende Version wählen (standardmäßig die neueste)"
 }
