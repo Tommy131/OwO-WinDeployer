@@ -30,7 +30,7 @@
 
 ## 界面预览 Screenshots
 
-> ▶ [观看演示视频](https://service.owoserver.com/products/deployer)（中文，5 分 39 秒）。截图与视频均使用演示数据。
+> ▶ [观看演示视频](https://service.owoserver.com/products/deployer)（中文，5 分 39 秒；录制于 v1.6.2，是旧图标和经典界面）。下面的截图是 v1.7.0 的清透界面（默认仍是经典界面，在「设置 → 外观」里切换）。截图与视频均使用演示数据。
 
 | 软件安装中心（分类卡片 · 搜索 · 勾选安装） | 运行进度（实时下载 / 安装日志） |
 | :---: | :---: |
@@ -41,6 +41,8 @@
 | ![FTP 客户端](assets/images/zh/ftp.webp) | ![网络工具](assets/images/zh/network-tools.webp) |
 | **磁盘清理（先扫描、再勾选、确认后删除）** | **桌面宠物与打字测速** |
 | ![磁盘清理](assets/images/zh/disk-cleanup.webp) | ![桌面宠物与打字测速](assets/images/zh/desktop-pet.webp) |
+| **宠物小窝（状态 · 日记 · 零食仓库）** | **SFTP / FTP 连接（分组 · 私钥登录）** |
+| ![宠物小窝](assets/images/zh/pet-house.webp) | ![SFTP 与 FTP 连接](assets/images/zh/sftp.webp) |
 
 ---
 
@@ -218,7 +220,7 @@
 - **运行时切换**：中文 / English / Deutsch，无需重启，所有界面文本立即生效
 - **首次启动跟随系统语言**（简体中文 / 德语 → 自动选中，其余默认英文）
 - **CLI 支持**：`--lang zh/en/de` 参数 或 `WINDEPLOY_LANG` 环境变量
-- 软件目录摘要（`catalog/i18n/{en,de}.json`）已提供英/德翻译；2,600+ 个界面文案键 × 3 语言
+- 软件目录摘要（`catalog/i18n/{en,de}.json`）已提供英/德翻译；3,100+ 个界面文案键 × 3 语言
 - 确认弹窗按钮随语言变化（不再固定显示 Windows 系统语言的 OK/Cancel）
 - `scripts/check-i18n.ps1` 校验三语键集与占位符完全一致
 
@@ -266,6 +268,7 @@ OwO-WinDeployer/
 │   └── hosts.example.json       # 主机名→预设映射模板
 ├── configs/                     # 配置仓库（个人数据默认被 .gitignore 排除）
 ├── assets/                      # 图标 · 截图
+├── pets/                        # 大家投稿的桌宠（index.json）
 ├── tools/                       # 随附的 smartctl
 ├── bootstrap/bootstrap.ps1      # 裸机引导脚本
 ├── scripts/                     # build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
@@ -919,7 +922,7 @@ owodeploy <命令> [选项]
 | 操作系统 | Windows 10 1809（Build 17763）及以上 |
 | 架构 | x64（仅 64 位） |
 | 运行时依赖 | 单文件版和集成运行环境版**无**；`framework` 版需 .NET 10 桌面运行时 |
-| 下载体积（v1.5.1） | `framework` 约 11 MB · `with-runtime` 约 113 MB · `singlefile` 约 137 MB |
+| 下载体积（v1.7.0） | `framework` 约 13 MB · `with-runtime` 约 115 MB · `singlefile` 约 139 MB |
 | 数据位置 | 程序旁的 `data/`（设置、日志、报告）；目录不可写时改用 `%LOCALAPPDATA%\OwOWinDeployer` |
 
 #### 功能依赖
@@ -962,7 +965,7 @@ owodeploy <命令> [选项]
 
 | 场景 | 增加的页面 | 增加的软件分类 |
 |---|---|---|
-| 日常使用（默认） | 软件安装中心、配置同步、运行进度、导出、系统概览、快速启动、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公 / 通讯、媒体、游戏平台 |
+| 日常使用（默认） | 软件安装中心、配置同步、运行进度、导出、系统概览、快速启动、宠物小窝、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公 / 通讯、媒体、游戏平台 |
 | 系统维护 | 能效管理、系统维护、磁盘清理、进程管理、启动项、环境变量、系统调优、Hosts 映射、网络工具、字符串工具 | 实用工具、硬件监控、浏览器 |
 | 开发与运维 | 终端、GNOME 远程桌面、服务配置、FTP 传输、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
 

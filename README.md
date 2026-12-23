@@ -34,7 +34,7 @@ User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: 
 
 ## Screenshots
 
-> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (4:49; choose EN at the top of the page). Screenshots and video use demo data.
+> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (4:49; choose EN at the top of the page; recorded with v1.6.2, so it shows the old icon and the Classic look). The screenshots below show the Clear look of v1.7.0 (Classic is still the default; switch under Settings → Appearance). Screenshots and video use demo data.
 
 | Install Center (cards by category · search · tick to install) | Progress (live download / install log) |
 | :---: | :---: |
@@ -45,6 +45,8 @@ User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: 
 | ![FTP client](assets/images/en/ftp.webp) | ![Network tools](assets/images/en/network-tools.webp) |
 | **Disk cleanup (scan, tick, confirm, then delete)** | **Desktop pets and the typing test** |
 | ![Disk cleanup](assets/images/en/disk-cleanup.webp) | ![Desktop pets and the typing test](assets/images/en/desktop-pet.webp) |
+| **Pet House (status · diary · pantry)** | **SFTP / FTP connections (groups · private key login)** |
+| ![Pet House](assets/images/en/pet-house.webp) | ![SFTP and FTP connections](assets/images/en/sftp.webp) |
 
 ---
 
@@ -208,7 +210,7 @@ All milestones are complete:
 - **Live language switching**: Chinese (zh) / English (en) / Deutsch (de) — no restart required, all UI text updates instantly
 - **First-run auto-detect**: follows the OS UI language (zh / de preferred; otherwise defaults to English)
 - **CLI**: `--lang zh/en/de` flag or `WINDEPLOY_LANG` environment variable
-- Software catalog summaries translated via `catalog/i18n/{en,de}.json` sidecars; 2,600+ UI keys × 3 languages
+- Software catalog summaries translated via `catalog/i18n/{en,de}.json` sidecars; 3,100+ UI keys × 3 languages
 - Confirm dialogs use localized button labels (not fixed to the OS language)
 - `scripts/check-i18n.ps1` enforces key-set and placeholder parity across all three languages
 
@@ -270,6 +272,7 @@ OwO-WinDeployer/
 │   └── hosts.example.json       # Hostname → preset template
 ├── configs/                     # Dotfile store (personal data is git-ignored)
 ├── assets/                      # Icons and screenshots
+├── pets/                        # Community pets (index.json)
 ├── tools/                       # Bundled smartctl
 ├── bootstrap/bootstrap.ps1      # Bare-metal bootstrap
 ├── scripts/                     # build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
@@ -923,7 +926,7 @@ Just edit `catalog/catalog.json` — no engine changes required. Example entry:
 | OS | Windows 10 1809 (Build 17763) or later |
 | Architecture | x64 only |
 | Runtime dependency | **None** for the single-file and with-runtime packages; `framework` needs the .NET 10 desktop runtime |
-| Download size (v1.5.1) | `framework` ≈ 11 MB · `with-runtime` ≈ 113 MB · `singlefile` ≈ 137 MB |
+| Download size (v1.7.0) | `framework` ≈ 13 MB · `with-runtime` ≈ 115 MB · `singlefile` ≈ 139 MB |
 | Data location | `data/` next to the program (settings, logs, reports); `%LOCALAPPDATA%\OwOWinDeployer` when that is read-only |
 
 #### Feature Dependencies
@@ -967,7 +970,7 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 
 | Level | Pages added | Software categories added |
 |---|---|---|
-| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 

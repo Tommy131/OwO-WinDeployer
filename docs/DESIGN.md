@@ -2,7 +2,7 @@
 
 > 一键在任意 Windows 设备上复刻你的开发环境、应用与个人配置。
 >
-> 对应版本：v1.5.1 · 更新：2026-12-22 · 仓库：`Tommy131/OwO-WinDeployer`（公开）
+> 对应版本：v1.7.0 · 更新：2026-12-24 · 仓库：`Tommy131/OwO-WinDeployer`（公开）
 > 实现状态：M1 引擎 / M2 配置同步 / M3 GUI / M4 发布·多机同步 / M5 系统管理与专业工具 / M6 局域网剪贴板同步 **均已实现**（见 git 历史与 README）。
 
 ---
@@ -387,10 +387,10 @@ WPF 主界面采用「左侧导航 + 顶栏 + 内容区」布局（类 WinUI Nav
 | 部署 | **软件安装中心**（首页，FR-1）· 配置同步 · 运行进度（§9.3）· 导出 |
 | 系统 | 系统概览 · 能效管理 · 系统维护 · 磁盘清理（§20）· 进程管理 · 启动项 · 环境变量 |
 | 开发 | 终端 · GNOME 远程桌面 · 服务配置 · FTP 传输 · 剪贴板同步 · Cloudflare DDNS · WSL · 系统调优 · Hosts 映射 · 高级工具 |
-| 工具箱 | 打字测速 · AI 额度 · 网络工具 · 字符串工具 |
+| 工具箱 | 宠物小窝 · 打字测速 · AI 额度 · 网络工具 · 字符串工具 |
 | 其他 | 快速启动 · 日志 · 关于 · 设置 |
 
-安装中心顶部：方案选择（dev / full / ai-station / 自定义）、搜索、平铺与列表切换、已选计数和“开始安装”。
+安装中心顶部是一行工具栏：搜索、“快速勾选”菜单（全选、反选、恢复默认、预设方案 dev / full / ai-station）、“筛选”（安装状态与分组）、“更新”菜单、平铺与列表切换、刷新；标题旁显示已选计数和“开始安装”。
 
 ### 9.2 软件安装中心（首页）
 
@@ -466,6 +466,7 @@ OwO-WinDeployer/
 ├─ catalog/        catalog.json · i18n/ · profiles/ · hosts.example.json
 ├─ configs/        配置仓库（个人目录默认不入库）
 ├─ assets/         图标 · 截图
+├─ pets/           大家投稿的桌宠（index.json）
 ├─ tools/          随附的 smartctl
 ├─ bootstrap/      bootstrap.ps1
 ├─ scripts/        build.ps1 · check-i18n.ps1 · check-version-sync.ps1 · preview.ps1
