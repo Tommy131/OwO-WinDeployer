@@ -10,9 +10,9 @@ Get one ZIP from the [releases page](https://github.com/Tommy131/OwO-WinDeployer
 
 | Package | For |
 |---|---|
-| `singlefile` (≈ 137 MB) | **Recommended**: one executable, no .NET needed |
-| `with-runtime` (≈ 113 MB) | Multi-file, no .NET needed, fewer antivirus false positives |
-| `framework` (≈ 11 MB) | You already have the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `singlefile` (≈ 139 MB) | **Recommended**: one executable, no .NET needed |
+| `with-runtime` (≈ 115 MB) | Multi-file, no .NET needed, fewer antivirus false positives |
+| `framework` (≈ 13 MB) | You already have the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 
 On a brand-new machine one line also works (clones the repository, downloads the app and starts it):
 
@@ -28,11 +28,15 @@ The app asks what you will use it for and gives a short tour. Change it any time
 
 | Level | Pages added | Software categories added |
 |---|---|---|
-| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
 
 A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`.
+
+## Looks
+
+There are two looks with the same functions: Classic (default) and Clear (glass sidebar, rounder corners, pill buttons). Switch under Settings → Appearance → Look, or press `Ctrl+K` and search for the look; it applies at once. Both have light and dark themes.
 
 ## Where data lives
 
