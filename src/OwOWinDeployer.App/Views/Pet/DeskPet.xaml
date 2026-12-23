@@ -17,5 +17,9 @@
       <TextBlock Text="{DynamicResource S.pet.away}" FontSize="12" FontWeight="SemiBold" Foreground="#5B4A12" />
     </Border>
     <pet:SpeechBubble x:Name="Bubble" />
+    <!-- what it just thought of the user -->
+    <Border x:Name="Change" Canvas.Top="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="10" Padding="8,2" IsHitTestVisible="False" Visibility="Collapsed">
+      <TextBlock x:Name="ChangeText" FontSize="12" FontWeight="SemiBold" />
+    </Border>
   </Canvas>
 </UserControl>

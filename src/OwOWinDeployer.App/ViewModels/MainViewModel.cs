@@ -338,7 +338,7 @@ public sealed class MainViewModel : LocalizedObject
         var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => ear.Teach(m))).ToArray();
         return new PetPanelViewModel(CollectSearchEntries, showMainWindow, shortcuts,
             new PanelTile("\uE80F", Localizer.T("panel.open"), showMainWindow),
-            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods, taker, PetCare.Shared);
+            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods, taker, PetCare.Shared, PetLibrary.Get(Settings.KeyWidgetPet));
     }
 
     private Action? _showMainWindow;
@@ -355,6 +355,8 @@ public sealed class MainViewModel : LocalizedObject
 
     public void GoToTypingTest() => NavigateTo(TypingTest);
     public void GoToPets() => NavigateTo(Pets);
+    /// <summary>To the pantry of the pet on the desktop.</summary>
+    public void GoToPantry() { Pets.LookCommand.Execute(Pets.Current); Pets.ShowPantryCommand.Execute(null); NavigateTo(Pets); }
 
     /// <summary>Everything the global search can open right now. Pages above the usage level are offered with
     /// an explanation first; pages the Windows build lacks are left out.</summary>

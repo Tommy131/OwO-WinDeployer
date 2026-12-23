@@ -538,6 +538,11 @@ public sealed class SettingsViewModel : LocalizedObject
     public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set => SetKeyWidget(() => _s.KeyWidgetShowPet = value); }
     public string KeyWidgetPet { get => _s.KeyWidgetPet; set => SetKeyWidget(() => _s.KeyWidgetPet = value); }
     public bool KeyWidgetMusic { get => _s.KeyWidgetMusic; set => SetKeyWidget(() => _s.KeyWidgetMusic = value); }
+    public bool KeyWidgetFarewell { get => _s.KeyWidgetFarewell; set => SetKeyWidget(() => _s.KeyWidgetFarewell = value); }
+    public bool KeyWidgetReminders { get => _s.KeyWidgetReminders; set => SetKeyWidget(() => _s.KeyWidgetReminders = value); }
+    /// <summary>In the order of the list on the page.</summary>
+    public static readonly int[] ReminderMinutes = { 30, 60, 120, 240 };
+    public int ReminderEveryIndex { get => Array.IndexOf(ReminderMinutes, _s.KeyWidgetReminderMinutes) is >= 0 and var i ? i : 2; set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetReminderMinutes = ReminderMinutes[value]); } }
     public bool KeyWidgetBedtime { get => _s.KeyWidgetBedtime; set => SetKeyWidget(() => _s.KeyWidgetBedtime = value); }
     /// <summary>Every half hour of the day.</summary>
     public IReadOnlyList<string> HalfHours { get; } = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{i % 2 * 30:00}").ToList();

@@ -5,19 +5,52 @@
              xmlns:local="clr-namespace:OwOWinDeployer.App.Views.Tools">
   <UserControl.Resources><ResourceDictionary Source="PetHouse.xaml" /></UserControl.Resources>
   <StackPanel>
-    <!-- who is going to eat -->
-    <Border Style="{StaticResource Panel}" Padding="20,12" Margin="0,16,0,0" DataContext="{Binding Current}">
-      <DockPanel>
-        <pet:PetPreview Design="{Binding Design}" Height="92" Margin="0,0,16,0" />
-        <UniformGrid DockPanel.Dock="Right" Rows="1" VerticalAlignment="Center">
-          <Grid Margin="0,0,12,0" ToolTip="{Binding Status.FedText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding Status.FedText}" /><pet:SnackPicture Kind="Cookie" Width="24" Height="24" /></Grid>
-          <Grid ToolTip="{Binding Status.WateredText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding Status.WateredText}" /><pet:SnackPicture Kind="Water" Width="24" Height="24" /></Grid>
-        </UniformGrid>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,12,0"><Run Text="{DynamicResource S.pets.fed}" /><Run Text=": " /><Run Text="{Binding Status.FedText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{DynamicResource S.pets.watered}" /><Run Text=": " /><Run Text="{Binding Status.WateredText, Mode=OneWay}" /></TextBlock>
-        </StackPanel>
-      </DockPanel>
+    <!-- whose pantry -->
+    <ItemsControl ItemsSource="{Binding Mine}" Focusable="False" Margin="0,16,0,0" AutomationProperties.Name="{DynamicResource S.pets.pantry.whose}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <local:PetTab Pet="{Binding}" Picked="{Binding DataContext.Picked, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}" Margin="0,0,8,8" Cursor="Hand" MinHeight="44" AutomationProperties.Name="{Binding Name}" FocusVisualStyle="{StaticResource PillFocus}"
+                        Command="{Binding DataContext.LookCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+            <local:PetTab.Template>
+              <ControlTemplate TargetType="local:PetTab">
+                <Border x:Name="Bd" CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Padding="6,3,16,3">
+                  <StackPanel Orientation="Horizontal">
+                    <pet:PetPreview Design="{Binding Design}" Height="36" Width="46" IsHitTestVisible="False" />
+                    <TextBlock x:Name="Words" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
+                  </StackPanel>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger>
+                  <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /><Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Accent}" /><Setter TargetName="Words" Property="FontWeight" Value="SemiBold" /></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </local:PetTab.Template>
+          </local:PetTab>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- the animal, and how it is -->
+    <Border Style="{StaticResource Panel}" Padding="20,14" Margin="0,8,0,0">
+      <StackPanel>
+        <DockPanel DataContext="{Binding Picked}">
+          <pet:PetPreview Design="{Binding Design}" Height="96" Margin="0,0,16,0" />
+          <UniformGrid DockPanel.Dock="Right" Rows="1" VerticalAlignment="Center" Margin="16,0,0,0">
+            <Grid Margin="0,0,12,0" ToolTip="{Binding Status.FedText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding Status.FedText}" /><pet:SnackPicture Kind="{Binding Status.Food}" Width="24" Height="24" /></Grid>
+            <Grid ToolTip="{Binding Status.WateredText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding Status.WateredText}" /><pet:SnackPicture Kind="Water" Width="24" Height="24" /></Grid>
+          </UniformGrid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"><Run Text="{DynamicResource S.pets.fed}" /><Run Text=": " /><Run Text="{Binding Status.FedText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{DynamicResource S.pets.watered}" /><Run Text=": " /><Run Text="{Binding Status.WateredText, Mode=OneWay}" /></TextBlock>
+            <TextBlock FontSize="13" LineHeight="20" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding Status.HasHabit, Converter={StaticResource BoolToVis}}"><Run Text="{DynamicResource S.pets.habit}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Status.Habit, Mode=OneWay}" /></TextBlock>
+          </StackPanel>
+        </DockPanel>
+        <DockPanel Margin="0,14,0,4" Visibility="{Binding CanFeed, Converter={StaticResource InverseBoolToVis}}">
+          <Button DockPanel.Dock="Right" Style="{StaticResource Main}" Content="{DynamicResource S.pets.stage.pick}" Command="{Binding UseCommand}" CommandParameter="{Binding Picked}" Margin="16,0,0,0" />
+          <TextBlock Text="{Binding RestingText}" Style="{StaticResource Explain}" FontSize="13" VerticalAlignment="Center" Margin="0" />
+        </DockPanel>
+      </StackPanel>
     </Border>
 
     <!-- the shelves -->
@@ -35,7 +68,8 @@
                   <Ellipse Width="70" Height="10" VerticalAlignment="Bottom" Margin="0,0,0,3" Fill="{DynamicResource TextPrimary}" Opacity="0.12" />
                   <pet:SnackPicture x:Name="Food" Kind="{Binding Snack}" Height="82" VerticalAlignment="Bottom" Margin="0,0,0,7" RenderTransformOrigin="0.5,1" />
                 </Grid>
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource MiniButton}" MinHeight="34" Margin="18,10,18,0" Command="{Binding DataContext.FeedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}">
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource MiniButton}" MinHeight="34" Margin="18,10,18,0" Command="{Binding DataContext.FeedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
+                        Visibility="{Binding DataContext.CanFeed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
                   <TextBlock Text="{Binding DataContext.FeedText, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
                 </Button>
                 <StackPanel Margin="18,12,18,0">
@@ -44,11 +78,16 @@
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0" />
                   </DockPanel>
                   <TextBlock Text="{Binding About}" Style="{StaticResource Explain}" />
-                  <TextBlock Text="{Binding Fans}" Style="{StaticResource Notice}" Margin="0,4,0,0" Foreground="{DynamicResource Rose}" />
+                  <StackPanel x:Name="Known" Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock x:Name="Mark" Text="{Binding Taste.Mark}" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="Verdict" Text="{Binding Taste.Text}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="6,0,0,0" />
+                  </StackPanel>
                 </StackPanel>
               </DockPanel>
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsEmpty}" Value="True"><Setter TargetName="Food" Property="Opacity" Value="0.25" /></DataTrigger>
+                <DataTrigger Binding="{Binding IsWater}" Value="True"><Setter TargetName="Known" Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding Taste.IsLoved}" Value="True"><Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Rose}" /><Setter TargetName="Verdict" Property="Foreground" Value="{DynamicResource Rose}" /></DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

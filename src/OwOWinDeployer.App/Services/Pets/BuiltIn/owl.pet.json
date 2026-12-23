@@ -7,7 +7,10 @@
   "name": {"zh": "猫头鹰", "en": "Owl", "de": "Eule"},
   "about": {"zh": "温和的熬夜学者，总惦记你的作息", "en": "A gentle night-time scholar who minds your bedtime", "de": "Sanfte Nachtgelehrte, die auf deinen Schlaf achtet"},
   "temper": {"chatty": 0.9, "playful": 0.8, "sleepy": 1, "patience": 1.6, "likes": ["lookAround", "hum"]},
-  "tastes": {"loves": ["cookie"], "dislikes": ["seeds"]},
+  "menu": ["meat", "cricket", "moth", "mealworm", "fish"],
+  "tastes": {"loves": ["moth"], "dislikes": ["fish"]},
+  "habit": {"zh": "夜行猛禽，只吃肉：昆虫、鲜肉，偶尔来条小鱼。种子和果蔬它消化不了。", "en": "A night hunter that eats only meat: insects, fresh cuts, now and then a fish. It cannot digest seeds or plants.", "de": "Ein nächtlicher Jäger, der nur Fleisch frisst: Insekten, frische Stücke, ab und zu Fisch. Samen und Pflanzen verdaut sie nicht."},
+  "farewell": "nightcap",
   "flies": true,
   "eyes": {"left": [85, 68], "size": 48, "look": 9, "lid": "#0F4BAE", "dark": "#0B3F97", "line": "#FFFFFF"},
   "arm": {"fill": "#0B3F97", "stroke": "#FFFFFF", "width": 19, "bulge": 1},
@@ -210,6 +213,26 @@
       "zh": ["有点渴了，你也一起喝一杯？", "坐了这么久，我们都该喝水了"],
       "en": ["I’m a little thirsty. Join me for a glass?", "We’ve sat a while. Time for water, both of us"],
       "de": ["Ich habe etwas Durst. Trinkst du ein Glas mit?", "Wir sitzen schon lange. Zeit für Wasser, für uns beide"]
+    },
+    "glum": {
+      "zh": ["今天的字，读着有点沉", "能陪我坐一会儿吗？"],
+      "en": ["The words feel heavy today", "Would you sit with me a while?"],
+      "de": ["Die Worte wiegen heute schwer", "Setzt du dich kurz zu mir?"]
+    },
+    "whee": {
+      "zh": ["咳……再来一圈，仅限今天", "原来地球就是这么转的！"],
+      "en": ["Ahem… one more round, just today", "So that’s how the earth turns!"],
+      "de": ["Ähem … noch eine Runde, nur heute", "So dreht sich also die Erde!"]
+    },
+    "fast": {
+      "zh": ["{speed}！灵感来的时候，手指是拦不住的", "好快！我都来不及读了，{speed}！"],
+      "en": ["{speed}! Inspired fingers cannot be stopped", "So fast! I can’t read along, {speed}!"],
+      "de": ["{speed}! Inspirierte Finger hält nichts auf", "So schnell! Ich komme nicht mit, {speed}!"]
+    },
+    "bye": {
+      "zh": ["书签夹好了，明天从这一页继续", "晚安。眼睛也要休息哦"],
+      "en": ["Bookmark’s in. We continue here tomorrow", "Good night. Rest your eyes, too"],
+      "de": ["Lesezeichen drin. Morgen geht es hier weiter", "Gute Nacht. Gönn auch deinen Augen Ruhe"]
     }
   },
   "diary": {
@@ -263,6 +286,30 @@
       "de": "Tippen, eine Lampe und du. Ein gewöhnlicher Tag. Die mag ich sehr." },
     "thoughtResting": { "zh": "今天轮到我休息，在小窝里看书。外面的键盘声小小的，像下雨。",
       "en": "My day off, reading in the house. The typing outside sounds like rain.",
-      "de": "Mein freier Tag, ich lese im Häuschen. Das Tippen draußen klingt wie Regen." }
+      "de": "Mein freier Tag, ich lese im Häuschen. Das Tippen draußen klingt wie Regen." },
+    "hungry": { "zh": "写到一半，肚子先交了卷。饿着肚子是记不住知识的，这一点书上写过。",
+      "en": "Halfway down the page, my stomach handed in its paper first. One cannot study hungry; I have read that.",
+      "de": "Mitten auf der Seite meldete sich mein Magen. Hungrig lernt man schlecht, das steht so im Buch." },
+    "thirsty": { "zh": "口有点干，于是想到你的杯子也空了一上午。我们俩都该喝水。",
+      "en": "My beak was dry, and I noticed your glass has been empty for hours. We should both drink.",
+      "de": "Mein Schnabel war trocken, und dein Glas ist auch seit Stunden leer. Wir sollten beide trinken." },
+    "glum": { "zh": "今天有点低落。我把灯调暗了一点，等情绪自己走过去。",
+      "en": "Feeling low today. I dimmed the lamp and waited for it to pass.",
+      "de": "Heute etwas bedrückt. Ich habe die Lampe gedimmt und gewartet, bis es vorbeizieht." },
+    "annoyed": { "zh": "我的耐心一向很好，今天用完了。明天会重新长出来的。",
+      "en": "I have a great deal of patience. Today I used all of it. More will grow by tomorrow.",
+      "de": "Ich habe sehr viel Geduld. Heute war sie aufgebraucht. Bis morgen wächst sie nach." },
+    "stuffed": { "zh": "已经说了三次“饱了”，还是有东西递过来。心意太满，也会撑。",
+      "en": "I said “I am full” three times and food kept coming. Kindness can be too much for a stomach.",
+      "de": "Dreimal sagte ich „ich bin satt“, und es kam immer noch etwas. Auch Fürsorge kann zu viel werden." },
+    "dizzy": { "zh": "世界绕着我转了几十圈。日心说，也许该改成鸮心说。胃不同意。",
+      "en": "The world went round me dozens of times. Perhaps the owl is its centre. My stomach disagrees.",
+      "de": "Die Welt drehte sich dutzende Male um mich. Vielleicht ist die Eule ihr Mittelpunkt. Mein Magen widerspricht." },
+    "ride": { "zh": "被转了好几圈，我居然笑出了声。请不要告诉图书馆的同事。",
+      "en": "I was whirled around and laughed out loud. Please do not tell my colleagues at the library.",
+      "de": "Ich wurde herumgewirbelt und habe laut gelacht. Bitte nichts meinen Kollegen in der Bibliothek sagen." },
+    "typing": { "zh": "你的手指今天跑出了 {0}。我翻页都跟不上，只好鼓掌。",
+      "en": "Your fingers reached {0} today. I could not turn pages that fast, so I applauded.",
+      "de": "Deine Finger schafften heute {0}. So schnell kann ich nicht blättern, also habe ich applaudiert." }
   }
 }

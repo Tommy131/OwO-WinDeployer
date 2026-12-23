@@ -19,8 +19,10 @@ public sealed record PetTasteNote(Snack Snack, Taste? Taste)
 public sealed record BondStep(string Name, bool IsReached, bool IsLast);
 
 /// <summary>Something it wrote down, with what it drew beside it: a snack, or a symbol.</summary>
-public sealed record DiaryNote(string Text, Snack? Snack = null, string Symbol = "")
+/// <param name="Time">When, for what happened at a certain moment.</param>
+public sealed record DiaryNote(string Text, Snack? Snack = null, string Symbol = "", string Time = "")
 {
+    public bool HasTime => Time.Length > 0;
     public bool HasSnack => Snack != null;
     public bool HasSymbol => Symbol.Length > 0;
 }
@@ -96,6 +98,10 @@ public sealed class PetStatus : ObservableObject
 
     public PetDesign Design { get; }
     public string Name => Design.Name;
+    /// <summary>The picture for food in general.</summary>
+    public Snack Food => Design.Menu[0];
+    public string Habit => Design.Habit;
+    public bool HasHabit => Habit.Length > 0;
     public PetJournal Journal { get; } = new();
     public string JournalTitle => Localizer.Format("pets.journal.of", Name);
 
@@ -136,7 +142,7 @@ public sealed class PetStatus : ObservableObject
         BondNext = stage == BondStage.Inseparable ? Localizer.T("pets.bond.top") : Localizer.Format("pets.bond.next", NameOf(stage + 1));
         var steps = Enum.GetValues<BondStage>().Select(s => new BondStep(NameOf(s), s <= stage, s == BondStage.Inseparable)).ToList();
         if (!steps.SequenceEqual(BondSteps)) { BondSteps = steps; OnPropertyChanged(nameof(BondSteps)); }
-        var tastes = Snacks.Stored.Select(s => new PetTasteNote(s, record.Tasted.Contains(s) ? Design.TasteOf(s) : null)).ToList();
+        var tastes = Design.Menu.Select(s => new PetTasteNote(s, record.Tasted.Contains(s) ? Design.TasteOf(s) : null)).ToList();
         if (!tastes.SequenceEqual(Tastes)) { Tastes = tastes; OnPropertyChanged(nameof(Tastes)); }
         Journal.Write(Pages(record, fed, watered, mood));
     }
@@ -147,12 +153,21 @@ public sealed class PetStatus : ObservableObject
         var today = DateOnly.FromDateTime(DateTime.Now);
         var thought = record.RestingSince != null ? "Resting" : fed < PetCare.Wants && fed <= watered ? "Hungry" : watered < PetCare.Wants ? "Thirsty" : mood < 45 ? "Glum" : mood >= 72 ? "Happy" : "Fine";
         var pages = record.Diary.Where(d => d.Day < today).GroupBy(d => d.Day).OrderBy(g => g.Key).Select(g => new DiaryPage(g.Key, null, g.Select(Note).ToList())).ToList();
-        pages.Add(new DiaryPage(today, new DiaryNote(Design.Diary("thought" + thought), thought switch { "Hungry" => Snack.Cookie, "Thirsty" => Snack.Water, _ => null },
+        pages.Add(new DiaryPage(today, new DiaryNote(Design.Diary("thought" + thought), thought switch { "Hungry" => Design.Menu[0], "Thirsty" => Snack.Water, _ => null },
             thought switch { "Resting" => "☾", "Glum" => "☁", "Happy" => "♥", "Fine" => "☀", _ => "" }), record.Diary.Where(d => d.Day >= today).Select(Note).ToList()));
         return pages;
     }
 
-    private DiaryNote Note(DiaryEntry entry)
+    /// <summary>With a sign that is as wide as a digit.</summary>
+    public static string Signed(double by) => (by < 0 ? "−" : "+") + Math.Abs(by).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo(Localizer.Current));
+
+    /// <summary>A typing speed in the unit of the language.</summary>
+    public static string Speed(double keysPerMinute)
+        => Services.Sys.TypingUnits.CountsCharacters(Localizer.Current) ? Localizer.Format("pets.speed.keys", Math.Round(keysPerMinute)) : Localizer.Format("pets.speed.words", Math.Round(keysPerMinute / 5));
+
+    private DiaryNote Note(DiaryEntry entry) => Drawn(entry) with { Time = entry.At?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "" };
+
+    private DiaryNote Drawn(DiaryEntry entry)
     {
         switch (entry.Kind)
         {
@@ -163,6 +178,14 @@ public sealed class PetStatus : ObservableObject
             case DiaryKind.Days: return new(Design.Diary("days", entry.Detail), Symbol: "★");
             case DiaryKind.FirstLift: return new(Design.Diary("firstLift"), Symbol: "!");
             case DiaryKind.FirstStroke: return new(Design.Diary("firstStroke"), Symbol: "♥");
+            case DiaryKind.Hungry: return new(Design.Diary("hungry"), Food);
+            case DiaryKind.Thirsty: return new(Design.Diary("thirsty"), Snack.Water);
+            case DiaryKind.Glum: return new(Design.Diary("glum"), Symbol: "☁");
+            case DiaryKind.Annoyed: return new(Design.Diary("annoyed"), Symbol: "✖");
+            case DiaryKind.Stuffed: return new(Design.Diary("stuffed"), Food);
+            case DiaryKind.Dizzy: return new(Design.Diary("dizzy"), Symbol: "★");
+            case DiaryKind.Ride: return new(Design.Diary("ride"), Symbol: "♪");
+            case DiaryKind.Typing: return new(Design.Diary("typing", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var keys) ? Speed(keys) : ""), Symbol: "⚡");
             default: return new(Design.Diary("met"), Symbol: "✿");
         }
     }
@@ -171,25 +194,34 @@ public sealed class PetStatus : ObservableObject
     private static string Word(string what, double value, double good) => Localizer.T($"pets.{what}.{(value < PetCare.Wants ? "low" : value < good ? "fine" : "good")}");
 }
 
-/// <summary>A shelf of the pantry.</summary>
-public sealed class PantryShelf(Snack snack) : ObservableObject
+/// <summary>A shelf in the pantry of a pet.</summary>
+public sealed class PantryShelf : ObservableObject
 {
-    public Snack Snack { get; } = snack;
+    private readonly PetDesign _pet;
+    private readonly PetCare _care;
+
+    public PantryShelf(Snack snack, PetDesign pet, PetCare care)
+    {
+        (Snack, _pet, _care) = (snack, pet, care);
+        Update();
+    }
+
+    public Snack Snack { get; }
+    public bool IsWater => Snack == Snack.Water;
     /// <summary>A label here, not a word in a sentence.</summary>
     public string Name => SnackNames.Of(Snack) is { Length: > 0 } name ? char.ToUpper(name[0]) + name[1..] : "";
     public string About => Localizer.T($"pets.snack.{Snack.ToString().ToLowerInvariant()}.about");
     private int _count;
     public int Count { get => _count; private set { if (!Set(ref _count, value)) return; OnPropertyChanged(nameof(CountText)); OnPropertyChanged(nameof(IsEmpty)); } }
-    public bool IsEmpty => Snack != Snack.Water && Count == 0;
-    public string CountText => Snack == Snack.Water ? Localizer.T("pets.pantry.always") : $"× {Count}";
-    private string _fans = "";
-    /// <summary>Who is known to love it.</summary>
-    public string Fans { get => _fans; private set => Set(ref _fans, value); }
+    public bool IsEmpty => !IsWater && Count == 0;
+    public string CountText => IsWater ? Localizer.T("pets.pantry.always") : $"× {Count}";
+    private PetTasteNote? _taste;
+    /// <summary>What is known of its taste; nothing for water.</summary>
+    public PetTasteNote? Taste { get => _taste; private set => Set(ref _taste, value); }
 
-    public void Update(PetCare care, IReadOnlyList<PetDesign> pets)
+    public void Update()
     {
-        Count = care.Household.Pantry.GetValueOrDefault(Snack);
-        var fans = pets.Where(p => p.TasteOf(Snack) == Taste.Loved && care.Household.Pets.GetValueOrDefault(p.Id)?.Tasted.Contains(Snack) == true).Select(p => p.Name).ToList();
-        Fans = fans.Count == 0 ? "" : Localizer.Format("pets.pantry.fans", string.Join(Localizer.T("pets.listComma"), fans));
+        Count = IsWater ? 0 : _care.Left(_pet.Id, Snack);
+        if (!IsWater) Taste = new PetTasteNote(Snack, _care.Household.Pets.GetValueOrDefault(_pet.Id)?.Tasted.Contains(Snack) == true ? _pet.TasteOf(Snack) : null);
     }
 }

@@ -104,7 +104,7 @@
                       <StackPanel HorizontalAlignment="Center">
                         <Grid>
                           <ProgressBar Style="{StaticResource Ring}" Value="{Binding Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding FedText}" />
-                          <pet:SnackPicture Kind="Cookie" Width="30" Height="30" />
+                          <pet:SnackPicture Kind="{Binding Food}" Width="30" Height="30" />
                         </Grid>
                         <TextBlock Text="{DynamicResource S.pets.fed}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding FedText}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
@@ -128,7 +128,15 @@
                 </UniformGrid>
               </StackPanel>
             </Border>
-            <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+            <!-- the whole card opens where it comes from -->
+            <Button Margin="0,16,0,0" Cursor="Hand" HorizontalContentAlignment="Stretch" FocusVisualStyle="{StaticResource FocusRing}" Command="{Binding DataContext.BondCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    AutomationProperties.Name="{DynamicResource S.pets.bond}" AutomationProperties.HelpText="{DynamicResource S.pets.bond.see}">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border x:Name="Bd" Style="{StaticResource Panel}"><ContentPresenter /></Border>
+                  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Rose}" /></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
               <StackPanel>
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding BondNext}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
@@ -151,11 +159,17 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </Grid>
-                <TextBlock Text="{Binding BondText}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" Margin="0,14,0,0" />
+                <DockPanel Margin="0,14,0,0">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource S.pets.bond.see}" FontSize="12.5" Foreground="{DynamicResource Accent}" />
+                    <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="6,1,0,0" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding BondText}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" />
+                </DockPanel>
                 <ProgressBar Style="{StaticResource Line}" Foreground="{DynamicResource Rose}" Value="{Binding BondShare, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="{DynamicResource S.pets.bond}" AutomationProperties.HelpText="{Binding BondNext}" />
                 <TextBlock Text="{Binding BondHint}" Style="{StaticResource Explain}" Margin="0,8,0,0" />
               </StackPanel>
-            </Border>
+            </Button>
             <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
               <StackPanel>
                 <TextBlock Text="{DynamicResource S.pets.tastes}" Style="{StaticResource Heading}" />

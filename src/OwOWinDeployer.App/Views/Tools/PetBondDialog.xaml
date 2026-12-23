@@ -1,0 +1,137 @@
+<Window x:Class="OwOWinDeployer.App.Views.Tools.PetBondDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
+        Title="{Binding Title}" Width="500" Height="640" MinWidth="380" MinHeight="420" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="PetHouse.xaml" /></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Chip" TargetType="ToggleButton">
+        <Setter Property="MinHeight" Value="32" /><Setter Property="Margin" Value="0,0,8,0" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Foreground" Value="{DynamicResource TextSecondary}" /><Setter Property="FocusVisualStyle" Value="{StaticResource PillFocus}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="Bd" CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Padding="14,0"><TextBlock Text="{TemplateBinding Content}" FontSize="13" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" /></Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}" /><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="20,16,20,20">
+      <!-- where they are -->
+      <Border Style="{StaticResource Panel}" Padding="16,14">
+        <DockPanel>
+          <pet:PetPreview Design="{Binding Status.Design}" Height="84" Margin="0,0,12,0" />
+          <StackPanel VerticalAlignment="Center">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Status.BondText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" />
+            </DockPanel>
+            <ProgressBar Style="{StaticResource Line}" Foreground="{DynamicResource Rose}" Value="{Binding Status.BondShare, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="{DynamicResource S.pets.bond}" AutomationProperties.HelpText="{Binding Status.BondNext}" />
+            <TextBlock Text="{Binding Status.BondNext}" Style="{StaticResource Explain}" Margin="0,6,0,0" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <UniformGrid Rows="1" Margin="0,16,0,0">
+        <StackPanel>
+          <TextBlock Text="{Binding Gained}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" HorizontalAlignment="Center" />
+          <TextBlock Text="{DynamicResource S.pets.bond.gained}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="{Binding Lost}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
+          <TextBlock Text="{DynamicResource S.pets.bond.lost}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="{Binding Room}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+          <TextBlock Text="{DynamicResource S.pets.bond.room}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
+        </StackPanel>
+      </UniformGrid>
+
+      <!-- what happened -->
+      <WrapPanel Margin="0,20,0,0">
+        <ToggleButton Style="{StaticResource Chip}" Content="{DynamicResource S.pets.bond.all}" IsChecked="{Binding ShowsAll, Mode=OneWay}" Command="{Binding ShowCommand}" CommandParameter="0" />
+        <ToggleButton Style="{StaticResource Chip}" Content="{DynamicResource S.pets.bond.up}" IsChecked="{Binding ShowsGains, Mode=OneWay}" Command="{Binding ShowCommand}" CommandParameter="1" />
+        <ToggleButton Style="{StaticResource Chip}" Content="{DynamicResource S.pets.bond.down}" IsChecked="{Binding ShowsLosses, Mode=OneWay}" Command="{Binding ShowCommand}" CommandParameter="2" />
+      </WrapPanel>
+      <TextBlock Text="{DynamicResource S.pets.bond.empty}" Style="{StaticResource Explain}" FontSize="13" Margin="2,16,0,0" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+      <ItemsControl ItemsSource="{Binding Days}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="0,16,0,0">
+              <DockPanel Margin="2,0,2,6">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Sum}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                <TextBlock Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+              </DockPanel>
+              <Border Style="{StaticResource Panel}" Padding="14,6">
+                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel MinHeight="44">
+                        <TextBlock x:Name="By" DockPanel.Dock="Right" Text="{Binding By}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <Border x:Name="Dot" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
+                          <Grid>
+                            <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                            <pet:SnackPicture Kind="{Binding Snack}" Width="24" Height="24" />
+                          </Grid>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Margin="12,4,0,4">
+                          <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Time}" FontSize="12" Foreground="{DynamicResource TextTertiary}" />
+                        </StackPanel>
+                      </DockPanel>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsGain}" Value="True"><Setter TargetName="By" Property="Foreground" Value="{DynamicResource Rose}" /><Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Rose}" /></DataTrigger>
+                        <DataTrigger Binding="{Binding HasSnack}" Value="True"><Setter TargetName="Mark" Property="Visibility" Value="Collapsed" /></DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- why -->
+      <TextBlock Text="{DynamicResource S.pets.bond.rules}" Style="{StaticResource Heading}" TextWrapping="Wrap" Margin="2,28,0,10" />
+      <Border Style="{StaticResource Panel}" Padding="16,12">
+        <StackPanel>
+            <ItemsControl ItemsSource="{Binding Gains}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,4">
+                    <TextBlock Text="{Binding By}" FontSize="13" FontWeight="SemiBold" Width="46" Foreground="{DynamicResource Rose}" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Every}" Style="{StaticResource Notice}" Margin="0,1,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,8" />
+            <ItemsControl ItemsSource="{Binding Losses}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,4">
+                    <TextBlock Text="{Binding By}" FontSize="13" FontWeight="SemiBold" Width="46" Foreground="{DynamicResource TextPrimary}" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Every}" Style="{StaticResource Notice}" Margin="0,1,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          <TextBlock Text="{Binding RulesNote}" Style="{StaticResource Explain}" Margin="0,10,0,0" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

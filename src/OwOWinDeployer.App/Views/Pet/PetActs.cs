@@ -362,6 +362,21 @@ public static class PetActs
     /// <summary>Leans into the hand. Starts again as long as the stroking goes on.</summary>
     public static readonly PetAct Stroked = new(1.6, t => new() { Face = PetFace.Happy, Floating = Floating.Hearts, Tilt = 5 * Wave(t / 1.6), Stretch = -0.03 * Bell(t, 1.6), Tail = 0.6 * Wave(t / 0.8), Ears = 0.5 * Bell(t, 1.6) });
 
+    /// <summary>Hangs its head.</summary>
+    public static readonly PetAct Mope = new(3, t => new()
+    {
+        Face = PetFace.Sad, Rise = -5 * Plateau(t, 3), Tilt = -5 * Plateau(t, 3) + 1.5 * Wave(t / 3), Lids = 0.25 * Plateau(t, 3), Gaze = new Vector(-3, 7), Ears = 0.8 * Plateau(t, 3), Tear = t is > 1.2 and < 2.4 ? (t - 1.2) / 1.2 : 0,
+    });
+
+    /// <summary>Cannot believe its eyes. The hands stay free for typing.</summary>
+    public static readonly PetAct Amazed = new(2.6, t => new()
+    {
+        Face = t < 0.9 ? PetFace.Scared : PetFace.Happy, Floating = Floating.Sparks, Mouth = 0.55 * Bell(t, 1.4), Stretch = 0.07 * Bell(t, 0.8), Rise = 5 * Math.Abs(Wave(t / 0.9)) * Plateau(t, 2.6), Gaze = new Vector(0, 7), Tail = Wave(t / 0.6), Ears = 0.7 * Bell(t, 1.2),
+    });
+
+    /// <summary>Stars before the eyes, but not for long.</summary>
+    public static readonly PetAct Tipsy = new(1.7, t => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = 9 * Wave(t / 0.85) * (1 - t / 1.7), Stretch = 0.02 * Wave(t / 0.4) });
+
     /// <summary>A growling stomach.</summary>
     public static readonly PetAct Hungry = new(2.8, t => new()
     {

@@ -15,7 +15,7 @@ public enum Recall { Typing, Pointer, Enough }
 /// <summary>The pet away from its desk: a small see-through window that leaves, walks along the taskbar or peeks over
 /// it. Birds fly there and back, the others jump down and run. The trips are written as plain sequences that wait for the next frame; a recall interrupts them, and every
 /// trip ends with the way home.</summary>
-public sealed class PetTripWindow : Window
+public sealed partial class PetTripWindow : Window
 {
     /// <summary>The pet has landed. True when the user called it back.</summary>
     public event Action<bool>? Landed;
@@ -66,10 +66,10 @@ public sealed class PetTripWindow : Window
         Canvas.SetLeft(_figure, MarginX);
         Canvas.SetTop(_figure, Headroom);
         foreach (var wing in new[] { _leftWing, _rightWing }) { wing.RenderTransform = new TranslateTransform(MarginX, Headroom); wing.Wear(design); }
-        foreach (var part in new UIElement[] { _figure, _leftWing, _rightWing, _bubble }) _stage.Children.Add(part);
+        foreach (var part in new UIElement[] { _figure, _luggage, _leftWing, _rightWing, _bubble }) _stage.Children.Add(part);
         Content = _stage;
 
-        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
+        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (Farewell != null) { Close(); return; } if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
         SourceInitialized += (_, _) =>
         {
             DesktopWindow.KeepInBackground(this, clickThrough);
@@ -102,6 +102,14 @@ public sealed class PetTripWindow : Window
         _loop.Rate = FrameRate.Full;
         try
         {
+            if (Farewell is { } how)
+            {
+                _returning = true;   // nobody calls it back from this one
+                Draw(default, 0);
+                await LeaveAsync(how);
+                Close();
+                return;
+            }
             try
             {
                 Draw(default, 0);
@@ -117,6 +125,7 @@ public sealed class PetTripWindow : Window
             if (_flies) await FlyAsync(_home); else await RunHomeAsync();
         }
         catch (Exception e) { AuditLog.App("桌面宠物外出动画出错：" + e.Message); }
+        if (Farewell != null) { Close(); return; }
         Landed?.Invoke(_called);
         Close();
     }
@@ -384,6 +393,8 @@ public sealed class PetTripWindow : Window
         _seconds += ms / 1000;
         _actTime += ms / 1000;
         if (_act != null) pose = _act.At(Math.Min(_actTime, _act.Seconds));
+        if (_carrying != null) pose = _carrying(pose);
+        Pack(pose);
         var look = pose.Gaze ?? (UserPresence.Pointer is { } p ? DeskPet.Towards(p - (_feet - new Vector(0, (PetFigure.FeetY - PetFigure.EyesY) * _pixels))) : default);
         _gaze += (look - _gaze) * DeskPet.Step(ms, 60);
         _figure.Display(PetActs.Fidget(pose, _seconds), _gaze, _act != null ? _actTime : _seconds);

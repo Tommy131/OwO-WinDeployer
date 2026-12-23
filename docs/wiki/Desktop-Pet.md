@@ -8,8 +8,13 @@ A pet types along with you, follows the pointer with its eyes, reacts to clicks,
 - **Feed it**: right-click it and drag a snack to its mouth, or click the snack. Each pet has something it loves and something it will not eat, which you find out by offering. What it pushes away is not lost. There is always water.
 - **Pet it**: move the pointer back and forth over it without a button.
 - **How it feels**: food, water and mood show in its behaviour, and as bars in the Pet House. Only the pet on the desktop gets hungry and thirsty, slowly, and only while you use the computer. It never gets worse than “a little hungry”. The others rest and recover.
-- **Friendship**: feeding, water and petting bring you closer, up to a daily limit, and it never goes down. Each pet has its own, and a diary in its own words with a page for each day.
-- **Pantry**: shared by all pets. You get 3 snacks the first time you meet on a day, 1 for every 1500 keys typed with the pet beside you, and 1 for each typing test. Only the number of keys is counted. Everything is kept in `data/pet-care.json` and nothing is uploaded.
+- **Friendship**: meeting each day, feeding, water, petting, a friendly click, and picking it up and setting it down gently bring you closer, up to +20 a day. Poking it until it is annoyed, grabbing it again and again, shaking it sick, or offering more when it is full costs up to −10 a day. A stage once reached is kept, and being away never costs anything. Click the friendship card for every change with its cause, and the rules.
+- **Dizzy**: the daring green budgie, and any pet that trusts you, enjoys a whirl once every ten minutes. The others feel sick and are cross.
+- **Reminders**: when it is hungry, thirsty or glum, it writes that in its diary. For a Windows notification as well, turn that on under Pet House → Pet settings and choose how often. Off by default.
+- **Goodbye**: when you close the app, it leaves in its own way, for 3 to 4 seconds. Click it or exit again to close at once. Skipped when Windows shuts down, and it can be turned off in the pet settings.
+- **Fast typing**: it is amazed, and a record goes into its diary. It sees only the speed, not what you type.
+- **Diary**: each pet keeps one in its own words, with a page for each day.
+- **Pantry**: every pet has its own, with only what its kind eats: meat and insects for the owl, seeds, fruit and greens for the budgies, mostly grain and seeds for the hamster, fish and meat for the cat. The pet on the desktop gets 3 snacks the first time you meet on a day and 1 for every 1500 keys you type; a typing test earns the chosen pet 1. Only the number of keys is counted. Everything is kept in `data/pet-care.json` and nothing is uploaded.
 - **Move to the music**: off by default. About five seconds after music starts, the pet puts on headphones and dances. A few seconds later it guesses whether the song is cheerful, intense, calm, sentimental or sad, and moves and talks accordingly; the Pet House shows the guess. It does not understand lyrics and is sometimes wrong; click the right mood in the Pet House or in the right-click panel, and it remembers the song (as a fingerprint, not by name). It only reads what the computer plays, never the microphone, and nothing is saved or uploaded.
 - **Bedtime**: on by default. From 23:30 to 6:00 the pet sleeps in its nightcap and nothing wakes it. While you are still up, it talks in its sleep now and then to send you to bed. Turn it off or change the times under Pet House → Pet settings.
 - **Right-click panel**: the six shortcuts in the middle are yours. Hold one to drag or remove it; search for a page or installed software and click + to add it.
@@ -82,6 +87,7 @@ A white outline of 3 around the body keeps the pet visible on dark wallpapers.
 |---|---|
 | `id` | 3 to 32 lowercase letters, digits and hyphens; the file is called `<id>.pet.json` |
 | `flies` | `true` for a pet that flies out and home; otherwise it jumps down, runs and leaps back |
+| `farewell` | How it leaves when the app closes: `wave` (default), `nightcap` (puts it on and flies off), `loop` (a somersault), `drift` (like a feather), `hoard` (sneaks off with its food), `aloof` (struts away, then looks back). `nightcap`, `loop` and `drift` suit a pet that flies |
 | `about` | The character in one line per language, up to 60 characters |
 | `temper` | How it behaves, see below |
 | `eyes.left` / `eyes.size` | Centre and diameter of the left eye, used for blinking and dizzy eyes |
@@ -108,21 +114,32 @@ The numbers in `temper` go from 0.5 to 2. An average pet has 1, which is also us
 
 For example: `"temper": { "chatty": 0.8, "sleepy": 2, "patience": 0.6, "likes": ["yawn", "stretch"] }`
 
-### Tastes
+### What it eats
 
-`tastes` lists what it loves and what it will not eat; both may be left out or empty: `"tastes": { "loves": ["fish"], "dislikes": ["greens"] }`. There are `seeds`, `berry`, `fish`, `greens` and `cookie`. Without the field, the app derives one favourite and one dislike from the `id`, always the same.
+`menu` lists 3 to 6 foods that an animal of its kind really eats; its pantry holds only these, and the first one is the picture for food in general. `habit` describes its diet in a sentence of up to 160 characters per language. `tastes` names what it loves and what it will not eat, both from the menu, and both may be empty.
+
+`"menu": ["fish", "chicken", "shrimp"], "tastes": { "loves": ["fish"], "dislikes": [] }, "habit": { "en": "Cannot do without animal protein." }`
+
+- Meat and fish: `meat`, `chicken`, `fish`, `shrimp`, `can`
+- Insects: `cricket`, `moth`, `mealworm`
+- Grain and seeds: `millet`, `corn`, `seeds`, `nut`
+- Fruit and plants: `greens`, `carrot`, `broccoli`, `apple`, `berry`, `catGrass`
+- Other: `cookie`
+
+Without `menu` it gets cookies, strawberries, greens, corn and peanuts. Without `tastes`, the app derives one favourite and one dislike from the `id`, always the same.
 
 ### Lines
 
 `lines` are grouped by occasion, with up to 20 lines of up to 80 characters per language. With two or more lines for an occasion, the pet says only yours; occasions you leave out use the common lines.
 
-`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`, `lifted` (picked up), `landed`, `meal`, `treat` (its favourite), `yuck` (dislikes it), `full`, `drink`, `stroked`, `hungry`, `thirsty`. The last ten need a version after 1.6.3; earlier ones refuse a file that contains them.
+`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`, `lifted` (picked up), `landed`, `meal`, `treat` (its favourite), `yuck` (dislikes it), `full`, `drink`, `stroked`, `hungry`, `thirsty`, `glum`, `whee` (enjoying a whirl), `fast` (you type fast; `{speed}` becomes the speed), `bye` (the app closes). Those from `lifted` on need a version after 1.6.3; earlier ones refuse a file that contains them.
 
 ### Diary
 
 `diary` holds what the pet writes about itself, in the first person: one text of up to 200 characters per language. What is missing uses the common texts. For example: `"diary": { "met": { "en": "Acquired a new servant today." } }`
 
 - Things that happened: `met`, `firstLift` (picked up), `firstStroke`, `firstDrink`, `loves`, `dislikes`, `bondKnown`, `bondClose`, `bondTrusting`, `bondInseparable` (closer friends), `days`. In `loves` and `dislikes`, `{0}` becomes the snack; in `days`, the number of days.
+- What was on its mind that day: `hungry`, `thirsty`, `glum`, `annoyed`, `stuffed` (offered more although full), `dizzy`, `ride` (enjoyed being whirled), `typing` (your typing record; `{0}` becomes the speed).
 - What it thinks right now: `thoughtHungry`, `thoughtThirsty`, `thoughtGlum`, `thoughtHappy`, `thoughtFine`, `thoughtResting` (another pet is out).
 
 ## Share it

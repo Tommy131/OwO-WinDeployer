@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using OwOWinDeployer.App.Services.Audio;
 using OwOWinDeployer.App.Services.Pets;
@@ -61,7 +62,7 @@ public partial class DeskPet : UserControl
     private double _strokedFor;
     private DateTime _strokedAt, _nextWish;
     private Snack? _offered;
-    private (string Words, double At)? _later;     // said at that second of the act
+    private readonly Queue<(string Words, double At)> _later = new();     // said at these seconds of the act
 
     /// <summary>One wing, left and right as the user sees them, in the coordinates of the scene.</summary>
     private sealed class Wing(Point rest)
@@ -126,11 +127,15 @@ public partial class DeskPet : UserControl
     public Func<bool> MayLeave { get; set; } = () => false;
     /// <summary>How it feels: 0 … 100 each.</summary>
     public Func<(double Fed, double Watered, double Mood)> Feelings { get; set; } = () => (80, 80, 65);
+    /// <summary>What it is missing most.</summary>
+    public Func<PetNeed?> Need { get; set; } = () => null;
     public Func<BondStage> Bond { get; set; } = () => BondStage.New;
     /// <summary>Asks the window to move by so many screen pixels, so that the pointer stays in the pet's arms.</summary>
     public event Action<Vector>? Carry;
-    /// <summary>The user strokes it; repeated as long as that goes on.</summary>
-    public event Action? Petted;
+    /// <summary>The user did something to it that matters for their friendship.</summary>
+    public event Action<BondCause>? Felt;
+    /// <summary>It was whirled around until dizzy; tells whether that was fun.</summary>
+    public Func<bool> Whirled { get; set; } = () => false;
     public Func<TimeSpan> Idle { get; set; } = () => UserPresence.Idle;
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
@@ -189,6 +194,8 @@ public partial class DeskPet : UserControl
             Poke.Forgive => PetActs.Forgive,
             _ => PetActs.Glance,
         });
+        if (reaction is Poke.Hello or Poke.Giggle or Poke.Forgive or Poke.Annoyed or Poke.Dizzy)
+            Felt?.Invoke(reaction switch { Poke.Annoyed => BondCause.Poked, Poke.Dizzy => BondCause.Overpoked, _ => BondCause.Greet });
         Say(reaction == Poke.Hello ? Lines.Greeting(DateTime.Now, CapsLock) : Lines.Pick(reaction.ToString().ToLowerInvariant()));
         return reaction;
     }
@@ -201,13 +208,14 @@ public partial class DeskPet : UserControl
     {
         if (IsAway || !IsLive || !Animate || !IsVisible || UserPresence.Pointer is not { } pointer) return false;
         var now = DateTime.UtcNow;
-        (_dangle, _liftedFor, _carriedTo, _act, _later, _offered) = (new Dangle(), 0, pointer, null, null, null);
+        (_dangle, _liftedFor, _carriedTo, _act, _offered) = (new Dangle(), 0, pointer, null, null);
+        _later.Clear();
         _loop.Rate = FrameRate.Full;
         if (_night) return true;
         _lifts.Enqueue(now);
         while (now - _lifts.Peek() > LiftSeries) _lifts.Dequeue();
         // Not a word when it is only moved a little, see Dangling.
-        _later = (Lines.Pick(IsFedUp ? "annoyed" : "lifted"), 0.35);
+        _later.Enqueue((Lines.Pick(IsFedUp ? "annoyed" : "lifted"), 0.35));
         return true;
     }
 
@@ -220,19 +228,59 @@ public partial class DeskPet : UserControl
         if (_dangle is not { } carried) return;
         var (time, calm) = (_liftedFor, Nerves < 0.3);
         _dangle = null;
-        _later = null;
+        _later.Clear();
         _dust = 0;
         Bubble.Hush();
         if (_night) return;
         if (carried.IsShaken)
         {
             _pokes.MakeDizzy(DateTime.UtcNow);
-            Play(PetActs.Drop.Then(PetActs.Dizzy), Lines.Pick("dizzy"), 0.7);
+            Reel(PetActs.Drop);
         }
-        else if (IsFedUp) Play(PetActs.Drop.Then(PetActs.Annoyed));
+        else if (IsFedUp) { Play(PetActs.Drop.Then(PetActs.Annoyed)); Felt?.Invoke(BondCause.Grabbed); }
         else if (time < 0.8) Play(PetActs.Drop);
-        else if (calm) Play(PetActs.Drop.Then(PetActs.Hop), Feels(0.5) ? Lines.Pick("landed") : "", 0.6);
-        else Play(PetActs.Relief, Lines.Pick("landed"), 2.0);
+        else
+        {
+            if (calm) Play(PetActs.Drop.Then(PetActs.Hop), Feels(0.5) ? Lines.Pick("landed") : "", 0.6);
+            else Play(PetActs.Relief, Lines.Pick("landed"), 2.0);
+            Felt?.Invoke(BondCause.Carry);
+        }
+    }
+
+    /// <summary>Everything turns. Some want to go again, others are cross.</summary>
+    private void Reel(PetAct? first)
+    {
+        var fun = Whirled();
+        PetAct dizzy = fun ? PetActs.Tipsy : PetActs.Dizzy, act = first?.Then(dizzy) ?? dizzy;
+        var over = act.Seconds;
+        Play(act.Then(fun ? PetActs.Savour : PetActs.Annoyed), Lines.Pick("dizzy"), first?.Seconds + 0.1 ?? 0);
+        _later.Enqueue((Lines.Pick(fun ? "whee" : "annoyed"), over + 0.1));
+    }
+
+    /// <summary>Shows for a moment how much closer or further apart they are now.</summary>
+    public void Show(BondChange change)
+    {
+        if (!IsVisible || IsAway || _night) return;
+        ChangeText.Text = PetStatus.Signed(change.By) + (change.By > 0 ? " ♥" : " ♡");
+        ChangeText.SetResourceReference(TextBlock.ForegroundProperty, change.By > 0 ? "Rose" : "TextSecondary");
+        Change.Visibility = Visibility.Visible;
+        Change.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(Change, Scene.Width - Change.DesiredSize.Width);
+        var rise = new TranslateTransform();
+        Change.RenderTransform = rise;
+        if (Animate) rise.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, -14, TimeSpan.FromSeconds(1.8)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        var fade = new DoubleAnimationUsingKeyFrames { KeyFrames = { new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)), new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.4))), new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.9))) } };
+        fade.Completed += (_, _) => { if (Change.Opacity < 0.01) Change.Visibility = Visibility.Collapsed; };
+        Change.BeginAnimation(OpacityProperty, fade);
+    }
+
+    /// <summary>The user types so fast that it looks up.</summary>
+    public bool Admire(string speed)
+    {
+        if (!CanEat || _act != null || _offered != null || !MayTalk()) return false;
+        // The number and its unit stay on one line.
+        Play(PetActs.Amazed, Lines.Pick("fast").Replace("{speed}", speed.Replace(" ", "\u00A0").Replace("/", "/\u2060")), 0.25);
+        return true;
     }
 
     private PetPose Hang(double ms)
@@ -249,7 +297,7 @@ public partial class DeskPet : UserControl
             var gap = pointer - Scene.PointToScreen(new Point(PetFigure.CenterX, PetFigure.GripY - PetActs.LiftHeight));
             Carry?.Invoke(_liftedFor > 0.3 ? gap : gap * Step(ms, 45));
         }
-        if (_later is { } line && _liftedFor >= line.At) { _later = null; Say(line.Words); }
+        if (_later.TryPeek(out var line) && _liftedFor >= line.At) { _later.Dequeue(); Say(line.Words); }
         var pose = _night ? PetActs.DanglingAsleep(_seconds) : PetActs.Dangling(_liftedFor, IsFedUp ? 1 : Nerves, dangle.Speed, Design.Flies);
         if (IsFedUp && !_night && pose.Face == PetFace.Scared && _liftedFor > 0.6) pose.Face = PetFace.Annoyed;
         return pose with { Swing = dangle.Angle };
@@ -277,12 +325,13 @@ public partial class DeskPet : UserControl
             _strokes = new StrokeWatch();
             Play(PetActs.Annoyed);
             Say(Lines.Pick("annoyed"));
+            Felt?.Invoke(BondCause.Overstroked);
             return;
         }
         var first = _act == null;
         Play(PetActs.Stroked);
         if (first && now - before > TimeSpan.FromSeconds(6)) Say(Lines.Pick("stroked"));
-        Petted?.Invoke();
+        Felt?.Invoke(BondCause.Stroke);
     }
 
     // ── fed ──────────────────────────────────────────────────────────────────
@@ -293,7 +342,8 @@ public partial class DeskPet : UserControl
     {
         _offered = CanEat ? snack : null;
         if (_offered == null) return;
-        (_act, _later) = (null, null);
+        _act = null;
+        _later.Clear();
         _loop.Rate = FrameRate.Full;
     }
 
@@ -309,6 +359,7 @@ public partial class DeskPet : UserControl
         switch (serving)
         {
             case Serving.Full: Play(PetActs.NoMore, Lines.Pick("full"), 0.2); break;
+            case Serving.Pestered: Play(PetActs.Annoyed, Lines.Pick("annoyed"), 0.1); break;
             case Serving.Pushed: Play(PetActs.PushAway(Design), Lines.Pick("yuck"), 0.7); break;
             case Serving.Loved: var eat = PetActs.Eat(Design); Play(eat.Then(PetActs.Savour), Lines.Pick("treat"), eat.Seconds - 0.4); break;
             default: Play(snack == Snack.Water ? PetActs.Sip(Design) : PetActs.Eat(Design), Lines.Pick(snack == Snack.Water ? "drink" : "meal"), 2.6); break;
@@ -333,12 +384,12 @@ public partial class DeskPet : UserControl
     private void Play(PetAct act, string words, double at)
     {
         Play(act);
-        if (words.Length > 0) _later = (words, at);
+        if (words.Length > 0) _later.Enqueue((words, at));
     }
 
     public void Play(PetAct act)
     {
-        _later = null;
+        _later.Clear();
         (_act, _actTime) = (act, 0);
         if (_loop.Rate != FrameRate.Off) _loop.Rate = FrameRate.Full;
     }
@@ -375,11 +426,20 @@ public partial class DeskPet : UserControl
         Say(words);
     }
 
+    /// <summary>Off for good, without a note on the keyboard.</summary>
+    public void LeaveForGood()
+    {
+        SetAway(true);
+        Note.Visibility = Visibility.Collapsed;
+        Halt();
+    }
+
     private void SetAway(bool away)
     {
         if (!away) _sentOutUntil = null;
         IsAway = away;
-        (_dangle, _offered, _later) = (null, null, null);
+        (_dangle, _offered) = (null, null);
+        _later.Clear();
         Food.Visibility = Visibility.Collapsed;
         Bubble.Hush();
         _act = null;
@@ -467,16 +527,14 @@ public partial class DeskPet : UserControl
         }
     }
 
-    /// <summary>Hungry or thirsty, it shows that now and then; it never nags.</summary>
+    /// <summary>Hungry, thirsty or glum, it shows that now and then; it never nags.</summary>
     private void Wish()
     {
         if (_nextWish == default) _nextWish = _now.AddMinutes(2);
         if (_now < _nextWish || !MayTalk()) return;
-        var (fed, watered, _) = Feelings();
-        if (fed >= PetCare.Wants && watered >= PetCare.Wants) return;
+        if (Need() is not { } need) return;
         _nextWish = _now + WishPause + TimeSpan.FromMinutes(_random.Next(15));
-        var hungry = fed < watered;
-        Play(hungry ? PetActs.Hungry : PetActs.Thirsty, Lines.Pick(hungry ? "hungry" : "thirsty"), 0.4);
+        Play(need switch { PetNeed.Hungry => PetActs.Hungry, PetNeed.Thirsty => PetActs.Thirsty, _ => PetActs.Mope }, Lines.Pick(need.ToString().ToLowerInvariant()), 0.4);
     }
 
     /// <summary>The pointer relative to the eyes, in screen pixels.</summary>
@@ -493,8 +551,7 @@ public partial class DeskPet : UserControl
         {
             _circles.Reset();
             _pokes.MakeDizzy(now);
-            Play(PetActs.Dizzy);
-            Say(Lines.Pick("dizzy"));
+            Reel(null);
         }
         else if (!_warned)
         {
@@ -505,7 +562,7 @@ public partial class DeskPet : UserControl
     }
 
     // ── drawing ──────────────────────────────────────────────────────────────
-    private void Halt() { _loop.Rate = FrameRate.Off; (_dangle, _offered, _later) = (null, null, null); Bubble.Hush(); }
+    private void Halt() { _loop.Rate = FrameRate.Off; (_dangle, _offered) = (null, null); _later.Clear(); Bubble.Hush(); }
 
     private void OnFrame(double elapsed)
     {
@@ -519,7 +576,7 @@ public partial class DeskPet : UserControl
         if (!_still) _seconds += ms / 1000;
         _doingTime += ms / 1000;
         _actTime += ms / 1000;
-        if (_act != null && _later is { } line && _actTime >= line.At) { _later = null; Say(line.Words); }
+        if (_act != null && _later.TryPeek(out var line) && _actTime >= line.At) { _later.Dequeue(); Say(line.Words); }
         if (_act != null && _actTime >= _act.Seconds) _act = null;
         var pointer = PointerOffset();
         if (pointer is { } offset && IsVisible) Watch(offset, _now);

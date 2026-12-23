@@ -12,11 +12,13 @@ public static class ToastService
 {
     /// <summary>Show a toast. Returns false if toasts are unavailable (old OS / policy) so the caller can fall
     /// back to a legacy balloon. Best-effort — never throws.</summary>
-    public static bool TryShow(string title, string body)
+    /// <param name="picture">Instead of the icon of the app: a file.</param>
+    /// <param name="clicked">Called on some thread, as long as the app runs.</param>
+    public static bool TryShow(string title, string body, string? picture = null, Action? clicked = null)
     {
         try
         {
-            var logo = AppUserModel.IconPath;
+            var logo = picture ?? AppUserModel.IconPath;
             var logoElement = logo != null && File.Exists(logo)
                 ? $"<image placement=\"appLogoOverride\" src=\"{SecurityElement.Escape(logo)}\"/>"
                 : "";
@@ -34,7 +36,9 @@ public static class ToastService
                 </toast>
                 """);
 
-            ToastNotificationManager.CreateToastNotifier(AppUserModel.Aumid).Show(new ToastNotification(xml));
+            var toast = new ToastNotification(xml);
+            if (clicked != null) toast.Activated += (_, _) => clicked();
+            ToastNotificationManager.CreateToastNotifier(AppUserModel.Aumid).Show(toast);
             return true;
         }
         catch { return false; }

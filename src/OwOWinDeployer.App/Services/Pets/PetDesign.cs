@@ -16,6 +16,9 @@ public sealed class PetDesignException(string reason, params object[] details) :
     public override string Message => Localizer.Format("pets.err." + Reason, details);
 }
 
+/// <summary>How a pet leaves when the program closes. The names in a file are the same in camel case; <c>Asleep</c> is for the night.</summary>
+public enum Farewell { Wave, Nightcap, Loop, Drift, Hoard, Aloof, Asleep }
+
 /// <summary>One stroke or area of the drawing.</summary>
 public sealed record PetShape(Geometry Outline, Brush? Fill, Brush? Stroke, double Width);
 
@@ -46,20 +49,21 @@ public sealed class PetDesign
     public static readonly string[] Occasions =
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
-        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty",
+        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>
     public static readonly string[] Antics = { "lookAround", "yawn", "stretch", "hum", "dance" };
 
     /// <summary>What it can write about in its diary; the common texts are in the language files as <c>pets.diary.*</c>.
-    /// A <c>{0}</c> becomes the snack or the number of days.</summary>
+    /// A <c>{0}</c> becomes the snack, the number of days or the typing speed.</summary>
     public static readonly string[] DiaryTopics =
     {
         "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days",
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
+        "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing",
     };
-    private const int MaxDiaryLength = 200;
+    private const int MaxDiaryLength = 200, MaxHabitLength = 160;
     private readonly Dictionary<(string Topic, string Language), string> _diary = new();
 
     private readonly Dictionary<string, string> _name = new(), _about = new();
@@ -77,20 +81,28 @@ public sealed class PetDesign
     public PetTemper Temper { get; private set; } = new();
     /// <summary>Some of <see cref="Antics"/>.</summary>
     public IReadOnlyList<string> Likes { get; private set; } = Array.Empty<string>();
+    /// <summary>What it eats, as an animal of its kind would. The first one stands for food in general.</summary>
+    public IReadOnlyList<Snack> Menu { get; private set; } = Snacks.Common;
+    private readonly Dictionary<string, string> _habit = new();
+    /// <summary>What to know about feeding it; may be empty.</summary>
+    public string Habit => _habit.Count == 0 ? "" : InLanguage(_habit);
     private readonly HashSet<Snack> _loves = new(), _dislikes = new();
     private bool _hasTastes;
-    /// <summary>What it thinks of a snack. A pet whose file does not say has a favourite all the same, always the same one.</summary>
+    /// <summary>What it thinks of a snack on its menu. A pet whose file does not say has a favourite all the same, always the same one.</summary>
     public Taste TasteOf(Snack snack)
     {
         if (_hasTastes) return _loves.Contains(snack) ? Taste.Loved : _dislikes.Contains(snack) ? Taste.Disliked : Taste.Fine;
-        if (snack == Snack.Water) return Taste.Fine;
-        var all = Snacks.Stored;
         var number = Id.Aggregate(0, (sum, c) => (sum * 31 + c) & 0xFFFFFF);
-        var (loved, disliked) = (number % all.Length, (number + 1 + number / 7 % (all.Length - 1)) % all.Length);
-        return (int)snack == loved ? Taste.Loved : (int)snack == disliked ? Taste.Disliked : Taste.Fine;
+        var loved = number % Menu.Count;
+        var disliked = (loved + 1 + number / 7 % (Menu.Count - 1)) % Menu.Count;
+        return snack == Menu[loved] ? Taste.Loved : snack == Menu[disliked] ? Taste.Disliked : Taste.Fine;
     }
     /// <summary>Has wings that carry it; otherwise it jumps and runs when it goes out.</summary>
     public bool Flies { get; private set; }
+    /// <summary>How it says goodbye.</summary>
+    public Farewell Farewell { get; private set; }
+    /// <summary>What a file can choose from.</summary>
+    public static readonly Farewell[] Farewells = { Farewell.Wave, Farewell.Nightcap, Farewell.Loop, Farewell.Drift, Farewell.Hoard, Farewell.Aloof };
     /// <summary>The text it was read from, for saving a copy.</summary>
     public string Source { get; private init; } = "";
 
@@ -184,8 +196,11 @@ public sealed class PetDesign
         Version = Words(root, "version", "version", 20) ?? "";
         License = Words(root, "license", "license", MaxNameLength) ?? "";
         if (root.TryGetProperty("flies", out var flies)) Flies = flies.ValueKind is JsonValueKind.True or JsonValueKind.False ? flies.GetBoolean() : throw Wrong("flies");
+        if (Words(root, "farewell", "farewell", MaxNameLength) is { } leaves)
+            Farewell = Farewells.Where(w => JsonNamingPolicy.CamelCase.ConvertName(w.ToString()) == leaves).Select(w => (Farewell?)w).FirstOrDefault() ?? throw Wrong("farewell");
         ReadNames(root);
         ReadTemper(root);
+        ReadMenu(root);
         ReadTastes(root);
 
         var eyes = Object(root, "eyes") ?? throw Missing("eyes");
@@ -246,12 +261,27 @@ public sealed class PetDesign
 
         void Read(string name, HashSet<Snack> into)
         {
-            if (!tastes.TryGetProperty(name, out var list)) return;
-            var where = "tastes." + name;
-            var names = Snacks.Stored.ToDictionary(s => JsonNamingPolicy.CamelCase.ConvertName(s.ToString()));
-            if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > names.Count) throw Wrong(where);
-            foreach (var item in list.EnumerateArray()) into.Add(names.TryGetValue(Text(item, where, MaxNameLength), out var snack) ? snack : throw Wrong(where));
+            if (tastes.TryGetProperty(name, out var list)) into.UnionWith(Food(list, "tastes." + name));
+            if (!into.IsSubsetOf(Menu)) throw Wrong("tastes." + name);
         }
+    }
+
+    private void ReadMenu(JsonElement root)
+    {
+        if (Object(root, "habit") is { } habit)
+            foreach (var language in Languages)
+                if (Words(habit, language, "habit." + language, MaxHabitLength) is { } words) _habit[language] = words;
+        if (!root.TryGetProperty("menu", out var list)) return;
+        Menu = Food(list, "menu");
+        if (Menu.Count is < Snacks.FewestOnMenu or > Snacks.MostOnMenu || Menu.Distinct().Count() < Menu.Count) throw Wrong("menu");
+    }
+
+    private static readonly Dictionary<string, Snack> FoodNames = Snacks.Food.ToDictionary(s => JsonNamingPolicy.CamelCase.ConvertName(s.ToString()));
+
+    private static List<Snack> Food(JsonElement list, string where)
+    {
+        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > FoodNames.Count) throw Wrong(where);
+        return list.EnumerateArray().Select(item => FoodNames.TryGetValue(Text(item, where, MaxNameLength), out var snack) ? snack : throw Wrong(where)).ToList();
     }
 
     private void ReadParts(JsonElement parts)

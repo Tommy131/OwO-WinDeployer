@@ -124,6 +124,12 @@ public sealed class AppSettings
     public List<string>? PanelShortcuts { get; set; }
     /// <summary>桌宠跟着电脑正在播放的音乐动。默认关闭：需要读取系统的声音输出（只在本机计算节拍，不保存）。</summary>
     public bool KeyWidgetMusic { get; set; }
+    /// <summary>退出程序时桌宠播放告别动画。</summary>
+    public bool KeyWidgetFarewell { get; set; } = true;
+    /// <summary>桌宠饿了、渴了或心情不好时发系统通知。默认关闭。</summary>
+    public bool KeyWidgetReminders { get; set; }
+    /// <summary>两次提醒至少间隔的分钟数。</summary>
+    public int KeyWidgetReminderMinutes { get; set; } = 120;
     /// <summary>在组件上显示实时打字速度。</summary>
     public bool KeyWidgetShowSpeed { get; set; } = true;
     /// <summary>打字测速的最好成绩（语言 → 字/分 或 WPM）。</summary>

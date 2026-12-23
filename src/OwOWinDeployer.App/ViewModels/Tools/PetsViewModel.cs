@@ -37,13 +37,15 @@ public sealed class PetsViewModel : LocalizedObject
     public PetsViewModel(PetCare care)
     {
         _care = care;
-        Shelves = Snacks.Stored.Append(Snack.Water).Select(s => new PantryShelf(s)).ToList();
         ShowMineCommand = new RelayCommand(_ => Select(0));
         ShowPantryCommand = new RelayCommand(_ => Select(1));
         ShowOptionsCommand = new RelayCommand(_ => Select(2));
         ShowMakeCommand = new RelayCommand(_ => Select(3));
         PreviousCommand = new RelayCommand(_ => Go(-1));
         NextCommand = new RelayCommand(_ => Go(1));
+        LookCommand = new RelayCommand(p => { if (p is PetCard card) Picked = card; });
+        BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now))) { Owner = Application.Current.MainWindow }.ShowDialog(); });
+        TryReminderCommand = new RelayCommand(_ => TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)));
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
         _care.Changed += UpdateCare;
         UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); });
@@ -110,6 +112,12 @@ public sealed class PetsViewModel : LocalizedObject
     }
     public RelayCommand PreviousCommand { get; }
     public RelayCommand NextCommand { get; }
+    public RelayCommand LookCommand { get; }
+    /// <summary>Opens where the friendship comes from.</summary>
+    public RelayCommand BondCommand { get; }
+    public RelayCommand TryReminderCommand { get; }
+    /// <summary>Sends a notification from this pet; set by the shell.</summary>
+    public Action<PetDesign>? TryReminder { get; set; }
     private void Go(int by) => PickedIndex += by;
 
     /// <summary>What it says as it steps forward.</summary>
@@ -126,18 +134,28 @@ public sealed class PetsViewModel : LocalizedObject
         {
             _lines.Design = card.Design;
             Says = _lines.Pick(status.Occasion);
+            if (_shelvesOf != card.Design)
+            {
+                _shelvesOf = card.Design;
+                Shelves = card.Design.Menu.Append(Snack.Water).Select(s => new PantryShelf(s, card.Design, _care)).ToList();
+                OnPropertyChanged(nameof(Shelves));
+            }
         }
-        foreach (var name in new[] { nameof(PickedIndex), nameof(PlaceText), nameof(CanPick), nameof(CanShow), nameof(IsHere) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(PickedIndex), nameof(PlaceText), nameof(CanPick), nameof(CanShow), nameof(IsHere), nameof(CanFeed), nameof(FeedText), nameof(RestingText) }) OnPropertyChanged(name);
     }
 
-    public IReadOnlyList<PantryShelf> Shelves { get; }
+    private PetDesign? _shelvesOf;
+    /// <summary>The pantry of the picked pet: what is on its menu, and water.</summary>
+    public IReadOnlyList<PantryShelf> Shelves { get; private set; } = Array.Empty<PantryShelf>();
+    /// <summary>Only the one on the desktop eats; the others rest.</summary>
+    public bool CanFeed => _picked is { IsCurrent: true };
+    public string RestingText => Localizer.Format("pets.pantry.resting", _picked?.Name ?? "");
     public RelayCommand FeedCommand { get; }
     /// <summary>The pet on the desktop, when it can be given something; set by the shell.</summary>
     public Func<ITreatTaker?> Taker { get; set; } = () => null;
-    /// <summary>The one that eats.</summary>
     public PetCard? Current => Mine.FirstOrDefault(c => c.IsCurrent);
     public string TogetherText => Localizer.Format("pets.together", _care.Household.DaysTogether);
-    public string FeedText => Localizer.Format("pets.pantry.feed", PetLibrary.Get(_settings?.KeyWidgetPet).Name);
+    public string FeedText => Localizer.Format("pets.pantry.feed", _picked?.Name ?? "");
     public double KeysShare => 100.0 * _care.Household.KeysTowardsSnack / PetCare.KeysForSnack;
     public string KeysText => Localizer.Format("pets.pantry.keys", _care.Household.KeysTowardsSnack, PetCare.KeysForSnack);
     public string DailyText => Localizer.Format("pets.pantry.daily", PetCare.DailySnacks);
@@ -147,7 +165,7 @@ public sealed class PetsViewModel : LocalizedObject
     {
         Error = "";
         if (Taker() is not { } taker) { Note = Localizer.T(Bedtime.IsNow ? "pets.pantry.asleep" : "pets.pantry.notHere"); return; }
-        if (shelf.Snack != Snack.Water && shelf.Count == 0) { Note = Localizer.T("pets.pantry.empty"); return; }
+        if (shelf.IsEmpty) { Note = Localizer.T("pets.pantry.empty"); return; }
         Note = "";
         taker.Serve(shelf.Snack);
     }
@@ -156,8 +174,7 @@ public sealed class PetsViewModel : LocalizedObject
     private void UpdateCare()
     {
         foreach (var card in Mine) card.Status?.Update();
-        var designs = PetLibrary.Pets.Select(p => p.Design).ToList();
-        foreach (var shelf in Shelves) shelf.Update(_care, designs);
+        foreach (var shelf in Shelves) shelf.Update();
         foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText) }) OnPropertyChanged(name);
     }
 

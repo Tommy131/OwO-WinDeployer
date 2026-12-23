@@ -7,7 +7,10 @@
   "name": {"zh": "小仓鼠", "en": "Hamster", "de": "Hamster"},
   "about": {"zh": "胆小的囤粮大王，满脑子瓜子", "en": "A timid hoarder with seeds on the brain", "de": "Ein ängstlicher Hamsterer, der nur an Kerne denkt"},
   "temper": {"chatty": 1.1, "playful": 1.2, "sleepy": 1.5, "patience": 0.9, "appetite": 1.8, "likes": ["lookAround", "stretch"]},
-  "tastes": {"loves": ["seeds"], "dislikes": []},
+  "menu": ["corn", "seeds", "nut", "carrot", "mealworm"],
+  "tastes": {"loves": ["seeds"], "dislikes": ["mealworm"]},
+  "habit": {"zh": "杂食，以谷物和种子为主，偶尔来点蔬菜和小虫。吃不完的先塞进颊囊，再搬回窝里。", "en": "Eats a bit of everything: mostly grain and seeds, some vegetables, a rare insect. Leftovers go into its cheeks and then home.", "de": "Allesfresser: vor allem Körner und Samen, etwas Gemüse, selten ein Insekt. Reste kommen in die Backen und dann ins Nest."},
+  "farewell": "hoard",
   "flies": false,
   "eyes": {"left": [80, 62], "size": 21, "look": 2.5, "lid": "#EFC288", "dark": "#1F1A1A", "line": "#1F1A1A"},
   "arm": {"fill": "#EBB878", "stroke": "#FFFFFF", "hand": "#FFB9B7", "width": 19, "bulge": 0.5, "rest": [90, 122]},
@@ -223,6 +226,26 @@
       "zh": ["吃太干了，咳咳，水……", "我的水壶空了，你的呢？"],
       "en": ["Too many dry seeds, cough, water…", "My bottle’s empty. Is yours?"],
       "de": ["Zu viele trockene Kerne, hust, Wasser …", "Meine Flasche ist leer. Deine auch?"]
+    },
+    "glum": {
+      "zh": ["吱……今天想缩成一小团", "没有不开心，只是……需要一颗瓜子的安慰"],
+      "en": ["Squeak… I want to be a tiny ball today", "I’m not sad, I just… need a seed’s worth of comfort"],
+      "de": ["Quiek … heute will ich eine kleine Kugel sein", "Ich bin nicht traurig, ich brauche nur … Trost, etwa einen Kern"]
+    },
+    "whee": {
+      "zh": ["像坐跑轮！还不用自己跑！", "吱哈哈！瓜子都转成一圈了！"],
+      "en": ["Like my wheel, without the running!", "Squeak-haha! My seeds went in circles, too!"],
+      "de": ["Wie im Laufrad, nur ohne Laufen!", "Quiek-haha! Sogar die Kerne drehen sich!"]
+    },
+    "fast": {
+      "zh": ["{speed}？！是地震吗？要搬粮食吗？", "你的手……比老鹰还快！{speed}！"],
+      "en": ["{speed}?! An earthquake? Do I move the supplies?", "Your hands… faster than a hawk! {speed}!"],
+      "de": ["{speed}?! Ein Erdbeben? Muss ich die Vorräte retten?", "Deine Hände … schneller als ein Falke! {speed}!"]
+    },
+    "bye": {
+      "zh": ["粮食带齐了，撤！", "没人看见吧？我搬家了哦"],
+      "en": ["Supplies packed. Retreat!", "Nobody saw that? Off I go"],
+      "de": ["Vorräte gepackt. Rückzug!", "Hat keiner gesehen? Dann los"]
     }
   },
   "diary": {
@@ -276,6 +299,30 @@
       "de": "Keine Vorkommnisse. Kein Falke, kein Umzug, nichts verschüttet. Ausgezeichneter Tag." },
     "thoughtResting": { "zh": "在小窝里躺着。很暖和。偷偷说，有点想出去上班。",
       "en": "Lying in the house. Very warm. Secretly, I would not mind going to work.",
-      "de": "Ich liege im Häuschen. Sehr warm. Heimlich würde ich ganz gern arbeiten gehen." }
+      "de": "Ich liege im Häuschen. Sehr warm. Heimlich würde ich ganz gern arbeiten gehen." },
+    "hungry": { "zh": "口粮记录：左腮空，右腮空，肚子空。已启动紧急预案：盯着你看。",
+      "en": "Supply report: left cheek empty, right cheek empty, belly empty. Emergency plan: stare at you.",
+      "de": "Vorratsbericht: linke Backe leer, rechte leer, Bauch leer. Notfallplan: dich anstarren." },
+    "thirsty": { "zh": "水没有了。舔了舔空壶，只有空气的味道。不推荐。",
+      "en": "Out of water. Licked the empty bottle. Tastes of air. Not recommended.",
+      "de": "Kein Wasser mehr. An der leeren Flasche geleckt. Schmeckt nach Luft. Nicht zu empfehlen." },
+    "glum": { "zh": "今天躲在最里面的角落。没有危险，就是想躲一下。",
+      "en": "Hid in the innermost corner today. No danger. I just wanted to hide.",
+      "de": "Heute in der hintersten Ecke versteckt. Keine Gefahr. Ich wollte mich nur verstecken." },
+    "annoyed": { "zh": "遭到大手反复袭击！我缩成一团，还是被找到了。心跳记录：很快。",
+      "en": "Repeated attacks by the big hand! I curled up and was found anyway. Heartbeat: fast.",
+      "de": "Wiederholte Angriffe der großen Hand! Eingerollt und trotzdem gefunden. Herzschlag: schnell." },
+    "stuffed": { "zh": "从来没想过我会写这句话：吃的，太多了。",
+      "en": "I never thought I would write this: too much food.",
+      "de": "Ich hätte nie gedacht, dass ich das schreibe: zu viel Essen." },
+    "dizzy": { "zh": "被甩来甩去！腮帮里的瓜子全混在一起了，得重新分类。想吐，但舍不得吐。",
+      "en": "Shaken about! All the seeds in my cheeks got mixed up. Felt sick, but would not waste them.",
+      "de": "Durchgeschüttelt! Alle Kerne in den Backen durcheinander. Mir war schlecht, aber nichts wird verschwendet." },
+    "ride": { "zh": "像在跑轮里，但是不用自己跑！省力气！省粮食！天才的发明！",
+      "en": "Like my wheel, but without running! Saves energy! Saves food! Genius!",
+      "de": "Wie im Laufrad, nur ohne Laufen! Spart Kraft! Spart Futter! Genial!" },
+    "typing": { "zh": "听到 {0} 的敲击声，以为地震了，先把粮食搬到了安全的地方。",
+      "en": "Heard typing at {0}. Took it for an earthquake and moved my supplies to safety.",
+      "de": "Tippen mit {0} gehört. Für ein Erdbeben gehalten und die Vorräte in Sicherheit gebracht." }
   }
 }

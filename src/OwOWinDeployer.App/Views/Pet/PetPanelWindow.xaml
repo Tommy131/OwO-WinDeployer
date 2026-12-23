@@ -127,7 +127,7 @@
           <StackPanel Visibility="{Binding HasTreats, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.panel.treats}" Style="{StaticResource Section}" />
             <ItemsControl x:Name="Treats" ItemsSource="{Binding Treats}" Focusable="False" Margin="-3,0">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Button Margin="3" Cursor="Hand" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
