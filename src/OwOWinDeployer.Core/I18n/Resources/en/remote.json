@@ -1,6 +1,6 @@
 {
   "remote.title": "Remote deploy",
-  "remote.subtitle": "Copy a file or folder to another machine — over SSH/SCP (your SSH key; no passwords) or FTP/FTPS — and, over SSH, optionally run a deploy command there.",
+  "remote.subtitle": "Copy files or folders to another PC. With SSH you can also run a deploy command there.",
   "remote.method": "Method",
   "remote.method.ssh": "SSH / SCP",
   "remote.method.ftp": "FTP",

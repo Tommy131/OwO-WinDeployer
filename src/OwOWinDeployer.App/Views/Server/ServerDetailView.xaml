@@ -54,7 +54,7 @@
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,7,0">
               <Ellipse.Style>
                 <Style TargetType="Ellipse">
-                  <Setter Property="Fill" Value="{DynamicResource FailFg}" />
+                  <Setter Property="Fill" Value="{DynamicResource TextTertiary}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding Running}" Value="True">
                       <Setter Property="Fill" Value="{DynamicResource OkFg}" />
@@ -66,7 +66,7 @@
             <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                  <Setter Property="Foreground" Value="{DynamicResource FailFg}" />
+                  <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding Running}" Value="True">
                       <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
@@ -80,18 +80,18 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
           <TextBlock Text="PID" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding PidText}" FontSize="13" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" Margin="6,0,16,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding PidText}" FontSize="13" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}" Margin="6,0,16,0" VerticalAlignment="Center" />
           <TextBlock Text="{DynamicResource S.svc.view.uptime}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding UptimeText}" FontSize="13" Foreground="{DynamicResource TextPrimary}" Margin="6,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- action buttons -->
         <WrapPanel Grid.Column="3" VerticalAlignment="Center">
-          <Button Content="{DynamicResource S.svc.action.start}" Style="{StaticResource OkButton}" Margin="6,0,0,0"
+          <Button Content="{DynamicResource S.svc.action.start}" Style="{StaticResource PrimaryButton}" Margin="6,0,0,0"
                   Visibility="{Binding ShowStart, Converter={StaticResource BoolToVis}}" Command="{Binding StartCommand}" />
-          <Button Content="{DynamicResource S.svc.action.reload}" Style="{StaticResource InfoButton}" Margin="6,0,0,0"
+          <Button Content="{DynamicResource S.svc.action.reload}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
                   Visibility="{Binding ShowReload, Converter={StaticResource BoolToVis}}" Command="{Binding ReloadCommand}" />
-          <Button Content="{DynamicResource S.svc.action.restart}" Style="{StaticResource WarnButton}" Margin="6,0,0,0"
+          <Button Content="{DynamicResource S.svc.action.restart}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
                   Visibility="{Binding ShowRestart, Converter={StaticResource BoolToVis}}" Command="{Binding RestartCommand}" />
           <Button Content="{DynamicResource S.svc.action.stop}" Style="{StaticResource DangerButton}" Margin="6,0,0,0"
                   Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}" Command="{Binding StopCommand}" />
@@ -124,7 +124,7 @@
                           <Border x:Name="B" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="9,6">
                             <StackPanel Orientation="Horizontal">
                               <TextBlock Text="&#xE7C3;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                              <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" />
+                              <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}" />
                             </StackPanel>
                           </Border>
                           <ControlTemplate.Triggers>
@@ -162,7 +162,7 @@
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}"
+                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                           <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}"
@@ -204,7 +204,7 @@
                         <Border Grid.Column="0" CornerRadius="{DynamicResource R.5}" Padding="6,1" Background="{DynamicResource AccentBg}" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Kind}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
                         </Border>
-                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}"
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}"
                                    VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
                         <Button Grid.Column="2" Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}"
                                 Command="{Binding DataContext.DeleteCertCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -240,7 +240,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding SizeText}" FontSize="{DynamicResource Fs.10h}" Foreground="{DynamicResource TextTertiary}" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="{DynamicResource S.svc.view.view}" Style="{StaticResource MiniButton}"
@@ -267,12 +267,12 @@
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.save}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
-          <TextBlock Text="{Binding CurrentPath}" FontSize="{DynamicResource Fs.11h}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}"
+          <TextBlock Text="{Binding CurrentPath}" FontSize="{DynamicResource Fs.11h}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentPath}" />
         </DockPanel>
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="2">
           <avalon:TextEditor x:Name="Editor" ShowLineNumbers="True" WordWrap="False"
-                             FontFamily="Consolas" FontSize="12.5"
+                             FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                              Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                              Padding="8" Margin="2" />

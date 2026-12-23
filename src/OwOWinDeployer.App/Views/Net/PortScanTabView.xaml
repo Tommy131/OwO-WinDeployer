@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Net.PortScanTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <Grid Margin="0,0,24,0">
     <Grid.RowDefinitions>
@@ -57,6 +58,8 @@
         </DockPanel>
         <ProgressBar DockPanel.Dock="Top" Height="3" BorderThickness="0" Background="{DynamicResource BorderSoft}" Foreground="{DynamicResource Accent}"
                      Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="{DynamicResource S.nettools.tab.port}" />
+        <Grid>
+        <common:EmptyState Glyph="&#xE9D9;" Title="{DynamicResource S.nettools.empty.title}" Hint="{DynamicResource S.nettools.empty.port}" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVis}}" />
         <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False"
                   GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0" Margin="6,0,6,6" EnableRowVirtualization="True"
                   AutomationProperties.Name="{DynamicResource S.nettools.tab.port}">
@@ -75,6 +78,7 @@
             <DataGridTextColumn Header="{DynamicResource S.nettools.scan.time}" Binding="{Binding TimeText}" SortMemberPath="Result.Milliseconds" Width="90" />
           </DataGrid.Columns>
         </DataGrid>
+        </Grid>
       </DockPanel>
     </Border>
   </Grid>

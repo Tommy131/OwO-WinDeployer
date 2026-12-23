@@ -15,7 +15,7 @@ namespace OwOWinDeployer.App.Services.Infra;
 /// </summary>
 public sealed class WindowFrame
 {
-    private const double CaptionHeight = 34;
+    private const double CaptionHeight = 34, MostWidth = 1440;
     private readonly Window _window;
     private readonly FrameworkElement _root, _maximize;
     private IntPtr _handle;
@@ -70,6 +70,8 @@ public sealed class WindowFrame
     /// return the button gets no mouse input from WPF, and hover and click are handled here.</summary>
     private IntPtr OnMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        const int Sizing = 0x214;
+        if (message == Sizing) return LimitWidth(wParam, lParam, ref handled);
         const int HitTest = 0x84, FrameMove = 0xA0, FrameDown = 0xA1, FrameUp = 0xA2, FrameLeave = 0x2A2, MaxButton = 9;
         if (!IsClear || !_maximize.IsVisible) return IntPtr.Zero;
         switch (message)
@@ -94,6 +96,22 @@ public sealed class WindowFrame
         }
         return IntPtr.Zero;
     }
+
+    /// <summary>Pulling an edge stops at a width at which lines and cards still look right. A maximized or snapped window
+    /// has the size that Windows gives it.</summary>
+    private IntPtr LimitWidth(IntPtr edge, IntPtr rectangle, ref bool handled)
+    {
+        var r = Marshal.PtrToStructure<Bounds>(rectangle);
+        var most = (int)(MostWidth * GetDpiForWindow(_handle) / 96.0);
+        if (r.Right - r.Left <= most) return IntPtr.Zero;
+        if (edge.ToInt32() is 1 or 4 or 7) r.Left = r.Right - most;   // pulled at the left side
+        else r.Right = r.Left + most;
+        Marshal.StructureToPtr(r, rectangle, false);
+        handled = true;
+        return 1;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Bounds { public int Left, Top, Right, Bottom; }
 
     private bool IsOverMaximize(IntPtr lParam)
     {

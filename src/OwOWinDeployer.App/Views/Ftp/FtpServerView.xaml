@@ -34,11 +34,11 @@
             <TextBlock Text="{Binding UptimeText}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" VerticalAlignment="Center" />
             <TextBlock Text="{Binding ConnCountText}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
-          <TextBlock Text="{Binding EndpointText}" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding EndpointText}" FontSize="12" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Content="{DynamicResource S.ftp.server.start}" Style="{StaticResource OkButton}" Margin="0,0,8,0" Command="{Binding StartCommand}" />
-          <Button Content="{DynamicResource S.ftp.server.stop}" Style="{StaticResource DangerButton}" Command="{Binding StopCommand}" />
+          <Button Content="{DynamicResource S.ftp.server.start}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" Command="{Binding StartCommand}" Visibility="{Binding Running, Converter={StaticResource InverseBoolToVis}}" />
+          <Button Content="{DynamicResource S.ftp.server.stop}" Style="{StaticResource DangerButton}" Height="34" Padding="18,0" Command="{Binding StopCommand}" Visibility="{Binding Running, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Grid>
     </Border>
@@ -47,7 +47,7 @@
     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,11" Margin="0,12,0,0">
       <StackPanel>
         <TextBlock Text="{DynamicResource S.ftp.server.reachable}" FontSize="12" Foreground="{DynamicResource TextTertiary}" />
-        <TextBlock Text="{Binding LocalAddresses}" FontSize="13" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" Margin="0,5,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding LocalAddresses}" FontSize="13" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}" Margin="0,5,0,0" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
 
@@ -84,7 +84,7 @@
           <TextBlock Text="{DynamicResource S.ftp.server.log}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         </DockPanel>
         <TextBox x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
-                 FontFamily="Consolas" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
+                 FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  TextWrapping="NoWrap" Margin="6,0,2,6" />
       </Grid>

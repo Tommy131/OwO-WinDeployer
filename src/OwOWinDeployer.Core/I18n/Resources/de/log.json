@@ -4,10 +4,12 @@
   "log.clear.confirmTitle": "Protokoll leeren",
   "log.clear.tip": "app.log leeren (nicht wiederherstellbar)",
   "log.openFolder": "Ordner öffnen",
-  "log.subtitle": "Globales Audit-Protokoll: App-Start, Installation / Update / Deinstallation / Start, Einstellungs- und Umgebungsvariablen-Änderungen usw.",
+  "log.subtitle": "Protokoll von Installationen, Updates und geänderten Einstellungen.",
   "log.title": "Protokoll",
   "log.viewer.clear": "Protokoll leeren",
   "log.viewer.clearConfirmBody": "Protokolldatei leeren?\n{0}\n\n(nicht wiederherstellbar)",
   "log.viewer.openFolder": "Enthaltenden Ordner öffnen",
-  "log.viewer.titleSuffix": "{0} · Protokoll"
+  "log.viewer.titleSuffix": "{0} · Protokoll",
+  "log.empty.title": "Noch keine Einträge",
+  "log.empty.hint": "Installationen, Updates und geänderte Einstellungen werden hier festgehalten."
 }

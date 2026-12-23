@@ -1,9 +1,9 @@
 {
   "launcher.title": "Schnellstart",
-  "launcher.subtitle": "Stelle eine anklickbare Liste zusammen — Apps, Dateien, Verknüpfungen, Websites oder Befehle — und öffne jeden Eintrag mit einem Klick. Abhaken, neu ordnen, hinzufügen oder entfernen.",
+  "launcher.subtitle": "Apps, Dateien, Websites und Befehle an einem Ort, mit einem Klick geöffnet.",
   "launcher.add": "Hinzufügen",
   "launcher.clearDone": "Erledigte löschen",
-  "launcher.empty": "Noch nichts vorhanden. Klicke auf „Hinzufügen“, um eine App, Website oder einen Befehl zum Öffnen mit einem Klick anzulegen.",
+  "launcher.empty": "App, Website oder Befehl hinzufügen und mit einem Klick öffnen.",
   "launcher.open": "Öffnen",
   "launcher.edit": "Bearbeiten",
   "launcher.delete": "Löschen",
@@ -42,7 +42,8 @@
   "launcher.edit.keepOpen": "Konsolenfenster geöffnet lassen (cmd /k)",
   "launcher.edit.needTarget": "Bitte ein Ziel angeben (Pfad, URL oder Befehl).",
   "launcher.edit.badUrl": "Bitte eine gültige Webadresse eingeben, z. B. https://github.com, github.com oder localhost:3000.",
-  "launcher.edit.hint.app": "Vollständiger Pfad zu einer Anwendung, Datei oder Verknüpfung (.lnk). Umgebungsvariablen wie %USERPROFILE% werden unterstützt.",
+  "launcher.edit.hint.app": "Vollständiger Pfad zu App, Datei oder Verknüpfung.",
   "launcher.edit.hint.url": "Eine Webadresse, z. B. https://github.com (das https:// kann entfallen).",
-  "launcher.edit.hint.command": "Eine Befehlszeile, ausgeführt über cmd.exe (z. B. npm run dev). Wechselt zuerst in das obige Arbeitsverzeichnis, ein eigenes cd ist also nicht nötig; die Option unten hält das Fenster offen."
+  "launcher.edit.hint.command": "Auszuführender Befehl, z. B. npm run dev. Startet im Arbeitsordner oben.",
+  "launcher.empty.title": "Noch leer"
 }

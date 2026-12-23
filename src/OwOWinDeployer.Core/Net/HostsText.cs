@@ -10,6 +10,10 @@ namespace OwOWinDeployer.Core.Net;
 /// byte-for-line, so the system's own localhost lines and comments are never rewritten.
 /// A file with no markers is imported: real mapping lines become one group, everything else stays
 /// in the prefix. Parsing never throws; a line that does not fit is kept verbatim.
+///
+/// A mapping line holds the address and the hostname and nothing else, and the block is plain ASCII. Notes used to
+/// follow the hostname after a <c>#</c>, and with such a line Windows was seen not to resolve the name. They are kept
+/// by the app now; reading one here still works, so that a file from an earlier version loses nothing.
 /// </summary>
 public static class HostsText
 {
@@ -69,8 +73,6 @@ public static class HostsText
     private static string RenderEntry(HostsGroup group, HostsEntry entry)
     {
         var body = OneLine(entry.Address) + " " + OneLine(entry.Host);
-        var note = OneLine(entry.Note);
-        if (note.Length > 0) body += " # " + note;
         if (!entry.Enabled) return OffPrefix + body;
         if (!group.Enabled) return GroupOffPrefix + body;
         return body;
@@ -86,6 +88,7 @@ public static class HostsText
 
             if (line.StartsWith(GroupPrefix, StringComparison.Ordinal))
             {
+                doc.Outdated |= !System.Text.Ascii.IsValid(line);
                 if (TryParseGroup(line, out var group)) { doc.Groups.Add(group); current = group; }
                 else doc.ForeignLines.Add(line);
                 continue;
@@ -100,6 +103,7 @@ public static class HostsText
             if (!TryParseMapping(body, out var address, out var hosts)) { doc.ForeignLines.Add(line); continue; }
 
             current ??= AddGroup(doc, importedGroupName);
+            doc.Outdated |= hosts[0].Note.Length > 0;
             foreach (var (host, note) in hosts)
                 current.Entries.Add(new HostsEntry { Address = address, Host = host, Note = note, Enabled = !ownSwitchOff });
         }
@@ -177,13 +181,15 @@ public static class HostsText
            && hosts.All(h => h.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
 
     private static string Escape(string name)
-        => OneLine(name).Replace("\\", "\\\\").Replace("|", "\\|");
+        => string.Concat(OneLine(name).Select(c => c is '\\' or '|' ? "\\" + c : c < 128 ? c.ToString() : $"\\u{(int)c:x4}"));
 
     private static string Unescape(string raw)
     {
         var sb = new StringBuilder(raw.Length);
         for (var i = 0; i < raw.Length; i++)
         {
+            if (raw[i] == '\\' && i + 5 < raw.Length && raw[i + 1] == 'u'
+                && int.TryParse(raw.AsSpan(i + 2, 4), System.Globalization.NumberStyles.AllowHexSpecifier, null, out var code)) { sb.Append((char)code); i += 5; continue; }
             if (raw[i] == '\\' && i + 1 < raw.Length) { sb.Append(raw[++i]); continue; }
             sb.Append(raw[i]);
         }

@@ -1,9 +1,9 @@
 {
   "launcher.title": "Quick Launch",
-  "launcher.subtitle": "Curate a clickable list — apps, files, shortcuts, websites or commands — and open any of them in one click. Check items off, reorder, add or remove.",
+  "launcher.subtitle": "Keep your apps, files, websites and commands together and open them with one click.",
   "launcher.add": "Add",
   "launcher.clearDone": "Clear done",
-  "launcher.empty": "Nothing here yet. Click \"Add\" to add an app, website or command you want to open in one click.",
+  "launcher.empty": "Add an app, website or command and open it with one click.",
   "launcher.open": "Open",
   "launcher.edit": "Edit",
   "launcher.delete": "Delete",
@@ -42,7 +42,8 @@
   "launcher.edit.keepOpen": "Keep the console window open (cmd /k)",
   "launcher.edit.needTarget": "Please enter a target (path, URL or command).",
   "launcher.edit.badUrl": "Please enter a valid web address, e.g. https://github.com, github.com or localhost:3000.",
-  "launcher.edit.hint.app": "Full path to an application, file or shortcut (.lnk). Environment variables like %USERPROFILE% are supported.",
+  "launcher.edit.hint.app": "Full path of an app, file or shortcut.",
   "launcher.edit.hint.url": "A web address, e.g. https://github.com (the https:// may be omitted).",
-  "launcher.edit.hint.command": "A command line run through cmd.exe (e.g. npm run dev). It changes into the working directory above first, so there's no need to write cd yourself; tick the option below to keep the window open."
+  "launcher.edit.hint.command": "The command to run, e.g. npm run dev. It starts in the working folder above.",
+  "launcher.empty.title": "Nothing here yet"
 }

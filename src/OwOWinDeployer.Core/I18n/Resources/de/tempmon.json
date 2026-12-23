@@ -7,7 +7,7 @@
   "tempmon.tts.alert": "Warnung. Temperatur von {0} ist zu hoch, aktuell {1} Grad Celsius. Bitte Kühlung prüfen.",
   "tempmon.tts.test": "Dies ist ein Sprachtest der Temperaturüberwachung.",
   "tempmon.dlg.title": "Anhaltende Überhitzung",
-  "tempmon.dlg.body": "{0} überhitzt weiterhin (aktuell {1}°C, Schwellwert {2}°C). Für diese Sitzung nicht mehr an dieses Gerät erinnern? (Die Erinnerungsfrequenz wird unter Einstellungen → Hardware-Temperaturüberwachung verwaltet.)",
+  "tempmon.dlg.body": "{0} bleibt zu heiß ({1} °C, Grenze {2} °C). Bis zum nächsten Start nicht mehr erinnern?",
   "tempmon.freq.30s": "Alle 30 Sekunden",
   "tempmon.freq.1m": "Jede Minute",
   "tempmon.freq.2m": "Alle 2 Minuten",

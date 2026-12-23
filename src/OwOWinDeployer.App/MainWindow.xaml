@@ -211,7 +211,7 @@
     </Border>
 
     <!-- Content -->
-    <ContentControl x:Name="Page" Grid.Column="1" Content="{Binding Current}" Margin="{DynamicResource Shell.PageMargin}" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
+    <ContentControl x:Name="Page" Grid.Column="1" Content="{Binding Current}" MaxWidth="1680" Margin="{DynamicResource Shell.PageMargin}" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
 
     <!-- Caption buttons; the classic look has those of Windows -->
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{DynamicResource Shell.Caption}">
@@ -234,7 +234,7 @@
     </StackPanel>
 
     <!-- Tour card: beside the page it describes, never over the nav. -->
-    <Border x:Name="TourCard" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Width="340" Padding="16"
+    <Border x:Name="TourCard" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16"
             Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderThickness="2"
             Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
             KeyboardNavigation.TabNavigation="Continue">
@@ -259,7 +259,7 @@
     </Border>
 
     <!-- While the new look is tried: keep it, or back with one click. Like the tour card, which goes first. -->
-    <Border Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+    <Border Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
             BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
       <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
         <TextBlock Text="{DynamicResource S.look.trial.title}" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />

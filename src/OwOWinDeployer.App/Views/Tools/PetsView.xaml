@@ -51,7 +51,7 @@
 
       <StackPanel Visibility="{Binding IsMineTab, Converter={StaticResource BoolToVis}}">
         <!-- the stage, in the colour of whoever is on it -->
-        <Border CornerRadius="20" BorderThickness="1" BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Margin="0,16,0,0">
+        <Border CornerRadius="20" BorderThickness="1" BorderBrush="{DynamicResource CardEdge}" Background="{DynamicResource CardFill}" Margin="0,16,0,0">
           <Grid>
             <Border x:Name="Glow" CornerRadius="19" />
             <StackPanel Margin="16,16,16,22">

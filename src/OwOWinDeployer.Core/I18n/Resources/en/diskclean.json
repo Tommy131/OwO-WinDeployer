@@ -1,7 +1,7 @@
 {
   "clean.failed": "Could not finish: {0}",
   "clean.title": "Disk cleanup",
-  "clean.subtitle": "Clear system and app caches, what developer tools and AI assistants leave behind, and build output in your projects. Scan first, tick, then confirm; nothing is deleted before that.",
+  "clean.subtitle": "Clear caches, leftovers and build output. Nothing is deleted before you confirm.",
   "clean.tab.cache": "Caches and leftovers",
   "clean.tab.project": "Build output and agent worktrees",
   "clean.scan": "Scan",
@@ -11,7 +11,7 @@
   "clean.scanning": "Scanning…",
   "clean.cancelled": "Scan cancelled",
   "clean.selected": "{0} selected, {1} · {2} found",
-  "clean.adminHint": "Not running as administrator: entries marked as needing it can only be cleared in part, and may show less than they hold.",
+  "clean.adminHint": "Run as administrator to clean more thoroughly.",
   "clean.drive.free": "{0} free of {1}",
   "clean.cache.note": "Press Scan to measure what can be cleared",
   "clean.cache.empty": "Nothing to clean up",
@@ -32,7 +32,7 @@
   "clean.busy.title": "Cleaning",
   "clean.busy.body": "Cleaning the {0} selected entries; large folders can take a few minutes.",
   "clean.done": "Freed {0} ({1} files deleted).",
-  "clean.done.skipped": "{0} skipped: in use, access denied or changed since the scan. Close the programs involved and try again.",
+  "clean.done.skipped": "{0} skipped because they are in use. Close the programs and try again.",
   "clean.group.system": "Windows",
   "clean.group.apps": "Browsers and apps",
   "clean.group.dev": "Developer tool caches",
@@ -129,5 +129,7 @@
   "clean.item.agent-browsers.name": "Automation browsers",
   "clean.item.agent-browsers.desc": "Browsers Playwright and Puppeteer downloaded; fetched again when tests run",
   "clean.item.hf-models.name": "AI model and dataset cache",
-  "clean.item.hf-models.desc": "Hugging Face and PyTorch downloads, usually large"
+  "clean.item.hf-models.desc": "Hugging Face and PyTorch downloads, usually large",
+  "clean.empty.title": "Scan first to see what can be cleaned",
+  "clean.empty.hint": "Scanning only measures sizes and deletes nothing."
 }

@@ -1,7 +1,7 @@
 {
   "clean.failed": "操作没有完成：{0}",
   "clean.title": "磁盘清理",
-  "clean.subtitle": "清理系统与应用缓存、开发工具和 AI 助手的残留，以及项目里的构建产物。先扫描、再勾选、确认后才删除。",
+  "clean.subtitle": "清理缓存、残留和构建产物。先扫描，勾选确认后才删除。",
   "clean.tab.cache": "缓存与残留",
   "clean.tab.project": "项目构建产物与 Agent 工作区",
   "clean.scan": "扫描",
@@ -11,7 +11,7 @@
   "clean.scanning": "正在扫描 …",
   "clean.cancelled": "扫描已取消",
   "clean.selected": "已选 {0} 项，{1} · 共找到 {2}",
-  "clean.adminHint": "当前未以管理员身份运行：标「需管理员」的项目只能清掉一部分，数值也可能偏小。",
+  "clean.adminHint": "以管理员身份运行可以清理得更彻底。",
   "clean.drive.free": "剩余 {0} / 共 {1}",
   "clean.cache.note": "点击「扫描」统计可清理的内容",
   "clean.cache.empty": "没有发现可清理的内容",
@@ -32,7 +32,7 @@
   "clean.busy.title": "正在清理",
   "clean.busy.body": "正在清理选中的 {0} 项，内容多时可能需要几分钟。",
   "clean.done": "已释放 {0}（删除 {1} 个文件）。",
-  "clean.done.skipped": "有 {0} 处跳过：文件正在使用、权限不足或内容已发生变化。关闭相关程序后可再试。",
+  "clean.done.skipped": "有 {0} 处正在使用，已跳过。关闭相关程序后可以再试。",
   "clean.group.system": "Windows 系统",
   "clean.group.apps": "浏览器与应用",
   "clean.group.dev": "开发工具缓存",
@@ -129,5 +129,7 @@
   "clean.item.agent-browsers.name": "自动化测试浏览器",
   "clean.item.agent-browsers.desc": "Playwright / Puppeteer 下载的浏览器，再次测试时重新下载",
   "clean.item.hf-models.name": "AI 模型与数据集缓存",
-  "clean.item.hf-models.desc": "Hugging Face 和 PyTorch 下载的内容，体积通常很大"
+  "clean.item.hf-models.desc": "Hugging Face 和 PyTorch 下载的内容，体积通常很大",
+  "clean.empty.title": "先扫描，看看能清理多少",
+  "clean.empty.hint": "扫描只统计大小，不会删除任何东西。"
 }

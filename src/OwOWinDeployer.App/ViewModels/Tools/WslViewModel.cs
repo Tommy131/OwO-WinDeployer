@@ -78,7 +78,7 @@ public sealed class WslViewModel : LocalizedObject
         {
             Distros.Clear();
             Online.Clear();
-            Note = Localizer.T("wsl.msg.featureDisabled");
+            Note = "";   // the page itself says what to do
             return;
         }
 

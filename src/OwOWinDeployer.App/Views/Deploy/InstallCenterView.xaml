@@ -241,7 +241,7 @@
              VirtualizingPanel.ScrollUnit="Pixel">
       <ListBox.Template>
         <ControlTemplate TargetType="ListBox">
-          <ScrollViewer x:Name="Scroller" Padding="24,4,18,18" Focusable="False" CanContentScroll="True"
+          <ScrollViewer x:Name="Scroller" Padding="24,4,3,18" Focusable="False" CanContentScroll="True"
                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsPresenter />
           </ScrollViewer>
@@ -268,7 +268,7 @@
         <DataTemplate DataType="{x:Type deploy:CardRow}">
           <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource AppCard}" Focusable="False">
             <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              <ItemsPanelTemplate><UniformGrid Rows="1" Columns="{Binding DataContext.Columns, RelativeSource={RelativeSource AncestorType=UserControl}}" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
         </DataTemplate>
@@ -283,7 +283,7 @@
                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
     <!-- Covers the page until the first rows are on screen, so nothing can be clicked half-built. -->
-    <Border x:Name="Overlay" Grid.RowSpan="2" Background="{DynamicResource PageBg}">
+    <Border x:Name="Overlay" Grid.RowSpan="2" Background="{DynamicResource WindowBg}">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <ProgressBar IsIndeterminate="True" Width="220" Height="4" Foreground="{DynamicResource Accent}"
                      Background="{DynamicResource CardBg}" BorderThickness="0" />

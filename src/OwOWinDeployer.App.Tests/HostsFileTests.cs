@@ -43,7 +43,7 @@ public class HostsFileTests : IDisposable
         Assert.Null(error);
         Assert.False(created);
         Assert.Equal("本机", doc.Groups[0].Name);
-        Assert.Equal("备注", doc.Groups[0].Entries[0].Note);
+        Assert.Equal("", doc.Groups[0].Entries[0].Note);   // kept by HostsNotes, not in the file
         Assert.Contains("kept", doc.Prefix);
 
         var second = HostsFile.Write(doc, path, FileOf("bak"), requireAdmin: false);
@@ -74,6 +74,30 @@ public class HostsFileTests : IDisposable
         Assert.True(Contains(System.IO.File.ReadAllBytes(result.BackupPath!), comment));
         Assert.True(Contains(System.IO.File.ReadAllBytes(path), comment));
         Assert.Contains("127.0.0.1 localhost", HostsFile.Read(path, "Imported").Doc.Prefix);
+    }
+
+    [Fact]
+    public void Notes_AreKeptOutsideTheFile_AndForgottenWithTheirMapping()
+    {
+        var path = FileOf("hosts-notes.json");
+        var doc = Sample();
+        new HostsNotes(path).Save(doc);
+
+        doc.Groups[0].Entries[0].Note = "";
+        new HostsNotes(path).Attach(doc);
+        Assert.Equal("备注", doc.Groups[0].Entries[0].Note);
+
+        // Removed on the page only: the change can still be given up, so the note waits for the write.
+        var removed = new HostsDocument();
+        new HostsNotes(path).Save(removed);
+        doc.Groups[0].Entries[0].Note = "";
+        new HostsNotes(path).Attach(doc);
+        Assert.Equal("备注", doc.Groups[0].Entries[0].Note);
+
+        new HostsNotes(path).Save(removed, prune: true);
+        doc.Groups[0].Entries[0].Note = "";
+        new HostsNotes(path).Attach(doc);
+        Assert.Equal("", doc.Groups[0].Entries[0].Note);
     }
 
     [Fact]

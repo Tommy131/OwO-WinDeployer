@@ -5,6 +5,7 @@
 
   <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
   <FontFamily x:Key="TitleFont">Segoe UI</FontFamily>
+  <FontFamily x:Key="MonoFont">Consolas</FontFamily>
   <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
   <sys:Double x:Key="TitleSize">20</sys:Double>
   <sys:Double x:Key="Fs.10">10</sys:Double>

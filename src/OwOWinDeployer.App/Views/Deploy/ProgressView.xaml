@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Deploy.ProgressView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -67,7 +68,7 @@
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding CurrentLabel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Text="{Binding Current}" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" />
-          <TextBlock Text="{Binding LiveProgress}" FontFamily="Consolas" FontSize="12"
+          <TextBlock Text="{Binding LiveProgress}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                      Foreground="{DynamicResource Accent}" Margin="0,3,0,0" />
         </StackPanel>
         <Button Content="{DynamicResource S.common.cancel}" Style="{StaticResource DangerButton}" Command="{Binding CancelCommand}"
@@ -78,6 +79,11 @@
 
     <!-- Task list -->
     <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,4,14,4" Margin="0,12,0,0">
+      <Grid>
+      <common:EmptyState Glyph="&#xE896;" Title="{DynamicResource S.progress.empty.title}" Hint="{DynamicResource S.progress.empty.hint}"
+                         Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVis}}">
+        <Button Style="{StaticResource InfoButton}" Height="32" Padding="16,0" Content="{DynamicResource S.progress.empty.go}" Command="{Binding OpenInstallCommand}" />
+      </common:EmptyState>
       <!-- Margin right -10 / Padding right 10: scrollbar hugs the card's right edge, rows stay put. -->
       <ScrollViewer x:Name="TaskScroller" VerticalScrollBarVisibility="Auto" Margin="0,0,-10,0" Padding="0,0,10,0">
         <ItemsControl ItemsSource="{Binding Items}">
@@ -112,7 +118,7 @@
                     <ItemsControl ItemsSource="{Binding Details}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{DynamicResource Fs.11h}"
+                          <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource Fs.11h}"
                                      Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,1" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
@@ -138,12 +144,13 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </ScrollViewer>
+      </Grid>
     </Border>
 
-    <!-- Log -->
-    <Border Grid.Row="4" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,12,0,0" MaxHeight="120">
+    <!-- Log: only once there is one -->
+    <Border Grid.Row="4" Visibility="{Binding HasLog, Converter={StaticResource BoolToVis}}" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,12,0,0" MaxHeight="120">
       <ScrollViewer x:Name="LogScroller" VerticalScrollBarVisibility="Auto">
-        <TextBlock Text="{Binding Log}" FontFamily="Consolas" FontSize="12"
+        <TextBlock Text="{Binding Log}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
       </ScrollViewer>
     </Border>

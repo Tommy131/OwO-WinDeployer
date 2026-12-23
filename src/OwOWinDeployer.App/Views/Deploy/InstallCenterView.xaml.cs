@@ -10,8 +10,8 @@ namespace OwOWinDeployer.App.Views.Deploy;
 
 public partial class InstallCenterView : UserControl
 {
-    // Tile width plus its right margin; the list's side padding and scroll bar take the rest.
-    private const double TileSlot = 198, SideSpace = 54;
+    // The narrowest tile plus its right margin; the list's side padding and scroll bar take the rest. Tiles share the line.
+    private const double TileSlot = 198, SideSpace = 38;
 
     private bool _ready;
     private bool _unloading;

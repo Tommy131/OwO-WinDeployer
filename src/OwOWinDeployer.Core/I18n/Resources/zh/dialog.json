@@ -3,7 +3,7 @@
   "dialog.busy.warning": "请勿关闭软件，任务完成后此窗口会自动消失。",
   "dialog.close.title": "关闭 OwO! Win Deployer",
   "dialog.close.q": "要退出程序，还是最小化到后台常驻？",
-  "dialog.close.desc": "「后台常驻」会将窗口收起到系统托盘，程序继续在后台运行；点击托盘图标即可重新打开。",
+  "dialog.close.desc": "留在后台时，点任务栏右侧的图标就能重新打开。",
   "dialog.close.remember": "记住我的选择（可在「设置」中修改）",
   "dialog.close.tray": "最小化到后台",
   "dialog.close.exit": "退出程序"

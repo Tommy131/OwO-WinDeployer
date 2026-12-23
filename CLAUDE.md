@@ -26,6 +26,7 @@ M1 引擎打通（CLI）→ M2 配置同步+导出 → M3 WPF GUI（软件安装
 - **历史分支**：`pro` 的功能已压缩合并进 `main`，该分支与 `custom/*` 仅作存档：不要在其上开发新功能，也不要推送到公开仓库或删除（`pro` 的历史含内部资料；标签 `v1.3.1.5` 指向 `pro` 的提交，因此不要对公开仓库执行 `git push --tags`）。
 - 加软件 = 改 `catalog.json`（主清单）+ `catalog/i18n/{en,de}.json`（软件 `summary` 译文，zh 用 catalog.json 原文），不动引擎。
 - **两套界面风格**：经典（默认）与清透，在「设置 → 外观」里即时切换（`UiStyle`，设计见 `docs/DESIGN.md` §22）。控件模板、圆角、字体在 `Skins/{Classic,Clear}.xaml`，颜色在 `Services/Infra/Skin.cs`，**两边的键必须一致**；`App.xaml` 的样式只引用键，不写死模板。页面里不写死圆角、图标字体和标题字号：用 `{DynamicResource R.<经典值>}`、`{DynamicResource IconFont}`、`{DynamicResource TitleSize}`；代码里用 `Skin.Radius()`、`Skin.IconFont`。经典版的取值不要改。改后跑 `SkinTests`（键一致、清透版对比度）。
+- **界面文字与布局**：规则见 `docs/DESIGN.md` §22.4。说明只写一句；空白区域用 `EmptyState`；同类卡片用 `FillGrid`；启用/停用用开关；次要操作放进 `MenuButton` 菜单；等宽字体用 `{DynamicResource MonoFont}`。
 - 加内置桌宠 = 在 `src/OwOWinDeployer.App/Services/Pets/BuiltIn/` 加一个 `.pet.json`（三语台词）+ `PetLibrary.BuiltInIds` 加 id；格式见 `docs/wiki/Desktop-Pet-zh.md`。大家投稿的放 `pets/` 并登记到 `pets/index.json`。
 - 加界面文案 = 在 `src/OwOWinDeployer.Core/I18n/Resources/{en,zh,de}/<area>.json` 三语同步加 key（保持键集一致），XAML 用 `{DynamicResource S.<key>}`，代码用 `Localizer.T/Format`。改后跑 `scripts/check-i18n.ps1` 校验三语键对齐。
 - Core 中匹配外部工具输出的中文（如 winget stdout 的 `Contains("已是最新")`）**绝不本地化**（已加 `// MATCHED:` 注释）。

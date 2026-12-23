@@ -21,7 +21,7 @@
   "nav.cloudflare": "Cloudflare DDNS",
   "nav.wsl": "WSL",
   "nav.tweaks": "系统调优",
-  "nav.hosts": "Hosts 代理",
+  "nav.hosts": "Hosts 映射",
   "nav.advancedTools": "高级工具",
   "nav.launcher": "快速启动",
   "nav.logs": "日志",

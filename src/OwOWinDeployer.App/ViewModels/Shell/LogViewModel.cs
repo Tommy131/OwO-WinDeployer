@@ -25,7 +25,8 @@ public sealed class LogViewModel : LocalizedObject
     }
 
     private string _text = "";
-    public string Text { get => _text; private set => Set(ref _text, value); }
+    public string Text { get => _text; private set { if (Set(ref _text, value)) OnPropertyChanged(nameof(IsEmpty)); } }
+    public bool IsEmpty => _text.Length == 0;
 
     private void Refresh() => Text = AuditLog.ReadTail();
 

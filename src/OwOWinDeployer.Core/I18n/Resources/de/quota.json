@@ -1,6 +1,6 @@
 {
   "quota.title": "KI-Kontingente",
-  "quota.subtitle": "Zeigt, was von KI-Abos und API-Guthaben übrig ist. Aktualisiert beim Öffnen dieser Seite oder des Tier-Panels, nie im Hintergrund.",
+  "quota.subtitle": "Verbleibende KI-Kontingente und API-Guthaben ansehen.",
   "quota.refresh": "Aktualisieren",
   "quota.add": "Konto hinzufügen",
   "quota.remove": "Entfernen",
@@ -8,12 +8,12 @@
   "quota.provider": "Dienst",
   "quota.name": "Name (optional, zur Unterscheidung)",
   "quota.folder": "Konfigurationsordner (optional, für ein zweites Konto)",
-  "quota.cliHint": "Fragt das installierte {0} nach dem dort angemeldeten Konto. Diese App liest keine Zugangsdaten. Für ein weiteres Konto geben Sie dessen Konfigurationsordner an.",
-  "quota.keyHint": "Der API-Schlüssel wird von Windows verschlüsselt auf diesem Computer gespeichert und nur für die Guthabenabfrage bei diesem Dienst verwendet.",
+  "quota.cliHint": "Nutzt das installierte {0}. Für ein zweites Konto dessen Konfigurationsordner angeben.",
+  "quota.keyHint": "Verschlüsselt auf diesem PC, nur zum Abfragen des Guthabens.",
   "quota.keyMissing": "Geben Sie den API-Schlüssel ein",
   "quota.folderMissing": "Dieser Konfigurationsordner existiert nicht",
-  "quota.empty": "Noch keine Konten. Unterstützt werden Claude Code, Codex, DeepSeek, Kimi und OpenRouter, auch mit mehreren Konten.",
-  "quota.privacy": "Die Kontingente von Claude Code und Codex werden von deren offiziellen Programmen abgefragt; diese App berührt keine Zugangsdaten. Antigravity bietet keine offizielle Abfrage und wird noch nicht unterstützt.",
+  "quota.empty": "Unterstützt werden Claude Code, Codex, DeepSeek, Kimi und OpenRouter.",
+  "quota.privacy": "Claude Code und Codex werden über ihre eigenen Programme abgefragt; Ihre Anmeldung sieht diese App nie.",
   "quota.kimiChina": "Kimi (China)",
   "quota.kimiGlobal": "Kimi (international)",
   "quota.balance": "Guthaben",
@@ -42,6 +42,7 @@
   "quota.setTotal": "Gesamtbetrag",
   "quota.setTotalBody": "Wie hoch ist der volle Betrag von „{0}“?\nLeer lassen, um ab dem Guthaben nach der letzten Aufladung zu zählen.",
   "quota.badTotal": "Geben Sie eine Zahl größer als 0 ein",
-  "quota.totalSeen": "Dieser Dienst meldet nur das Guthaben. Als Gesamtbetrag gilt das Guthaben nach der letzten von dieser App bemerkten Aufladung.",
-  "quota.totalOwn": "Den Gesamtbetrag haben Sie festgelegt."
+  "quota.totalSeen": "Die Gesamtsumme ist das Guthaben nach der letzten Aufladung.",
+  "quota.totalOwn": "Den Gesamtbetrag haben Sie festgelegt.",
+  "quota.empty.title": "Noch keine Konten"
 }

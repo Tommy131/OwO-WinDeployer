@@ -1,6 +1,6 @@
 {
   "typing.title": "打字测速",
-  "typing.subtitle": "照着文字输入，从第一个字开始计时。中文按每分钟字数计算，英文和德文按每 5 个字符算一个词。",
+  "typing.subtitle": "照着输入，从第一个字开始计时。",
   "typing.language": "测试语言",
   "typing.duration": "时长",
   "typing.time": "剩余时间",

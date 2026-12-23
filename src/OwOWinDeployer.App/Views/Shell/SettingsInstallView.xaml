@@ -51,7 +51,7 @@
         <StackPanel IsEnabled="{Binding ProxyEnabled}" Margin="0,8,0,0">
           <TextBlock Text="{DynamicResource S.settings.proxy.url}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
           <TextBox Text="{Binding ProxyUrl, UpdateSourceTrigger=PropertyChanged}" b:InputFilter.Mode="proxy"
-                   Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" FontFamily="Consolas" />
+                   Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" FontFamily="{DynamicResource MonoFont}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
           <Button Content="{DynamicResource S.settings.proxy.save}" Style="{StaticResource PrimaryButton}"

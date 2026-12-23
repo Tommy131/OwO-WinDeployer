@@ -3,7 +3,7 @@
   "progress.clearConfirmBody": "Alle Fortschrittsaufzeichnungen löschen? Dies löscht auch die Datei progress.jsonl und kann nicht rückgängig gemacht werden.",
   "progress.clearConfirmTitle": "Aufzeichnungen leeren",
   "progress.clearRecords": "Aufzeichnungen leeren",
-  "progress.clearRecordsTip": "Die Bildschirmaufzeichnungen leeren und progress.jsonl löschen (Bestätigung erforderlich, nicht umkehrbar)",
+  "progress.clearRecordsTip": "Kann nicht rückgängig gemacht werden",
   "progress.currentLabel": "{0} läuft gerade",
   "progress.doneSummary": "Fertig · {0} erfolgreich · {1} fehlgeschlagen",
   "progress.dur.minSec": "{0} Min {1} s",
@@ -25,5 +25,9 @@
   "progress.tile.running": "In Bearbeitung",
   "progress.time.start": "Gestartet {0}",
   "progress.totalLog": "Gesamtprotokoll",
-  "progress.totalLogTip": "Die eigenständige Gesamtprotokolldatei progress.jsonl öffnen (ein JSON-Datensatz pro Aufgabe)"
+  "progress.totalLogTip": "Vollständige Protokolldatei öffnen",
+  "progress.idle": "Keine laufenden Aufgaben",
+  "progress.empty.title": "Noch keine Aufgaben",
+  "progress.empty.hint": "Beim Installieren, Aktualisieren oder Entfernen erscheinen hier Fortschritt und Ergebnisse.",
+  "progress.empty.go": "Software auswählen"
 }

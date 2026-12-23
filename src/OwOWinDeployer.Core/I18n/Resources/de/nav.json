@@ -21,7 +21,7 @@
   "nav.cloudflare": "Cloudflare DDNS",
   "nav.wsl": "WSL",
   "nav.tweaks": "System-Tuning",
-  "nav.hosts": "Hosts",
+  "nav.hosts": "Hosts-Zuordnungen",
   "nav.advancedTools": "Erweiterte Tools",
   "nav.launcher": "Schnellstart",
   "nav.logs": "Protokolle",

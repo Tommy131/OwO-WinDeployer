@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Net.SiteTestTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <Grid Margin="0,0,24,0">
     <Grid.RowDefinitions>
@@ -35,6 +36,8 @@
           </StackPanel>
           <TextBlock Style="{StaticResource ToolStatus}" Text="{Binding Status}" />
         </DockPanel>
+        <Grid>
+        <common:EmptyState Glyph="&#xE9D9;" Title="{DynamicResource S.nettools.empty.title}" Hint="{DynamicResource S.nettools.empty.site}" Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVis}}" />
         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
           <StackPanel Margin="14,0,14,10">
             <TextBlock Text="{DynamicResource S.nettools.site.security}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,4" />
@@ -46,7 +49,7 @@
                       <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="210" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource OkFg}" Margin="0,2,0,0" />
                       <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,10,0" />
-                      <TextBlock x:Name="Value" Grid.Column="2" Text="{Binding Value}" FontFamily="Consolas" FontSize="12"
+                      <TextBlock x:Name="Value" Grid.Column="2" Text="{Binding Value}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                                  Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
                     </Grid>
                   </Border>
@@ -69,7 +72,7 @@
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="232" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock Text="{Binding Name}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,10,0" />
-                      <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="Consolas" FontSize="12"
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                                  Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
                     </Grid>
                   </Border>
@@ -78,6 +81,7 @@
             </ItemsControl>
           </StackPanel>
         </ScrollViewer>
+        </Grid>
       </DockPanel>
     </Border>
   </Grid>

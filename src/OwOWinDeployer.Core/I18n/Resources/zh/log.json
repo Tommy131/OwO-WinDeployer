@@ -4,10 +4,12 @@
   "log.clear.confirmTitle": "清空日志",
   "log.clear.tip": "清空 app.log（不可恢复）",
   "log.openFolder": "打开目录",
-  "log.subtitle": "全局审计记录：应用启动、安装 / 更新 / 卸载 / 启动、设置与环境变量变更等。",
+  "log.subtitle": "记录安装、更新、设置等操作。",
   "log.title": "日志",
   "log.viewer.clear": "清空日志",
   "log.viewer.clearConfirmBody": "确定清空日志文件？\n{0}\n\n（不可恢复）",
   "log.viewer.openFolder": "打开所在文件夹",
-  "log.viewer.titleSuffix": "{0} · 日志"
+  "log.viewer.titleSuffix": "{0} · 日志",
+  "log.empty.title": "还没有记录",
+  "log.empty.hint": "安装、更新或修改设置后，会记录在这里。"
 }
