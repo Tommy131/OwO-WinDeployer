@@ -22,5 +22,10 @@
   "welcome.notice": "Danke, dass du OwO! Win Deployer nutzt. Dies ist die kostenlose Open-Source Community Edition — nur für den privaten Studien- und Forschungsgebrauch; kommerzielle Nutzung ist nicht gestattet. Ohne jegliche Gewährleistung; die Nutzung erfolgt auf eigenes Risiko. Wenn es dir hilft, freue ich mich über einen Stern oder eine Spende!",
   "welcome.contact.title": "Kontakt & Unterstützung",
   "welcome.btn.ok": "Verstanden",
-  "welcome.btn.donate": "Autor unterstützen"
+  "welcome.btn.donate": "Autor unterstützen",
+  "logo.before": "Altes Symbol",
+  "logo.after": "Neues Symbol",
+  "logo.title": "Wir haben ein neues Symbol",
+  "logo.body": "Es ist noch die Eule, die Sie kennen, jetzt ist sie selbst ein Werkzeugkasten: mit Griff auf dem Kopf und dem Schnabel als Verschluss. Es ist dieselbe App; Funktionen, Einstellungen und Daten bleiben.",
+  "logo.pinned": "Taskleiste oder Desktop zeigen vielleicht noch das alte Symbol. Heften Sie die App neu an, um es zu aktualisieren."
 }

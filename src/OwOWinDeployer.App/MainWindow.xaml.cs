@@ -276,9 +276,12 @@ public partial class MainWindow : Window
         try
         {
             var s = SettingsStore.Load();
-            if (string.Equals(s.LastWelcomedVersion, AppInfo.Version, StringComparison.Ordinal)) return;
+            // One window for both: the news of an update, and that the icon has changed.
+            var newLogo = LogoChangeView.ShouldShow(s, firstRun: s.UsageLevel == null);
+            if (!s.LogoChangeSeen) { s.LogoChangeSeen = true; SettingsStore.Save(s); }
+            if (!newLogo && string.Equals(s.LastWelcomedVersion, AppInfo.Version, StringComparison.Ordinal)) return;
             bool firstRun = string.IsNullOrEmpty(s.LastWelcomedVersion);
-            new Views.Common.WelcomeDialog(firstRun) { Owner = this }.ShowDialog();
+            new Views.Common.WelcomeDialog(firstRun, newLogo) { Owner = this }.ShowDialog();
             var s2 = SettingsStore.Load();
             s2.LastWelcomedVersion = AppInfo.Version;
             SettingsStore.Save(s2);

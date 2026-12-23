@@ -22,5 +22,10 @@
   "welcome.notice": "Thanks for using OwO! Win Deployer. This is the free open-source Community Edition — for personal study and research only; commercial use is not permitted. It comes with no warranty, so you use it at your own risk. If it helps you, a star or a donation is very welcome!",
   "welcome.contact.title": "Contact & support",
   "welcome.btn.ok": "Got it",
-  "welcome.btn.donate": "Support the author"
+  "welcome.btn.donate": "Support the author",
+  "logo.before": "Old icon",
+  "logo.after": "New icon",
+  "logo.title": "We have a new icon",
+  "logo.body": "It is still the owl you know, and now it is a toolbox itself: the handle on its head, the beak as the latch. This is the same app, with all your features, settings and data.",
+  "logo.pinned": "The taskbar or desktop may still show the old icon. Pin the app again to update it."
 }

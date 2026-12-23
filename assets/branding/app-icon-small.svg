@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>OwO! Win Deployer</title>
+<!-- The app icon below 32 px: larger eyes, a thicker handle, no fine detail. Run scripts/build-icon.ps1 after a change. -->
+<defs>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AA6FF"/><stop offset=".55" stop-color="#1D74F2"/><stop offset="1" stop-color="#0A55DC"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1160E4"/><stop offset="1" stop-color="#0A3FB4"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4FF"/><stop offset="1" stop-color="#3F8DF8"/></linearGradient>
+<linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFBE55"/><stop offset="1" stop-color="#FF7414"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4EEFF"/></linearGradient>
+</defs><path d="M166 176 V110 C166 66 192 40 236 40 H276 C320 40 346 66 346 110 V176" fill="none" stroke="url(#h)" stroke-width="48"/>
+<path d="M36 118 C30 80 60 68 88 92 C126 126 164 142 218 146 H294 C348 142 386 126 424 92 C452 68 482 80 476 118 V372 C476 440 440 476 372 476 H140 C72 476 36 440 36 372 Z" fill="url(#b)"/>
+<path d="M36 298 H476 V372 C476 440 440 476 372 476 H140 C72 476 36 440 36 372 Z" fill="url(#d)"/>
+<circle cx="148" cy="264" r="94" fill="url(#w)"/><circle cx="158" cy="267" r="56.4" fill="#0B1F4B"/><circle cx="364" cy="264" r="94" fill="url(#w)"/><circle cx="354" cy="267" r="56.4" fill="#0B1F4B"/><path d="M229 262 H283 C299 262 308 275 303 290 L280 354 C271 377 241 377 232 354 L209 290 C204 275 213 262 229 262 Z" fill="url(#o)"/>
+</svg>

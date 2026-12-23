@@ -109,6 +109,8 @@
 
   <!-- The built-in desktop pets, in the same format as pets made by users. -->
   <ItemGroup>
+    <Resource Include="..\..\assets\branding\app-icon.png" Link="app-icon.png" />
+    <Resource Include="..\..\assets\branding\app-icon-before.png" Link="app-icon-before.png" />
     <EmbeddedResource Include="Services\Pets\BuiltIn\*.pet.json" LogicalName="Pets.%(Filename)%(Extension)" />
   </ItemGroup>
 

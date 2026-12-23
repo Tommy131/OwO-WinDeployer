@@ -15,7 +15,8 @@ namespace OwOWinDeployer.App.Views.Common;
 /// channels. Purely informational — a single OK closes it; the caller records the version so it won't repeat.</summary>
 public sealed class WelcomeDialog : Window
 {
-    public WelcomeDialog(bool firstRun)
+    /// <param name="newLogo">Begin with the change from the old icon to the new one.</param>
+    public WelcomeDialog(bool firstRun, bool newLogo = false)
     {
         Title = Localizer.T("welcome.title");
         Width = 560;
@@ -37,6 +38,7 @@ public sealed class WelcomeDialog : Window
             TextWrapping = TextWrapping.Wrap,
         });
         root.Children.Add(titleRow);
+        if (newLogo) root.Children.Add(new LogoChangeView { Margin = new Thickness(0, 14, 0, 0) });
 
         var edition = new Border
         {
@@ -90,7 +92,9 @@ public sealed class WelcomeDialog : Window
         bar.Children.Add(ok);
         root.Children.Add(bar);
 
-        Content = root;
+        // On a small screen the buttons stay within reach.
+        MaxHeight = SystemParameters.WorkArea.Height - 40;
+        Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
     }
 
