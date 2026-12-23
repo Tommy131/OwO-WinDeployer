@@ -72,10 +72,10 @@
       <Grid x:Name="Screen">
         <v:CodeRain x:Name="Rain" />
         <v:TerminalSurface x:Name="Surface" />
-        <!-- Invisible IME/keyboard sink: a bare FrameworkElement has no TSF text store, so IME-composed CJK
-             never commits to the surface. This 1-pixel-wide transparent TextBox holds focus, lets the IME compose, and
-             forwards committed text + key sequences to the active session.
-             It follows the terminal cursor, one cell high, so the input method opens its window below that line.
+        <!-- IME/keyboard sink: a bare FrameworkElement has no TSF text store, so IME-composed CJK never commits
+             to the surface. This TextBox holds focus, lets the IME compose, and forwards committed text + key
+             sequences to the active session. It follows the terminal cursor, one cell high: 1 pixel wide and
+             transparent, except while the input method composes, when it shows the unfinished text there.
              The Canvas keeps its position out of the layout: a margin would hold the grid at its old size when
              the window shrinks. -->
         <Canvas>

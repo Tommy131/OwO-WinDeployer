@@ -36,15 +36,13 @@ public sealed class TerminalSurface : FrameworkElement
 
     public TerminalSurface()
     {
-        Focusable = true;
-        FocusVisualStyle = null;
         ClipToBounds = true;
         Cursor = Cursors.IBeam;
         SnapsToDevicePixels = true;
         Measure();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _timer.Tick += OnTick;
-        Loaded += (_, _) => { _timer.Start(); Focus(); };
+        Loaded += (_, _) => _timer.Start();
         Unloaded += (_, _) => _timer.Stop();
     }
 
@@ -85,7 +83,7 @@ public sealed class TerminalSurface : FrameworkElement
         var v = _screen.Version;
         // Snap to the bottom whenever new output arrives, so a streaming command stays in view.
         if (v != _lastVersion) { _scrollOffset = 0; _lastVersion = v; InvalidateVisual(); }
-        if (++_caretTick >= 16) { _caretTick = 0; _caretOn = !_caretOn; if (Active) InvalidateVisual(); }
+        if (++_caretTick >= 16) { _caretTick = 0; _caretOn = !_caretOn; if (InputFocused) InvalidateVisual(); }
     }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
@@ -118,8 +116,8 @@ public sealed class TerminalSurface : FrameworkElement
     }
 
     // ── palette ─────────────────────────────────────────────────────────────────
-    private Color DefaultBg => _hacker ? Color.FromRgb(0x06, 0x0A, 0x06) : ResColor("CardBg", Color.FromRgb(0x1E, 0x1E, 0x1E));
-    private Color DefaultFg => _hacker ? Color.FromRgb(0x3D, 0xFF, 0x74) : ResColor("TextPrimary", Color.FromRgb(0xDD, 0xDD, 0xDD));
+    internal Color DefaultBg => _hacker ? Color.FromRgb(0x06, 0x0A, 0x06) : ResColor("CardBg", Color.FromRgb(0x1E, 0x1E, 0x1E));
+    internal Color DefaultFg => _hacker ? Color.FromRgb(0x3D, 0xFF, 0x74) : ResColor("TextPrimary", Color.FromRgb(0xDD, 0xDD, 0xDD));
     private Color CursorColor => _hacker ? Color.FromRgb(0x8C, 0xFF, 0xB0) : ResColor("Accent", Color.FromRgb(0x4D, 0x9D, 0xFF));
 
     private static Color ResColor(string key, Color fallback)
@@ -192,7 +190,7 @@ public sealed class TerminalSurface : FrameworkElement
             }
         }
 
-        if (frame.CursorVisible && Active && _caretOn)
+        if (frame.CursorVisible && InputFocused && _caretOn)
         {
             var cx = frame.CursorX * _cw;
             var cy = frame.CursorY * _ch;
@@ -237,10 +235,10 @@ public sealed class TerminalSurface : FrameworkElement
     // ── input ────────────────────────────────────────────────────────────────
     // Keyboard + IME text is captured by a hidden TextBox in the host view (a bare FrameworkElement has no
     // TSF text store, so IME-composed CJK never commits to it). The view forwards that TextBox's committed
-    // text via SendText and its key events via HandleKey; this surface stays display-only for input.
+    // text via SendText and its key events via HandleKey. This surface is not focusable: with the focus on it,
+    // the input method has no text field and opens its window in the corner of the screen.
 
-    /// <summary>True while the host's hidden input box holds focus — drives caret blink and the "snap to
-    /// bottom on new output" behavior even though this element itself isn't keyboard-focused.</summary>
+    /// <summary>True while the host's hidden input box holds focus — the cursor is drawn only then.</summary>
     public bool InputFocused
     {
         get => _inputFocused;
@@ -248,15 +246,13 @@ public sealed class TerminalSurface : FrameworkElement
     }
     private bool _inputFocused;
 
-    private bool Active => IsFocused || _inputFocused;
-
     /// <summary>Raised on click so the host can move keyboard/IME focus to its hidden input box.</summary>
     public event Action? FocusRequested;
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         FocusRequested?.Invoke();
-        Focus();
+        e.Handled = true;   // nothing further up may take the focus back
         base.OnMouseDown(e);
     }
 
@@ -274,19 +270,6 @@ public sealed class TerminalSurface : FrameworkElement
     public void SendText(string text)
     {
         if (!string.IsNullOrEmpty(text) && text != "\x1b") Send?.Invoke(text);
-    }
-
-    protected override void OnTextInput(TextCompositionEventArgs e)
-    {
-        // Fallback for the rare case this element itself is focused (normally the host's input box owns text).
-        if (!string.IsNullOrEmpty(e.Text) && e.Text != "\x1b") { Send?.Invoke(e.Text); e.Handled = true; }
-        base.OnTextInput(e);
-    }
-
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        HandleKey(e);
-        base.OnPreviewKeyDown(e);
     }
 
     /// <summary>Translate a key into the VT byte sequence the shell expects (arrows, Home/End, Ctrl+letter,
