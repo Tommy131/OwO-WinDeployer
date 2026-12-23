@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.proc.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.proc.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.proc.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -51,38 +51,38 @@
                       <ContextMenu Style="{StaticResource ThemedContextMenu}">
                         <MenuItem Header="{Binding ExpandMenuLabel}" Style="{StaticResource ThemedMenuItem}"
                                   Command="{Binding ToggleCommand}">
-                          <MenuItem.Icon><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          <MenuItem.Icon><TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                         </MenuItem>
                         <Separator Style="{StaticResource ThemedSeparator}" />
                         <MenuItem Header="{DynamicResource S.proc.menu.restart}" Style="{StaticResource ThemedMenuItem}"
                                   Visibility="{Binding IsCatalog, Converter={StaticResource BoolToVis}}"
                                   Command="{Binding PlacementTarget.Tag.RestartCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                          <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
+                          <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{DynamicResource S.proc.menu.endAll}" Style="{StaticResource ThemedMenuItem}"
                                   Command="{Binding PlacementTarget.Tag.EndAllCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                          <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                          <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
                         </MenuItem>
                         <Separator Style="{StaticResource ThemedSeparator}" />
                         <MenuItem Header="{DynamicResource S.proc.menu.openLocation}" Style="{StaticResource ThemedMenuItem}"
                                   Command="{Binding PlacementTarget.Tag.OpenGroupFileLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                          <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{DynamicResource S.proc.menu.properties}" Style="{StaticResource ThemedMenuItem}"
                                   Command="{Binding PlacementTarget.Tag.ShowGroupPropertiesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                          <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                         </MenuItem>
                       </ContextMenu>
                     </Border.ContextMenu>
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding ExpandGlyph}" FontSize="10" Width="18" TextAlignment="Center"
+                      <TextBlock Text="{Binding ExpandGlyph}" FontSize="{DynamicResource Fs.10}" Width="18" TextAlignment="Center"
                                  Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                       <Grid Width="26" Height="26" Margin="2,0,0,0">
-                        <Border CornerRadius="6" Background="{DynamicResource PageBg}"
+                        <Border CornerRadius="{DynamicResource R.6}" Background="{DynamicResource PageBg}"
                                 Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
                           <TextBlock Text="{Binding Badge}" FontSize="13" FontWeight="SemiBold"
                                      Foreground="{DynamicResource TextSecondary}"
@@ -118,10 +118,10 @@
                       <ColumnDefinition Width="92" />
                       <ColumnDefinition Width="64" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{DynamicResource S.proc.col.proc}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="1" Text="PID" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="2" Text="CPU" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="3" Text="{DynamicResource S.proc.col.mem}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Grid.Column="0" Text="{DynamicResource S.proc.col.proc}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Grid.Column="1" Text="PID" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Grid.Column="2" Text="CPU" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Grid.Column="3" Text="{DynamicResource S.proc.col.mem}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding Processes}">
                     <ItemsControl.ItemTemplate>
@@ -142,17 +142,17 @@
                               <MenuItem Header="{DynamicResource S.proc.menu.endTask}" Style="{StaticResource ThemedMenuItem}"
                                         Command="{Binding PlacementTarget.Tag.EndProcessCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                         CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                                <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                                <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
                               </MenuItem>
                               <MenuItem Header="{DynamicResource S.proc.menu.openLocation}" Style="{StaticResource ThemedMenuItem}"
                                         Command="{Binding PlacementTarget.Tag.OpenFileLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                         CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                                <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                                <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                               </MenuItem>
                               <MenuItem Header="{DynamicResource S.proc.menu.properties}" Style="{StaticResource ThemedMenuItem}"
                                         Command="{Binding PlacementTarget.Tag.ShowPropertiesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                         CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                                <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                                <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                               </MenuItem>
                             </ContextMenu>
                           </Grid.ContextMenu>

@@ -84,7 +84,7 @@
           <TextBlock Text="{DynamicResource S.ftp.server.log}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         </DockPanel>
         <TextBox x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
-                 FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent"
+                 FontFamily="Consolas" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  TextWrapping="NoWrap" Margin="6,0,2,6" />
       </Grid>

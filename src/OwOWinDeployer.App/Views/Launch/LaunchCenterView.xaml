@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.launcher.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.launcher.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.launcher.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -78,12 +78,12 @@
                           </Style>
                         </TextBlock.Style>
                       </TextBlock>
-                      <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                               Visibility="{Binding RunAsAdmin, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                        <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                       </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
+                    <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
                                Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
 

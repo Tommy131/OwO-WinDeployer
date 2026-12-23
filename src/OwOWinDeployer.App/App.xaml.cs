@@ -83,7 +83,7 @@ public partial class App : Application
         Localizer.SetLanguage(lang);
         LocalizationManager.Apply();
 
-        ThemeManager.Apply(ThemeManager.Parse(settings.Theme));
+        ThemeManager.Apply(ThemeManager.Parse(settings.Theme), Skin.Parse(settings.UiStyle));
 
         // Route downloads through the saved proxy (no-op / system default when disabled).
         OwOWinDeployer.Core.Net.HttpProxy.Apply(settings.ProxyEnabled, settings.ProxyUrl);
@@ -91,7 +91,7 @@ public partial class App : Application
         // Start the background hardware-temperature watchdog (no-op unless enabled in settings).
         TempMonitor.Configure(TempMonitorConfig.From(settings));
 
-        AuditLog.App($"应用启动 · 语言 {lang} · 主题 {settings.Theme ?? "system"}");
+        AuditLog.App($"应用启动 · 语言 {lang} · 主题 {settings.Theme ?? "system"} · 界面 {Skin.Key(ThemeManager.Style)}");
         base.OnStartup(e);
 
         // Listen for later launches asking us to surface, then create the main window ourselves

@@ -11,7 +11,7 @@
     </Grid.RowDefinitions>
 
     <Grid Grid.Row="0" Margin="0,0,0,12">
-      <TextBlock Text="{DynamicResource S.nav.progress}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="{DynamicResource S.nav.progress}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button Content="{DynamicResource S.progress.totalLog}" Style="{StaticResource MiniButton}" Command="{Binding OpenTotalLogCommand}"
                 ToolTip="{DynamicResource S.progress.totalLogTip}" />
@@ -31,28 +31,28 @@
         <ProgressBar Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="{Binding Percent}"
                      Foreground="{DynamicResource Accent}" Background="{DynamicResource PageBg}" BorderThickness="0" />
         <UniformGrid Columns="4" Margin="0,12,0,0">
-          <Border Background="{DynamicResource PageBg}" CornerRadius="8" Margin="0,0,6,0" Padding="8">
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Margin="0,0,6,0" Padding="8">
             <StackPanel>
               <TextBlock Text="{Binding OkCount}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.progress.tile.ok}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource S.progress.tile.ok}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
-          <Border Background="{DynamicResource PageBg}" CornerRadius="8" Margin="3,0" Padding="8">
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Margin="3,0" Padding="8">
             <StackPanel>
               <TextBlock Text="{Binding RunningCount}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.progress.tile.running}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource S.progress.tile.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
-          <Border Background="{DynamicResource PageBg}" CornerRadius="8" Margin="3,0" Padding="8">
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Margin="3,0" Padding="8">
             <StackPanel>
               <TextBlock Text="{Binding QueuedCount}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.progress.tile.queued}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource S.progress.tile.queued}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
-          <Border Background="{DynamicResource PageBg}" CornerRadius="8" Margin="6,0,0,0" Padding="8">
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Margin="6,0,0,0" Padding="8">
             <StackPanel>
               <TextBlock Text="{Binding FailedCount}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.progress.tile.failed}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+              <TextBlock Text="{DynamicResource S.progress.tile.failed}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
         </UniformGrid>
@@ -91,28 +91,28 @@
                 <StackPanel>
                   <Grid>
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding ExpandGlyph}" FontSize="10" Width="14" VerticalAlignment="Center"
+                      <TextBlock Text="{Binding ExpandGlyph}" FontSize="{DynamicResource Fs.10}" Width="14" VerticalAlignment="Center"
                                  Foreground="{DynamicResource TextTertiary}" />
                       <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding Method}" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+                      <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
                                  Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Border x:Name="Pill" HorizontalAlignment="Right" CornerRadius="10" Padding="9,2"
+                    <Border x:Name="Pill" HorizontalAlignment="Right" CornerRadius="{DynamicResource R.10}" Padding="9,2"
                             Background="{DynamicResource PageBg}">
-                      <TextBlock x:Name="PillText" Text="{Binding Status}" FontSize="11"
+                      <TextBlock x:Name="PillText" Text="{Binding Status}" FontSize="{DynamicResource Fs.11}"
                                  Foreground="{DynamicResource TextSecondary}" />
                     </Border>
                   </Grid>
                   <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                    <TextBlock Text="{Binding TimeText}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Text="{Binding DurationText}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" />
+                    <TextBlock Text="{Binding TimeText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Text="{Binding DurationText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" />
                   </StackPanel>
-                  <Border Margin="0,6,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource PageBg}"
+                  <Border Margin="0,6,0,0" Padding="10" CornerRadius="{DynamicResource R.6}" Background="{DynamicResource PageBg}"
                           Visibility="{Binding IsDetailsOpen, Converter={StaticResource BoolToVis}}">
                     <ItemsControl ItemsSource="{Binding Details}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11.5"
+                          <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{DynamicResource Fs.11h}"
                                      Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,1" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
@@ -141,7 +141,7 @@
     </Border>
 
     <!-- Log -->
-    <Border Grid.Row="4" Background="{DynamicResource PageBg}" CornerRadius="8" Padding="12" Margin="0,12,0,0" MaxHeight="120">
+    <Border Grid.Row="4" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,12,0,0" MaxHeight="120">
       <ScrollViewer x:Name="LogScroller" VerticalScrollBarVisibility="Auto">
         <TextBlock Text="{Binding Log}" FontFamily="Consolas" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />

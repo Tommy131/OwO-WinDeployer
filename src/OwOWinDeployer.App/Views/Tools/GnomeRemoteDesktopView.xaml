@@ -20,7 +20,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="PasswordBox">
             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource R.6}">
               <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
             </Border>
@@ -44,7 +44,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource R.4}" Padding="{TemplateBinding Padding}">
               <ContentPresenter />
             </Border>
             <ControlTemplate.Triggers>
@@ -73,7 +73,7 @@
           <ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="ProfileRow" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    CornerRadius="{DynamicResource R.6}" Padding="{TemplateBinding Padding}">
               <ContentPresenter />
             </Border>
             <ControlTemplate.Triggers>
@@ -103,7 +103,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.gnomerdp.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.gnomerdp.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.gnomerdp.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                  Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -132,9 +132,9 @@
               <DataTemplate>
                 <StackPanel>
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Endpoint}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
-                  <TextBlock Text="{Binding UserName}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                  <TextBlock Text="{Binding PasswordStatus}" FontSize="10.5" Foreground="{DynamicResource TextTertiary}" />
+                  <TextBlock Text="{Binding Endpoint}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding UserName}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                  <TextBlock Text="{Binding PasswordStatus}" FontSize="{DynamicResource Fs.10h}" Foreground="{DynamicResource TextTertiary}" />
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -184,7 +184,7 @@
             </Grid>
             <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="110,8,0,0">
               <CheckBox Content="{DynamicResource S.gnomerdp.savePassword}" IsChecked="{Binding SavePassword}" />
-              <TextBlock Text="{DynamicResource S.gnomerdp.passwordHint}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="12,2,0,0" />
+              <TextBlock Text="{DynamicResource S.gnomerdp.passwordHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="12,2,0,0" />
             </StackPanel>
             <Grid Grid.Row="5" Margin="0,18,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -223,7 +223,7 @@
                         <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
                           <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding KindText}" Margin="8,0,0,0" FontSize="11" VerticalAlignment="Center"
+                            <TextBlock Text="{Binding KindText}" Margin="8,0,0,0" FontSize="{DynamicResource Fs.11}" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextTertiary}" />
                           </StackPanel>
                         </CheckBox>
@@ -309,7 +309,7 @@
                               <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="{Binding StateText}" Margin="12,0,0,0" FontSize="11"
+                            <TextBlock Grid.Column="1" Text="{Binding StateText}" Margin="12,0,0,0" FontSize="{DynamicResource Fs.11}"
                                        Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                           </Grid>
                         </Button>

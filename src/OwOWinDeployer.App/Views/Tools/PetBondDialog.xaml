@@ -76,7 +76,7 @@
                         <TextBlock x:Name="By" DockPanel.Dock="Right" Text="{Binding By}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <Border x:Name="Dot" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
                           <Grid>
-                            <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                            <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="{DynamicResource IconFont}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
                             <pet:SnackPicture Kind="{Binding Snack}" Width="24" Height="24" />
                           </Grid>
                         </Border>

@@ -12,7 +12,7 @@
   </UserControl.Style>
   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0,16,8">
     <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Center">
-      <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}"
+      <TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}"
                  HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
     <TextBlock Text="{Binding EmptyTitle}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,3" />

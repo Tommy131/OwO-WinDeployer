@@ -48,7 +48,7 @@
     </Border>
 
     <!-- pending invite banner -->
-    <Border Grid.Row="1" Margin="0,12,0,0" CornerRadius="10" BorderThickness="1"
+    <Border Grid.Row="1" Margin="0,12,0,0" CornerRadius="{DynamicResource R.10}" BorderThickness="1"
             Background="{DynamicResource AccentBg}" BorderBrush="{DynamicResource Accent}" Padding="16,12"
             Visibility="{Binding InviteInProgress, Converter={StaticResource BoolToVis}}">
       <Grid>
@@ -84,7 +84,7 @@
             <TextBlock Text="{DynamicResource S.clip.peers.discovered}" FontSize="12.5" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextSecondary}" Margin="14,11,0,6" />
             <!-- manual connect by IP — guaranteed path when auto-discovery is blocked (AP isolation / multicast filtering) -->
-            <TextBlock Text="{DynamicResource S.clip.peers.manualHint}" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+            <TextBlock Text="{DynamicResource S.clip.peers.manualHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
                        Margin="14,0,12,5" TextWrapping="Wrap" />
             <DockPanel Margin="12,0,12,8">
               <Button DockPanel.Dock="Right" Content="{DynamicResource S.clip.peers.manualConnect}" Style="{StaticResource InfoButton}"
@@ -101,7 +101,7 @@
             <ItemsControl ItemsSource="{Binding DiscoveredPeers}" Margin="6,0,6,6">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Background="{DynamicResource PageBg}" CornerRadius="8" Padding="11,9" Margin="0,0,0,6">
+                  <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="11,9" Margin="0,0,0,6">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -109,7 +109,7 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding DeviceName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0">
+                        <TextBlock FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0">
                           <Run Text="{Binding Address, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Version, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
@@ -140,7 +140,7 @@
             <ItemsControl ItemsSource="{Binding ActiveLinks}" Margin="6,0,6,6">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Background="{DynamicResource OkBg}" CornerRadius="8" Padding="11,9" Margin="0,0,0,6">
+                  <Border Background="{DynamicResource OkBg}" CornerRadius="{DynamicResource R.8}" Padding="11,9" Margin="0,0,0,6">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -148,7 +148,7 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PeerName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0">
+                        <TextBlock FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0">
                           <Run Text="{Binding Remote, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Role, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding SinceText, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
@@ -176,7 +176,7 @@
           <TextBlock Text="{DynamicResource S.clip.peers.log}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         </DockPanel>
         <TextBox x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
-                 FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent"
+                 FontFamily="Consolas" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  TextWrapping="NoWrap" Margin="6,0,2,6" />
       </Grid>

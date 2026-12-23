@@ -32,9 +32,9 @@
         <StackPanel>
           <TextBlock Text="{DynamicResource S.clip.settings.sectionBehavior}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
           <CheckBox IsChecked="{Binding AutoApply}" Content="{DynamicResource S.clip.settings.autoApply}" Margin="0,12,0,0" />
-          <TextBlock Text="{DynamicResource S.clip.settings.autoApplyHint}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="22,3,0,0" TextWrapping="Wrap" />
+          <TextBlock Text="{DynamicResource S.clip.settings.autoApplyHint}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="22,3,0,0" TextWrapping="Wrap" />
           <CheckBox IsChecked="{Binding PersistHistory}" Content="{DynamicResource S.clip.settings.persist}" Margin="0,12,0,0" />
-          <TextBlock Text="{DynamicResource S.clip.settings.persistHint}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="22,3,0,0" TextWrapping="Wrap" />
+          <TextBlock Text="{DynamicResource S.clip.settings.persistHint}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="22,3,0,0" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
@@ -56,7 +56,7 @@
               <TextBox Text="{Binding MaxImageMbText}" Padding="8,6" />
             </StackPanel>
           </Grid>
-          <TextBlock Text="{Binding CapInfo}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding CapInfo}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 

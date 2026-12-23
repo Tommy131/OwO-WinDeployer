@@ -8,56 +8,56 @@
               Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.InstallCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.checkUpdate}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.UpdateCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.launch}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.LaunchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE768;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.stop}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.StopCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.restart}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.RestartCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <Separator Style="{StaticResource ThemedSeparator}" />
     <MenuItem Header="{DynamicResource S.install.ctx.openDir}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.OpenDirCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.homepage}" Style="{StaticResource ThemedMenuItem}"
               ToolTip="{DynamicResource S.install.ctx.homepageTip}"
               Command="{Binding PlacementTarget.Tag.OpenHomepageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.detail}" Style="{StaticResource ThemedMenuItem}"
               Command="{Binding PlacementTarget.Tag.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <Separator Style="{StaticResource ThemedSeparator}" />
     <MenuItem Header="{DynamicResource S.install.ctx.uninstall}" Style="{StaticResource ThemedMenuItem}"
               Visibility="{Binding CanUninstall, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.UninstallCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
-      <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+      <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
   </ContextMenu>
 
@@ -73,7 +73,7 @@
       <StackPanel>
         <Grid>
           <Grid Width="36" Height="36" HorizontalAlignment="Left">
-            <Border CornerRadius="8" Background="{Binding ChipBackground}"
+            <Border CornerRadius="{DynamicResource R.8}" Background="{Binding ChipBackground}"
                     Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
               <TextBlock Text="{Binding Badge}" FontSize="17" FontWeight="SemiBold"
                          Foreground="{Binding ChipForeground}"
@@ -84,11 +84,11 @@
                    RenderOptions.BitmapScalingMode="HighQuality" />
           </Grid>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-            <Border CornerRadius="8" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
+            <Border CornerRadius="{DynamicResource R.8}" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
                     Background="{DynamicResource AccentBg}"
                     Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}"
                     ToolTip="{Binding UpdateHint}">
-              <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="10" Foreground="{DynamicResource Accent}" />
+              <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
             </Border>
             <Button Style="{StaticResource CardIconButton}" Content="▶" Margin="0,0,6,0"
                     Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
@@ -106,16 +106,16 @@
         <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                    TextWrapping="Wrap" Height="32" Margin="0,2,0,0" />
         <WrapPanel Margin="0,8,0,0">
-          <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="6,2" Margin="0,0,5,4">
-            <TextBlock Text="{Binding Method}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4">
+            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
           </Border>
-          <Border CornerRadius="6" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource OkBg}"
+          <Border CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource OkBg}"
                   Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource OkFg}" />
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
           </Border>
-          <Border CornerRadius="6" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource AccentBg}"
+          <Border CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="11" Foreground="{DynamicResource Accent}" />
+            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
         </WrapPanel>
       </StackPanel>
@@ -140,7 +140,7 @@
         </Grid.ColumnDefinitions>
         <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
         <Grid Grid.Column="1" Width="32" Height="32" Margin="10,0,0,0">
-          <Border CornerRadius="8" Background="{Binding ChipBackground}" Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
+          <Border CornerRadius="{DynamicResource R.8}" Background="{Binding ChipBackground}" Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding Badge}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding ChipForeground}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
@@ -153,20 +153,20 @@
                      TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="6,2" Margin="0,0,6,0">
-            <TextBlock Text="{Binding Method}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0">
+            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
           </Border>
-          <Border CornerRadius="6" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource OkBg}"
+          <Border CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource OkBg}"
                   Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource OkFg}" />
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
           </Border>
-          <Border CornerRadius="6" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}"
+          <Border CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="11" Foreground="{DynamicResource Accent}" />
+            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
-          <Border CornerRadius="6" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}" ToolTip="{Binding UpdateHint}"
+          <Border CornerRadius="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}" ToolTip="{Binding UpdateHint}"
                   Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="11" Foreground="{DynamicResource Accent}" />
+            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
         </StackPanel>
         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" MinWidth="30">

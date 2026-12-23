@@ -25,7 +25,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.clean.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.clean.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.clean.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                  Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -51,7 +51,7 @@
                   </Style>
                 </ProgressBar.Style>
               </ProgressBar>
-              <TextBlock Text="{Binding FreeText}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+              <TextBlock Text="{Binding FreeText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
             </StackPanel>
           </Border>
         </DataTemplate>
@@ -107,19 +107,19 @@
                             <StackPanel Orientation="Horizontal">
                               <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                               <Border Style="{StaticResource Badge}" Background="{DynamicResource OkBg}" Visibility="{Binding IsSafe, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding SafetyText}" FontSize="10" Foreground="{DynamicResource OkFg}" />
+                                <TextBlock Text="{Binding SafetyText}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
                               </Border>
                               <Border Style="{StaticResource Badge}" Background="{DynamicResource WarnBg}" Visibility="{Binding IsRedownload, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding SafetyText}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                                <TextBlock Text="{Binding SafetyText}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                               </Border>
                               <Border Style="{StaticResource Badge}" Background="{DynamicResource FailBg}" Visibility="{Binding IsPersonal, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding SafetyText}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                                <TextBlock Text="{Binding SafetyText}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                               </Border>
                               <Border Style="{StaticResource Badge}" Background="{DynamicResource AccentBg}" Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="10" Foreground="{DynamicResource Accent}" />
+                                <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
                               </Border>
                             </StackPanel>
-                            <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Description}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
                           </StackPanel>
                           <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                         </Grid>
@@ -179,9 +179,9 @@
                 <StackPanel Grid.Column="1" Margin="10,0,10,0">
                   <TextBlock Text="{Binding Path}" FontSize="12.5" FontFamily="Consolas" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
                   <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                    <TextBlock Text="{Binding KindText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding IdleText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0" />
-                    <TextBlock Text="{Binding BlockText}" FontSize="11.5" Foreground="{DynamicResource WarnFg}" Margin="10,0,0,0"
+                    <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBlock Text="{Binding IdleText}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0" />
+                    <TextBlock Text="{Binding BlockText}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource WarnFg}" Margin="10,0,0,0"
                                Visibility="{Binding Blocked, Converter={StaticResource BoolToVis}}" />
                   </StackPanel>
                 </StackPanel>

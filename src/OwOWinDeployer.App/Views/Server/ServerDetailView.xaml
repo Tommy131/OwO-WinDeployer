@@ -18,13 +18,13 @@
       </Grid.ColumnDefinitions>
       <Button Grid.Column="0" Style="{StaticResource MiniButton}" Command="{Binding BackCommand}" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
-          <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <TextBlock Text="&#xE72B;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
           <TextBlock Text="{DynamicResource S.common.back}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
         <Grid Width="26" Height="26" VerticalAlignment="Center">
-          <Border CornerRadius="6" Background="{DynamicResource AccentBg}"
+          <Border CornerRadius="{DynamicResource R.6}" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding NoIcon, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding KindTag}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Accent}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -49,7 +49,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- running badge -->
-        <Border Grid.Column="0" CornerRadius="8" Padding="12,5" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
+        <Border Grid.Column="0" CornerRadius="{DynamicResource R.8}" Padding="12,5" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
           <StackPanel Orientation="Horizontal">
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,7,0">
               <Ellipse.Style>
@@ -79,9 +79,9 @@
         </Border>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="PID" FontSize="11" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+          <TextBlock Text="PID" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding PidText}" FontSize="13" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" Margin="6,0,16,0" VerticalAlignment="Center" />
-          <TextBlock Text="{DynamicResource S.svc.view.uptime}" FontSize="11" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+          <TextBlock Text="{DynamicResource S.svc.view.uptime}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding UptimeText}" FontSize="13" Foreground="{DynamicResource TextPrimary}" Margin="6,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
@@ -121,9 +121,9 @@
                             CommandParameter="{Binding}">
                       <Button.Template>
                         <ControlTemplate TargetType="Button">
-                          <Border x:Name="B" Background="{DynamicResource PageBg}" CornerRadius="6" Padding="9,6">
+                          <Border x:Name="B" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="9,6">
                             <StackPanel Orientation="Horizontal">
-                              <TextBlock Text="&#xE7C3;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                              <TextBlock Text="&#xE7C3;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,7,0" />
                               <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" />
                             </StackPanel>
                           </Border>
@@ -151,12 +151,12 @@
           </Grid>
           <Border Style="{StaticResource Card}" Padding="10,8" Visibility="{Binding SupportsVhost, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.svc.view.noVhosts}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource S.svc.view.noVhosts}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
                          Visibility="{Binding Vhosts.Count, Converter={StaticResource ZeroToVis}}" />
               <ItemsControl ItemsSource="{Binding Vhosts}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                    <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="9,6" Margin="0,0,0,4">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
@@ -189,20 +189,20 @@
           </Grid>
           <Border Style="{StaticResource Card}" Padding="10,8" Visibility="{Binding SupportsSsl, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.svc.view.noCerts}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource S.svc.view.noCerts}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
                          Visibility="{Binding Certs.Count, Converter={StaticResource ZeroToVis}}" />
               <ItemsControl ItemsSource="{Binding Certs}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                    <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="9,6" Margin="0,0,0,4">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="Auto" />
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" CornerRadius="5" Padding="6,1" Background="{DynamicResource AccentBg}" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Kind}" FontSize="10" Foreground="{DynamicResource Accent}" />
+                        <Border Grid.Column="0" CornerRadius="{DynamicResource R.5}" Padding="6,1" Background="{DynamicResource AccentBg}" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Kind}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
                         </Border>
                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}"
                                    VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
@@ -227,12 +227,12 @@
           </Grid>
           <Border Style="{StaticResource Card}" Padding="10,8">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.svc.view.noLogs}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource S.svc.view.noLogs}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
                          Visibility="{Binding Logs.Count, Converter={StaticResource ZeroToVis}}" />
               <ItemsControl ItemsSource="{Binding Logs}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="{DynamicResource PageBg}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                    <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="9,6" Margin="0,0,0,4">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
@@ -241,7 +241,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" FontSize="12.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding SizeText}" FontSize="10.5" Foreground="{DynamicResource TextTertiary}" />
+                          <TextBlock Text="{Binding SizeText}" FontSize="{DynamicResource Fs.10h}" Foreground="{DynamicResource TextTertiary}" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="{DynamicResource S.svc.view.view}" Style="{StaticResource MiniButton}"
                                 Command="{Binding DataContext.ShowLogCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -267,7 +267,7 @@
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.save}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
-          <TextBlock Text="{Binding CurrentPath}" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}"
+          <TextBlock Text="{Binding CurrentPath}" FontSize="{DynamicResource Fs.11h}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentPath}" />
         </DockPanel>
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="2">
@@ -277,7 +277,7 @@
                              Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                              Padding="8" Margin="2" />
         </Border>
-        <TextBlock Grid.Row="2" Margin="2,8,0,0" FontSize="11.5" Foreground="{DynamicResource TextTertiary}"
+        <TextBlock Grid.Row="2" Margin="2,8,0,0" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}"
                    Text="{Binding Note}" TextWrapping="Wrap" />
       </Grid>
     </Grid>

@@ -1,6 +1,10 @@
 {
   "shell.rail.collapse": "收起侧栏",
   "shell.rail.expand": "展开侧栏",
+  "shell.caption.minimize": "最小化",
+  "shell.caption.maximize": "最大化",
+  "shell.caption.restore": "还原",
+  "shell.caption.close": "关闭",
   "shell.search.button": "搜索",
   "shell.search.buttonTip": "搜索页面、软件和操作 (Ctrl+K)",
   "shell.search.placeholder": "搜索页面、软件或操作",
@@ -11,6 +15,7 @@
   "shell.search.action": "操作",
   "shell.search.app": "软件",
   "shell.search.theme": "切换主题",
+  "shell.search.look": "切换界面风格",
   "shell.search.checkUpdate": "检查应用更新",
   "shell.status.ready": "就绪",
   "shell.status.task": "{0} · {1}%",

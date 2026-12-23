@@ -24,6 +24,8 @@ public partial class MainWindow : Window
         // Window / taskbar icon comes from the embedded ApplicationIcon (app.ico) — same as the .exe file icon.
         // Native title bar gets its handle only at SourceInitialized; theme it then.
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
+        _ = new WindowFrame(this, Frame, MaximizeButton);
+        Behaviors.PageMotion.Watch(Page);
         // Always-resident tray icon: react to the setting live, and apply the persisted choice once shown.
         vm.Settings.AlwaysShowTrayChanged += SetResidentTray;
         Loaded += (_, _) => { if (SettingsStore.Load().AlwaysShowTray) ApplyResidentTray(true, announce: false); };
@@ -114,6 +116,10 @@ public partial class MainWindow : Window
         if (command.CanExecute(null)) command.Execute(null);
         e.Handled = true;
     }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void Maximize_Click(object sender, RoutedEventArgs e) => WindowFrame.ToggleMaximized(this);
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void EnsureTray()
         => _tray ??= new TrayIcon(OwOWinDeployer.App.AppInfo.TitleWithVersion, RestoreFromTray, ExitFromTray, BuildTrayMenu);

@@ -22,6 +22,9 @@ public sealed class AppSettings
     public string? ProxyUrl { get; set; }
     public string? Theme { get; set; }   // system | light | dark
 
+    /// <summary>界面风格：classic（经典，默认）| clear（清透）。null 视为 classic。</summary>
+    public string? UiStyle { get; set; }
+
     /// <summary>软件安装中心以列表详情显示（默认平铺卡片）。</summary>
     public bool InstallListView { get; set; }
 

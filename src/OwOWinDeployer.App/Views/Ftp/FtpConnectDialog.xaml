@@ -28,9 +28,9 @@
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="4,0,0,6">
           <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Padding="7,5" Margin="4,0,0,0" Command="{Binding Sites.NewGroupCommand}"
-                  ToolTip="{DynamicResource S.ftp.group.create}" AutomationProperties.Name="{DynamicResource S.ftp.group.create}"><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                  ToolTip="{DynamicResource S.ftp.group.create}" AutomationProperties.Name="{DynamicResource S.ftp.group.create}"><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Padding="7,5" Margin="4,0,0,0" Command="{Binding Sites.CloneCommand}" CommandParameter="{Binding SelectedProfile}"
-                  ToolTip="{DynamicResource S.ftp.client.clone}" AutomationProperties.Name="{DynamicResource S.ftp.client.clone}"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                  ToolTip="{DynamicResource S.ftp.client.clone}" AutomationProperties.Name="{DynamicResource S.ftp.client.clone}"><TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <TextBlock Text="{DynamicResource S.ftp.client.profileLabel}" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -42,7 +42,7 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <local:FtpSiteList x:Name="SiteList" SelectedSite="{Binding SelectedProfile}" />
           </ScrollViewer>
-          <Border VerticalAlignment="Bottom" Padding="8,6" CornerRadius="6" IsHitTestVisible="False" Background="{DynamicResource AccentBg}"
+          <Border VerticalAlignment="Bottom" Padding="8,6" CornerRadius="{DynamicResource R.6}" IsHitTestVisible="False" Background="{DynamicResource AccentBg}"
                   BorderBrush="{DynamicResource Accent}" BorderThickness="1">
             <Border.Style>
               <Style TargetType="Border">
@@ -104,7 +104,7 @@
                        BorderBrush="{DynamicResource BorderStrong}">
             <PasswordBox.Template>
               <ControlTemplate TargetType="PasswordBox">
-                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource R.6}">
                   <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalContentAlignment="Center" />
                 </Border>
                 <ControlTemplate.Triggers>

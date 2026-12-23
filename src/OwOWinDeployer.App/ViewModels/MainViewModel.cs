@@ -402,6 +402,10 @@ public sealed class MainViewModel : LocalizedObject
         yield return Theme("light", () => Settings.IsThemeLight = true);
         yield return Theme("dark", () => Settings.IsThemeDark = true);
         yield return Theme("system", () => Settings.IsThemeSystem = true);
+        SearchEntry Look(string key, Action apply)
+            => new(SearchKind.Action, Localizer.T("settings.look." + key), Localizer.T("shell.search.look"), "\uE771", "look style skin ui " + key, apply) { OpensWindow = false };
+        yield return Look("classic", () => Settings.IsLookClassic = true);
+        yield return Look("clear", () => Settings.IsLookClear = true);
         yield return new(SearchKind.Action, Localizer.T(Rail.IsCollapsed ? "shell.rail.expand" : "shell.rail.collapse"), "", "\uE700", "sidebar", Rail.Toggle);
         yield return new(SearchKind.Action, Localizer.T("pet.title"), Localizer.T(Settings.ShowKeyWidget ? "pet.turnOff" : "pet.turnOn"), "\uE765", "keyboard caps num lock owl cat hamster budgie pet",
             () => Settings.ShowKeyWidget = !Settings.ShowKeyWidget) { OpensWindow = false };

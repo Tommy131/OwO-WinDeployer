@@ -24,7 +24,7 @@ public sealed class TerminalCloseConfirmDialog : Window
         var banner = new Border
         {
             Background = Brush("WarnBg"),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = Skin.Radius(8),
             Padding = new Thickness(14, 12, 14, 12),
             Margin = new Thickness(0, 0, 0, 16),
         };
@@ -35,7 +35,7 @@ public sealed class TerminalCloseConfirmDialog : Window
         var warnIcon = new TextBlock
         {
             Text = "",   // Segoe MDL2 Warning glyph
-            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            FontFamily = Skin.IconFont,
             FontSize = 22,
             Foreground = Brush("WarnFg"),
             VerticalAlignment = VerticalAlignment.Top,

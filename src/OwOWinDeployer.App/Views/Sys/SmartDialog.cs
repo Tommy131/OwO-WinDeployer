@@ -261,7 +261,7 @@ public sealed class SmartDialog : Window
 
     private Border Banner(string text) => new()
     {
-        Background = Brush("WarnBg"), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 10, 0, 0),
+        Background = Brush("WarnBg"), CornerRadius = Skin.Radius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 10, 0, 0),
         Child = new TextBlock { Text = text, FontSize = 12, Foreground = Brush("WarnFg"), TextWrapping = TextWrapping.Wrap },
     };
 

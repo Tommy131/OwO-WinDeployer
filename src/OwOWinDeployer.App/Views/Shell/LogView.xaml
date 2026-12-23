@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.log.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.log.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.log.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
     </StackPanel>
@@ -19,7 +19,7 @@
       <Button Content="{DynamicResource S.log.openFolder}" Style="{StaticResource MiniButton}" Command="{Binding OpenFolderCommand}" Margin="8,0,0,0" />
       <Button Content="{DynamicResource S.log.clear}" Style="{StaticResource MiniButton}" Command="{Binding ClearCommand}" Margin="8,0,0,0"
               ToolTip="{DynamicResource S.log.clear.tip}" />
-      <TextBlock Text="{Binding FilePath}" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+      <TextBlock Text="{Binding FilePath}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
                  VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
     </StackPanel>
 

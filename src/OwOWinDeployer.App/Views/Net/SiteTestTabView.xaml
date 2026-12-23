@@ -44,7 +44,7 @@
                   <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="0,5">
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="210" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                      <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource OkFg}" Margin="0,2,0,0" />
+                      <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource OkFg}" Margin="0,2,0,0" />
                       <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,10,0" />
                       <TextBlock x:Name="Value" Grid.Column="2" Text="{Binding Value}" FontFamily="Consolas" FontSize="12"
                                  Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />

@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.nav.serviceConfig}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.nav.serviceConfig}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.svc.view.listSubtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -36,7 +36,7 @@
                 <Button.Template>
                   <ControlTemplate TargetType="Button">
                     <Border x:Name="B" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderSoft}"
-                            BorderThickness="1" CornerRadius="10" Padding="16,13">
+                            BorderThickness="1" CornerRadius="{DynamicResource R.10}" Padding="16,13">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="Auto" />
@@ -46,9 +46,9 @@
                         </Grid.ColumnDefinitions>
 
                         <Grid Grid.Column="0" Width="40" Height="40" VerticalAlignment="Center">
-                          <Border CornerRadius="9" Background="{DynamicResource AccentBg}"
+                          <Border CornerRadius="{DynamicResource R.9}" Background="{DynamicResource AccentBg}"
                                   Visibility="{Binding NoIcon, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding KindTag}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Accent}"
+                            <TextBlock Text="{Binding KindTag}" FontSize="{DynamicResource Fs.10}" FontWeight="Bold" Foreground="{DynamicResource Accent}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                           </Border>
                           <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2"
@@ -58,12 +58,12 @@
 
                         <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                          <TextBlock Text="{Binding Dir}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
+                          <TextBlock Text="{Binding Dir}" FontSize="{DynamicResource Fs.11}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
                                      TextTrimming="CharacterEllipsis" Margin="0,2,0,0" ToolTip="{Binding Dir}" />
-                          <TextBlock Text="{Binding Summary}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
+                          <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
                         </StackPanel>
 
-                        <Border Grid.Column="2" CornerRadius="7" Padding="9,3" VerticalAlignment="Center" Margin="0,0,10,0"
+                        <Border Grid.Column="2" CornerRadius="{DynamicResource R.7}" Padding="9,3" VerticalAlignment="Center" Margin="0,0,10,0"
                                 Background="{DynamicResource PageBg}">
                           <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold">
                             <TextBlock.Style>
@@ -79,7 +79,7 @@
                           </TextBlock>
                         </Border>
 
-                        <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                        <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="14"
                                    Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                       </Grid>
                     </Border>

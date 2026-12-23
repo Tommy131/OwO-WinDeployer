@@ -8,7 +8,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.maint.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.maint.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.maint.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -31,16 +31,16 @@
                   <StackPanel Grid.Column="0" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                      <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                               Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                        <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                       </Border>
-                      <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                               Visibility="{Binding Risky, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.maint.repair.riskyBadge}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                        <TextBlock Text="{DynamicResource S.maint.repair.riskyBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                       </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
                   </StackPanel>
                   <Button Grid.Column="1" Content="{DynamicResource S.maint.repair.run}" Style="{StaticResource InfoButton}" VerticalAlignment="Center"
                           Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -58,7 +58,7 @@
                     VerticalAlignment="Center" Command="{Binding OpenDiskCleanCommand}" />
             <StackPanel Margin="0,0,12,0">
               <TextBlock Text="{DynamicResource S.clean.title}" FontSize="14" FontWeight="SemiBold" />
-              <TextBlock Text="{DynamicResource S.clean.subtitle}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource S.clean.subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
           </DockPanel>
         </Border>
@@ -75,19 +75,19 @@
               <Border Style="{StaticResource Card}" Padding="12,9" Margin="0,0,0,6">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Border CornerRadius="6" Padding="6,1" Background="{DynamicResource FailBg}" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Level}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Background="{DynamicResource FailBg}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Level}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                     </Border>
-                    <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                             Visibility="{Binding IsCrash, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.maint.event.crashBadge}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                      <TextBlock Text="{DynamicResource S.maint.event.crashBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                     </Border>
                     <TextBlock Text="{Binding Source}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" MaxWidth="280" />
-                    <TextBlock Text="{Binding Id, StringFormat=ID {0}}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Time}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Id, StringFormat=ID {0}}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Time}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
-                  <TextBlock Text="{Binding Message}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Message}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
               </Border>
             </DataTemplate>

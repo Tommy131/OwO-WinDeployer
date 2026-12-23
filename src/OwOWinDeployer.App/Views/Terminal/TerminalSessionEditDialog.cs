@@ -79,7 +79,7 @@ public sealed class TerminalSessionEditDialog : Window
         {
             Width = 30,
             Height = 30,
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = Skin.Radius(6),
             Background = new SolidColorBrush(color),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 0, 8, 8),

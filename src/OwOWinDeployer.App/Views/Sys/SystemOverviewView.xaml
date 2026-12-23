@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.sysov.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.sysov.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.sysov.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -40,21 +40,21 @@
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0">
-                <TextBlock Text="{DynamicResource S.sysov.proc}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                <TextBlock Text="{DynamicResource S.sysov.proc}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                 <TextBlock Text="{Binding Cpu}" FontSize="13" TextWrapping="Wrap" Margin="0,2,12,2" />
                 <TextBlock Text="{Binding CpuLive}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="0,0,12,10" />
                 <!-- GPU temperature (below the processor) -->
                 <StackPanel Margin="0,0,12,10" Visibility="{Binding HasGpu, Converter={StaticResource BoolToVis}}">
-                  <TextBlock Text="{DynamicResource S.sysov.gpu.label}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                  <TextBlock Text="{DynamicResource S.sysov.gpu.label}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                   <TextBlock Text="{Binding Gpu}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,2" />
                   <TextBlock Text="{Binding GpuLive}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
                 </StackPanel>
                 <Grid Margin="0,0,12,0">
-                  <TextBlock Text="{DynamicResource S.sysov.mem.label}" FontSize="11" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                  <TextBlock Text="{DynamicResource S.sysov.mem.label}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border CornerRadius="6" Padding="6,1" Margin="0,0,8,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="0,0,8,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                             Visibility="{Binding RamHigh, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.sysov.mem.high}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                      <TextBlock Text="{DynamicResource S.sysov.mem.high}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                     </Border>
                     <TextBlock Text="{Binding RamPercentText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
                   </StackPanel>
@@ -64,13 +64,13 @@
                 <TextBlock Text="{Binding RamLive}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,12,10" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="1">
-                <TextBlock Text="{DynamicResource S.sysov.runtime}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                <TextBlock Text="{DynamicResource S.sysov.runtime}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                 <TextBlock Text="{Binding Uptime}" FontSize="13" Margin="0,2,0,10" />
-                <TextBlock Text="{DynamicResource S.sysov.power.activationBattery}" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                <TextBlock Text="{DynamicResource S.sysov.power.activationBattery}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                 <TextBlock FontSize="13" Margin="0,2,0,3">
                   <Run Text="{Binding Activation}" /><Run Text="  ·  " /><Run Text="{Binding Battery}" />
                 </TextBlock>
-                <TextBlock Text="{Binding ActivationDetail}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
+                <TextBlock Text="{Binding ActivationDetail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
                            TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="17"
                            Visibility="{Binding HasActivationDetail, Converter={StaticResource BoolToVis}}" />
               </StackPanel>
@@ -81,10 +81,10 @@
         <!-- Power monitoring -->
         <Grid Margin="2,18,0,8">
           <TextBlock Text="{DynamicResource S.sysov.power.live}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <Border CornerRadius="8" Padding="12,4" HorizontalAlignment="Right" Background="{DynamicResource AccentBg}"
+          <Border CornerRadius="{DynamicResource R.8}" Padding="12,4" HorizontalAlignment="Right" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding HasPower, Converter={StaticResource BoolToVis}}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{DynamicResource S.sysov.power.total}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBlock Text="{DynamicResource S.sysov.power.total}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
               <TextBlock Text="{Binding TotalPowerText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Accent}" />
             </StackPanel>
           </Border>
@@ -100,8 +100,8 @@
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" CornerRadius="6" Padding="7,2" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding KindLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                    <Border Grid.Column="0" CornerRadius="{DynamicResource R.6}" Padding="7,2" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding KindLabel}" FontSize="{DynamicResource Fs.11}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
@@ -114,7 +114,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="{Binding PowerNote}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PowerNote}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
@@ -129,9 +129,9 @@
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="{Binding Drive}" FontSize="14" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                               Visibility="{Binding Low, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.sysov.disk.low}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                        <TextBlock Text="{DynamicResource S.sysov.disk.low}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                       </Border>
                     </StackPanel>
                     <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
@@ -169,10 +169,10 @@
                             CommandParameter="{Binding}">
                       <TextBlock VerticalAlignment="Center"><Run Text="&#x23CF;  " /><Run Text="{DynamicResource S.sysov.eject}" /></TextBlock>
                     </Button>
-                    <Border CornerRadius="6" Padding="9,3" Background="{DynamicResource OkBg}">
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="9,3" Background="{DynamicResource OkBg}">
                       <TextBlock Text="{Binding Health}" FontSize="12" Foreground="{DynamicResource OkFg}" />
                     </Border>
-                    <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                    <TextBlock Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="12"
                                Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="8,0,0,0" />
                   </StackPanel>
                 </Grid>

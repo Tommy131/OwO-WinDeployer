@@ -43,7 +43,7 @@ public sealed class EjectResultDialog : Window
             Child = new TextBlock
             {
                 Text = success ? "" : "",   // CheckMark / Warning (Segoe MDL2 Assets)
-                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                FontFamily = Skin.IconFont,
                 FontSize = 18,
                 Foreground = Brush(fgKey),
                 HorizontalAlignment = HorizontalAlignment.Center,

@@ -74,12 +74,12 @@
                 </Button>
                 <StackPanel Margin="18,12,18,0">
                   <DockPanel>
-                    <Border DockPanel.Dock="Right" CornerRadius="10" Background="{DynamicResource AccentBg}" Padding="9,2" VerticalAlignment="Top"><TextBlock Text="{Binding CountText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" /></Border>
+                    <Border DockPanel.Dock="Right" CornerRadius="{DynamicResource R.10}" Background="{DynamicResource AccentBg}" Padding="9,2" VerticalAlignment="Top"><TextBlock Text="{Binding CountText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" /></Border>
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0" />
                   </DockPanel>
                   <TextBlock Text="{Binding About}" Style="{StaticResource Explain}" />
                   <StackPanel x:Name="Known" Orientation="Horizontal" Margin="0,6,0,0">
-                    <TextBlock x:Name="Mark" Text="{Binding Taste.Mark}" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="Mark" Text="{Binding Taste.Mark}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                     <TextBlock x:Name="Verdict" Text="{Binding Taste.Text}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="6,0,0,0" />
                   </StackPanel>
                 </StackPanel>
@@ -100,14 +100,14 @@
     <UniformGrid Columns="3" Margin="0,0,-12,0">
         <Border Style="{StaticResource Panel}" Padding="18,16" Margin="0,0,12,12">
           <StackPanel>
-            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE787;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
             <TextBlock Text="{DynamicResource S.pets.pantry.earnDaily}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,0" />
             <TextBlock Text="{Binding DailyText}" Style="{StaticResource Explain}" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Panel}" Padding="18,16" Margin="0,0,12,12">
           <StackPanel>
-            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE765;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE765;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
             <TextBlock Text="{DynamicResource S.pets.pantry.earnTyping}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,0" />
             <TextBlock Text="{Binding TypingText}" Style="{StaticResource Explain}" />
             <ProgressBar Style="{StaticResource Line}" Value="{Binding KeysShare, Mode=OneWay}" Margin="0,12,0,0" AutomationProperties.Name="{Binding KeysText}" />
@@ -116,7 +116,7 @@
         </Border>
         <Border Style="{StaticResource Panel}" Padding="18,16" Margin="0,0,12,12">
           <StackPanel>
-            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE916;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE916;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
             <TextBlock Text="{DynamicResource S.pets.pantry.earnTest}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,0" />
             <TextBlock Text="{DynamicResource S.pets.pantry.test}" Style="{StaticResource Explain}" />
           </StackPanel>

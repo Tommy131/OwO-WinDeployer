@@ -12,7 +12,7 @@
       <Border.InputBindings><KeyBinding Modifiers="Control" Key="Enter" Command="{Binding FormatCommand}" /></Border.InputBindings>
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-          <TextBlock DockPanel.Dock="Right" Text="{Binding InputInfo}" FontSize="11.5" VerticalAlignment="Center"
+          <TextBlock DockPanel.Dock="Right" Text="{Binding InputInfo}" FontSize="{DynamicResource Fs.11h}" VerticalAlignment="Center"
                      Foreground="{DynamicResource TextTertiary}" />
           <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource S.strtools.field.input}" Margin="0" />
         </DockPanel>
@@ -20,7 +20,7 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Style="{StaticResource ToolRun}" Content="{DynamicResource S.strtools.act.format}" Command="{Binding FormatCommand}" />
           </StackPanel>
-          <TextBlock Text="{DynamicResource S.strtools.hint.run}" FontSize="11.5" VerticalAlignment="Center"
+          <TextBlock Text="{DynamicResource S.strtools.hint.run}" FontSize="{DynamicResource Fs.11h}" VerticalAlignment="Center"
                      Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
         </DockPanel>
         <TextBox Style="{StaticResource MonoArea}" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"

@@ -20,6 +20,12 @@ public partial class TerminalView : UserControl
     public TerminalView()
     {
         InitializeComponent();
+        // A Border does not cut its content to its rounded corners.
+        Screen.SizeChanged += (_, e) =>
+        {
+            var radius = Host.CornerRadius.TopLeft - 1;
+            Screen.Clip = new RectangleGeometry(new Rect(e.NewSize), radius, radius);
+        };
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -129,7 +135,8 @@ public partial class TerminalView : UserControl
 
         // ── hacker palette: green phosphor text + black panel + green glow ──
         Surface.Hacker = hacker;
-        Host.Effect = hacker
+        // The glow ends at the edge of the box, so with the large corners of the Clear look it would show as green squares.
+        Host.Effect = hacker && ThemeManager.Style == UiStyle.Classic
             ? new DropShadowEffect { Color = Color.FromRgb(0x2E, 0xFF, 0x6A), BlurRadius = 24, ShadowDepth = 0, Opacity = 0.6 }
             : null;
         Host.Background = hacker

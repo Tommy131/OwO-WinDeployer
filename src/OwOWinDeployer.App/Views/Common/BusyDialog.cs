@@ -31,7 +31,7 @@ public sealed class BusyDialog : Window
             Background = Brush("CardBg"),
             BorderBrush = Brush("BorderStrong"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = Skin.Radius(10),
             Margin = new Thickness(10),
             Padding = new Thickness(22, 20, 22, 20),
         };

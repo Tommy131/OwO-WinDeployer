@@ -32,7 +32,7 @@
               <RadioButton.Template>
                 <ControlTemplate TargetType="RadioButton">
                   <Border x:Name="Frame" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}"
-                          BorderThickness="2" CornerRadius="10" Padding="14,12">
+                          BorderThickness="2" CornerRadius="{DynamicResource R.10}" Padding="14,12">
                     <StackPanel>
                       <DockPanel>
                         <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -42,7 +42,7 @@
                         <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
                       </DockPanel>
                       <TextBlock Text="{Binding Who}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0" />
-                      <TextBlock Text="{Binding Lead}" FontSize="11.5" FontWeight="SemiBold" Margin="0,12,0,4"
+                      <TextBlock Text="{Binding Lead}" FontSize="{DynamicResource Fs.11h}" FontWeight="SemiBold" Margin="0,12,0,4"
                                  Foreground="{DynamicResource TextSecondary}" />
                       <ItemsControl ItemsSource="{Binding Pages}" Focusable="False">
                         <ItemsControl.ItemTemplate>

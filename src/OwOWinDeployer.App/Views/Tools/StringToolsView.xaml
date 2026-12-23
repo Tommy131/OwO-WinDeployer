@@ -9,7 +9,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <TextBlock Grid.Row="0" Text="{DynamicResource S.strtools.title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,6" />
+    <TextBlock Grid.Row="0" Text="{DynamicResource S.strtools.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" Margin="0,0,0,6" />
     <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Margin="0,0,24,14">
       <WrapPanel>
         <ToggleButton Style="{StaticResource ToolTab}" Content="Base64" Tag="&#xE943;"

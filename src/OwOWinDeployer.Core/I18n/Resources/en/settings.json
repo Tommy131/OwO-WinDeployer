@@ -1,6 +1,13 @@
 {
   "settings.title": "Settings",
   "settings.subtitle": "Choose a section, then change what is in it.",
+  "settings.look.title": "Look",
+  "settings.look.desc": "Both looks have exactly the same functions. A click switches at once, and you can go back at any time.",
+  "settings.look.classic": "Classic",
+  "settings.look.classicDesc": "The original look: compact, with clear lines",
+  "settings.look.clear": "Clear",
+  "settings.look.clearDesc": "The new look: large radii, a glass sidebar and stronger buttons",
+  "settings.look.new": "New",
   "settings.appearance.title": "Appearance · Theme",
   "settings.theme.system": "Follow system",
   "settings.theme.light": "Light",
