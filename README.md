@@ -105,11 +105,13 @@ All milestones are complete:
 - **Self-hosted FTP/FTPS server**: custom port, active/passive mode, TLS encryption, concurrent connection limit
 - **User & permission group management**: fine-grained read/write permissions; MLSD perm facts advertised to the client (disables unavailable actions automatically)
 - **Auto-generated TLS certificate** (self-signed X.509 RSA 2048-bit, no manual openssl required)
-- **FTP client**: two equal sides, each showing this computer or any connected server; drag files and folders from Explorer or between the sides
+- **SFTP / FTPS / FTP client**: two equal sides, each showing this computer or any connected server; drag files and folders from Explorer or between the sides
 - **Several servers at once**: one queue for uploads, downloads and direct server-to-server copies (streamed through memory, nothing written to the local disk)
 - **Multi-select batch transfer**: Ctrl/Shift-select files and folders; batch upload / download / delete; Explorer-style right-click preserves multi-selection
 - **Live transfer speed + ETA**: pre-scans total size, samples progress every 0.5 s
-- **Site manager (Saved Logins)**: saved credentials encrypted with DPAPI for quick reconnect
+- **Connection dialog**: open, create, save and delete connections in a separate window; saved passwords are encrypted with DPAPI
+- **Groups for saved connections**: drag to move or sort, Ctrl-drag to copy, clone a connection with its login
+- **SFTP login** with a password or a private key file (OpenSSH, PEM or PuTTY format); the host key is confirmed on first connect and a changed one is reported
 - **FTPS trust-on-first-use (TOFU)**: records the certificate SHA-256 on first connect (`ftp_trust.json`); a changed cert is refused as a potential MITM
 - 15-second connect/TLS timeout; persistent config (port / TLS / encoding / rate limit etc.)
 
@@ -996,6 +998,7 @@ This app is built on the following open-source libraries — many thanks to thei
 | [.NET 10 · WPF](https://dotnet.microsoft.com/) | 10.0 | The app framework and UI the whole application runs on | MIT |
 | [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | Audio capture & DSP — powers the desktop audio waveform widget (WASAPI loopback + FFT) | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | Code editor with line numbers and syntax highlighting (service-config editor) | MIT |
+| [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SSH protocol behind the SFTP client (cryptography from BouncyCastle, MIT) | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | System text-to-speech for the hardware temperature voice alerts | MIT |
 | [smartmontools](https://www.smartmontools.org/) (`tools/smartctl.exe`) | 7.5 | Bundled stand-alone program that reads drive SMART data | GPL-2.0 |
