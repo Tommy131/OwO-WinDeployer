@@ -718,7 +718,7 @@ GNOME Remote Desktop 没有原始 USB 通道，连接页的勾选不能让远程
 
 | 服务 | 方式 |
 |---|---|
-| Claude Code | 运行官方程序 `claude -p /usage`，解析其文字输出 |
+| Claude Code | 运行官方程序 `claude -p /usage`，解析其文字输出；套餐取自 `claude auth status --json` 的 `subscriptionType`，其余内容（邮箱、组织）不读取 |
 | Codex | 官方 `codex app-server` 的 `account/rateLimits/read` |
 | DeepSeek / Kimi / OpenRouter | 官方余额接口，使用用户自己的 API Key |
 
