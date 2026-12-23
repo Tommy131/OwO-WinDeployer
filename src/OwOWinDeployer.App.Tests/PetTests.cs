@@ -7,6 +7,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public class PetTests
 {
     private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "..", ".."));

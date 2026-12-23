@@ -10,9 +10,9 @@ public static class FtpCertificate
     private static readonly string AutoCertPath = Path.Combine(AppPaths.DataRoot, "ftp-autocert.pfx");
 
     /// <summary>Resolve the server certificate: a configured .pfx, a PEM cert+key pair, or — when none is
-    /// configured — a cached self-signed cert (created on first use). The result is always re-imported via
-    /// PKCS#12 so its private key is usable by SslStream/SChannel on Windows (the well-known ephemeral-key
-    /// workaround).</summary>
+    /// configured — a cached self-signed cert (created on first use). The result always comes out of a
+    /// PKCS#12 import so its private key is usable by SslStream/SChannel on Windows (the well-known
+    /// ephemeral-key workaround).</summary>
     public static X509Certificate2 Resolve(FtpServerConfig cfg)
     {
         var path = cfg.CertPath?.Trim();
@@ -20,7 +20,7 @@ public static class FtpCertificate
         {
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext is ".pfx" or ".p12")
-                return Reimport(X509CertificateLoader.LoadPkcs12FromFile(path, cfg.CertPassword));
+                return LoadPfx(path, cfg.CertPassword);
 
             // PEM certificate (+ optional separate PEM key)
             var keyPath = cfg.KeyPath?.Trim();
@@ -39,8 +39,8 @@ public static class FtpCertificate
         {
             if (File.Exists(AutoCertPath))
             {
-                var existing = X509CertificateLoader.LoadPkcs12FromFile(AutoCertPath, null);
-                if (existing.NotAfter > DateTime.Now.AddDays(1)) return Reimport(existing);
+                var existing = LoadPfx(AutoCertPath, null);
+                if (existing.NotAfter > DateTime.Now.AddDays(1)) return existing;
                 existing.Dispose();   // expired — regenerate below
             }
         }
@@ -73,6 +73,10 @@ public static class FtpCertificate
         var now = DateTimeOffset.UtcNow;
         return req.CreateSelfSigned(now.AddDays(-1), now.AddYears(5));
     }
+
+    /// <summary>A .pfx needs no <see cref="Reimport"/>: loading it already is the PKCS#12 import.</summary>
+    private static X509Certificate2 LoadPfx(string path, string? password)
+        => X509CertificateLoader.LoadPkcs12FromFile(path, password, X509KeyStorageFlags.Exportable);
 
     /// <summary>Round-trip through PKCS#12 so the private key is associated in a way SslStream can use as a
     /// server credential (an ephemeral CreateFromPem key otherwise fails on Windows).</summary>
