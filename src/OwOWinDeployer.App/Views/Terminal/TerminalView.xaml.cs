@@ -20,6 +20,8 @@ public partial class TerminalView : UserControl
     public TerminalView()
     {
         InitializeComponent();
+        // The input method opens its window at the hidden box, so the box sits on the first cell.
+        Ime.Margin = new Thickness(TerminalSurface.Inset, TerminalSurface.Inset, 0, 0);
         // A Border does not cut its content to its rounded corners.
         Screen.SizeChanged += (_, e) =>
         {
