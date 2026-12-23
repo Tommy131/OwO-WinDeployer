@@ -199,11 +199,11 @@ public sealed class FtpLocalPaneViewModel : FtpPaneViewModel
 /// <summary>One connected server. Browsing uses its own control connection; transfers open separate ones.</summary>
 public sealed class FtpSessionViewModel : FtpPaneViewModel
 {
-    private FtpClient _client;
+    private IFtpRemoteClient _client;
     private readonly CancellationTokenSource _cts = new();
     private readonly Action<string> _log;
 
-    public FtpSessionViewModel(FtpClient client, FtpConnectionSnapshot connection, Action<string> log)
+    public FtpSessionViewModel(IFtpRemoteClient client, FtpConnectionSnapshot connection, Action<string> log)
     {
         Id = Guid.NewGuid();
         _client = client;
@@ -217,7 +217,7 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
     public override string Title => Connection.DisplayName;
     public override string Details => Localizer.Format("ftp.client.connectedDetails",
         string.IsNullOrWhiteSpace(Connection.UserName) ? Localizer.T("ftp.client.anonymous") : Connection.UserName,
-        Connection.Host, Connection.Port, FtpClientViewModel.TlsText(Connection.TlsMode));
+        Connection.Host, Connection.Port, FtpClientViewModel.ModeText(Connection.TlsMode));
 
     protected override async Task<(string, IReadOnlyList<FtpRowVm>)> ListAsync(string? path)
     {
@@ -229,21 +229,23 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
     }
 
     /// <summary>The control connection, reopened in the same folder when the server dropped it while idle.</summary>
-    private async Task<FtpClient> ReadyAsync()
+    private async Task<IFtpRemoteClient> ReadyAsync()
     {
         if (await _client.IsAliveAsync(_cts.Token)) return _client;
-        _client.Dispose();
-        var client = new FtpClient();
+        Close(_client);
+        var client = FtpRemoteClients.Create(Connection);
         client.Log += _log;
         try
         {
-            await client.ConnectAsync(Connection.Host, Connection.Port, Connection.TlsMode, Connection.UserName,
-                Connection.Password, _cts.Token);
+            await client.ConnectAsync(Connection, _cts.Token);
             if (Directory.Length > 0) await client.ChangeDirAsync(Directory, _cts.Token);
         }
-        catch { client.Dispose(); throw; }
+        catch { Close(client); throw; }
         return _client = client;
     }
+
+    /// <summary>In the background: saying goodbye to a server that no longer answers takes a while.</summary>
+    private static void Close(IFtpRemoteClient client) => _ = Task.Run(client.Dispose);
 
     internal static string Join(string folder, string name) => folder.TrimEnd('/') + "/" + name;
 
@@ -289,6 +291,6 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
     {
         base.Dispose();
         _cts.Cancel();
-        _client.Dispose();
+        Close(_client);
     }
 }

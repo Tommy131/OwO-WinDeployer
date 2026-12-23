@@ -11,6 +11,16 @@ public sealed class FtpTransferPlanner
     public FtpTransferPlanner(IFtpDirectorySessionFactory? directorySessions = null)
         => _directorySessions = directorySessions;
 
+    /// <summary>Path of something inside a folder that is not transferred, see <see cref="FtpRemoteEntry.SkipInTree"/>.</summary>
+    public event Action<string>? Skipped;
+
+    private async Task<List<FtpRemoteEntry>> ListTreeAsync(IFtpDirectorySession session, string path, CancellationToken cancellationToken)
+    {
+        var entries = await session.ListAsync(path, cancellationToken).ConfigureAwait(false);
+        foreach (var entry in entries.Where(x => x.SkipInTree)) Skipped?.Invoke(CombineRemote(path, entry.Name));
+        return entries.Where(x => !x.SkipInTree).ToList();
+    }
+
     public async IAsyncEnumerable<FtpTransferRequest> PlanUploadsAsync(
         IEnumerable<string> sourcePaths,
         string remoteDirectory,
@@ -90,7 +100,7 @@ public sealed class FtpTransferPlanner
                     entry.IsDir ? 0 : entry.Size, batchId,
                     entry.IsDir ? FtpTransferEntryKind.Directory : FtpTransferEntryKind.File));
                 if (entry.IsDir)
-                    await AddAsync(await session.ListAsync(sourcePath, cancellationToken).ConfigureAwait(false),
+                    await AddAsync(await ListTreeAsync(session, sourcePath, cancellationToken).ConfigureAwait(false),
                         sourcePath, destinationPath, depth + 1).ConfigureAwait(false);
             }
         }
@@ -131,7 +141,7 @@ public sealed class FtpTransferPlanner
         }
     }
 
-    private static async IAsyncEnumerable<FtpTransferRequest> PlanRemoteDirectoryAsync(
+    private async IAsyncEnumerable<FtpTransferRequest> PlanRemoteDirectoryAsync(
         IFtpDirectorySession session,
         string remotePath,
         string localPath,
@@ -143,7 +153,7 @@ public sealed class FtpTransferPlanner
             batchId, FtpTransferEntryKind.Directory);
 
         var entries = AllocateLocalNames(
-            await session.ListAsync(remotePath, cancellationToken).ConfigureAwait(false));
+            await ListTreeAsync(session, remotePath, cancellationToken).ConfigureAwait(false));
         foreach (var (entry, localName) in entries.Where(x => x.Entry.IsDir))
         {
             await foreach (var request in PlanRemoteDirectoryAsync(session,

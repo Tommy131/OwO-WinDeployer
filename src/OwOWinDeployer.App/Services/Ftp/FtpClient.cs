@@ -11,13 +11,14 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
-/// <summary>One remote directory entry parsed from MLSD / LIST.</summary>
-public sealed record FtpRemoteEntry(string Name, bool IsDir, long Size, DateTime? Modified, string Perm = "");
+/// <summary>One remote directory entry. <paramref name="SkipInTree"/> marks what is left out when a whole folder is
+/// transferred: a linked folder, which can lead in circles, or something that is not a file.</summary>
+public sealed record FtpRemoteEntry(string Name, bool IsDir, long Size, DateTime? Modified, string Perm = "", bool SkipInTree = false);
 
 /// <summary>A minimal, zero-dependency FTP / FTPS client used by the 客户端 tab to browse a remote server and
 /// transfer files. Supports plain FTP, explicit FTPS (AUTH TLS) and implicit FTPS, passive data transfers,
 /// and MLSD with a LIST fallback. Self-signed server certs are accepted (ad-hoc usage).</summary>
-public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession, IFtpRelaySession
+public sealed class FtpClient : IFtpRemoteClient
 {
     private TcpClient? _tcp;
     private Stream _ctrl = Stream.Null;
@@ -28,13 +29,16 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession, IFtpR
     private readonly byte[] _rbuf = new byte[4096];
     private int _rpos, _rlen;
 
-    /// <summary>When a connect attempt is rejected because the server cert differs from the pinned one, this is
-    /// set to the new cert's SHA-256 hex thumbprint so the caller can offer to re-trust and retry.</summary>
-    public string? PendingCertThumbprint { get; private set; }
+    /// <summary>Set when a connect attempt is rejected because the server cert differs from the pinned one, so the
+    /// caller can offer to re-trust and retry. The fingerprint is the new cert's SHA-256 in hex.</summary>
+    public FtpServerIdentity? UntrustedIdentity { get; private set; }
 
     public string CurrentDir { get; private set; } = "/";
     public bool Connected => _tcp?.Connected == true;
     public event Action<string>? Log;
+
+    public Task ConnectAsync(FtpConnectionSnapshot connection, CancellationToken ct)
+        => ConnectAsync(connection.Host, connection.Port, connection.TlsMode, connection.UserName, connection.Password, ct);
 
     public async Task ConnectAsync(string host, int port, string tlsMode, string user, string pass, CancellationToken ct)
     {
@@ -116,7 +120,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession, IFtpR
         if (string.Equals(pinned, thumb, StringComparison.OrdinalIgnoreCase)) return true;
 
         // Cert changed — record the new thumbprint so the caller can offer to re-trust and retry.
-        PendingCertThumbprint = thumb;
+        UntrustedIdentity = new FtpServerIdentity(key, thumb, IsNew: false);
         Log?.Invoke(Localizer.Format("ftp.client.certChanged", _host));
         return false;   // pinned cert changed → refuse the connection
     }
@@ -451,7 +455,7 @@ public sealed class FtpClient : IFtpTransferSession, IFtpDirectorySession, IFtpR
         }
     }
 
-    private static async Task PumpExactAsync(
+    internal static async Task PumpExactAsync(
         Stream from, Stream to, long length, IProgress<long>? progress, CancellationToken ct)
     {
         var buf = new byte[81920];

@@ -150,8 +150,8 @@ public sealed class FtpRelayIntegrationTests
             foreach (var site in new[] { a, b })
             {
                 (workspace.Host, workspace.Port, workspace.UserName, workspace.Password) = ("127.0.0.1", site.Connection.Port, "tester", "secret");
-                workspace.IsTlsNone = true;
-                await workspace.ConnectAsync();
+                workspace.Mode = FtpModes.Plain;
+                Assert.True(await workspace.ConnectAsync(), workspace.Note);
             }
             var sessions = workspace.Sessions.ToList();
             Assert.Equal(2, sessions.Count);

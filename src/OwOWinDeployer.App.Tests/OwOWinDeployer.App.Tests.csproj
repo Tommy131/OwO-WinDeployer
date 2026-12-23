@@ -21,6 +21,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <None Include="Ftp/sftp_server.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../OwOWinDeployer.App/OwOWinDeployer.App.csproj" />
   </ItemGroup>
 </Project>

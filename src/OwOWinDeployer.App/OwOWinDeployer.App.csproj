@@ -99,6 +99,8 @@
     <PackageReference Include="System.Speech" Version="9.0.0" />
     <!-- 音频波形组件：WASAPI loopback 采集当前输出设备 + 内置 FFT（NAudio.Dsp）。纯托管，单文件自包含发布兼容。 -->
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- SFTP 客户端的 SSH 协议实现（带 BouncyCastle 加密库）。FTP/FTPS 仍为自带实现。 -->
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

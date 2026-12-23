@@ -37,6 +37,12 @@ public sealed class FtpClientViewModel : LocalizedObject
         _queue = new FtpTransferCoordinator(_router, _fileConcurrency);
         _queue.JobChanged += job => _dirtyTransferJobs[job.Id] = job;
         _planner = new FtpTransferPlanner(_sessions);
+        _planner.Skipped += path => AppendLog(Localizer.Format("ftp.transfer.skippedInTree", path));
+        Sites = new FtpSitesViewModel(this);
+        Sites.Changed += OnSitesChanged;
+        Sites.Picked += site => { if (IsDialogOpen) SelectedProfile = site; };
+        Sites.Reported += (text, failed) => Tell(text, failed);
+        OpenConnectDialog = () => new FtpConnectDialog(this) { Owner = Application.Current.MainWindow }.ShowDialog();
 
         Left = new FtpSideViewModel(this, isLeft: true);
         Right = new FtpSideViewModel(this, isLeft: false);
@@ -47,18 +53,18 @@ public sealed class FtpClientViewModel : LocalizedObject
         Left.Pane = local;
         _ = local.NavigateAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
-        ConnectCommand = new RelayCommand(_ => _ = ConnectAsync(), _ => !Connecting);
-        ConnectSiteCommand = new RelayCommand(p => { if (p is FtpClientProfile site) { SelectedProfile = null; SelectedProfile = site; _ = ConnectAsync(); } }, _ => !Connecting);
-        CloseFormCommand = new RelayCommand(_ => FormOpen = false, _ => !Connecting);
+        ConnectSiteCommand = new RelayCommand(p => { if (p is FtpClientProfile site) _ = ConnectSiteAsync(site); }, _ => !Connecting);
+        EditSiteCommand = new RelayCommand(p => { if (p is FtpClientProfile site) { SelectedProfile = null; SelectedProfile = site; ShowDialog(); } }, _ => !Connecting);
+        NewProfileCommand = new RelayCommand(_ => ClearForm(), _ => !Connecting);
+        NewInGroupCommand = new RelayCommand(p => { ClearForm(); ProfileGroup = p as string ?? ""; if (!IsDialogOpen) ShowDialog(); }, _ => !Connecting);
         DisconnectCommand = new RelayCommand(p => { if (p is FtpSessionViewModel session) _ = DisconnectAsync(session); });
-        SaveProfileCommand = new RelayCommand(_ => SaveProfile());
-        DeleteProfileCommand = new RelayCommand(_ => DeleteProfile(), _ => SelectedProfile != null);
+        SaveProfileCommand = new RelayCommand(_ => SaveProfile(), _ => !Connecting);
+        DeleteProfileCommand = new RelayCommand(p => DeleteProfile(p as FtpClientProfile ?? SelectedProfile), p => (p is FtpClientProfile || SelectedProfile != null) && !Connecting);
         CancelTransferCommand = new RelayCommand(p => { if (p is FtpTransferRowViewModel row) { _queue.Cancel(row.Id); RefreshTransferUi(); } },
             p => p is FtpTransferRowViewModel { CanCancel: true });
         CancelAllTransfersCommand = new RelayCommand(_ => CancelAllTransfers(), _ => HasActiveTransfers);
         ClearFinishedTransfersCommand = new RelayCommand(_ => RemoveRows(IsFinished), _ => TransferRows.Any(IsFinished));
         RetryFailedCommand = new RelayCommand(_ => RetryFailed(), _ => HasFailedTransfers);
-        LoadProfiles();
 
         _transferUiTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _transferUiTimer.Tick += (_, _) => RefreshTransferUi();
@@ -81,36 +87,104 @@ public sealed class FtpClientViewModel : LocalizedObject
     private string _logText = "";
     public string LogText { get => _logText; private set => Set(ref _logText, value); }
 
-    // ── new connection ───────────────────────────────────────────────────────
-    private bool _formOpen;
-    public bool FormOpen { get => _formOpen; private set => Set(ref _formOpen, value); }
+    // ── connection dialog ────────────────────────────────────────────────────
+    /// <summary>Opens the dialog that edits the fields below and calls <see cref="ConnectAsync"/>; returns when it closes.</summary>
+    public Action OpenConnectDialog { get; set; }
 
+    public void ShowConnectForm(FtpSideViewModel side)
+    {
+        _connectFor = side;
+        SetFormNote("");
+        ShowDialog();
+    }
+
+    private bool _dialogOpen;
+    public bool IsDialogOpen { get => _dialogOpen; private set => Set(ref _dialogOpen, value); }
+
+    private void ShowDialog()
+    {
+        IsDialogOpen = true;
+        try { OpenConnectDialog(); }
+        finally { IsDialogOpen = false; _connectFor = Right; }
+    }
+
+    private CancellationTokenSource? _connect;
     private bool _connecting;
-    public bool Connecting { get => _connecting; private set { if (Set(ref _connecting, value)) Requery(); } }
+    public bool Connecting
+    {
+        get => _connecting;
+        private set { if (Set(ref _connecting, value)) { OnPropertyChanged(nameof(CanEdit)); Requery(); } }
+    }
+    public bool CanEdit => !_connecting;
+    public void CancelConnect() => _connect?.Cancel();
 
-    public void ShowConnectForm(FtpSideViewModel side) { _connectFor = side; FormOpen = true; }
+    private string _formNote = "";
+    /// <summary>Progress or error inside the dialog, which covers the note at the bottom of the page.</summary>
+    public string FormNote { get => _formNote; private set => Set(ref _formNote, value); }
+    private bool _formFailed;
+    public bool FormFailed { get => _formFailed; private set => Set(ref _formFailed, value); }
+    private void SetFormNote(string text, bool failed = false) { FormFailed = failed; FormNote = text; }
+    private void Tell(string text, bool failed = false) { Note = text; SetFormNote(text, failed); }
 
-    // ── connection form ────────────────────────────────────────────────────────
     private string _host = ""; public string Host { get => _host; set => Set(ref _host, value); }
     private int _port = 21; public int Port { get => _port; set => Set(ref _port, value); }
     private string _userName = ""; public string UserName { get => _userName; set => Set(ref _userName, value); }
     private string _password = ""; public string Password { get => _password; set => Set(ref _password, value); }
+    private string _keyPath = ""; public string KeyPath { get => _keyPath; set => Set(ref _keyPath, value); }
+    private string _profileName = ""; public string ProfileName { get => _profileName; set => Set(ref _profileName, value); }
+    private string _profileGroup = "";
+    /// <summary>Group of the connection in the form; empty is none.</summary>
+    public string ProfileGroup { get => _profileGroup; set => Set(ref _profileGroup, value ?? ""); }
+    public IReadOnlyList<KeyValuePair<string, string>> GroupChoices => Sites.Groups.Select(x => new KeyValuePair<string, string>(x.Name, x.Name))
+        .Prepend(new KeyValuePair<string, string>("", Localizer.T("ftp.group.ungrouped"))).ToList();
 
-    private string _tlsMode = "explicit";
-    public bool IsTlsNone { get => _tlsMode == "none"; set { if (value) SetTls("none"); } }
-    public bool IsTlsExplicit { get => _tlsMode == "explicit"; set { if (value) SetTls("explicit"); } }
-    public bool IsTlsImplicit { get => _tlsMode == "implicit"; set { if (value) SetTls("implicit"); } }
-    private void SetTls(string m)
+    public IReadOnlyList<KeyValuePair<string, string>> Modes => FtpModes.All.Select(x => new KeyValuePair<string, string>(x, ModeText(x))).ToList();
+
+    private string _mode = FtpModes.Explicit;
+    /// <summary>One of <see cref="FtpModes"/>. Changing it moves the port along unless the user chose another one.</summary>
+    public string Mode
     {
-        _tlsMode = m;
-        OnPropertyChanged(nameof(IsTlsNone)); OnPropertyChanged(nameof(IsTlsExplicit)); OnPropertyChanged(nameof(IsTlsImplicit));
-        if (m == "implicit" && _port == 21) Port = 990;
-        else if (m != "implicit" && _port == 990) Port = 21;
+        get => _mode;
+        set
+        {
+            var previous = _mode;
+            if (!Set(ref _mode, value)) return;
+            if (Port == FtpModes.DefaultPort(previous)) Port = FtpModes.DefaultPort(value);
+            RaiseLoginChanged();
+        }
     }
 
-    public RelayCommand ConnectCommand { get; }
+    private bool _useKey;
+    /// <summary>SFTP only: log in with a private key instead of a password.</summary>
+    public bool UseKey { get => _useKey; set { if (Set(ref _useKey, value)) RaiseLoginChanged(); } }
+
+    public bool IsSftp => Mode == FtpModes.Sftp;
+    public bool IsPlain => Mode == FtpModes.Plain;
+    public bool ShowKey => IsSftp && UseKey;
+    public string PasswordLabel => Localizer.T(ShowKey ? "ftp.client.passphrase" : "ftp.client.password");
+    private void RaiseLoginChanged()
+    {
+        foreach (var name in new[] { nameof(IsSftp), nameof(IsPlain), nameof(ShowKey), nameof(PasswordLabel) }) OnPropertyChanged(name);
+    }
+
+    private void ClearForm()
+    {
+        SelectedProfile = null;
+        Mode = FtpModes.Explicit;
+        Port = FtpModes.DefaultPort(Mode);
+        Host = UserName = KeyPath = ProfileName = ProfileGroup = "";
+        UseKey = false;
+        FillPassword("");
+        SetFormNote("");
+        Requery();
+    }
+
+    private void FillPassword(string password) { Password = password; PasswordFilled?.Invoke(password); }
+
     public RelayCommand ConnectSiteCommand { get; }
-    public RelayCommand CloseFormCommand { get; }
+    public RelayCommand EditSiteCommand { get; }
+    public RelayCommand NewProfileCommand { get; }
+    public RelayCommand NewInGroupCommand { get; }
     public RelayCommand DisconnectCommand { get; }
     public RelayCommand SaveProfileCommand { get; }
     public RelayCommand DeleteProfileCommand { get; }
@@ -119,58 +193,90 @@ public sealed class FtpClientViewModel : LocalizedObject
     public RelayCommand ClearFinishedTransfersCommand { get; }
     public RelayCommand RetryFailedCommand { get; }
 
-    public async Task ConnectAsync()
+    /// <summary>One click on a saved connection. The dialog only appears when something has to be corrected.</summary>
+    private async Task ConnectSiteAsync(FtpClientProfile site)
     {
-        if (string.IsNullOrWhiteSpace(Host)) { Note = Localizer.T("ftp.client.requireHost"); return; }
-        if (Connecting) return;
+        SelectedProfile = null;
+        SelectedProfile = site;
+        if (!await ConnectAsync()) ShowDialog();
+    }
+
+    /// <summary>What still has to be filled in, or null.</summary>
+    private string? MissingInput()
+        => string.IsNullOrWhiteSpace(Host) ? Localizer.T("ftp.client.requireHost")
+            : Port is < 1 or > 65535 ? Localizer.T("ftp.client.badPort")
+            : IsSftp && string.IsNullOrWhiteSpace(UserName) ? Localizer.T("ftp.client.requireUser")
+            : ShowKey && !File.Exists(KeyPath) ? Localizer.T("ftp.client.requireKey")
+            : null;
+
+    /// <summary>Connect with the values of the form. True when the server is open on one of the sides.</summary>
+    public async Task<bool> ConnectAsync()
+    {
+        if (Connecting) return false;
+        if (MissingInput() is { } missing) { Tell(missing, failed: true); return false; }
         var side = _connectFor;
         var host = Host.Trim();
-        var connection = new FtpConnectionSnapshot(host, Port, _tlsMode, UserName, Password, SessionName(host));
+        var connection = new FtpConnectionSnapshot(host, Port, Mode, IsSftp ? UserName.Trim() : UserName, Password, SessionName(host))
+        {
+            KeyPath = ShowKey ? KeyPath : "",
+        };
+        using var stop = new CancellationTokenSource();
+        _connect = stop;
         Connecting = true;
-        Note = Localizer.T("ftp.client.connectingNote");
+        Tell(Localizer.T("ftp.client.connectingNote"));
         try
         {
-            FtpClient? client;
-            while ((client = await OpenAsync(connection)) == null) { /* the user trusted the new certificate */ }
+            IFtpRemoteClient? client;
+            while ((client = await OpenAsync(connection, stop.Token)) == null) { /* the user trusted the server's identity */ }
             var session = new FtpSessionViewModel(client, connection, AppendLog);
             session.Reported += text => Note = text;
             _router.Add(session.Id, connection);
             Places.Add(session);
             side.Pane = session;
             _connectFor = Right;
-            FormOpen = false;
+            ClearForm();
             await session.RefreshAsync();
-            AuditLog.Action($"FTP 客户端连接 {host}:{connection.Port} · TLS {connection.TlsMode}");
+            AuditLog.Action($"FTP 客户端连接 {host}:{connection.Port} · {connection.TlsMode}");
             Note = Localizer.Format("ftp.client.connectedNote", connection.DisplayName);
+            return true;
         }
         catch (Exception ex)
         {
-            Note = Localizer.Format("ftp.client.connectFailed",
-                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message);
+            Tell(Localizer.Format(ex is FtpLoginException ? "ftp.client.connectFailedLogin" : "ftp.client.connectFailed",
+                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message), failed: true);
+            return false;
         }
-        finally { Connecting = false; }
+        finally { _connect = null; Connecting = false; }
     }
 
-    /// <summary>Null means: the certificate had changed, the user accepted it, try again.</summary>
-    private async Task<FtpClient?> OpenAsync(FtpConnectionSnapshot c)
+    /// <summary>Asks whether a server with an unknown or changed certificate or host key is the right one.</summary>
+    public Func<FtpConnectionSnapshot, FtpServerIdentity, bool> ConfirmIdentity { get; set; } = (server, identity) =>
     {
-        var client = new FtpClient();
+        var kind = !server.IsSftp ? "certChanged" : identity.IsNew ? "hostKeyNew" : "hostKeyReplaced";
+        var fingerprint = server.IsSftp ? identity.Fingerprint : identity.Fingerprint[..16];
+        return Dialogs.Show(Localizer.Format(server.IsSftp ? $"ftp.client.{kind}Body" : "ftp.client.certChangedRetrust", server.Host, fingerprint),
+            Localizer.T($"ftp.client.{kind}Title"), MessageBoxButton.YesNo,
+            identity.IsNew ? MessageBoxImage.Question : MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    };
+
+    /// <summary>Null means: the server's identity was unknown or had changed, the user accepted it, try again.</summary>
+    private async Task<IFtpRemoteClient?> OpenAsync(FtpConnectionSnapshot c, CancellationToken token)
+    {
+        var client = FtpRemoteClients.Create(c);
         client.Log += AppendLog;
         try
         {
-            await client.ConnectAsync(c.Host, c.Port, c.TlsMode, c.UserName, c.Password, CancellationToken.None);
+            await client.ConnectAsync(c, token);
             // A wrong encryption mode often logs in and then fails on the data connection, so only a listing
             // proves the connection is usable.
-            await client.ListAsync(CancellationToken.None);
+            await client.ListAsync(token);
             return client;
         }
         catch (Exception ex)
         {
             client.Dispose();
-            if (client.PendingCertThumbprint is not { } thumbprint || ex is OperationCanceledException) throw;
-            if (Dialogs.Show(Localizer.Format("ftp.client.certChangedRetrust", c.Host, thumbprint[..16]),
-                    Localizer.T("ftp.client.certChangedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) throw;
-            FtpTrustStore.Remove($"{c.Host}:{c.Port}");
+            if (client.UntrustedIdentity is not { } identity || ex is OperationCanceledException || !ConfirmIdentity(c, identity)) throw;
+            FtpTrustStore.Set(identity.TrustKey, identity.Fingerprint);
             return null;
         }
     }
@@ -179,12 +285,14 @@ public sealed class FtpClientViewModel : LocalizedObject
     {
         var name = SelectedProfile is { } p && p.Host.Equals(host, StringComparison.OrdinalIgnoreCase) && p.Port == Port && p.UserName == UserName
             ? p.Name
-            : Localizer.Format("ftp.client.profileDefaultName",
-                string.IsNullOrWhiteSpace(UserName) ? Localizer.T("ftp.client.anonymous") : UserName, host, Port);
+            : DefaultName();
         var unique = name;
         for (var i = 2; Sessions.Any(x => x.Title == unique); i++) unique = $"{name} ({i})";
         return unique;
     }
+
+    private string DefaultName() => Localizer.Format("ftp.client.profileDefaultName",
+        string.IsNullOrWhiteSpace(UserName) ? Localizer.T("ftp.client.anonymous") : UserName, Host.Trim(), Port);
 
     /// <summary>Asks before a session is closed; receives the number of its unfinished transfers.</summary>
     public Func<FtpSessionViewModel, int, bool> ConfirmDisconnect { get; set; } = (session, running) =>
@@ -434,82 +542,93 @@ public sealed class FtpClientViewModel : LocalizedObject
     }
 
     // ── saved credentials (site manager) ───────────────────────────────────────
-    public ObservableCollection<FtpClientProfile> Profiles { get; } = new();
+    public FtpSitesViewModel Sites { get; }
+    public IReadOnlyList<FtpClientProfile> Profiles => Sites.All;
     public bool HasProfiles => Profiles.Count > 0;
 
     private FtpClientProfile? _selectedProfile;
     public FtpClientProfile? SelectedProfile
     {
         get => _selectedProfile;
-        set { if (Set(ref _selectedProfile, value)) { Requery(); if (value != null) ApplyProfile(value); } }
+        set { if (Set(ref _selectedProfile, value)) { OnPropertyChanged(nameof(SaveText)); Requery(); if (value != null) ApplyProfile(value); } }
     }
+
+    /// <summary>Saving changes the selected connection; without one it adds a new one.</summary>
+    public string SaveText => Localizer.T(SelectedProfile == null ? "ftp.client.profileAdd" : "ftp.client.profileUpdate");
 
     /// <summary>Raised when a saved profile is applied, so the view can push the password into its PasswordBox.</summary>
     public event Action<string>? PasswordFilled;
 
-    private void LoadProfiles()
+    private void OnSitesChanged()
     {
-        Profiles.Clear();
-        foreach (var p in FtpClientStore.Load()) Profiles.Add(p);
+        // The box of the form drops its choice when the list behind it changes, so it is set again.
+        var group = SelectedProfile?.Group ?? ProfileGroup;
         OnPropertyChanged(nameof(HasProfiles));
+        OnPropertyChanged(nameof(GroupChoices));
+        ProfileGroup = GroupChoices.FirstOrDefault(x => x.Key.Equals(group, StringComparison.OrdinalIgnoreCase)).Key ?? "";
+        OnPropertyChanged(nameof(ProfileGroup));
     }
 
     /// <summary>Fill the connection form from a saved profile (decrypting its password) so the user can just
     /// click 连接.</summary>
     private void ApplyProfile(FtpClientProfile p)
     {
+        ProfileName = p.Name;
+        ProfileGroup = p.Group;
         Host = p.Host;
-        _tlsMode = string.IsNullOrEmpty(p.TlsMode) ? "explicit" : p.TlsMode;
-        OnPropertyChanged(nameof(IsTlsNone)); OnPropertyChanged(nameof(IsTlsExplicit)); OnPropertyChanged(nameof(IsTlsImplicit));
+        Mode = FtpModes.All.Contains(p.TlsMode) ? p.TlsMode : FtpModes.Explicit;
         Port = p.Port;
         UserName = p.UserName;
-        Password = Dpapi.Unprotect(p.PasswordEnc);
-        PasswordFilled?.Invoke(Password);
-        Note = Localizer.Format("ftp.client.profileApplied", p.Name);
+        KeyPath = p.KeyPath;
+        UseKey = p.KeyPath.Length > 0;
+        FillPassword(Dpapi.Unprotect(p.PasswordEnc));
+        SetFormNote("");
     }
 
+    /// <summary>Asks before another saved connection with the same name is replaced.</summary>
+    public Func<string, bool> ConfirmReplaceProfile { get; set; } = name =>
+        Dialogs.Show(Localizer.Format("ftp.client.profileReplaceConfirm", name), Localizer.T("ftp.client.profileSaveTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    /// <summary>Save the form: changes the selected connection, or adds one when none is selected.</summary>
     private void SaveProfile()
     {
-        if (string.IsNullOrWhiteSpace(Host)) { Note = Localizer.T("ftp.client.profileNeedHost"); return; }
-        var def = SelectedProfile?.Name ?? Localizer.Format("ftp.client.profileDefaultName", string.IsNullOrEmpty(UserName) ? Localizer.T("ftp.client.anonymous") : UserName, Host, Port);
-        var dlg = new InputDialog(Localizer.T("ftp.client.profileSaveTitle"), Localizer.T("ftp.client.profileSavePrompt"), def, def) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Value.Length == 0) return;
-        var name = dlg.Value;
-        var prof = Profiles.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        var isNew = prof == null;
-        prof ??= new FtpClientProfile();
-        prof.Name = name;
-        prof.Host = Host.Trim();
-        prof.Port = Port;
-        prof.TlsMode = _tlsMode;
-        prof.UserName = UserName;
-        prof.PasswordEnc = Dpapi.Protect(Password);
-        if (isNew) Profiles.Add(prof);
-        FtpClientStore.Save(Profiles);
-        _selectedProfile = prof; OnPropertyChanged(nameof(SelectedProfile));
-        OnPropertyChanged(nameof(HasProfiles));
-        Requery();
+        if (string.IsNullOrWhiteSpace(Host)) { Tell(Localizer.T("ftp.client.profileNeedHost"), failed: true); return; }
+        var name = string.IsNullOrWhiteSpace(ProfileName) ? DefaultName() : ProfileName.Trim();
+        var sameName = Profiles.FirstOrDefault(x => !ReferenceEquals(x, SelectedProfile) && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (sameName != null && !ConfirmReplaceProfile(name)) return;
+
+        var saved = new FtpClientProfile
+        {
+            Name = name, Host = Host.Trim(), Port = Port, TlsMode = Mode, UserName = UserName,
+            PasswordEnc = Dpapi.Protect(Password), KeyPath = ShowKey ? KeyPath : "", Group = ProfileGroup,
+        };
+        if (sameName != null && SelectedProfile != null) Sites.Remove(sameName);
+        Sites.Save(saved, SelectedProfile ?? sameName);
+        SelectedProfile = saved;
         AuditLog.Action($"FTP 凭据保存：{name}");
-        Note = Localizer.Format("ftp.client.profileSaved", name);
+        Tell(Localizer.Format("ftp.client.profileSaved", name));
     }
 
-    private void DeleteProfile()
+    /// <summary>Asks before a saved connection is deleted.</summary>
+    public Func<string, bool> ConfirmDeleteProfile { get; set; } = name =>
+        Dialogs.Show(Localizer.Format("ftp.client.profileDeleteConfirm", name), Localizer.T("ftp.client.profileDeleteTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    private void DeleteProfile(FtpClientProfile? p)
     {
-        if (SelectedProfile is not { } p) return;
-        if (Dialogs.Show(Localizer.Format("ftp.client.profileDeleteConfirm", p.Name), Localizer.T("ftp.client.profileDeleteTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        Profiles.Remove(p);
-        _selectedProfile = null; OnPropertyChanged(nameof(SelectedProfile));
-        OnPropertyChanged(nameof(HasProfiles));
-        Requery();
-        FtpClientStore.Save(Profiles);
+        if (p == null || !ConfirmDeleteProfile(p.Name)) return;
+        if (ReferenceEquals(p, SelectedProfile)) ClearForm();
+        Sites.Remove(p);
         AuditLog.Action($"FTP 凭据删除：{p.Name}");
-        Note = Localizer.Format("ftp.client.profileDeleted", p.Name);
+        Tell(Localizer.Format("ftp.client.profileDeleted", p.Name));
     }
 
-    internal static string TlsText(string mode) => Localizer.T(mode switch
+    internal static string ModeText(string mode) => Localizer.T(mode switch
     {
-        "none" => "ftp.client.plaintext",
-        "implicit" => "ftp.client.tlsImplicit",
+        FtpModes.Plain => "ftp.client.plaintext",
+        FtpModes.Implicit => "ftp.client.tlsImplicit",
+        FtpModes.Sftp => "ftp.client.sftp",
         _ => "ftp.client.tlsExplicit",
     });
 
