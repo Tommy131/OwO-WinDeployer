@@ -28,17 +28,17 @@
 
 ## 界面预览 Screenshots
 
-| 软件安装中心（卡片勾选 · 右键菜单） | 运行进度（实时下载 / 安装日志） |
+> ▶ [观看演示视频](https://service.owoserver.com/products/deployer)（中文，5 分 39 秒）。截图与视频均使用演示数据。
+
+| 软件安装中心（分类卡片 · 搜索 · 勾选安装） | 运行进度（实时下载 / 安装日志） |
 | :---: | :---: |
-| ![软件安装中心](assets/images/install-center.png) | ![运行进度](assets/images/progress.png) |
-| **进程管理（按软件分组）** | **进程管理（展开进程树 · CPU / 内存）** |
-| ![进程管理](assets/images/process-manager.png) | ![进程管理展开](assets/images/process-manager-expanded.png) |
-| **启动项管理** | **配置导出（自动脱敏）** |
-| ![启动项](assets/images/startup-items.png) | ![配置导出](assets/images/export.png) |
-| **设置 · 主题 / 路径变量 / 仓库** | **关于 / 开发者** |
-| ![设置](assets/images/settings.png) | ![关于开发者](assets/images/about.png) |
-| **运行日志** | |
-| ![运行日志](assets/images/logs.png) | |
+| ![软件安装中心](assets/images/zh/install-center.webp) | ![运行进度](assets/images/zh/progress.webp) |
+| **配置同步（套用前自动备份 · SSH 每台独立生成）** | **内置终端与命令行（先看计划再执行）** |
+| ![配置同步](assets/images/zh/config-sync.webp) | ![内置终端与命令行](assets/images/zh/terminal.webp) |
+| **FTP 客户端（双栏 · 实时速度与剩余时间）** | **网络工具（Ping · 性能 · 站点 · 端口扫描）** |
+| ![FTP 客户端](assets/images/zh/ftp.webp) | ![网络工具](assets/images/zh/network-tools.webp) |
+| **磁盘清理（先扫描、再勾选、确认后删除）** | **桌面宠物与打字测速** |
+| ![磁盘清理](assets/images/zh/disk-cleanup.webp) | ![桌面宠物与打字测速](assets/images/zh/desktop-pet.webp) |
 
 ---
 

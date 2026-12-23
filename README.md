@@ -32,17 +32,17 @@ User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: 
 
 ## Screenshots
 
-| Software Install Center (card grid · right-click menu) | Installation Progress (live download / log) |
+> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (4:49; choose EN at the top of the page). Screenshots and video use demo data.
+
+| Install Center (cards by category · search · tick to install) | Progress (live download / install log) |
 | :---: | :---: |
-| ![Install Center](assets/images/install-center.png) | ![Progress](assets/images/progress.png) |
-| **Process Manager (grouped by app)** | **Process Manager (expanded tree · CPU / RAM)** |
-| ![Process Manager](assets/images/process-manager.png) | ![Process Manager expanded](assets/images/process-manager-expanded.png) |
-| **Startup Item Manager** | **Config Export (auto-redaction)** |
-| ![Startup](assets/images/startup-items.png) | ![Export](assets/images/export.png) |
-| **Settings · Theme / Path Vars / Repository** | **About / Developer** |
-| ![Settings](assets/images/settings.png) | ![About](assets/images/about.png) |
-| **Run Log** | |
-| ![Logs](assets/images/logs.png) | |
+| ![Install Center](assets/images/en/install-center.webp) | ![Progress](assets/images/en/progress.webp) |
+| **Config Sync (backs up first · a new SSH key per machine)** | **Terminal and CLI (see the plan before applying)** |
+| ![Config Sync](assets/images/en/config-sync.webp) | ![Terminal and CLI](assets/images/en/terminal.webp) |
+| **FTP client (two panes · live speed and time left)** | **Network tools (ping · performance · site check · port scan)** |
+| ![FTP client](assets/images/en/ftp.webp) | ![Network tools](assets/images/en/network-tools.webp) |
+| **Disk cleanup (scan, tick, confirm, then delete)** | **Desktop pets and the typing test** |
+| ![Disk cleanup](assets/images/en/disk-cleanup.webp) | ![Desktop pets and the typing test](assets/images/en/desktop-pet.webp) |
 
 ---
 

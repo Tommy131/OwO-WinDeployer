@@ -37,5 +37,5 @@
 ## 杂项 / 已知待办
 
 - [ ] **彻底取消跟踪 `configs/windows-terminal/settings.json`**（像 vscode 那样改为不入库），否则采集会反复覆盖该模板。
-- [ ] **更新界面截图**：`assets/images/` 里的截图早于当前界面（磁盘清理、列表视图、AI 额度等都没有）。
+- [x] **更新界面截图** ✅ — `assets/images/{zh,en}/`，中英文 README 各用对应语言的界面，均为演示数据。
 - [ ] **仓库改名后的旧地址**：`bootstrap.ps1`、应用内链接仍写 `Tommy131/owo-win-deployer`，目前靠 GitHub 跳转生效。
