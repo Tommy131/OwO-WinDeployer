@@ -105,6 +105,10 @@ public sealed class PetCare
     public const double Least = 20;
     /// <summary>From here on it is full.</summary>
     public const double Full = 92;
+    /// <summary>What a snack and a glass of water are worth.</summary>
+    public const double Meal = 18, Glass = 35;
+    /// <summary>Where the mood settles by itself: usually, and while something is missing.</summary>
+    public const double UsualMood = 65, WorriedMood = 40;
     public const int MostSnacks = 99, KeysForSnack = 1500, DailySnacks = 3, FirstSnacks = 4;
     public const double MostBondADay = 20, MostLossADay = 10;
     private static TimeSpan Minutes(double m) => TimeSpan.FromMinutes(m);
@@ -216,7 +220,7 @@ public sealed class PetCare
         pet.Fed = Fall(pet.Fed, hours * HungerPerHour * design.Temper.Appetite);
         pet.Watered = Fall(pet.Watered, hours * ThirstPerHour);
         // The mood settles down, lower when something is missing.
-        var settled = pet.Fed < Wants || pet.Watered < Wants ? 40 : 65;
+        var settled = pet.Fed < Wants || pet.Watered < Wants ? WorriedMood : UsualMood;
         var step = hours * MoodPerHour;
         pet.Mood = pet.Mood > settled ? Math.Max(settled, pet.Mood - step) : Math.Min(settled, pet.Mood + step);
         if (StartDay(utc, today) | Notice(pet, utc, today) || utc - _savedAt >= SaveEvery) Done(utc);
@@ -281,7 +285,7 @@ public sealed class PetCare
         }
         if (pet.Fed >= Full) return Refuse(design, pet, Serving.Full, snack, utc, today);
         pet.Pantry[snack] = Left(design.Id, snack) - 1;
-        pet.Fed = Math.Min(100, pet.Fed + 18);
+        pet.Fed = Math.Min(100, pet.Fed + Meal);
         Cheer(design, pet, taste == Taste.Loved ? 14 : 6);
         Affect(pet, taste == Taste.Loved ? BondCause.Treat : BondCause.Meal, utc, today, snack.ToString());
         if (taste == Taste.Loved) Learn(pet, snack, utc, today, DiaryKind.Loves); else if (!pet.Tasted.Contains(snack)) pet.Tasted.Add(snack);
@@ -294,7 +298,7 @@ public sealed class PetCare
         if (_pet is not { } design) return Serving.None;
         var pet = Of(design.Id);
         if (pet.Watered >= Full) return Refuse(design, pet, Serving.Full, Snack.Water, utc, today);
-        pet.Watered = Math.Min(100, pet.Watered + 35);
+        pet.Watered = Math.Min(100, pet.Watered + Glass);
         Cheer(design, pet, 3);
         Affect(pet, BondCause.Drink, utc, today);
         Once(pet, utc, today, DiaryKind.FirstDrink);

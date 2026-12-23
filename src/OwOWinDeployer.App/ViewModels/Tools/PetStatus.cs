@@ -116,6 +116,11 @@ public sealed class PetStatus : ObservableObject
     public string FedText { get => _fedText; private set => Set(ref _fedText, value); }
     public string WateredText { get => _wateredText; private set => Set(ref _wateredText, value); }
     public string MoodText { get => _moodText; private set => Set(ref _moodText, value); }
+    private string _fedTip = "", _wateredTip = "", _moodTip = "";
+    /// <summary>What the ring means: the number, and what still fits.</summary>
+    public string FedTip { get => _fedTip; private set => Set(ref _fedTip, value); }
+    public string WateredTip { get => _wateredTip; private set => Set(ref _wateredTip, value); }
+    public string MoodTip { get => _moodTip; private set => Set(ref _moodTip, value); }
     public string BondText { get => _bondText; private set => Set(ref _bondText, value); }
     /// <summary>What the stage means for how it behaves.</summary>
     public string BondHint { get => _bondHint; private set => Set(ref _bondHint, value); }
@@ -130,9 +135,12 @@ public sealed class PetStatus : ObservableObject
         var record = _care.Household.Pets.GetValueOrDefault(Design.Id) ?? new PetRecord();
         var (fed, watered, mood) = _care.Feelings(Design.Id, DateTime.UtcNow);
         (Fed, Watered, Mood) = (Math.Round(fed), Math.Round(watered), Math.Round(mood));
-        FedText = Word("fed", fed, 75);
-        WateredText = Word("watered", watered, 75);
-        MoodText = Word("mood", mood, 72);
+        FedText = Word("fed", fed, PetCare.Wants, 75, PetCare.Full);
+        WateredText = Word("watered", watered, PetCare.Wants, 75, PetCare.Full);
+        MoodText = Word("mood", mood, PetCare.Glum, 72);
+        FedTip = Tip("fed", fed, PetCare.Meal);
+        WateredTip = Tip("watered", watered, PetCare.Glass);
+        MoodTip = Localizer.Format("pets.tip.mood", Localizer.T("pets.mood"), Mood, PetCare.UsualMood) + "\n" + Localizer.T(fed < PetCare.Wants || watered < PetCare.Wants ? "pets.tip.moodMissing" : "pets.tip.moodBetter");
         Occasion = fed < PetCare.Wants && fed <= watered ? "hungry" : watered < PetCare.Wants ? "thirsty" : "hello";
 
         var stage = PetCare.StageOf(record.Bond);
@@ -191,7 +199,15 @@ public sealed class PetStatus : ObservableObject
     }
 
     private static string NameOf(BondStage stage) => Localizer.T("pets.bond." + stage.ToString().ToLowerInvariant());
-    private static string Word(string what, double value, double good) => Localizer.T($"pets.{what}.{(value < PetCare.Wants ? "low" : value < good ? "fine" : "good")}");
+    private static string Word(string what, double value, double low, double good, double full = double.PositiveInfinity)
+        => Localizer.T($"pets.{what}.{(value < low ? "low" : value < good ? "fine" : value < full ? "good" : "full")}");
+
+    /// <summary>How much it still takes; from <see cref="PetCare.Full"/> on it says no.</summary>
+    private static string Tip(string what, double value, double portion)
+    {
+        var more = (int)Math.Ceiling((PetCare.Full - value) / portion);
+        return Localizer.Format("pets.tip.level", Localizer.T("pets." + what), Math.Round(value)) + "\n" + (more > 0 ? Localizer.Format($"pets.tip.{what}", more) : Localizer.T($"pets.tip.{what}Full"));
+    }
 }
 
 /// <summary>A shelf in the pantry of a pet.</summary>

@@ -37,8 +37,8 @@
         <DockPanel DataContext="{Binding Picked}">
           <pet:PetPreview Design="{Binding Design}" Height="96" Margin="0,0,16,0" />
           <UniformGrid DockPanel.Dock="Right" Rows="1" VerticalAlignment="Center" Margin="16,0,0,0">
-            <Grid Margin="0,0,12,0" ToolTip="{Binding Status.FedText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding Status.FedText}" /><pet:SnackPicture Kind="{Binding Status.Food}" Width="24" Height="24" /></Grid>
-            <Grid ToolTip="{Binding Status.WateredText}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding Status.WateredText}" /><pet:SnackPicture Kind="Water" Width="24" Height="24" /></Grid>
+            <Grid Margin="0,0,12,0" ToolTip="{Binding Status.FedTip}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding Status.FedTip}" /><pet:SnackPicture Kind="{Binding Status.Food}" Width="24" Height="24" /></Grid>
+            <Grid ToolTip="{Binding Status.WateredTip}"><ProgressBar Style="{StaticResource Ring}" Width="60" Height="60" Value="{Binding Status.Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding Status.WateredTip}" /><pet:SnackPicture Kind="Water" Width="24" Height="24" /></Grid>
           </UniformGrid>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
