@@ -231,6 +231,7 @@ All milestones are complete:
 
 ### Settings & Appearance
 
+- Two looks: Classic (default) and Clear, one click to switch, no restart
 - Light / dark theme, live toggle
 - Path variable configuration (`${DevRoot}` / `${ToolsDir}`)
 - Repository URL and mirror source

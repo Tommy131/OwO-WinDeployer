@@ -4,10 +4,16 @@ The catalog holds 357 programs in 15 categories.
 
 ## Installing
 
-1. Tick what you want, or pick a preset under "Choose profile".
+1. Tick what you want, or apply a preset from "Quick select".
 2. Press "Install" and follow speed, time left and per-item results on the Progress page.
 
-Installed programs are skipped, so running again is safe. Right-click a program to install, uninstall, launch, update or view its log. Switch between **tiles** and **list** at the top.
+Installed programs are skipped, so running again is safe. Right-click a program to install, uninstall, launch, update or view its log. The icons on the right switch between **tiles** and **list**.
+
+The three menus above the list:
+
+- **Quick select**: select all, invert, restore the previous selection, apply a profile, save the selection as a profile, set an install path for the selected programs.
+- **Filter**: show only installed or not installed programs, or only some groups. While a filter is on, the button is coloured and says what it filters; "Reset" shows everything again. It does not change what is ticked.
+- **Update**: update everything that has a new version, or only the selected programs; you can also hide the "Update" badges.
 
 | Preset | Contents |
 |---|---|
@@ -15,7 +21,7 @@ Installed programs are skipped, so running again is safe. Right-click a program 
 | `full` | A full primary machine |
 | `ai-station` | `dev` plus local and cloud AI tools |
 
-"Save as profile" keeps the current selection as your own preset.
+"Quick select → Save selection as profile" keeps the current selection as your own preset.
 
 ## Install methods
 
