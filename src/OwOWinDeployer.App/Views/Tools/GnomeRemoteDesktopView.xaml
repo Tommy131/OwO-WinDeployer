@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Tools.GnomeRemoteDesktopView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
   <UserControl.Resources>
     <Style x:Key="Lbl" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12" />
@@ -125,6 +126,8 @@
 
           <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.profiles}" FontWeight="SemiBold" FontSize="13" Margin="2,0,0,8" />
 
+          <common:EmptyState Grid.Row="1" Glyph="&#xE8CE;" Title="{DynamicResource S.gnomerdp.empty.title}" Hint="{DynamicResource S.gnomerdp.empty.hint}"
+                             Visibility="{Binding Profiles.Count, Converter={StaticResource ZeroToVis}}" />
           <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
                    Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    ItemContainerStyle="{StaticResource GnomeProfileItem}">
@@ -326,7 +329,7 @@
               </Grid>
               <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
                       Padding="8" Margin="0,6,0,0">
-                <TextBlock Text="{Binding UsbIp.Commands}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding UsbIp.Commands}" FontFamily="{DynamicResource MonoFont}" FontSize="12" TextWrapping="Wrap" />
               </Border>
               <TextBlock Text="{Binding UsbIp.Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                          Margin="0,8,0,0" TextWrapping="Wrap" />

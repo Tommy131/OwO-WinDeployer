@@ -7,7 +7,7 @@
   "tempmon.tts.alert": "警告，{0}温度过高，当前 {1} 摄氏度，请检查散热。",
   "tempmon.tts.test": "这是一条温度监控语音播报测试。",
   "tempmon.dlg.title": "温度持续过高",
-  "tempmon.dlg.body": "{0} 温度持续过高（当前 {1}°C，阈值 {2}°C）。是否本次运行不再提醒此设备？（提醒频率可在「设置 → 硬件温度监控」中统一调整）",
+  "tempmon.dlg.body": "{0} 温度一直很高（{1}°C，阈值 {2}°C）。这次运行期间不再提醒它？",
   "tempmon.freq.30s": "每 30 秒",
   "tempmon.freq.1m": "每 1 分钟",
   "tempmon.freq.2m": "每 2 分钟",

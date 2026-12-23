@@ -1,6 +1,6 @@
 {
   "remote.title": "远程部署",
-  "remote.subtitle": "把文件或文件夹复制到另一台机器——可选 SSH/SCP（用你的 SSH 密钥，无需密码）或 FTP/FTPS；走 SSH 时还可在对端运行部署命令。",
+  "remote.subtitle": "把文件或文件夹复制到另一台电脑。用 SSH 时还可以顺便运行部署命令。",
   "remote.method": "传输方式",
   "remote.method.ssh": "SSH / SCP",
   "remote.method.ftp": "FTP",

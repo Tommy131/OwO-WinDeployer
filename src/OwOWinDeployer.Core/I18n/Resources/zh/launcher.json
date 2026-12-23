@@ -1,9 +1,9 @@
 {
   "launcher.title": "快速启动",
-  "launcher.subtitle": "自定义一份可点击的清单：应用程序、文件、快捷方式、网站或命令，一键打开。可勾选完成、排序与增删。",
+  "launcher.subtitle": "把常用的软件、文件、网站和命令放在一起，一键打开。",
   "launcher.add": "新增",
   "launcher.clearDone": "清除已完成",
-  "launcher.empty": "还没有任何项目。点击「新增」，添加要一键打开的应用程序、网站或命令。",
+  "launcher.empty": "添加常用的软件、网站或命令，以后一点就开。",
   "launcher.open": "打开",
   "launcher.edit": "编辑",
   "launcher.delete": "删除",
@@ -42,7 +42,8 @@
   "launcher.edit.keepOpen": "保持命令行窗口打开（cmd /k）",
   "launcher.edit.needTarget": "请填写目标（路径、网址或命令）。",
   "launcher.edit.badUrl": "请输入合法的网址，例如 https://github.com、github.com 或 localhost:3000。",
-  "launcher.edit.hint.app": "应用程序、文件或快捷方式（.lnk）的完整路径，支持 %USERPROFILE% 等环境变量。",
+  "launcher.edit.hint.app": "软件、文件或快捷方式的完整路径。",
   "launcher.edit.hint.url": "网址，如 https://github.com（省略 https:// 也可）。",
-  "launcher.edit.hint.command": "通过 cmd.exe 执行的命令行（如 npm run dev）。会先切换到上面的工作目录，无需自己写 cd；勾选下方选项可保持窗口打开。"
+  "launcher.edit.hint.command": "要执行的命令，例如 npm run dev。会先进入上面的工作目录。",
+  "launcher.empty.title": "还没有项目"
 }

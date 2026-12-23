@@ -67,6 +67,7 @@ public static class Skin
         ("OkEdge",        "#3B6D11", "#9FD069"),
         ("FailEdge",      "#A32D2D", "#E88A8A"),
         ("WarnEdge",      "#9A5B00", "#E0A24E"),
+        ("CardFill",      "#FFFFFF", "#2A2A2A"),   // a card on the page; what floats above it uses CardBg
         ("CardEdge",      "#E6E6E1", "#3A3A38"),
         ("FieldBg",       "#FFFFFF", "#2A2A2A"),
         ("FieldEdge",     "#D6D6D0", "#4A4A47"),
@@ -104,7 +105,7 @@ public static class Skin
         ("CautionFg",     "#7A5400", "#FFD978"),
         ("FailFill",      "#E0352B", "#FF6B61"),
         ("Scrim",         "#38141E3C", "#66080C18"),
-        ("NavBg",         "#CCFAFBFF", "#A83A4054"),   // glass over the window's ambient light
+        ("NavBg",         "#A6FAFBFF", "#8C3A4054"),   // glass over the window's ambient light
         ("Rose",          "#C22F63", "#FF9ABB"),
         ("PaperBg",       "#FFFBF0", "#36322D"),
         ("PaperLine",     "#E9DEC6", "#544C40"),
@@ -121,7 +122,6 @@ public static class Skin
         ("OkEdge",        "#00FFFFFF", "#00FFFFFF"),
         ("FailEdge",      "#00FFFFFF", "#00FFFFFF"),
         ("WarnEdge",      "#00FFFFFF", "#00FFFFFF"),
-        ("CardEdge",      "#12203C78", "#1FFFFFFF"),
         ("FieldBg",       "#FFFFFF", "#20232E"),
         ("FieldEdge",     "#868B9A", "#9AA0B0"),
         ("HeadBg",        "#F0F3FA", "#363B4A"),
@@ -138,22 +138,32 @@ public static class Skin
             yield return (key, new SolidColorBrush(Parse(dark, light, darkHex)));
         if (style != UiStyle.Clear) yield break;
         yield return ("WindowBg", Ambient(dark));
-        // Light from above: the upper edge of the glass is brighter than the lower one.
-        yield return ("RailEdge", new LinearGradientBrush(Parse(dark, "#FFFFFFFF", "#47FFFFFF"), Parse(dark, "#24203C78", "#14FFFFFF"), 90));
+        // Glass: the ambient light shines through, more at the lower end. Light comes from above, so the upper edge is
+        // bright and the lower one in shade. The light behind is smooth already, so there is nothing to blur.
+        yield return ("CardFill", new LinearGradientBrush(Parse(dark, GlassTop.Light, GlassTop.Dark), Parse(dark, GlassEnd.Light, GlassEnd.Dark), 78));
+        yield return ("CardEdge", new LinearGradientBrush(Parse(dark, "#FFFFFFFF", "#66FFFFFF"), Parse(dark, "#4D7C97CC", "#17FFFFFF"), 78));
+        yield return ("RailEdge", new LinearGradientBrush(Parse(dark, "#FFFFFFFF", "#66FFFFFF"), Parse(dark, "#4D7C97CC", "#17FFFFFF"), 90));
     }
 
-    /// <summary>The light behind everything: a soft tint in three corners. It is computed as one picture, with a
+    internal static readonly (string Light, string Dark) GlassTop = ("#D9FFFFFF", "#8F3C4664"), GlassEnd = ("#8CFFFFFF", "#662C3348");
+
+    /// <summary>The ambient light: a ground and four glows (place and size as a share of the window).</summary>
+    internal static readonly (string Light, string Dark) Ground = ("#E9EFFB", "#1A1E2C");
+    internal static readonly (double X, double Y, double Rx, double Ry, string Light, string Dark)[] Glows =
+    {
+        (0.00, 0.00, 0.62, 0.80, "#B4D0FF", "#264F98"),
+        (1.00, 1.00, 0.58, 0.72, "#FFD6C0", "#69402B"),
+        (1.00, 0.00, 0.50, 0.62, "#BFE4FF", "#1B5080"),
+        (0.42, 1.05, 0.46, 0.60, "#D9CBFF", "#463A80"),
+    };
+
+    /// <summary>The light behind everything: a few soft tints. It is computed as one picture, with a
     /// little noise: gradients laid over each other are rounded one by one, and that shows as fine streaks.</summary>
     internal static Brush Ambient(bool dark)
     {
         const int Width = 640, Height = 400;
-        var ground = Parse(dark, "#EEF2FB", "#1D2130");
-        var glows = new[]
-        {
-            (X: 0.0, Y: 0.0, Rx: 0.60, Ry: 0.70, Tint: Parse(dark, "#CFE1FF", "#3560A8")),
-            (X: 1.0, Y: 1.0, Rx: 0.50, Ry: 0.60, Tint: Parse(dark, "#FFE3D1", "#5E3D2C")),
-            (X: 1.0, Y: 0.0, Rx: 0.50, Ry: 0.60, Tint: Parse(dark, "#DCECFF", "#2B5088")),
-        };
+        var ground = Parse(dark, Ground.Light, Ground.Dark);
+        var glows = Glows.Select(g => (g.X, g.Y, g.Rx, g.Ry, Tint: Parse(dark, g.Light, g.Dark))).ToArray();
         var noise = new Random(1);
         var pixels = new byte[Width * Height * 4];
         for (int y = 0, at = 0; y < Height; y++)
@@ -164,6 +174,7 @@ public static class Skin
                 {
                     double dx = ((x + 0.5) / Width - glow.X) / glow.Rx, dy = ((y + 0.5) / Height - glow.Y) / glow.Ry;
                     var share = Math.Max(0, 1 - Math.Sqrt(dx * dx + dy * dy));
+                    share *= share * (3 - 2 * share);   // no visible rim, and no peak
                     r += (glow.Tint.R - r) * share;
                     g += (glow.Tint.G - g) * share;
                     b += (glow.Tint.B - b) * share;

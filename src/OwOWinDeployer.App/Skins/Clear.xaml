@@ -5,8 +5,11 @@
   <!-- 清透 (Clear): large radii, capsule buttons, one blue for what can be done or is chosen, glass only for the
        frame of the window. Content stays opaque, so text never depends on what is behind it. -->
 
-  <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-  <FontFamily x:Key="TitleFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+  <!-- Chinese text: Noto Sans SC comes with Windows 11 and has real medium weights, so headings are not smeared. Where it
+       is missing, Windows falls back to its own font by itself; naming YaHei here would bring the smeared bold back. -->
+  <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Noto Sans SC</FontFamily>
+  <FontFamily x:Key="TitleFont">Segoe UI Variable Display, Segoe UI, Noto Sans SC</FontFamily>
+  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Noto Sans SC</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
   <sys:Double x:Key="TitleSize">26</sys:Double>
   <sys:Double x:Key="Fs.10">11</sys:Double>
@@ -266,7 +269,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <DockPanel Background="Transparent">
-            <Grid DockPanel.Dock="Right" Width="42" Height="24" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Grid x:Name="Box" DockPanel.Dock="Right" Width="42" Height="24" Margin="16,0,0,0" VerticalAlignment="Center">
               <Border CornerRadius="12" Background="{DynamicResource MiniBg}" BorderBrush="{DynamicResource FieldEdge}" BorderThickness="1.5" />
               <Border x:Name="On" CornerRadius="12" Background="{DynamicResource PrimaryBg}" Opacity="0" />
               <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{DynamicResource BorderStrong}" HorizontalAlignment="Left" Margin="4,0,0,0">
@@ -278,6 +281,7 @@
             </ContentPresenter>
           </DockPanel>
           <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False"><Setter TargetName="Box" Property="Margin" Value="0" /></Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource PrimaryFg}" />
               <Trigger.EnterActions><BeginStoryboard><Storyboard>

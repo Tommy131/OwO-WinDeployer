@@ -7,7 +7,7 @@
   <SolidColorBrush x:Key="MoodFill" Color="#D8527F" />
 
   <Style x:Key="Panel" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource CardBg}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource CardFill}" /><Setter Property="BorderBrush" Value="{DynamicResource CardEdge}" /><Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="16" /><Setter Property="Padding" Value="20,18" />
   </Style>
   <Style x:Key="Explain" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">

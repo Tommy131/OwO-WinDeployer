@@ -1,9 +1,9 @@
 {
   "export.capture": "采集本机配置",
-  "export.done": "已写回 configs/，记得在仓库里 git commit。",
+  "export.done": "已保存到 configs/，记得提交到 git。",
   "export.processing": "处理中 …",
   "export.schedule": "定时采集",
-  "export.schedule.tip": "登记一个 Windows 计划任务，定期把本机配置采集进仓库（后台无界面运行，仅采集非敏感内容）。",
+  "export.schedule.tip": "用 Windows 计划任务定期采集，不包含敏感内容",
   "export.schedule.daily": "每日 12:00",
   "export.schedule.weekly": "每周（周一）",
   "export.schedule.onlogon": "登录时",
@@ -16,6 +16,9 @@
   "export.status.skip": "跳过",
   "export.sensitive.title": "导出敏感数据？",
   "export.sensitive.body": "是否在采集中包含敏感数据（SSH / GPG 私钥、令牌、凭据等）并忽略脱敏规则？\n\n【是】原样导出 —— 私钥 / 令牌将明文写入配置仓库，请务必确保仓库私有！\n【否】仅采集非敏感内容，并对文本配置自动脱敏（推荐）\n【取消】不导出",
-  "export.subtitle": "扫描本机、把已装软件的配置以及 SSH / GPG / git / Codex / Claude 等环境配置采集回仓库。点「采集本机配置」时会先询问是否包含敏感数据（默认脱敏）。点每项可展开看文件路径 / 大小 / 概览。",
-  "export.title": "导出"
+  "export.subtitle": "把这台电脑的软件和环境配置保存到仓库，方便换机还原。",
+  "export.title": "导出",
+  "export.empty.title": "还没有采集",
+  "export.empty.hint": "采集后，这里会列出每项配置的结果，点开能看到具体文件。换电脑时可以用它们还原。",
+  "export.empty.apps": "软件配置"
 }

@@ -14,6 +14,7 @@ public sealed class HostsViewModel : LocalizedObject
 {
     private readonly string _path;
     private readonly string _backupDir;
+    private readonly HostsNotes _notes;
     private HostsDocument _doc = new();
     private string _snapshot = "";
     private DateTime _loadedAt = DateTime.MinValue;
@@ -46,6 +47,7 @@ public sealed class HostsViewModel : LocalizedObject
     {
         _path = path;
         _backupDir = backupDir;
+        _notes = new HostsNotes(Path.Combine(Path.GetDirectoryName(backupDir)!, "hosts-notes.json"));
         ReloadCommand = new RelayCommand(_ => Reload(confirm: true));
         WriteCommand = new RelayCommand(_ => _ = WriteAsync(), _ => !IsBusy);
         FlushCommand = new RelayCommand(_ => _ = FlushAsync());
@@ -84,9 +86,12 @@ public sealed class HostsViewModel : LocalizedObject
     public string? SelectedGroupId
     {
         get => _selectedGroupId;
-        set { if (Set(ref _selectedGroupId, value)) { OnPropertyChanged(nameof(HasSelectedGroup)); RebuildEntries(); } }
+        set { if (Set(ref _selectedGroupId, value)) { OnPropertyChanged(nameof(HasSelectedGroup)); OnPropertyChanged(nameof(ShowAll)); RebuildEntries(); } }
     }
     public bool HasSelectedGroup => Selected != null;
+    public string SelectedName => Selected?.Name ?? Localizer.T("hosts.allGroups");
+    public string EmptyTitle => Localizer.T(HasSearch ? "hosts.empty.search" : HasSelectedGroup ? "hosts.empty.group" : "hosts.empty.title");
+    public bool HasNoEntries => Entries.Count == 0;
     public bool SelectedGroupOff => Selected is { Enabled: false };
     public bool ShowAll => _selectedGroupId == null;
 
@@ -101,6 +106,10 @@ public sealed class HostsViewModel : LocalizedObject
     private bool _dirty;
     public bool IsDirty { get => _dirty; private set => Set(ref _dirty, value); }
 
+    private bool _outdated;
+    /// <summary>The file still has notes behind its mappings, from an earlier version, which can break them.</summary>
+    public bool Outdated { get => _outdated; private set => Set(ref _outdated, value); }
+
     private bool _busy;
     public bool IsBusy { get => _busy; private set => Set(ref _busy, value); }
 
@@ -114,9 +123,7 @@ public sealed class HostsViewModel : LocalizedObject
     public string Summary => Localizer.Format("hosts.summary",
         _doc.Groups.Count, _doc.Entries.Count(), _doc.Groups.Where(g => g.Enabled).SelectMany(g => g.Entries).Count(e => e.Enabled));
 
-    public string EmptyText => HasSearch ? Localizer.T("hosts.empty.search")
-        : HasSelectedGroup ? Localizer.T("hosts.empty.group")
-        : Localizer.T("hosts.empty.body");
+    public string EmptyText => HasSearch ? "" : Localizer.T("hosts.empty.body");
 
     private HostsGroup? Selected => _doc.Groups.FirstOrDefault(g => g.Id == _selectedGroupId);
 
@@ -134,7 +141,10 @@ public sealed class HostsViewModel : LocalizedObject
     {
         var (doc, created, error) = HostsFile.Read(_path, Localizer.T("hosts.group.imported"));
         _doc = doc;
+        _notes.Attach(doc);
+        _notes.Save(doc);
         _snapshot = HostsText.Render(doc);
+        Outdated = doc.Outdated;
         FileMissing = created;
         LoadError = error == null ? null : Localizer.Format("hosts.banner.loadFail", error);
         OnPropertyChanged(nameof(HasLoadError));
@@ -181,6 +191,8 @@ public sealed class HostsViewModel : LocalizedObject
             case HostsWriteStatus.Written:
                 _doc.Managed = true;
                 _snapshot = HostsText.Render(_doc);
+                _doc.Outdated = Outdated = false;
+                _notes.Save(_doc, prune: true);
                 IsDirty = false;
                 FileMissing = false;
                 ExternalChanged = false;
@@ -303,6 +315,7 @@ public sealed class HostsViewModel : LocalizedObject
         var (doc, error) = HostsFile.ReadBackup(path, Localizer.T("hosts.group.imported"));
         if (doc == null) { Status = Localizer.Format("hosts.banner.loadFail", error ?? ""); return; }
         _doc = doc;
+        _notes.Attach(doc);
         SelectedGroupId = null;
         Touch(rebuildGroups: true);
         Status = Localizer.T("hosts.status.restored");
@@ -328,6 +341,7 @@ public sealed class HostsViewModel : LocalizedObject
     /// <summary>Re-render, recompute the unsaved flag, and rebuild the rows the page binds to.</summary>
     private void Touch(bool rebuildGroups)
     {
+        _notes.Save(_doc);
         IsDirty = !HostsText.Same(_snapshot, HostsText.Render(_doc));
         if (rebuildGroups) RebuildGroups();
         else RebuildEntries();
@@ -358,7 +372,10 @@ public sealed class HostsViewModel : LocalizedObject
         }
         OnPropertyChanged(nameof(HasSelectedGroup));
         OnPropertyChanged(nameof(SelectedGroupOff));
+        OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(HasNoEntries));
+        OnPropertyChanged(nameof(SelectedName));
         OnPropertyChanged(nameof(HasSearch));
         foreach (var row in Groups) row.Refresh();
     }
@@ -376,7 +393,9 @@ public sealed class HostsViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(SelectedName));
         foreach (var row in Groups) row.Refresh();
         foreach (var row in Entries) row.Refresh();
     }

@@ -15,13 +15,13 @@
     </StackPanel>
 
     <WrapPanel Grid.Row="1" Margin="0,14,0,0">
-      <Button Content="{DynamicResource S.advtools.btn.doctor}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding DoctorCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.validate}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding ValidateCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.lock}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding LockCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.dsc}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding DscCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.offline}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding OfflineCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.migrateExport}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding MigrateExportCommand}" />
-      <Button Content="{DynamicResource S.advtools.btn.migrateImport}" Style="{StaticResource InfoButton}" Margin="0,0,8,8" Command="{Binding MigrateImportCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.doctor}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding DoctorCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.validate}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding ValidateCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.lock}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding LockCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.dsc}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding DscCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.offline}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding OfflineCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.migrateExport}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding MigrateExportCommand}" />
+      <Button Content="{DynamicResource S.advtools.btn.migrateImport}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding MigrateImportCommand}" />
       <Button Content="{DynamicResource S.advtools.btn.editHosts}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding EditHostsCommand}" />
       <Button Content="{DynamicResource S.advtools.btn.clear}" Style="{StaticResource MiniButton}" Margin="0,0,8,8" Command="{Binding ClearCommand}" />
     </WrapPanel>
@@ -29,7 +29,7 @@
     <Border Grid.Row="2" Style="{StaticResource Card}" Padding="2" Margin="0,4,0,0">
       <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
         <TextBox Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
-                 FontFamily="Consolas" FontSize="12.5" TextWrapping="Wrap" VerticalScrollBarVisibility="Disabled" />
+                 FontFamily="{DynamicResource MonoFont}" FontSize="12.5" TextWrapping="Wrap" VerticalScrollBarVisibility="Disabled" />
       </ScrollViewer>
     </Border>
   </Grid>

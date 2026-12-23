@@ -180,7 +180,7 @@
                           </Border>
                           <TextBlock Text="{Binding Group}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource Accent}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
+                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
                       </StackPanel>
                       <Button Grid.Column="1" Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" MinWidth="56" VerticalAlignment="Center" Margin="0,0,6,0"
                               Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -219,7 +219,7 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
+                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
                       </StackPanel>
                       <Button Grid.Column="1" Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" MinWidth="56" VerticalAlignment="Center" Margin="0,0,6,0"
                               Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />

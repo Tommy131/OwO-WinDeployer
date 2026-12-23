@@ -1,9 +1,9 @@
 {
   "export.capture": "Lokale Konfiguration erfassen",
-  "export.done": "Nach configs/ zurückgeschrieben. Denken Sie daran, im Repository git commit auszuführen.",
+  "export.done": "In configs/ gespeichert. Denken Sie an den Git-Commit.",
   "export.processing": "Wird verarbeitet …",
   "export.schedule": "Geplante Erfassung",
-  "export.schedule.tip": "Eine geplante Windows-Aufgabe registrieren, die die Konfigurationen dieses Rechners regelmäßig ins Repo erfasst (läuft unbeaufsichtigt, nur nicht-sensible Inhalte).",
+  "export.schedule.tip": "Erfasst regelmäßig per Windows-Aufgabe, ohne vertrauliche Daten",
   "export.schedule.daily": "Täglich 12:00",
   "export.schedule.weekly": "Wöchentlich (Mo)",
   "export.schedule.onlogon": "Bei Anmeldung",
@@ -16,6 +16,9 @@
   "export.status.skip": "Übersprungen",
   "export.sensitive.title": "Sensible Daten exportieren?",
   "export.sensitive.body": "Sensible Daten (private SSH-/GPG-Schlüssel, Tokens, Anmeldedaten) einbeziehen und die Schwärzungsregeln ignorieren?\n\n[Ja] Unverändert exportieren — private Schlüssel / Tokens werden im Klartext ins Konfig-Repository geschrieben; stellen Sie sicher, dass das Repo privat ist!\n[Nein] Nur nicht-sensible Inhalte erfassen und Text-Konfigurationen schwärzen (empfohlen)\n[Abbrechen] Nicht exportieren",
-  "export.subtitle": "Diesen Rechner scannen und Konfigurationen installierter Software sowie Umgebungskonfigurationen (SSH / GPG / git / Codex / Claude …) ins Repository erfassen. Beim Klick auf „Lokale Konfiguration erfassen“ wird zuerst gefragt, ob sensible Daten einbezogen werden (standardmäßig geschwärzt). Klicken Sie auf einen Eintrag für Dateipfad / Größe / Vorschau.",
-  "export.title": "Exportieren"
+  "export.subtitle": "App- und Umgebungseinstellungen dieses PCs im Repository sichern, bereit für den nächsten.",
+  "export.title": "Exportieren",
+  "export.empty.title": "Noch nichts erfasst",
+  "export.empty.hint": "Hier erscheint jedes erfasste Element mit seinen Dateien. Damit stellen Sie Ihre Umgebung auf einem anderen PC wieder her.",
+  "export.empty.apps": "App-Einstellungen"
 }

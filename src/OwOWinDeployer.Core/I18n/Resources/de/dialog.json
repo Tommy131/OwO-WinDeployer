@@ -3,7 +3,7 @@
   "dialog.busy.warning": "Bitte schließen Sie die App nicht; dieses Fenster verschwindet automatisch, wenn die Aufgabe abgeschlossen ist.",
   "dialog.close.title": "OwO! Win Deployer schließen",
   "dialog.close.q": "Die App beenden oder zum Weiterlaufen in den Hintergrund minimieren?",
-  "dialog.close.desc": "„Im Hintergrund weiterlaufen“ legt das Fenster in den Infobereich und lässt die App weiterlaufen; zum Wiederöffnen auf das Infobereichssymbol klicken.",
+  "dialog.close.desc": "Im Hintergrund öffnet ein Klick auf das Symbol rechts in der Taskleiste das Fenster wieder.",
   "dialog.close.remember": "Meine Auswahl merken (in den Einstellungen änderbar)",
   "dialog.close.tray": "In den Hintergrund minimieren",
   "dialog.close.exit": "App beenden"

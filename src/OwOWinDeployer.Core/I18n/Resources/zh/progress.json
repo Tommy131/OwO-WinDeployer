@@ -3,7 +3,7 @@
   "progress.clearConfirmBody": "确定清空全部运行进度记录？将同时清空 progress.jsonl 文件，不可恢复。",
   "progress.clearConfirmTitle": "清空记录",
   "progress.clearRecords": "清空记录",
-  "progress.clearRecordsTip": "清空屏幕记录并删除 progress.jsonl（需确认，不可恢复）",
+  "progress.clearRecordsTip": "清空后不能恢复",
   "progress.currentLabel": "正在{0}",
   "progress.doneSummary": "完成 · 成功 {0} · 失败 {1}",
   "progress.dur.minSec": "耗时 {0}分{1}秒",
@@ -25,5 +25,9 @@
   "progress.tile.running": "进行中",
   "progress.time.start": "开始 {0}",
   "progress.totalLog": "总日志",
-  "progress.totalLogTip": "打开独立总日志文件 progress.jsonl（每个任务一条 JSON）"
+  "progress.totalLogTip": "打开完整的日志文件",
+  "progress.idle": "当前没有任务",
+  "progress.empty.title": "还没有任务",
+  "progress.empty.hint": "安装、更新或卸载软件时，每一步的进度和结果都会显示在这里。",
+  "progress.empty.go": "去选软件"
 }

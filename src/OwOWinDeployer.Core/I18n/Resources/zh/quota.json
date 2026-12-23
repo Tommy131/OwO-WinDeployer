@@ -1,6 +1,6 @@
 {
   "quota.title": "AI 额度",
-  "quota.subtitle": "查看 AI 订阅的剩余额度和 API 余额。打开本页或桌宠面板时更新，不会在后台查询。",
+  "quota.subtitle": "查看 AI 订阅的剩余额度和 API 余额。",
   "quota.refresh": "刷新",
   "quota.add": "添加账号",
   "quota.remove": "移除",
@@ -8,12 +8,12 @@
   "quota.provider": "服务",
   "quota.name": "名称（可选，用于区分多个账号）",
   "quota.folder": "配置目录（可选，用于第二个账号）",
-  "quota.cliHint": "通过已安装的 {0} 查询它当前登录的账号。本应用不读取登录凭据。若有多个账号，请填写另一个账号的配置目录。",
-  "quota.keyHint": "API Key 经 Windows 加密后保存在本机，只用于向该服务查询余额。",
+  "quota.cliHint": "通过已安装的 {0} 查询。有多个账号时，填写另一个账号的配置目录。",
+  "quota.keyHint": "加密保存在本机，只用来查询余额。",
   "quota.keyMissing": "请填写 API Key",
   "quota.folderMissing": "找不到这个配置目录",
-  "quota.empty": "还没有添加账号。支持 Claude Code、Codex、DeepSeek、Kimi 和 OpenRouter，同一服务可以添加多个账号。",
-  "quota.privacy": "Claude Code 和 Codex 的额度由它们自己的官方程序查询，本应用不接触登录凭据。Antigravity 没有官方的查询接口，暂不支持。",
+  "quota.empty": "支持 Claude Code、Codex、DeepSeek、Kimi 和 OpenRouter。",
+  "quota.privacy": "Claude Code 和 Codex 通过它们自己的程序查询，本应用不接触登录凭据。",
   "quota.kimiChina": "Kimi（国内）",
   "quota.kimiGlobal": "Kimi（国际）",
   "quota.balance": "余额",
@@ -42,6 +42,7 @@
   "quota.setTotal": "设置总额",
   "quota.setTotalBody": "“{0}”充满时的总额是多少？\n留空则按最近一次充值后的余额自动计算。",
   "quota.badTotal": "请输入大于 0 的数字",
-  "quota.totalSeen": "该服务只提供余额，总额按本应用记录到的最近一次充值后的余额计算。",
-  "quota.totalOwn": "总额由你设置。"
+  "quota.totalSeen": "总额按最近一次充值后的余额计算。",
+  "quota.totalOwn": "总额由你设置。",
+  "quota.empty.title": "还没有账号"
 }

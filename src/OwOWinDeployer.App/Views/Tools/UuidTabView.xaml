@@ -39,7 +39,7 @@
                       <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Content="{DynamicResource S.strtools.act.copy}"
                               Command="{Binding DataContext.CopyItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                               CommandParameter="{Binding}" />
-                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                   </Border>
                 </DataTemplate>

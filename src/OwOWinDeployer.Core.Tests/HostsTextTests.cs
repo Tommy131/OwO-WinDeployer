@@ -26,7 +26,7 @@ public class HostsTextTests
         => new() { Address = address, Host = host, Note = note, Enabled = enabled };
 
     [Fact]
-    public void RoundTrip_KeepsGroupsNotesSwitchesAndSurroundingLines()
+    public void RoundTrip_KeepsGroupsSwitchesAndSurroundingLines()
     {
         var doc = Doc(
             Group("本机", true, Map("127.0.0.1", "app.local", "开发环境"), Map("127.0.0.1", "old.local", enabled: false)),
@@ -41,7 +41,6 @@ public class HostsTextTests
         Assert.Equal(text, again);
         var parsed = HostsText.Parse(text, Imported);
         Assert.Equal("本机", parsed.Groups[0].Name);
-        Assert.Equal("开发环境", parsed.Groups[0].Entries[0].Note);
         Assert.False(parsed.Groups[0].Entries[1].Enabled);
         Assert.False(parsed.Groups[1].Enabled);
         Assert.True(parsed.Groups[1].Entries[0].Enabled);
@@ -63,6 +62,31 @@ public class HostsTextTests
         Assert.False(parsed.Groups[0].Enabled);
         Assert.True(parsed.Groups[0].Entries[0].Enabled);
         Assert.False(parsed.Groups[0].Entries[1].Enabled);
+    }
+
+    /// <summary>Text behind a mapping can stop Windows from resolving it, so none is written, and nothing but ASCII either.</summary>
+    [Fact]
+    public void Render_WritesMappingsOnly_AndPlainAscii()
+    {
+        var text = HostsText.Render(Doc(Group("本机 😀", true, Map("127.0.0.1", "app.local", "开发环境"))));
+
+        Assert.Contains("\r\n127.0.0.1 app.local\r\n", text);
+        Assert.True(System.Text.Ascii.IsValid(text));
+        var again = HostsText.Parse(text, Imported);
+        Assert.Equal("本机 😀", again.Groups[0].Name);
+        Assert.False(again.Outdated);
+    }
+
+    [Theory]
+    [InlineData("Home", "127.0.0.1 app.local # 开发环境", "开发环境")]
+    [InlineData("本机", "127.0.0.1 app.local", "")]
+    public void Parse_ReadsBlocksOfEarlierVersions_AndReportsThem(string name, string line, string note)
+    {
+        var doc = HostsText.Parse($"{HostsText.BeginMarker}\n# group: 22b77e95171849428d77f43b1b9da2db | {name} | on\n{line}\n{HostsText.EndMarker}\n", Imported);
+
+        Assert.True(doc.Outdated);
+        Assert.Equal(name, doc.Groups[0].Name);
+        Assert.Equal(note, doc.Groups[0].Entries[0].Note);
     }
 
     [Fact]

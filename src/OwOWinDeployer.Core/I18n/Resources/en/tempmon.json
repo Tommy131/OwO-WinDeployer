@@ -7,7 +7,7 @@
   "tempmon.tts.alert": "Warning. {0} temperature is too high, currently {1} degrees Celsius. Please check cooling.",
   "tempmon.tts.test": "This is a temperature monitoring voice test.",
   "tempmon.dlg.title": "Sustained overheating",
-  "tempmon.dlg.body": "{0} keeps overheating (currently {1}°C, threshold {2}°C). Stop reminding you about this device for this session? (The reminder frequency is managed in Settings → Hardware temperature monitor.)",
+  "tempmon.dlg.body": "{0} stays too hot ({1}°C, limit {2}°C). Stop reminding you about it until the next start?",
   "tempmon.freq.30s": "Every 30 seconds",
   "tempmon.freq.1m": "Every 1 minute",
   "tempmon.freq.2m": "Every 2 minutes",

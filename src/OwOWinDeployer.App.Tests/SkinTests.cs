@@ -32,12 +32,15 @@ public class SkinTests
                 Assert.True(defined.Contains(use.Groups[1].Value), $"{Path.GetFileName(file)}: {use.Groups[1].Value}");
     }
 
-    /// <summary>A fixed symbol font or corner stays behind when the look changes.</summary>
+    /// <summary>A fixed font stays behind when the look changes.</summary>
     [Fact]
-    public void Views_TakeSymbolsFromTheLook()
+    public void Views_TakeFontsFromTheLook()
     {
         foreach (var file in Directory.EnumerateFiles(AppDir, "*.xaml", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj|Skins)[\\/]")))
-            Assert.False(File.ReadAllText(file).Contains("Segoe MDL2 Assets"), Path.GetFileName(file));
+        {
+            var source = File.ReadAllText(file);
+            Assert.False(source.Contains("Segoe MDL2 Assets") || source.Contains("\"Consolas\""), Path.GetFileName(file));
+        }
     }
 
     public static TheoryData<string, string, double> Pairs => new()
@@ -61,13 +64,19 @@ public class SkinTests
     [Fact]
     public void Clear_IsReadable_OnTheAmbientLight()
     {
-        (bool Dark, string Colour)[] light = [(false, "#CFE1FF"), (false, "#FFE3D1"), (false, "#EEF2FB"), (true, "#3560A8"), (true, "#5E3D2C"), (true, "#2B5088"), (true, "#1D2130")];
+        var light = Skin.Glows.Select(g => (Dark: false, Colour: g.Light)).Concat(Skin.Glows.Select(g => (true, g.Dark))).Append((false, Skin.Ground.Light)).Append((true, Skin.Ground.Dark));
         foreach (var (dark, hex) in light)
         {
             var ground = (Color)ColorConverter.ConvertFromString(hex);
             var glass = Of("NavBg", dark);
             foreach (var text in new[] { "TextPrimary", "TextSecondary" })
                 Assert.True(Contrast(Of(text, dark), ground) >= 4.5, $"{text} on {hex}: {Contrast(Of(text, dark), ground):0.00}");
+            foreach (var fill in new[] { Skin.GlassTop, Skin.GlassEnd })
+                foreach (var text in new[] { "TextPrimary", "TextSecondary", "TextTertiary", "Accent", "OkFg", "WarnFg", "FailFg" })
+                {
+                    var card = Over((Color)ColorConverter.ConvertFromString(dark ? fill.Dark : fill.Light), ground);
+                    Assert.True(Contrast(Of(text, dark), card) >= 4.5, $"{text} on a card over {hex}: {Contrast(Of(text, dark), card):0.00}");
+                }
             foreach (var text in new[] { "TextPrimary", "TextTertiary", "Accent" })
                 Assert.True(Contrast(Of(text, dark), Over(glass, ground)) >= 4.5, $"{text} in the rail over {hex}: {Contrast(Of(text, dark), Over(glass, ground)):0.00}");
         }

@@ -40,11 +40,8 @@
                   </StackPanel>
                   <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                           VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button Grid.Column="2" Content="{Binding ToggleLabel}" Style="{StaticResource InfoButton}" VerticalAlignment="Center" MinWidth="56"
-                        Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding}" />
+                <CheckBox Grid.Column="2" Style="{DynamicResource SettingSwitch}" IsChecked="{Binding IsOn, Mode=OneWay}" VerticalAlignment="Center" ToolTip="{Binding StateText}" AutomationProperties.Name="{Binding Title}"
+                          Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
               </Grid>
             </Border>
           </DataTemplate>

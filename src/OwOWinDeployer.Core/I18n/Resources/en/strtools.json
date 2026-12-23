@@ -26,15 +26,15 @@
   "strtools.password.noSet": "Select at least one character set",
   "strtools.uuid.count": "{0} generated, newest first",
   "strtools.hint.run": "Ctrl+Enter to run",
-  "strtools.hint.uuid": "v4 is random, v1 is time-based; the last 50 are kept.",
+  "strtools.hint.uuid": "v4 is random, v1 is based on the time.",
   "strtools.act.copyAll": "Copy all",
   "strtools.empty.title": "Nothing here yet",
   "strtools.empty.failed": "No result",
   "strtools.empty.retry": "Check the input using the message above, then run it again.",
-  "strtools.empty.base64": "Type some text above and choose Encode or Decode. You can then copy the result.",
-  "strtools.empty.url": "Paste a URL or text above and choose Encode or Decode. You can then copy the result.",
-  "strtools.empty.json": "Paste JSON above and choose Format. The tidied text appears here, ready to copy.",
-  "strtools.empty.hash": "Type some text above, pick an algorithm and choose Generate. You can then copy the digest.",
+  "strtools.empty.base64": "Enter text and click “Encode” or “Decode”.",
+  "strtools.empty.url": "Paste an address or text and click “Encode” or “Decode”.",
+  "strtools.empty.json": "Paste JSON and click “Format”.",
+  "strtools.empty.hash": "Enter text, choose an algorithm and click “Generate”.",
   "strtools.empty.password": "Set the length and character sets, then choose Generate. You can then copy the password.",
-  "strtools.empty.uuid": "Choose Generate UUID v4 or v1. They are listed here; copy one or all of them."
+  "strtools.empty.uuid": "Generate with the buttons above; copy one or all."
 }

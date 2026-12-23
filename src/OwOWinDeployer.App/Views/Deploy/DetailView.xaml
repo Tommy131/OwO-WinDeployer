@@ -65,7 +65,7 @@
           <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
           <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.installLocation}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Orientation="Horizontal">
-            <TextBlock Text="{Binding InstallLocation}" FontSize="13" FontFamily="Consolas" TextTrimming="CharacterEllipsis"
+            <TextBlock Text="{Binding InstallLocation}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center" MaxWidth="300" ToolTip="{Binding InstallLocation}" />
             <Button Content="{DynamicResource S.common.open}" Style="{StaticResource MiniButton}" Command="{Binding OpenLocationCommand}" Margin="10,0,0,0" />
           </StackPanel>
@@ -83,7 +83,7 @@
         <Grid Margin="0,0,0,12">
           <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
           <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.id}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
-          <TextBlock Grid.Column="1" Text="{Binding PackageId}" FontSize="13" FontFamily="Consolas" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Text="{Binding PackageId}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextTrimming="CharacterEllipsis" />
         </Grid>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>

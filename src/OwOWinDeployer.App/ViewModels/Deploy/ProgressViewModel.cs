@@ -40,7 +40,7 @@ public sealed class ProgressViewModel : LocalizedObject
     private double _percent;
     public double Percent { get => _percent; set => Set(ref _percent, value); }
 
-    private string _overall = Localizer.T("progress.preparing");
+    private string _overall = Localizer.T("progress.idle");
     public string Overall { get => _overall; set => Set(ref _overall, value); }
 
     private string _current = "";
@@ -56,7 +56,11 @@ public sealed class ProgressViewModel : LocalizedObject
     public string Eta { get => _eta; set => Set(ref _eta, value); }
 
     private string _log = "";
-    public string Log { get => _log; set => Set(ref _log, value); }
+    public string Log { get => _log; set { if (Set(ref _log, value)) OnPropertyChanged(nameof(HasLog)); } }
+    public bool HasLog => _log.Length > 0;
+
+    /// <summary>Shown on the empty page; set by the shell.</summary>
+    public RelayCommand? OpenInstallCommand { get; set; }
 
     private bool _isRunning;
     public bool IsRunning { get => _isRunning; set => Set(ref _isRunning, value); }
