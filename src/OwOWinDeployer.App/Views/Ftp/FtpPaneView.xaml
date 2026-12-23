@@ -31,7 +31,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource R.4}" Padding="{TemplateBinding Padding}">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
             </Border>
             <ControlTemplate.Triggers>
@@ -44,7 +44,7 @@
     </Style>
   </UserControl.Resources>
 
-  <Border x:Name="Frame" AllowDrop="True" Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1"
+  <Border x:Name="Frame" AllowDrop="True" Background="{DynamicResource CardBg}" CornerRadius="{DynamicResource R.10}" BorderThickness="1"
           DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
     <Border.Style>
       <Style TargetType="Border">
@@ -66,7 +66,7 @@
         <DockPanel LastChildFill="True">
           <Button DockPanel.Dock="Right" Style="{StaticResource Bare}" Padding="10,8" Margin="0,0,4,0"
                   Command="{Binding ConnectCommand}" ToolTip="{DynamicResource S.ftp.client.newConnection}"
-                  AutomationProperties.Name="{DynamicResource S.ftp.client.newConnection}"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                  AutomationProperties.Name="{DynamicResource S.ftp.client.newConnection}"><TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <ListBox ItemsSource="{Binding Workspace.Places}" SelectedItem="{Binding Pane}" ItemContainerStyle="{StaticResource PlaceTab}"
                    Background="Transparent" BorderThickness="0" Padding="2,0" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto">
@@ -79,7 +79,7 @@
                           Visibility="{Binding IsRemote, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.ftp.client.disconnect}"
                           AutomationProperties.Name="{DynamicResource S.ftp.client.disconnect}"
                           Command="{Binding DataContext.Workspace.DisconnectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                          CommandParameter="{Binding}"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" /></Button>
+                          CommandParameter="{Binding}"><TextBlock Text="&#xE711;" FontFamily="{DynamicResource IconFont}" FontSize="9" /></Button>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -91,11 +91,11 @@
       <StackPanel Grid.Row="1" Margin="8,8,8,4" Visibility="{Binding HasPane, Converter={StaticResource BoolToVis}}">
         <DockPanel>
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
-                    Command="{Binding UpCommand}" ToolTip="{DynamicResource S.ftp.pane.up}" AutomationProperties.Name="{DynamicResource S.ftp.pane.up}"><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                    Command="{Binding UpCommand}" ToolTip="{DynamicResource S.ftp.pane.up}" AutomationProperties.Name="{DynamicResource S.ftp.pane.up}"><TextBlock Text="&#xE74A;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button DockPanel.Dock="Right" Style="{StaticResource Bare}" Padding="8,6"
                   Command="{Binding EditPathCommand}" ToolTip="{DynamicResource S.ftp.pane.editPath}"
-                  AutomationProperties.Name="{DynamicResource S.ftp.pane.editPath}"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
-          <Border Background="{DynamicResource PageBg}" CornerRadius="6" Height="30">
+                  AutomationProperties.Name="{DynamicResource S.ftp.pane.editPath}"><TextBlock Text="&#xE70F;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
+          <Border Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Height="30">
             <Grid>
               <ScrollViewer x:Name="CrumbScroll" ScrollChanged="CrumbScroll_ScrollChanged" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Hidden"
                             Visibility="{Binding EditingPath, Converter={StaticResource InverseBoolToVis}}">
@@ -108,7 +108,7 @@
                                 Command="{Binding DataContext.CrumbCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                           <TextBlock Text="{Binding Name}" FontSize="12" />
                         </Button>
-                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="8" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="8" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                       </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -124,13 +124,13 @@
         <DockPanel Margin="0,8,0,0" LastChildFill="False">
           <Button DockPanel.Dock="Right" Content="{Binding SendText}" Style="{StaticResource InfoButton}" Command="{Binding SendCommand}" />
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
-                    Command="{Binding RefreshCommand}" ToolTip="{DynamicResource S.ftp.pane.refresh}" AutomationProperties.Name="{DynamicResource S.ftp.pane.refresh}"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                    Command="{Binding RefreshCommand}" ToolTip="{DynamicResource S.ftp.pane.refresh}" AutomationProperties.Name="{DynamicResource S.ftp.pane.refresh}"><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
-                    Command="{Binding NewFolderCommand}" ToolTip="{DynamicResource S.ftp.client.mkdir}" AutomationProperties.Name="{DynamicResource S.ftp.client.mkdir}"><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                    Command="{Binding NewFolderCommand}" ToolTip="{DynamicResource S.ftp.client.mkdir}" AutomationProperties.Name="{DynamicResource S.ftp.client.mkdir}"><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
-                    Command="{Binding PickFolderCommand}" ToolTip="{DynamicResource S.ftp.client.pickDir}" AutomationProperties.Name="{DynamicResource S.ftp.client.pickDir}" Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}"><TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                    Command="{Binding PickFolderCommand}" ToolTip="{DynamicResource S.ftp.client.pickDir}" AutomationProperties.Name="{DynamicResource S.ftp.client.pickDir}" Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}"><TextBlock Text="&#xE838;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
-                    Command="{Binding AddFilesCommand}" ToolTip="{DynamicResource S.ftp.pane.addFiles}" AutomationProperties.Name="{DynamicResource S.ftp.pane.addFiles}" Visibility="{Binding IsRemote, Converter={StaticResource BoolToVis}}"><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+                    Command="{Binding AddFilesCommand}" ToolTip="{DynamicResource S.ftp.pane.addFiles}" AutomationProperties.Name="{DynamicResource S.ftp.pane.addFiles}" Visibility="{Binding IsRemote, Converter={StaticResource BoolToVis}}"><TextBlock Text="&#xE8E5;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
         </DockPanel>
       </StackPanel>
 
@@ -157,24 +157,24 @@
             <ContextMenu Style="{StaticResource ThemedContextMenu}">
               <MenuItem Header="{DynamicResource S.ftp.client.open}" Style="{StaticResource ThemedMenuItem}"
                         Command="{Binding PlacementTarget.DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                <MenuItem.Icon><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Text="&#xE8E5;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
               </MenuItem>
               <MenuItem Header="{Binding PlacementTarget.DataContext.SendText, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Style="{StaticResource ThemedMenuItem}"
                         Command="{Binding PlacementTarget.DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                <MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
               </MenuItem>
               <Separator Style="{StaticResource ThemedSeparator}" />
               <MenuItem Header="{DynamicResource S.ftp.client.mkdir}" Style="{StaticResource ThemedMenuItem}"
                         Command="{Binding PlacementTarget.DataContext.NewFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
               </MenuItem>
               <MenuItem Header="{DynamicResource S.common.rename}" Style="{StaticResource ThemedMenuItem}"
                         Command="{Binding PlacementTarget.DataContext.RenameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
               </MenuItem>
               <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}"
                         Command="{Binding PlacementTarget.DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
               </MenuItem>
             </ContextMenu>
           </DataGrid.ContextMenu>
@@ -182,7 +182,7 @@
             <DataGridTemplateColumn Width="28">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Icon}" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
@@ -210,13 +210,13 @@
           <Button Content="{DynamicResource S.ftp.client.newConnection}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding ConnectCommand}" />
           <StackPanel Margin="0,20,0,0" Visibility="{Binding Workspace.HasProfiles, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.ftp.client.profileLabel}" FontSize="12" Foreground="{DynamicResource TextTertiary}" Margin="0,0,0,4" />
-            <Border Style="{StaticResource Card}" Padding="8" Margin="0,4,0,0">
+            <Border Style="{StaticResource PopupCard}" Padding="8">
               <local:FtpSiteList x:Name="SiteList" DataContext="{Binding Workspace}" OpensOnClick="True" />
             </Border>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>
-      <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12" Padding="12,8" CornerRadius="8" IsHitTestVisible="False"
+      <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12" Padding="12,8" CornerRadius="{DynamicResource R.8}" IsHitTestVisible="False"
               Background="{DynamicResource AccentBg}" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
         <Border.Style>
           <Style TargetType="Border">
@@ -228,7 +228,7 @@
         <TextBlock Text="{Binding DropHint, ElementName=SiteList}" FontSize="13" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" />
       </Border>
 
-      <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12" Padding="12,8" CornerRadius="8" IsHitTestVisible="False"
+      <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12" Padding="12,8" CornerRadius="{DynamicResource R.8}" IsHitTestVisible="False"
               Background="{DynamicResource AccentBg}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
               Visibility="{Binding HasDropHint, Converter={StaticResource BoolToVis}}">
         <TextBlock Text="{Binding DropHint}" FontSize="13" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" />

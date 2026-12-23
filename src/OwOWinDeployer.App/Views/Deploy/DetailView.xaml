@@ -13,7 +13,7 @@
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,0">
       <Grid Width="56" Height="56">
-        <Border CornerRadius="12" Background="{Binding ChipBackground}"
+        <Border CornerRadius="{DynamicResource R.12}" Background="{Binding ChipBackground}"
                 Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding Badge}" FontSize="26" FontWeight="SemiBold" Foreground="{Binding ChipForeground}"
                      HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -24,9 +24,9 @@
       </Grid>
       <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
-          <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <Border CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
-            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+          <TextBlock Text="{Binding Name}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" />
+          <Border CornerRadius="{DynamicResource R.10}" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
           </Border>
         </StackPanel>
         <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
@@ -93,11 +93,11 @@
               <ContextMenu Style="{StaticResource ThemedContextMenu}">
                 <MenuItem Header="{DynamicResource S.detail.copyLink}" Style="{StaticResource ThemedMenuItem}"
                           Command="{Binding PlacementTarget.DataContext.CopyHomepageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                  <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="{DynamicResource S.detail.openLink}" Style="{StaticResource ThemedMenuItem}"
                           Command="{Binding PlacementTarget.DataContext.OpenHomepageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                  <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                  <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                 </MenuItem>
               </ContextMenu>
             </TextBlock.ContextMenu>
@@ -114,7 +114,7 @@
           <StackPanel Margin="0,0,0,12" Visibility="{Binding CanSetPath, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.detail.installPath}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
             <TextBox Text="{Binding InstallPath, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
-            <TextBlock Text="{Binding PathHint}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PathHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
           <!-- 运行：启动（绿）/ 结束进程（红，仅运行时）/ 重启（蓝） -->
@@ -147,7 +147,7 @@
             <Button Content="{DynamicResource S.detail.envVars}" Style="{StaticResource MiniButton}" Command="{Binding EnvVarsCommand}"
                     HorizontalAlignment="Left" ToolTip="{DynamicResource S.detail.envVars.tip}" />
             <TextBlock Text="{DynamicResource S.detail.envVars.hint}"
-                       FontSize="11" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                       FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0" />
           </StackPanel>
         </StackPanel>
       </Border>

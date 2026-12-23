@@ -10,12 +10,12 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="10" Padding="16,14">
+            <Border x:Name="Bd" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="{DynamicResource R.10}" Padding="16,14">
               <DockPanel>
-                <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentBg}" VerticalAlignment="Top" Margin="0,1,14,0">
-                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="38" Height="38" CornerRadius="{DynamicResource R.9}" Background="{DynamicResource TileBg}" VerticalAlignment="Top" Margin="0,1,14,0">
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="17" Foreground="{DynamicResource TileFg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{TemplateBinding Content}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
                   <TextBlock Text="{TemplateBinding AutomationProperties.HelpText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
@@ -40,18 +40,18 @@
 
     <Grid Grid.Row="0">
       <StackPanel Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{DynamicResource S.settings.title}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="{DynamicResource S.settings.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
         <TextBlock Text="{DynamicResource S.settings.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
       </StackPanel>
       <!-- where in the settings this is, and the way back -->
       <DockPanel Visibility="{Binding IsHome, Converter={StaticResource InverseBoolToVis}}">
         <Button Style="{StaticResource MiniButton}" Padding="10,5" Command="{Binding HomeCommand}" AutomationProperties.Name="{DynamicResource S.settings.back}" ToolTip="{DynamicResource S.settings.back}">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" />
+            <TextBlock Text="&#xE76B;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" VerticalAlignment="Center" />
             <TextBlock Text="{DynamicResource S.settings.title}" FontSize="13" Margin="8,0,0,0" />
           </StackPanel>
         </Button>
-        <TextBlock Text="{Binding SectionTitle}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding SectionTitle}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Grid>
 

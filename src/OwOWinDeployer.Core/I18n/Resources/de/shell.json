@@ -1,6 +1,10 @@
 {
   "shell.rail.collapse": "Seitenleiste einklappen",
   "shell.rail.expand": "Seitenleiste ausklappen",
+  "shell.caption.minimize": "Minimieren",
+  "shell.caption.maximize": "Maximieren",
+  "shell.caption.restore": "Wiederherstellen",
+  "shell.caption.close": "Schließen",
   "shell.search.button": "Suchen",
   "shell.search.buttonTip": "Seiten, Software und Aktionen suchen (Strg+K)",
   "shell.search.placeholder": "Seiten, Software oder Aktionen suchen",
@@ -11,6 +15,7 @@
   "shell.search.action": "Aktion",
   "shell.search.app": "Software",
   "shell.search.theme": "Design wechseln",
+  "shell.search.look": "Oberfläche wechseln",
   "shell.search.checkUpdate": "Nach App-Updates suchen",
   "shell.status.ready": "Bereit",
   "shell.status.task": "{0} · {1} %",

@@ -4,11 +4,11 @@
              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
   <Grid KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
     <Border x:Name="Scrim" Background="{DynamicResource Scrim}" />
-    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="12"
-            MaxWidth="600" MaxHeight="460" Margin="24,56,24,24" VerticalAlignment="Top">
+    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="{DynamicResource R.12}"
+            MaxWidth="600" MaxHeight="460" Margin="24,56,24,24" Effect="{DynamicResource Popup.Shadow}" VerticalAlignment="Top">
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="16,12">
-          <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
+          <TextBlock Text="&#xE721;" FontFamily="{DynamicResource IconFont}" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
                      Foreground="{DynamicResource TextTertiary}" />
           <Grid>
             <TextBox x:Name="Box" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" FontSize="16" Padding="8,6"
@@ -43,7 +43,7 @@
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                      <Border x:Name="Bd" CornerRadius="6" Padding="10,7" Background="Transparent"><ContentPresenter /></Border>
+                      <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Padding="10,7" Background="Transparent"><ContentPresenter /></Border>
                       <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PageBg}" /></Trigger>
                         <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
@@ -58,7 +58,7 @@
                 <DockPanel>
                   <Grid Width="20" Height="20" Margin="0,0,10,0">
                     <Image Source="{Binding Icon}" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource Accent}"
+                    <TextBlock Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource Accent}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Grid>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding KindText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"

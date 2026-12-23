@@ -8,10 +8,10 @@
         <TextBlock Text="{DynamicResource S.settings.tempmon.title}" FontSize="14" FontWeight="SemiBold" />
         <TextBlock Text="{DynamicResource S.settings.tempmon.desc}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
-        <CheckBox Content="{DynamicResource S.settings.tempmon.enable}" IsChecked="{Binding TempMonitorEnabled}" FontSize="13" Margin="0,10,0,0" />
+        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.tempmon.enable}" IsChecked="{Binding TempMonitorEnabled}" FontSize="13" Margin="0,10,0,0" />
 
         <StackPanel IsEnabled="{Binding TempMonitorEnabled}" Margin="0,6,0,0">
-          <CheckBox Content="{DynamicResource S.settings.tempmon.tts}" IsChecked="{Binding TempTts}" FontSize="13" Margin="0,4,0,0" />
+          <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.tempmon.tts}" IsChecked="{Binding TempTts}" FontSize="13" Margin="0,4,0,0" />
 
           <!-- 每个硬件：启用开关 + 阈值（°C） -->
           <Grid Margin="0,12,0,0">
@@ -20,7 +20,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <CheckBox Grid.Column="0" Content="{DynamicResource S.settings.tempmon.cpu}" IsChecked="{Binding TempCpu}" FontSize="13" VerticalAlignment="Center" />
+            <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.cpu}" IsChecked="{Binding TempCpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -31,7 +31,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <CheckBox Grid.Column="0" Content="{DynamicResource S.settings.tempmon.gpu}" IsChecked="{Binding TempGpu}" FontSize="13" VerticalAlignment="Center" />
+            <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.gpu}" IsChecked="{Binding TempGpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -42,7 +42,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <CheckBox Grid.Column="0" Content="{DynamicResource S.settings.tempmon.disk}" IsChecked="{Binding TempDisk}" FontSize="13" VerticalAlignment="Center" />
+            <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.disk}" IsChecked="{Binding TempDisk}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -69,7 +69,7 @@
                   HorizontalAlignment="Left" Margin="0,12,0,0" Command="{Binding TestTtsCommand}" />
         </StackPanel>
 
-        <TextBlock Text="{DynamicResource S.settings.tempmon.note}" FontSize="11.5"
+        <TextBlock Text="{DynamicResource S.settings.tempmon.note}" FontSize="{DynamicResource Fs.11h}"
                    Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,12,0,0" />
       </StackPanel>
     </Border>

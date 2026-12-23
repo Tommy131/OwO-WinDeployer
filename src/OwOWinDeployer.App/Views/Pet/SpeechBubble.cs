@@ -17,7 +17,7 @@ public sealed class SpeechBubble : StackPanel
     {
         IsHitTestVisible = false;
         Visibility = Visibility.Collapsed;
-        var body = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 6, 10, 6), Child = _words };
+        var body = new Border { BorderThickness = new Thickness(1), CornerRadius = Skin.Radius(12), Padding = new Thickness(10, 6, 10, 6), Child = _words };
         body.SetResourceReference(Border.BackgroundProperty, "CardBg");
         body.SetResourceReference(Border.BorderBrushProperty, "BorderStrong");
         _words.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");

@@ -85,7 +85,7 @@
               <TextBox Width="150" Padding="8,5" b:InputFilter.Mode="ipv4" Text="{Binding PassiveExternalIp, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
             <TextBlock Text="{DynamicResource S.ftp.config.pasvHint}"
-                       FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                       FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="0,8,0,0" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
@@ -154,7 +154,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                          CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                          CornerRadius="{DynamicResource R.8}" Padding="12,9" Margin="0,0,0,8">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -164,8 +164,8 @@
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                          <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource CardBg}">
-                            <TextBlock Text="{Binding StateText}" FontSize="11">
+                          <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource CardBg}">
+                            <TextBlock Text="{Binding StateText}" FontSize="{DynamicResource Fs.11}">
                               <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                   <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
@@ -178,9 +178,9 @@
                               </TextBlock.Style>
                             </TextBlock>
                           </Border>
-                          <TextBlock Text="{Binding Group}" FontSize="11.5" Foreground="{DynamicResource Accent}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Group}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource Accent}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Home}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
+                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
                       </StackPanel>
                       <Button Grid.Column="1" Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" MinWidth="56" VerticalAlignment="Center" Margin="0,0,6,0"
                               Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -202,7 +202,7 @@
               <TextBlock Text="{DynamicResource S.ftp.group.title}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock Text="{DynamicResource S.ftp.group.intro}"
-                       FontSize="11.5" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                       FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,0,0,8" />
             <TextBlock Text="{DynamicResource S.ftp.group.empty}"
                        FontSize="12.5" Foreground="{DynamicResource TextSecondary}"
                        Visibility="{Binding NoGroups, Converter={StaticResource BoolToVis}}" />
@@ -210,7 +210,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                          CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                          CornerRadius="{DynamicResource R.8}" Padding="12,9" Margin="0,0,0,8">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -219,7 +219,7 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock Text="{Binding Home}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
+                        <TextBlock Text="{Binding Home}" FontSize="{DynamicResource Fs.11}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Home}" />
                       </StackPanel>
                       <Button Grid.Column="1" Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" MinWidth="56" VerticalAlignment="Center" Margin="0,0,6,0"
                               Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />

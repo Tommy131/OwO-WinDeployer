@@ -8,7 +8,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.cfgsync.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.cfgsync.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.cfgsync.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -31,8 +31,8 @@
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
-                      <Border Grid.Column="1" Background="{DynamicResource PageBg}" CornerRadius="6" Padding="6,2" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding ApplyWhen}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <Border Grid.Column="1" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.6}" Padding="6,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ApplyWhen}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
                       </Border>
                       <TextBlock Grid.Column="2" Text="{Binding Target}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                                  Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -105,8 +105,8 @@
                     <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
-                  <Border x:Name="Pill" HorizontalAlignment="Right" CornerRadius="10" Padding="9,2" Background="{DynamicResource OkBg}">
-                    <TextBlock x:Name="PillText" Text="{DynamicResource S.cfgsync.status.done}" FontSize="11" Foreground="{DynamicResource OkFg}" />
+                  <Border x:Name="Pill" HorizontalAlignment="Right" CornerRadius="{DynamicResource R.10}" Padding="9,2" Background="{DynamicResource OkBg}">
+                    <TextBlock x:Name="PillText" Text="{DynamicResource S.cfgsync.status.done}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
                   </Border>
                 </Grid>
               </Border>

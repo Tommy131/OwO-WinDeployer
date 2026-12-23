@@ -28,7 +28,7 @@
         <TextBlock Text="{Binding TogetherText}" FontSize="12.5" Foreground="{DynamicResource Accent}" />
       </Border>
       <StackPanel>
-        <TextBlock Text="{DynamicResource S.pets.title}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="{DynamicResource S.pets.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
         <TextBlock Text="{DynamicResource S.pets.subtitle}" Style="{StaticResource Explain}" Margin="0,2,0,0" />
       </StackPanel>
     </DockPanel>
@@ -83,7 +83,7 @@
                 <Button Style="{StaticResource Main}" HorizontalAlignment="Center" Content="{DynamicResource S.pets.stage.pick}" Command="{Binding UseCommand}" CommandParameter="{Binding Picked}" Visibility="{Binding CanPick, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource Main}" HorizontalAlignment="Center" Content="{DynamicResource S.pets.stage.show}" Command="{Binding ShowCommand}" Visibility="{Binding CanShow, Converter={StaticResource BoolToVis}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsHere, Converter={StaticResource BoolToVis}}">
-                  <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource OkFg}" VerticalAlignment="Center" />
+                  <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource OkFg}" VerticalAlignment="Center" />
                   <TextBlock Text="{DynamicResource S.pets.stage.here}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" Margin="8,0,0,0" />
                 </StackPanel>
               </Grid>
@@ -120,7 +120,7 @@
                       <StackPanel HorizontalAlignment="Center">
                         <Grid>
                           <ProgressBar Style="{StaticResource Ring}" Value="{Binding Mood, Mode=OneWay}" Foreground="{StaticResource MoodFill}" AutomationProperties.Name="{DynamicResource S.pets.mood}" AutomationProperties.HelpText="{Binding MoodText}" />
-                          <TextBlock Text="&#xEB52;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{StaticResource MoodFill}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Text="&#xEB52;" FontFamily="{DynamicResource IconFont}" FontSize="24" Foreground="{StaticResource MoodFill}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock Text="{DynamicResource S.pets.mood}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding MoodText}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
@@ -142,7 +142,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <Border x:Name="Station" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" ToolTip="{Binding Name}">
-                          <TextBlock x:Name="Heart" Text="&#xEB51;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock x:Name="Heart" Text="&#xEB51;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <DataTemplate.Triggers>
                           <DataTrigger Binding="{Binding IsReached}" Value="True"><Setter TargetName="Heart" Property="Text" Value="&#xEB52;" /><Setter TargetName="Heart" Property="Foreground" Value="{DynamicResource Rose}" /><Setter TargetName="Station" Property="BorderBrush" Value="{DynamicResource Rose}" /></DataTrigger>
@@ -168,7 +168,7 @@
                           <Ellipse x:Name="Plate" Fill="{DynamicResource PageBg}" Stroke="{DynamicResource BorderSoft}" StrokeThickness="1" />
                           <pet:SnackPicture x:Name="Food" Kind="{Binding Snack}" Width="30" Height="30" />
                           <Border x:Name="Badge" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-1">
-                            <TextBlock Text="{Binding Mark}" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Mark}" FontFamily="{DynamicResource IconFont}" FontSize="9" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                           </Border>
                         </Grid>
                         <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="2,8,2,0" />
@@ -198,17 +198,17 @@
           <TextBlock Text="{DynamicResource S.pets.makeDesc}" Style="{StaticResource Explain}" />
           <UniformGrid Columns="3" Margin="0,18,0,8">
             <StackPanel Margin="0,0,16,0">
-              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
               <TextBlock Text="{DynamicResource S.pets.step.copy}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
               <TextBlock Text="{DynamicResource S.pets.step.copyDesc}" Style="{StaticResource Explain}" />
             </StackPanel>
             <StackPanel Margin="0,0,16,0">
-              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE70F;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
               <TextBlock Text="{DynamicResource S.pets.step.draw}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
               <TextBlock Text="{DynamicResource S.pets.step.drawDesc}" Style="{StaticResource Explain}" />
             </StackPanel>
             <StackPanel Margin="0,0,16,0">
-              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE72D;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE72D;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
               <TextBlock Text="{DynamicResource S.pets.step.share}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
               <TextBlock Text="{DynamicResource S.pets.step.shareDesc}" Style="{StaticResource Explain}" />
             </StackPanel>
@@ -218,7 +218,7 @@
             <Button Style="{StaticResource MiniButton}" MinHeight="32" Margin="0,0,8,0" Content="{DynamicResource S.pets.folder}" Command="{Binding FolderCommand}" />
             <Button Style="{StaticResource MiniButton}" MinHeight="32" Content="{DynamicResource S.pets.guide}" Command="{Binding GuideCommand}" />
           </WrapPanel>
-          <Border Background="{DynamicResource FailBg}" CornerRadius="8" Padding="12,8" Margin="0,12,0,0" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
+          <Border Background="{DynamicResource FailBg}" CornerRadius="{DynamicResource R.8}" Padding="12,8" Margin="0,12,0,0" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
             <StackPanel>
               <TextBlock Text="{DynamicResource S.pets.problems}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FailFg}" />
               <TextBlock Text="{Binding Problems}" FontSize="12" Foreground="{DynamicResource FailFg}" TextWrapping="Wrap" Margin="0,3,0,0" />

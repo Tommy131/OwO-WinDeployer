@@ -61,11 +61,11 @@
           <Border x:Name="VizHost" />
           <!-- Readout sits in a translucent rounded chip so the waveform behind it never obscures the text. -->
           <Border x:Name="ReadoutChip" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,2"
-                  CornerRadius="5" Padding="6,2" IsHitTestVisible="False" Visibility="Collapsed">
+                  CornerRadius="{DynamicResource R.5}" Padding="6,2" IsHitTestVisible="False" Visibility="Collapsed">
             <Border.Background>
               <SolidColorBrush Color="#000000" Opacity="0.42" />
             </Border.Background>
-            <TextBlock x:Name="Readout" FontSize="10.5" FontFamily="Cascadia Mono, Consolas"
+            <TextBlock x:Name="Readout" FontSize="{DynamicResource Fs.10h}" FontFamily="Cascadia Mono, Consolas"
                        Foreground="#F0F0F0" />
           </Border>
           <TextBlock x:Name="NoDeviceHint" Text="{DynamicResource S.audiowave.noDevice}" FontSize="12"
@@ -84,13 +84,13 @@
           <!-- Album art doubles as a source switcher: with >1 app playing, a "1/2" badge appears and tapping cycles
                which source the strip shows (the waveform itself is always the full system mix). -->
           <Grid Grid.Column="0" x:Name="SourceSwitch" Width="38" Height="38" Background="Transparent">
-            <Border CornerRadius="6" SnapsToDevicePixels="True">
+            <Border CornerRadius="{DynamicResource R.6}" SnapsToDevicePixels="True">
               <Border.Background>
                 <ImageBrush x:Name="ArtBrush" Stretch="UniformToFill" />
               </Border.Background>
             </Border>
             <Border x:Name="SourceBadge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0"
-                    CornerRadius="7" Padding="4,0" MinWidth="16" Height="14" Visibility="Collapsed">
+                    CornerRadius="{DynamicResource R.7}" Padding="4,0" MinWidth="16" Height="14" Visibility="Collapsed">
               <Border.Background>
                 <SolidColorBrush Color="#000000" Opacity="0.66" />
               </Border.Background>
@@ -101,7 +101,7 @@
           <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
             <TextBlock x:Name="TrackTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
                        TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="TrackArtist" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+            <TextBlock x:Name="TrackArtist" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}"
                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
             <Grid x:Name="ProgressRow" Margin="0,4,0,0" Visibility="Collapsed">
               <Grid.ColumnDefinitions>
@@ -116,7 +116,7 @@
                           Background="{DynamicResource Accent}" />
                 </Border>
               </Border>
-              <TextBlock x:Name="ProgTime" Grid.Column="1" Margin="8,0,0,0" FontSize="10"
+              <TextBlock x:Name="ProgTime" Grid.Column="1" Margin="8,0,0,0" FontSize="{DynamicResource Fs.10}"
                          FontFamily="Cascadia Mono, Consolas" Foreground="{DynamicResource TextTertiary}"
                          VerticalAlignment="Center" />
             </Grid>
@@ -126,15 +126,15 @@
           <StackPanel x:Name="TransportBar" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
             <Button x:Name="PrevButton" Width="24" Height="24" Padding="0" Background="Transparent" BorderThickness="0"
                     Cursor="Hand" ToolTip="{DynamicResource S.audiowave.prev}">
-              <TextBlock Text="&#xE892;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+              <TextBlock Text="&#xE892;" FontFamily="{DynamicResource IconFont}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
             </Button>
             <Button x:Name="PlayPauseButton" Width="26" Height="26" Padding="0" Background="Transparent" BorderThickness="0"
                     Cursor="Hand" ToolTip="{DynamicResource S.audiowave.playPause}">
-              <TextBlock x:Name="PlayPauseGlyph" Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource TextPrimary}" />
+              <TextBlock x:Name="PlayPauseGlyph" Text="&#xE768;" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource TextPrimary}" />
             </Button>
             <Button x:Name="NextButton" Width="24" Height="24" Padding="0" Background="Transparent" BorderThickness="0"
                     Cursor="Hand" ToolTip="{DynamicResource S.audiowave.next}">
-              <TextBlock Text="&#xE893;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+              <TextBlock Text="&#xE893;" FontFamily="{DynamicResource IconFont}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
             </Button>
           </StackPanel>
         </Grid>

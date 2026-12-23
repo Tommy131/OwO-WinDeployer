@@ -61,13 +61,13 @@ public sealed class UpdateAvailableDialog : Window
             var banner = new Border
             {
                 Background = B("WarnBg"), BorderBrush = B("WarnFg"), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 9),
+                CornerRadius = Skin.Radius(8), Padding = new Thickness(12, 9, 12, 9),
                 Margin = new Thickness(0, 0, 0, 12),
             };
             var brow = new StackPanel { Orientation = Orientation.Horizontal };
             brow.Children.Add(new TextBlock
             {
-                Text = "", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 16,
+                Text = "", FontFamily = Skin.IconFont, FontSize = 16,
                 Foreground = B("WarnFg"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 10, 0),
             });
             var btext = new StackPanel();
@@ -100,7 +100,7 @@ public sealed class UpdateAvailableDialog : Window
         var notesBorder = new Border
         {
             Background = B("CardBg"), BorderBrush = B("BorderSoft"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10, 8, 10),
+            CornerRadius = Skin.Radius(8), Padding = new Thickness(14, 10, 8, 10),
         };
         var hasNotes = !string.IsNullOrWhiteSpace(check.Notes);
         var viewer = new FlowDocumentScrollViewer

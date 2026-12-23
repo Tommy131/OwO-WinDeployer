@@ -48,7 +48,7 @@
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                      <Border x:Name="B" Background="{DynamicResource PageBg}" CornerRadius="8" Padding="11,9">
+                      <Border x:Name="B" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="11,9">
                         <ContentPresenter />
                       </Border>
                       <ControlTemplate.Triggers>
@@ -76,7 +76,7 @@
                          Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" />
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Preview}" FontSize="13" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0">
+                    <TextBlock FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0">
                       <Run Text="{Binding TypeText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding OriginName, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding TimeText, Mode=OneWay}" />
                     </TextBlock>
                   </StackPanel>

@@ -70,11 +70,11 @@
     </StackPanel>
     <!-- appear under the pointer -->
     <StackPanel x:Name="Tools" VerticalAlignment="Top" Cursor="Arrow" Visibility="Collapsed">
-      <Button x:Name="PauseButton" Style="{StaticResource Tool}"><TextBlock x:Name="PauseGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+      <Button x:Name="PauseButton" Style="{StaticResource Tool}"><TextBlock x:Name="PauseGlyph" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
       <Button x:Name="PinButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.pin}" AutomationProperties.Name="{DynamicResource S.widget.pin}">
-        <TextBlock x:Name="PinGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12" /></Button>
+        <TextBlock x:Name="PinGlyph" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
       <Button x:Name="CloseButton" Style="{StaticResource Tool}" ToolTip="{DynamicResource S.widget.close}" AutomationProperties.Name="{DynamicResource S.widget.close}">
-        <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+        <TextBlock Text="&#xE8BB;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" /></Button>
     </StackPanel>
   </Grid>
 </Window>

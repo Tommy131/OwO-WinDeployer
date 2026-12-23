@@ -12,10 +12,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-            <Border x:Name="Bd" Background="{DynamicResource PageBg}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="5,9">
+            <Border x:Name="Bd" Background="{DynamicResource PageBg}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource R.8}" Padding="5,9">
               <StackPanel>
                 <Grid Height="22">
-                  <TextBlock x:Name="Symbol" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <TextBlock x:Name="Symbol" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="18" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   <Image Source="{Binding Icon}" Width="22" Height="22" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
                 </Grid>
                 <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
@@ -26,7 +26,7 @@
                     ToolTip="{DynamicResource S.panel.remove}" AutomationProperties.Name="{DynamicResource S.panel.remove}">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
-                  <Border Background="{DynamicResource FailFg}" CornerRadius="10"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                  <Border Background="{DynamicResource FailFg}" CornerRadius="{DynamicResource R.10}"><TextBlock Text="&#xE711;" FontFamily="{DynamicResource IconFont}" FontSize="9" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
                 </ControlTemplate>
               </Button.Template>
             </Button>
@@ -113,7 +113,7 @@
                 <DataTemplate>
                   <Button Style="{StaticResource MiniButton}" Padding="10,4" Margin="0,0,6,6" Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Text}">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" VerticalAlignment="Center">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,5,0" /><Style.Triggers><DataTrigger Binding="{Binding Glyph}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                       </TextBlock>
                       <TextBlock Text="{Binding Text}" FontSize="12" />
@@ -133,7 +133,7 @@
                   <Button Margin="3" Cursor="Hand" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                     <Button.Template>
                       <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource PageBg}" CornerRadius="8" Padding="4,6">
+                        <Border x:Name="Bd" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="4,6">
                           <StackPanel>
                             <pet:SnackPicture Kind="{Binding Snack}" Height="30" />
                             <TextBlock Text="{Binding LeftText}" FontSize="12" Height="16" Margin="0,3,0,0" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
@@ -159,7 +159,7 @@
               <DataTemplate>
                 <Button Style="{StaticResource MiniButton}" Margin="0,0,6,6" Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Text}">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Text}" FontSize="12" Margin="6,0,0,0" />
                   </StackPanel>
                 </Button>
@@ -179,7 +179,7 @@
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                      <Border x:Name="Bd" CornerRadius="6" Padding="8,7" Background="Transparent"><ContentPresenter /></Border>
+                      <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Padding="8,7" Background="Transparent"><ContentPresenter /></Border>
                       <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PageBg}" /></Trigger>
                         <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
@@ -194,12 +194,12 @@
                 <DockPanel>
                   <Grid Width="18" Height="18" Margin="0,0,10,0">
                     <Image Source="{Binding Entry.Icon}" Visibility="{Binding Entry.HasIcon, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding Entry.Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Entry.Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Grid>
                   <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="26" Height="24" Padding="0" Margin="8,-2,0,-2" Focusable="False" ToolTipService.ShowOnDisabled="True"
                           Visibility="{Binding HasButton, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanPress}" ToolTip="{Binding ButtonText}" AutomationProperties.Name="{Binding ButtonText}"
                           Command="{Binding DataContext.PinCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                    <TextBlock Text="{Binding ButtonGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                    <TextBlock Text="{Binding ButtonGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" />
                   </Button>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding Entry.KindText}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0">
                     <TextBlock.Style>

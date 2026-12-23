@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.tweaks.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.tweaks.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.tweaks.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -33,12 +33,12 @@
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                             Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.tweaks.badge.needsAdmin}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                      <TextBlock Text="{DynamicResource S.tweaks.badge.needsAdmin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                     </Border>
                   </StackPanel>
-                  <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                            VerticalAlignment="Center" Margin="0,0,12,0" />

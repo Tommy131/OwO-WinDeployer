@@ -1,6 +1,13 @@
 {
   "settings.title": "设置",
   "settings.subtitle": "选一个分类，再调整里面的选项。",
+  "settings.look.title": "界面风格",
+  "settings.look.desc": "两种界面的功能完全相同。点一下立即切换，不满意随时可以换回来。",
+  "settings.look.classic": "经典",
+  "settings.look.classicDesc": "原来的界面，紧凑、线条清楚",
+  "settings.look.clear": "清透",
+  "settings.look.clearDesc": "新界面：大圆角、玻璃侧栏、更醒目的按钮",
+  "settings.look.new": "新",
   "settings.appearance.title": "外观 · 主题",
   "settings.theme.system": "跟随系统",
   "settings.theme.light": "浅色",

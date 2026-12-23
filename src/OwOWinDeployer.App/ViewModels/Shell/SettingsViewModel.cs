@@ -22,6 +22,7 @@ public sealed class SettingsViewModel : LocalizedObject
         _mirror = _s.Mirror ?? "";
         _redactKeywords = _s.RedactKeywords ?? "";
         _theme = _s.Theme ?? "system";
+        _look = Skin.Parse(_s.UiStyle);
         _closeAction = _s.CloseAction ?? "ask";
         _restorePointBeforeApply = _s.RestorePointBeforeApply;
         _runAtStartup = Services.Sys.AutoStart.IsEnabled();
@@ -65,7 +66,7 @@ public sealed class SettingsViewModel : LocalizedObject
     public static readonly (string TitleKey, string Section)[] Cards =
     {
         ("usage.settings.title", "general"), ("settings.lang.title", "general"), ("settings.autostart.title", "general"), ("settings.close.title", "general"),
-        ("settings.appearance.title", "look"), ("settings.icons.title", "look"), ("settings.termfx.title", "look"),
+        ("settings.look.title", "look"), ("settings.appearance.title", "look"), ("settings.icons.title", "look"), ("settings.termfx.title", "look"),
         ("settings.widget.title", "widgets"), ("settings.audiowave.title", "widgets"),
         ("settings.paths.title", "install"), ("settings.repo.title", "install"), ("settings.deploy.title", "install"), ("settings.proxy.title", "install"),
         ("settings.tempmon.title", "monitor"),
@@ -720,10 +721,27 @@ public sealed class SettingsViewModel : LocalizedObject
         OnPropertyChanged(nameof(IsThemeSystem));
         OnPropertyChanged(nameof(IsThemeLight));
         OnPropertyChanged(nameof(IsThemeDark));
-        ThemeManager.Apply(ThemeManager.Parse(t));
+        ThemeManager.Apply(ThemeManager.Parse(t), ThemeManager.Style);
         _s.Theme = t;
         SettingsStore.Save(_s);
         AuditLog.Action($"切换主题：{t}");
+    }
+
+    // ── look (经典 / 清透) ──
+    private UiStyle _look;
+    public bool IsLookClassic { get => _look == UiStyle.Classic; set { if (value) SetLook(UiStyle.Classic); } }
+    public bool IsLookClear { get => _look == UiStyle.Clear; set { if (value) SetLook(UiStyle.Clear); } }
+
+    private void SetLook(UiStyle look)
+    {
+        if (_look == look) return;
+        _look = look;
+        OnPropertyChanged(nameof(IsLookClassic));
+        OnPropertyChanged(nameof(IsLookClear));
+        ThemeManager.Apply(ThemeManager.Parse(_theme), look);
+        _s.UiStyle = Skin.Key(look);
+        SettingsStore.Save(_s);
+        AuditLog.Action($"切换界面风格：{Skin.Key(look)}");
     }
 
     private string _note = "";

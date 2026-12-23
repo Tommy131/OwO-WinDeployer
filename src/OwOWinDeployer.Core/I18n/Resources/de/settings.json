@@ -1,6 +1,13 @@
 {
   "settings.title": "Einstellungen",
   "settings.subtitle": "Wählen Sie einen Bereich und passen Sie die Optionen darin an.",
+  "settings.look.title": "Oberfläche",
+  "settings.look.desc": "Beide Oberflächen haben genau dieselben Funktionen. Ein Klick wechselt sofort, und Sie können jederzeit zurück.",
+  "settings.look.classic": "Klassisch",
+  "settings.look.classicDesc": "Die ursprüngliche Oberfläche: kompakt, mit klaren Linien",
+  "settings.look.clear": "Klar",
+  "settings.look.clearDesc": "Die neue Oberfläche: große Radien, gläserne Seitenleiste, deutlichere Schaltflächen",
+  "settings.look.new": "Neu",
   "settings.appearance.title": "Darstellung · Design",
   "settings.theme.system": "System folgen",
   "settings.theme.light": "Hell",

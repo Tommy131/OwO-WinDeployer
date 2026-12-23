@@ -72,7 +72,7 @@
                         Cursor="Hand" Padding="8,6" Margin="4,1" ToolTip="{Binding Subtitle}">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
-                      <Border x:Name="bd" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+                      <Border x:Name="bd" CornerRadius="{DynamicResource R.8}" Background="Transparent" Padding="{TemplateBinding Padding}">
                         <ContentPresenter />
                       </Border>
                       <ControlTemplate.Triggers>

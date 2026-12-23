@@ -10,7 +10,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.wsl.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.wsl.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.wsl.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -31,7 +31,7 @@
         <ComboBox Width="240" Height="30" Margin="8,0,0,0" ItemsSource="{Binding Online}" SelectedItem="{Binding SelectedOnline}"
                   DisplayMemberPath="Friendly" VerticalAlignment="Center" />
         <Button Content="{DynamicResource S.wsl.btn.install}" Style="{StaticResource InfoButton}" Margin="8,0,0,0" Command="{Binding InstallCommand}" />
-        <TextBlock Text="{DynamicResource S.wsl.install.hint}" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+        <TextBlock Text="{DynamicResource S.wsl.install.hint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
                    VerticalAlignment="Center" Margin="10,0,0,0" />
       </StackPanel>
     </Border>
@@ -67,16 +67,16 @@
                   <StackPanel Grid.Column="0" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                      <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource AccentBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource AccentBg}" VerticalAlignment="Center"
                               Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.wsl.badge.default}" FontSize="10" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="{DynamicResource S.wsl.badge.default}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
                       </Border>
-                      <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
+                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
                               Visibility="{Binding Running, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="10" Foreground="{DynamicResource OkFg}" />
+                        <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
                       </Border>
                     </StackPanel>
-                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0">
+                    <TextBlock FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0">
                       <Run Text="{Binding State, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Version, Mode=OneWay}" />
                     </TextBlock>
                   </StackPanel>

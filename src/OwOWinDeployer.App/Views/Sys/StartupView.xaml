@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.startup.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.startup.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.startup.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -35,7 +35,7 @@
 
                 <!-- icon -->
                 <Grid Grid.Column="0" Width="34" Height="34" VerticalAlignment="Top">
-                  <Border CornerRadius="8" Background="{DynamicResource PageBg}"
+                  <Border CornerRadius="{DynamicResource R.8}" Background="{DynamicResource PageBg}"
                           Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Badge}" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondary}"
@@ -51,23 +51,23 @@
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" MaxWidth="280" />
-                    <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Source}" FontSize="10" Foreground="{DynamicResource TextSecondary}" />
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Source}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
                     </Border>
-                    <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
                             Visibility="{Binding Enabled, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.startup.badge.enabled}" FontSize="10" Foreground="{DynamicResource OkFg}" />
+                      <TextBlock Text="{DynamicResource S.startup.badge.enabled}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
                     </Border>
-                    <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                             Visibility="{Binding Disabled, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.startup.badge.disabled}" FontSize="10" Foreground="{DynamicResource FailFg}" />
+                      <TextBlock Text="{DynamicResource S.startup.badge.disabled}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                     </Border>
-                    <Border CornerRadius="6" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                             Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.startup.badge.needAdmin.tip}">
-                      <TextBlock Text="{DynamicResource S.startup.badge.needAdmin}" FontSize="10" Foreground="{DynamicResource WarnFg}" />
+                      <TextBlock Text="{DynamicResource S.startup.badge.needAdmin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                     </Border>
                   </StackPanel>
-                  <TextBlock Text="{Binding Command}" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
+                  <TextBlock Text="{Binding Command}" FontSize="{DynamicResource Fs.11h}" FontFamily="Consolas" Foreground="{DynamicResource TextTertiary}"
                              TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Command}" />
                 </StackPanel>
 

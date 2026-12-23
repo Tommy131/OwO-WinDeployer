@@ -41,7 +41,7 @@ public sealed class WelcomeDialog : Window
         var edition = new Border
         {
             Background = B("AccentBg"), BorderBrush = B("Accent"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 2, 9, 2),
+            CornerRadius = Skin.Radius(10), Padding = new Thickness(9, 2, 9, 2),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
             Child = new TextBlock { Text = Localizer.T("about.edition"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = B("Accent") },
         };
@@ -51,7 +51,7 @@ public sealed class WelcomeDialog : Window
         var notice = new Border
         {
             Background = B("WarnBg"), BorderBrush = B("WarnFg"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 14, 0, 0),
+            CornerRadius = Skin.Radius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 14, 0, 0),
             Child = new TextBlock
             {
                 Text = Localizer.T("welcome.notice"), FontSize = 12.5, Foreground = B("TextPrimary"),

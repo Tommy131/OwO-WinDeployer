@@ -62,7 +62,7 @@ internal sealed class MessageDialogWindow : Window
             var ic = new TextBlock
             {
                 Text = ((char)glyphCode).ToString(),
-                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                FontFamily = Skin.IconFont,
                 FontSize = 22,
                 Foreground = Brush(brushKey),
                 VerticalAlignment = VerticalAlignment.Top,

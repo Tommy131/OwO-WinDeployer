@@ -1,6 +1,10 @@
 {
   "shell.rail.collapse": "Collapse sidebar",
   "shell.rail.expand": "Expand sidebar",
+  "shell.caption.minimize": "Minimize",
+  "shell.caption.maximize": "Maximize",
+  "shell.caption.restore": "Restore",
+  "shell.caption.close": "Close",
   "shell.search.button": "Search",
   "shell.search.buttonTip": "Search pages, software and actions (Ctrl+K)",
   "shell.search.placeholder": "Search pages, software or actions",
@@ -11,6 +15,7 @@
   "shell.search.action": "Action",
   "shell.search.app": "Software",
   "shell.search.theme": "Switch theme",
+  "shell.search.look": "Switch look",
   "shell.search.checkUpdate": "Check for app updates",
   "shell.status.ready": "Ready",
   "shell.status.task": "{0} · {1}%",

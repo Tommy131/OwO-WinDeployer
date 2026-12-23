@@ -49,7 +49,7 @@ public sealed class CloudflarePermsDialog : Window
         // ── 说明 ──────────────────────────────────────────────────────────────
         var note = new Border
         {
-            Background = Brush("AccentBg"), CornerRadius = new CornerRadius(8),
+            Background = Brush("AccentBg"), CornerRadius = Skin.Radius(8),
             Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 16, 0, 0),
         };
         note.Child = new TextBlock
@@ -116,7 +116,7 @@ public sealed class CloudflarePermsDialog : Window
     private static Border Chip(string text) => new()
     {
         Background = Brush("CardBg"), BorderBrush = Brush("Accent"), BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 3),
+        CornerRadius = Skin.Radius(6), Padding = new Thickness(9, 3, 9, 3),
         Child = new TextBlock { Text = text, FontSize = 12, Foreground = Brush("Accent"), VerticalAlignment = VerticalAlignment.Center },
     };
 

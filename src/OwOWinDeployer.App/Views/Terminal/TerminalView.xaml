@@ -25,7 +25,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.term.title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.term.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.term.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -44,9 +44,9 @@
         <Button x:Name="NewBtn" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
                 Click="OnNewSessionClick" ToolTip="{DynamicResource S.term.new.tip}" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center"
-                       Margin="0,0,7,0" Foreground="{DynamicResource Accent}" />
-            <TextBlock Text="{DynamicResource S.common.new}" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" />
+            <TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" VerticalAlignment="Center"
+                       Margin="0,0,7,0" Foreground="{DynamicResource PrimaryFg}" />
+            <TextBlock Text="{DynamicResource S.common.new}" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryFg}" />
           </StackPanel>
         </Button>
         <Button Content="{DynamicResource S.term.session.edit}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" VerticalAlignment="Center"
@@ -67,9 +67,9 @@
     <TextBlock Grid.Row="2" Text="{Binding ActiveSession.Status}" FontSize="12" Margin="2,8,0,0"
                Foreground="{DynamicResource TextTertiary}" TextTrimming="CharacterEllipsis" />
 
-    <Border x:Name="Host" Grid.Row="3" CornerRadius="10" Margin="0,8,0,0" ClipToBounds="True"
+    <Border x:Name="Host" Grid.Row="3" CornerRadius="{DynamicResource R.10}" Margin="0,8,0,0" ClipToBounds="True"
             Background="#060A06" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
-      <Grid>
+      <Grid x:Name="Screen">
         <v:CodeRain x:Name="Rain" />
         <v:TerminalSurface x:Name="Surface" />
         <!-- Invisible IME/keyboard sink: a bare FrameworkElement has no TSF text store, so IME-composed CJK
@@ -99,7 +99,7 @@
       </Grid>
     </Border>
 
-    <TextBlock Grid.Row="4" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0" TextWrapping="Wrap"
+    <TextBlock Grid.Row="4" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0" TextWrapping="Wrap"
                Text="{DynamicResource S.term.hint}" />
   </Grid>
 </UserControl>

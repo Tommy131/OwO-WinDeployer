@@ -6,38 +6,38 @@
     <ContextMenu x:Key="SiteMenu" Style="{StaticResource ThemedContextMenu}">
       <MenuItem Header="{DynamicResource S.ftp.client.connect}" Style="{StaticResource ThemedMenuItem}" CommandParameter="{Binding Site}"
                 Command="{Binding Owner.Workspace.ConnectSiteCommand}" Visibility="{Binding Owner.Workspace.IsDialogOpen, Converter={StaticResource InverseBoolToVis}}">
-        <MenuItem.Icon><TextBlock Text="&#xE839;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE839;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource S.common.edit}" Style="{StaticResource ThemedMenuItem}" CommandParameter="{Binding Site}"
                 Command="{Binding Owner.Workspace.EditSiteCommand}" Visibility="{Binding Owner.Workspace.IsDialogOpen, Converter={StaticResource InverseBoolToVis}}">
-        <MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource S.ftp.client.clone}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.CloneCommand}" CommandParameter="{Binding}">
-        <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.Workspace.DeleteProfileCommand}" CommandParameter="{Binding Site}">
-        <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
       </MenuItem>
       <Separator Style="{StaticResource ThemedSeparator}" />
       <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.NewGroupCommand}">
-        <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
     </ContextMenu>
     <ContextMenu x:Key="GroupMenu" Style="{StaticResource ThemedContextMenu}">
       <MenuItem Header="{DynamicResource S.ftp.group.newHere}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.Workspace.NewInGroupCommand}" CommandParameter="{Binding GroupName}">
-        <MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.NewGroupCommand}">
-        <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
       <Separator Style="{StaticResource ThemedSeparator}" />
       <MenuItem Header="{DynamicResource S.ftp.group.rename}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.RenameGroupCommand}" CommandParameter="{Binding}"
                 Visibility="{Binding IsOwnGroup, Converter={StaticResource BoolToVis}}">
-        <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource S.ftp.group.dissolve}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.DeleteGroupCommand}" CommandParameter="{Binding}"
                 Visibility="{Binding IsOwnGroup, Converter={StaticResource BoolToVis}}">
-        <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+        <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
       </MenuItem>
     </ContextMenu>
 
@@ -49,7 +49,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Grid Margin="0,0,0,2">
-              <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="10,6">
+              <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource R.6}" Padding="10,6">
                 <ContentPresenter />
               </Border>
               <Border x:Name="Line" Height="2" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
@@ -92,11 +92,11 @@
         <Grid>
           <StackPanel x:Name="SiteText">
             <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <DockPanel x:Name="Heading" Visibility="Collapsed">
-            <TextBlock Text="{Binding Chevron}" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="2,0,7,0" />
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="8,0,4,0" />
+            <TextBlock Text="{Binding Chevron}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="2,0,7,0" />
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="8,0,4,0" />
             <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
           </DockPanel>
         </Grid>

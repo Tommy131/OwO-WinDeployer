@@ -9,7 +9,7 @@
           <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Content="{DynamicResource S.quota.add}" Command="{Binding ShowFormCommand}" IsEnabled="{Binding IsNotAdding}" />
         </StackPanel>
         <StackPanel Margin="0,0,16,0">
-          <TextBlock Text="{DynamicResource S.quota.title}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.quota.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
           <TextBlock Text="{DynamicResource S.quota.subtitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0" />
         </StackPanel>
       </DockPanel>
@@ -63,8 +63,8 @@
                   <TextBlock DockPanel.Dock="Right" Text="{Binding ReadText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,12,0" />
                   <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320" />
                   <TextBlock Text="{Binding ProviderName}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding HasOwnName, Converter={StaticResource BoolToVis}}" />
-                  <Border Background="{DynamicResource AccentBg}" CornerRadius="8" Padding="8,2" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding Plan}" FontSize="11" Foreground="{DynamicResource Accent}" />
+                  <Border Background="{DynamicResource AccentBg}" CornerRadius="{DynamicResource R.8}" Padding="8,2" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding Plan}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
                   </Border>
                 </DockPanel>
                 <ProgressBar Height="2" Margin="0,8,0,0" BorderThickness="0" IsIndeterminate="{Binding IsBusy}" Background="Transparent" Foreground="{DynamicResource Accent}"
