@@ -25,6 +25,9 @@ public sealed class AppSettings
     /// <summary>界面风格：classic（经典，默认）| clear（清透）。null 视为 classic。</summary>
     public string? UiStyle { get; set; }
 
+    /// <summary>已经邀请过试用“清透”界面（或是新安装，不需要邀请）。只邀请一次。</summary>
+    public bool LookInviteSeen { get; set; }
+
     /// <summary>软件安装中心以列表详情显示（默认平铺卡片）。</summary>
     public bool InstallListView { get; set; }
 

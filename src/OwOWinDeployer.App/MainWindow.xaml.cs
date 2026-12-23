@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using OwOWinDeployer.App.Services;
 using OwOWinDeployer.App.ViewModels;
 using OwOWinDeployer.App.Views;
@@ -50,6 +53,10 @@ public partial class MainWindow : Window
         Loaded += (_, _) => ShowWelcomeIfNeeded();
         // Then, on a first run only, ask how the app will be used.
         Loaded += (_, _) => { if (SettingsStore.Load().UsageLevel == null) vm.ChooseLevel(firstRun: true); };
+        // Someone who knows the app from an earlier version is told once that there is a new look.
+        var firstRun = SettingsStore.Load().UsageLevel == null;   // set for everyone else by now, see App.OnStartup
+        Loaded += (_, _) => InviteToNewLook(vm, firstRun);
+        ThemeManager.StyleChanging += FadeFromOldLook;
         // Returning to the app while a device keeps overheating → show the advanced ignore/adjust prompt.
         Activated += (_, _) => (DataContext as MainViewModel)?.ShowOverheatPromptIfPending();
         SizeChanged += (_, e) => vm.Rail.OnWindowWidth(e.NewSize.Width);
@@ -65,6 +72,7 @@ public partial class MainWindow : Window
         Application.Current.SessionEnding += (_, _) => _sessionEnds = true;
         Closed += (_, _) =>
         {
+            ThemeManager.StyleChanging -= FadeFromOldLook;
             _widget?.Close();
             _audioWidget?.Close();
             _keyWidget?.Close();
@@ -276,6 +284,33 @@ public partial class MainWindow : Window
             SettingsStore.Save(s2);
         }
         catch { /* welcome is non-critical — never block startup */ }
+    }
+
+    private void InviteToNewLook(MainViewModel vm, bool firstRun)
+    {
+        var settings = SettingsStore.Load();
+        var invite = LookTrialViewModel.ShouldInvite(settings, firstRun);
+        if (!settings.LookInviteSeen) { settings.LookInviteSeen = true; SettingsStore.Save(settings); }
+        if (!invite) return;
+        if (new LookInviteDialog { Owner = this }.ShowDialog() == true) vm.LookTrial.Start();
+        AuditLog.App($"新界面邀请：{(vm.LookTrial.IsActive ? "开始试用" : "暂不使用")}");
+    }
+
+    /// <summary>Keeps a picture of the old look over the window and fades it out, so the change is a change and not a jump.</summary>
+    private void FadeFromOldLook()
+    {
+        if (!IsVisible || Frame.ActualWidth < 1 || !SystemParameters.ClientAreaAnimation) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var picture = new RenderTargetBitmap((int)(Frame.ActualWidth * dpi.DpiScaleX), (int)(Frame.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        var ground = new DrawingVisual();
+        using (var dc = ground.RenderOpen()) dc.DrawRectangle(Background, null, new Rect(Frame.RenderSize));
+        picture.Render(ground);
+        picture.Render(Frame);
+        OldLook.Source = picture;
+        OldLook.Visibility = Visibility.Visible;
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(450)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } };
+        fade.Completed += (_, _) => { OldLook.Visibility = Visibility.Collapsed; OldLook.Source = null; };
+        OldLook.BeginAnimation(OpacityProperty, fade);
     }
 
     /// <summary>Close-button behavior: ask (default) → prompt; tray → minimize to tray; exit → really quit.</summary>

@@ -112,6 +112,7 @@ public sealed class MainViewModel : LocalizedObject
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
         Tour = new TourViewModel(NavigateTo);
+        LookTrial = new LookTrialViewModel(Settings, Tour);
         ShowHiddenCommand = new RelayCommand(_ => ChooseLevel());
         Load();
 
@@ -161,6 +162,7 @@ public sealed class MainViewModel : LocalizedObject
     private readonly HashSet<object> _peeked = new();
 
     public TourViewModel Tour { get; }
+    public LookTrialViewModel LookTrial { get; }
     public RelayCommand ShowHiddenCommand { get; }
     public UsageLevel Level => _level;
 
