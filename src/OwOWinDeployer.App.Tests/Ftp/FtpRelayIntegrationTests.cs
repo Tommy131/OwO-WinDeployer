@@ -221,6 +221,41 @@ public sealed class FtpRelayIntegrationTests
         Assert.Equal(0, received.Length);
     }
 
+    [Fact]
+    public void SelfSignedCertificateSurvivesARestart()
+    {
+        string first;
+        using (var a = new Site("explicit")) first = a.Server.Certificate!.Thumbprint;
+        using var b = new Site("explicit");
+        Assert.Equal(first, b.Server.Certificate!.Thumbprint);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("pfx-password")]
+    public async Task ConfiguredPfxIsServed(string? password)
+    {
+        using var key = RSA.Create(2048);
+        using var own = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            "CN=own", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+            .CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1));
+        var pfx = Path.GetTempFileName() + ".pfx";
+        File.WriteAllBytes(pfx, own.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pfx, password));
+        try
+        {
+            using var a = new Site("explicit", certPath: pfx, certPassword: password);
+            a.Write("file.txt", 100);
+            using var client = new FtpClient();
+            await client.ConnectAsync("127.0.0.1", a.Connection.Port, "explicit", "tester", "secret", CancellationToken.None);
+            var received = new MemoryStream();
+            await client.DownloadToAsync("file.txt", received, null, CancellationToken.None);
+
+            Assert.Equal(100, received.Length);
+            Assert.Equal(own.Thumbprint, a.Server.Certificate!.Thumbprint);
+        }
+        finally { File.Delete(pfx); }
+    }
+
     [Theory]
     [InlineData("PORT 10,0,0,9,200,10", "504")]
     [InlineData("EPRT |1|10.0.0.9|51210|", "504")]
@@ -285,7 +320,7 @@ public sealed class FtpRelayIntegrationTests
     {
         private static int _nextPassive = 42000;
 
-        public Site(string tls = "none", FtpPerm permissions = FtpPerm.Full)
+        public Site(string tls = "none", FtpPerm permissions = FtpPerm.Full, string? certPath = null, string? certPassword = null)
         {
             Directory.CreateDirectory(Home);
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -300,6 +335,7 @@ public sealed class FtpRelayIntegrationTests
             {
                 ListenAddress = "127.0.0.1", Port = port, TlsMode = tls, MaxConnections = 100,
                 PassiveMin = passive, PassiveMax = passive + 99,
+                CertPath = certPath, CertPassword = certPassword,
                 Users =
                 {
                     new FtpUser
