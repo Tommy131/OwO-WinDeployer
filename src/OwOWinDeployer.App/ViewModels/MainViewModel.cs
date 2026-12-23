@@ -172,7 +172,7 @@ public sealed class MainViewModel : LocalizedObject
     /// basic level and a choice is followed by the tour.</summary>
     public void ChooseLevel(bool firstRun = false)
     {
-        var dialog = new UsageLevelDialog(LevelCards(), _level, firstRun) { Owner = Application.Current.MainWindow };
+        var dialog = new UsageLevelDialog(Application.Current.MainWindow, LevelCards(), _level, firstRun);
         var chosen = dialog.ShowDialog() == true;
         if (!chosen && !firstRun) return;
         SetLevel(chosen ? dialog.Level : UsageLevel.Basic);

@@ -21,7 +21,8 @@ public partial class PetPanelWindow : Window
         InitializeComponent();
         DataContext = _vm = vm;
         vm.Closed += Finish;
-        Loaded += (_, _) => { Activate(); Box.Focus(); };
+        // Not earlier: while the window is being set up, WPF moves it back.
+        Loaded += (_, _) => { Place(pointer, ground, dpi); Activate(); Box.Focus(); };
         Deactivated += (_, _) => Finish();
         // Also when something else closes it, such as Alt+F4: losing the focus then must not close it again.
         Closing += (_, _) => _closing = true;
@@ -40,7 +41,7 @@ public partial class PetPanelWindow : Window
         Shortcuts.LostMouseCapture += (_, e) => { if (ReferenceEquals(e.OriginalSource, Shortcuts)) _dragged = null; };
         Shortcuts.ContextMenuOpening += OnMenu;
         // Grows upwards from the pointer: the pet usually sits at the bottom of the screen.
-        SizeChanged += (_, _) => Place(pointer, ground, dpi);
+        SizeChanged += (_, _) => { if (IsLoaded) Place(pointer, ground, dpi); };
     }
 
     private void Place(Point pointer, Rect ground, double dpi)
@@ -48,7 +49,7 @@ public partial class PetPanelWindow : Window
         var (width, height) = (ActualWidth * dpi, ActualHeight * dpi);
         var left = Math.Clamp(pointer.X - width / 2, ground.Left + 8, Math.Max(ground.Left + 8, ground.Right - width - 8));
         var top = pointer.Y - height - 12 >= ground.Top + 8 ? pointer.Y - height - 12 : Math.Min(pointer.Y + 12, ground.Bottom - height - 8);
-        (Left, Top) = (left / dpi, Math.Max(ground.Top + 8, top) / dpi);
+        DesktopWindow.Settle(this, new Point(left, Math.Max(ground.Top + 8, top)));
     }
 
     private void OnKey(object sender, KeyEventArgs e)

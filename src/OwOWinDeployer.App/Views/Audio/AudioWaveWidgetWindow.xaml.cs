@@ -111,6 +111,7 @@ public partial class AudioWaveWidgetWindow : Window
         };
         SizeChanged += (_, _) => { SaveSize(); if (_native) return; UpdateClip(); ScheduleCapture(); };
         LocationChanged += (_, _) => { SavePosition(); if (!_native) ScheduleCapture(); };
+        DpiChanged += (_, _) => { if (!_native) ScheduleCapture(); };
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true)
@@ -312,17 +313,11 @@ public partial class AudioWaveWidgetWindow : Window
     private void CaptureBackground()
     {
         if (_native || !IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return;
-        var ps = PresentationSource.FromVisual(this);
-        if (ps?.CompositionTarget == null) return;
-
-        var m = ps.CompositionTarget.TransformToDevice;
-        double sx = m.M11, sy = m.M22;
-        int xPx = (int)Math.Round((Left - BlurMargin) * sx);
-        int yPx = (int)Math.Round((Top - BlurMargin) * sy);
-        int wPx = (int)Math.Round((ActualWidth + 2 * BlurMargin) * sx);
-        int hPx = (int)Math.Round((ActualHeight + 2 * BlurMargin) * sy);
-
-        var bmp = ScreenBlur.Capture(xPx, yPx, wPx, hPx);
+        var scale = DesktopWindow.ScaleOf(this);
+        var at = DesktopWindow.Position(this);
+        var margin = BlurMargin * scale;
+        var bmp = ScreenBlur.Capture((int)Math.Round(at.X - margin), (int)Math.Round(at.Y - margin),
+            (int)Math.Round(ActualWidth * scale + 2 * margin), (int)Math.Round(ActualHeight * scale + 2 * margin));
         if (bmp == null) return;
         var brush = new ImageBrush(bmp) { Stretch = Stretch.Fill };
         brush.Freeze();
@@ -355,32 +350,18 @@ public partial class AudioWaveWidgetWindow : Window
     private void PlaceFromSettingsOrDefault()
     {
         var s = SettingsStore.Load();
-        var wa = SystemParameters.WorkArea;
         if (s.AudioWidgetWidth is { } sw && sw >= MinWidth) Width = Math.Min(sw, MaxWidth);
         if (s.AudioWidgetHeight is { } sh && sh >= MinHeight) Height = Math.Min(sh, MaxHeight);
-        if (s.AudioWidgetLeft is { } l && s.AudioWidgetTop is { } t && IsOnScreen(l, t))
-        {
-            Left = l; Top = t;
-        }
-        else
-        {
-            Left = wa.Right - Width - 24;
-            Top = wa.Top + 24 + 200;      // below the Quick Launch widget's default slot
-        }
+        // Enough of the header stays on a monitor to drag it back.
+        DesktopWindow.Restore(this, s.AudioWidgetSpot, s.AudioWidgetLeft, s.AudioWidgetTop, mayStickOut: new Thickness(200, 50, -40, -40),
+            main => new Point(main.Work.Right - (Width + 24) * main.Scale, main.Work.Top + (24 + 200) * main.Scale));   // below the Quick Launch widget's default slot
     }
-
-    private static bool IsOnScreen(double left, double top)
-        => left > SystemParameters.VirtualScreenLeft - 200
-        && top > SystemParameters.VirtualScreenTop - 50
-        && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 40
-        && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 40;
 
     private void SavePosition()
     {
         if (!_placed) return;
         var s = SettingsStore.Load();
-        s.AudioWidgetLeft = Left;
-        s.AudioWidgetTop = Top;
+        s.AudioWidgetSpot = DesktopWindow.Spot(this);
         SettingsStore.Save(s);
     }
 
@@ -420,7 +401,7 @@ public partial class AudioWaveWidgetWindow : Window
         if (!GetWindowRect(hwnd, out var r)) return IntPtr.Zero;
         int x = unchecked((short)(long)lParam);
         int y = unchecked((short)((long)lParam >> 16));
-        const int m = 8;
+        var m = (int)Math.Round(8 * DesktopWindow.ScaleOf(this));
         bool left = x < r.L + m, right = x > r.R - m, top = y < r.T + m, bottom = y > r.B - m;
         int ht = (top, bottom, left, right) switch
         {

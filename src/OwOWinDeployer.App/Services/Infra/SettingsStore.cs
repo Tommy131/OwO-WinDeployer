@@ -3,6 +3,10 @@ using System.Text.Json;
 
 namespace OwOWinDeployer.App.Services.Infra;
 
+/// <summary>The top left corner of a widget in screen pixels. Unlike WPF units these mean the same place whatever the
+/// scaling of the monitors.</summary>
+public sealed record ScreenSpot(int X, int Y);
+
 public sealed class AppSettings
 {
     public string? DevRoot { get; set; }
@@ -54,7 +58,9 @@ public sealed class AppSettings
 
     /// <summary>在桌面显示「快速启动」毛玻璃小组件（类 Win7 桌面 gadget）。默认关闭（opt-in）。</summary>
     public bool ShowDesktopWidget { get; set; }
-    /// <summary>小组件在屏幕上的位置（左/上，像素）。null 表示用默认位置（工作区右上角）。</summary>
+    /// <summary>小组件在屏幕上的位置（物理像素）。null 表示用默认位置（工作区右上角）。</summary>
+    public ScreenSpot? WidgetSpot { get; set; }
+    /// <summary>1.6.2 及更早版本保存的位置（按主屏缩放的 WPF 单位）。只在 <see cref="WidgetSpot"/> 为 null 时读取；另外两个组件同理。</summary>
     public double? WidgetLeft { get; set; }
     public double? WidgetTop { get; set; }
     /// <summary>小组件是否「永远置顶」（图钉）。默认关闭。</summary>
@@ -69,7 +75,8 @@ public sealed class AppSettings
     public bool ShowAudioWidget { get; set; }
     /// <summary>是否已展示过「音频波形组件会占用一定 CPU/GPU」的一次性提示（首次启用时弹一次）。</summary>
     public bool AudioWidgetNoticeShown { get; set; }
-    /// <summary>音频组件在屏幕上的位置（左/上，像素）。null 表示用默认位置。</summary>
+    /// <summary>音频组件在屏幕上的位置（物理像素）。null 表示用默认位置。</summary>
+    public ScreenSpot? AudioWidgetSpot { get; set; }
     public double? AudioWidgetLeft { get; set; }
     public double? AudioWidgetTop { get; set; }
     /// <summary>音频组件尺寸（宽/高，DIP）。null 表示用默认尺寸。可拖动边缘缩放。</summary>
@@ -130,6 +137,7 @@ public sealed class AppSettings
     public bool KeyWidgetPinned { get; set; } = true;
     /// <summary>大小倍率 0.5–2。</summary>
     public double KeyWidgetScale { get; set; } = 0.8;
+    public ScreenSpot? KeyWidgetSpot { get; set; }
     public double? KeyWidgetLeft { get; set; }
     public double? KeyWidgetTop { get; set; }
 

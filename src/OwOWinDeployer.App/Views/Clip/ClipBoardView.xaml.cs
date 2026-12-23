@@ -13,6 +13,6 @@ public partial class ClipBoardView : UserControl
     private void OnPreviewImageClick(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is ClipBoardViewModel { Selected: { IsImage: true, Image: { } img } sel })
-            new ClipImageWindow(img, sel.Preview) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new ClipImageWindow(Window.GetWindow(this)!, img, sel.Preview).ShowDialog();
     }
 }

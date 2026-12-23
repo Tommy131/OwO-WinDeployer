@@ -38,13 +38,14 @@ public partial class UsageLevelDialog : Window
 {
     public UsageLevel Level { get; private set; }
 
-    public UsageLevelDialog(IReadOnlyList<UsageCard> cards, UsageLevel current, bool firstRun)
+    public UsageLevelDialog(Window owner, IReadOnlyList<UsageCard> cards, UsageLevel current, bool firstRun)
     {
         InitializeComponent();
+        Owner = owner;
         Level = current;
         foreach (var card in cards) card.IsSelected = card.Level == current;
         Cards.ItemsSource = cards;
-        MaxHeight = SystemParameters.WorkArea.Height;
+        MaxHeight = DesktopWindow.WorkAreaSize(owner).Height;
         CancelButton.Content = Localizer.T(firstRun ? "usage.skip" : "common.cancel");
         ShowChoice();
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);

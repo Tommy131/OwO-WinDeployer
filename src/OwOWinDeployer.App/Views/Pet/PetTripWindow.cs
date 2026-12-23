@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -71,7 +70,15 @@ public sealed class PetTripWindow : Window
         Content = _stage;
 
         MouseLeftButtonDown += (_, e) => { e.Handled = true; if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
-        SourceInitialized += (_, _) => { DesktopWindow.KeepInBackground(this, clickThrough); MoveWindow(); };
+        SourceInitialized += (_, _) =>
+        {
+            DesktopWindow.KeepInBackground(this, clickThrough);
+            // It takes the scaling of the monitor it walks on and keeps it: above or below the edge, most of the window
+            // may be on another one.
+            DesktopWindow.Enter(this, ground);
+            HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.DpiChanged += (_, e) => e.Handled = true;
+            MoveWindow();
+        };
         Loaded += (_, _) => _ = RunAsync();
         Closed += (_, _) => _loop.Rate = FrameRate.Off;
     }
@@ -408,48 +415,9 @@ public sealed class PetTripWindow : Window
     {
         var left = _feet.X - (MarginX + PetFigure.CenterX) * _pixels;
         var top = _feet.Y - (Headroom + PetFigure.FeetY) * _pixels;
-        DesktopWindow.MoveTo(this, left, top);
+        DesktopWindow.MoveTo(this, new Point(left, top));
         // Nothing is drawn below the edge: there the pet is behind the taskbar. The feet may overlap by a hair.
         var visible = Math.Clamp((_ground.Bottom - top) / _pixels + 2, 0, StageHeight);
         _stage.Clip = _feet.Y > _ground.Bottom + 1 ? new RectangleGeometry(new Rect(0, 0, StageWidth, visible)) : null;
     }
-}
-
-/// <summary>Win32 details shared by the windows of the pet.</summary>
-public static class DesktopWindow
-{
-    /// <summary>Not in Alt+Tab, never takes the focus, and optionally lets clicks through.</summary>
-    public static void KeepInBackground(Window window, bool clickThrough)
-    {
-        const int exStyle = -20, transparent = 0x20, toolWindow = 0x80, noActivate = 0x08000000;
-        var hwnd = new WindowInteropHelper(window).Handle;
-        if (hwnd == IntPtr.Zero) return;
-        var style = GetWindowLong(hwnd, exStyle) | toolWindow | noActivate;
-        SetWindowLong(hwnd, exStyle, clickThrough ? style | transparent : style & ~transparent);
-    }
-
-    /// <summary>Move by screen pixels, both directions at once.</summary>
-    public static void MoveTo(Window window, double left, double top)
-    {
-        const uint noSize = 1, noZOrder = 4, noActivate = 0x10;
-        SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero, (int)Math.Round(left), (int)Math.Round(top), 0, 0, noSize | noZOrder | noActivate);
-    }
-
-    /// <summary>The part of the window's monitor that is not covered by the taskbar, in screen pixels.</summary>
-    public static Rect WorkArea(Window window)
-    {
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(new WindowInteropHelper(window).Handle, 2), ref info)) return SystemParameters.WorkArea;
-        var w = info.Work;
-        return new Rect(w.Left, w.Top, w.Right - w.Left, w.Bottom - w.Top);
-    }
-
-    [StructLayout(LayoutKind.Sequential)] private struct Edges { public int Left, Top, Right, Bottom; }
-    [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public Edges Monitor, Work; public uint Flags; }
-
-    [DllImport("user32.dll", SetLastError = true)] private static extern int GetWindowLong(IntPtr hwnd, int index);
-    [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint fallback);
-    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 }

@@ -90,6 +90,13 @@ public sealed class TerminalSurface : FrameworkElement
         InvalidateVisual();
     }
 
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        ReportSize();
+        InvalidateVisual();
+    }
+
     /// <summary>Force a viewport report from the current pixel size — the host calls this once after layout so
     /// the PTY starts at the true grid size (avoids a start-at-80 then resize that desyncs line wrapping).</summary>
     public void ReportSize()

@@ -21,6 +21,10 @@
 
     <!-- EXE 文件图标（资源管理器/任务栏/窗口） -->
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- 每屏独立 DPI（PerMonitorV2）+ asInvoker -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WinForms 建议改用 SetHighDpiMode，但那只在 WinForms 自己的入口生效；这里窗口都是 WPF，以清单为准。 -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
 
     <!-- 降低 Windows Defender 误报：不压缩单文件（压缩自解压会被启发式当作“打包壳/释放器”） -->
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>

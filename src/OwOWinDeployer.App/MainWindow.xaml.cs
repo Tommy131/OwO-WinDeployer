@@ -215,9 +215,8 @@ public partial class MainWindow : Window
             actions.Insert(actions.Count - 2, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
             actions.Insert(actions.Count - 2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
         }
-        var dpi = PresentationSource.FromVisual(widget)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
         _ = vm.Quota.RefreshAsync(force: false);
-        new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions), pointer, DesktopWindow.WorkArea(widget), dpi).Show();
+        new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions), pointer, DesktopWindow.WorkArea(widget), DesktopWindow.ScaleOf(widget)).Show();
     }
 
     private void SetKeyWidget(bool on)

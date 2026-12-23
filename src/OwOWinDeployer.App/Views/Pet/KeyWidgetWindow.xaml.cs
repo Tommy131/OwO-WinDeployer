@@ -31,6 +31,7 @@ public partial class KeyWidgetWindow : Window
     private bool _paused, _failed;
     private Point? _pressedAt;   // pointer position in the window when the button went down
     private bool _dragging, _onPet;
+    private Vector _toMiddle;    // from the pointer to the middle of the window, in screen pixels
 
     public KeyWidgetWindow()
     {
@@ -180,8 +181,7 @@ public partial class KeyWidgetWindow : Window
     private void GoOut(Trip where)
     {
         var s = SettingsStore.Load();
-        var dpi = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
-        _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), dpi, () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
+        _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), DesktopWindow.ScaleOf(this), () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
         _trip.Landed += called => { _trip = null; Buddy.ComeHome(welcome: called); };
         _trip.Show();
     }
@@ -199,11 +199,15 @@ public partial class KeyWidgetWindow : Window
     {
         if (_pressedAt is not { } from) return;
         var at = e.GetPosition(this);
-        // A click with a slightly unsteady hand is still a click.
-        _dragging |= Math.Abs(at.X - from.X) >= SystemParameters.MinimumHorizontalDragDistance || Math.Abs(at.Y - from.Y) >= SystemParameters.MinimumVerticalDragDistance;
-        if (!_dragging) return;
-        Left += at.X - from.X;
-        Top += at.Y - from.Y;
+        var (window, scale) = (DesktopWindow.Bounds(this), DesktopWindow.ScaleOf(this));
+        if (!_dragging)
+        {
+            // A click with a slightly unsteady hand is still a click.
+            if (Math.Abs(at.X - from.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(at.Y - from.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            _dragging = true;
+            _toMiddle = new Vector(window.Width / 2 - from.X * scale, window.Height / 2 - from.Y * scale);
+        }
+        DesktopWindow.MoveMiddleTo(this, window.TopLeft + (Vector)at * scale + _toMiddle);
     }
 
     private void EndDrag()
@@ -213,7 +217,7 @@ public partial class KeyWidgetWindow : Window
         ReleaseMouseCapture();
         if (!_dragging) return;
         var s = SettingsStore.Load();
-        (s.KeyWidgetLeft, s.KeyWidgetTop) = (Left, Top);
+        s.KeyWidgetSpot = DesktopWindow.Spot(this);
         SettingsStore.Save(s);
     }
 
@@ -235,12 +239,9 @@ public partial class KeyWidgetWindow : Window
     private void Place()
     {
         var s = SettingsStore.Load();
-        var area = SystemParameters.WorkArea;
-        (Left, Top) = (area.Right - ActualWidth - 24, area.Bottom - ActualHeight - 12);
-        if (s.KeyWidgetLeft is not { } left || s.KeyWidgetTop is not { } top) return;
-        // The monitor it was on may be gone.
-        var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-        if (screens.Contains(new Point(left + ActualWidth / 2, top + ActualHeight / 2))) (Left, Top) = (left, top);
+        var (middleX, middleY) = (ActualWidth / 2, ActualHeight / 2);
+        DesktopWindow.Restore(this, s.KeyWidgetSpot, s.KeyWidgetLeft, s.KeyWidgetTop, mayStickOut: new Thickness(middleX, middleY, -middleX, -middleY),
+            main => new Point(main.Work.Right - (ActualWidth + 24) * main.Scale, main.Work.Bottom - (ActualHeight + 12) * main.Scale));
     }
 
     private static DispatcherTimer OneShot(int ms, Action action)
