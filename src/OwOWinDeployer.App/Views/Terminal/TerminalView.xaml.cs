@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -16,6 +18,7 @@ public partial class TerminalView : UserControl
     private TerminalViewModel? _vm;
     private bool _wired;
     private Storyboard? _flicker;
+    private bool _composing;   // the input method holds unfinished text in the hidden box
 
     public TerminalView()
     {
@@ -50,7 +53,14 @@ public partial class TerminalView : UserControl
             Ime.GotKeyboardFocus += (_, _) => Surface.InputFocused = true;
             Ime.LostKeyboardFocus += (_, _) => Surface.InputFocused = false;
             Ime.PreviewKeyDown += (_, e) => Surface.HandleKey(e);
-            Ime.TextChanged += OnImeText;
+            // While an input method composes, the text changes with every key; TextInput says that it is final
+            // (or, with nothing left, that it was cancelled).
+            TextCompositionManager.AddPreviewTextInputStartHandler(Ime,
+                (_, e) => SetComposing(e.TextComposition is FrameworkTextComposition));
+            Ime.AddHandler(TextCompositionManager.TextInputEvent,
+                new TextCompositionEventHandler((_, _) => { SetComposing(false); FlushIme(); }), handledEventsToo: true);
+            Ime.TextChanged += (_, _) => FlushIme();
+            Ime.SizeChanged += (_, _) => PlaceIme();
         }
         // The VM outlives the view, so (un)subscribe its events per load to avoid leaks / duplicates.
         vm.ActiveChanged -= OnActiveChanged;
@@ -84,22 +94,38 @@ public partial class TerminalView : UserControl
             if (_vm?.ActiveSession != null) { Surface.ReportSize(); Ime.Focus(); }
         }));
 
-    /// <summary>The input method opens its window at the hidden box, so the box goes to the terminal cursor.</summary>
+    /// <summary>The input method opens its window at the hidden box, so the box goes to the terminal cursor.
+    /// A composition near the right edge moves to the left, to stay inside the terminal.</summary>
     private void PlaceIme()
     {
         var cell = Surface.CursorCell;
-        Canvas.SetLeft(Ime, cell.X);
+        var right = Surface.ActualWidth - TerminalSurface.Inset;
+        Ime.MaxWidth = Math.Max(1, right - TerminalSurface.Inset);
+        Canvas.SetLeft(Ime, Math.Max(TerminalSurface.Inset, Math.Min(cell.X, right - Ime.ActualWidth)));
         Canvas.SetTop(Ime, cell.Y);
-        Ime.Height = cell.Height;
+        if (cell.Height > 0) Ime.Height = cell.Height;
     }
 
-    /// <summary>The hidden IME box committed text — regular typing or a composed CJK string. Forward it to the
-    /// shell, then clear the box (which re-enters here with empty text; guarded).</summary>
-    private void OnImeText(object sender, TextChangedEventArgs e)
+    /// <summary>Show the hidden box in the terminal's colours while the input method composes in it.</summary>
+    private void SetComposing(bool composing)
     {
-        var t = Ime.Text;
-        if (t.Length == 0) return;
-        Surface.SendText(t);
+        _composing = composing;
+        if (composing)
+        {
+            Ime.Foreground = Ime.CaretBrush = new SolidColorBrush(Surface.DefaultFg);
+            Ime.Background = new SolidColorBrush(Surface.DefaultBg);
+        }
+        Ime.Width = composing ? double.NaN : 1;
+        Ime.Opacity = composing ? 1 : 0;
+        PlaceIme();
+    }
+
+    /// <summary>Forward the box's finished text — regular typing or a composed CJK string — to the shell, then
+    /// clear the box (which re-enters here with empty text; guarded).</summary>
+    private void FlushIme()
+    {
+        if (_composing || Ime.Text.Length == 0) return;
+        Surface.SendText(Ime.Text);
         Ime.Clear();
     }
 
