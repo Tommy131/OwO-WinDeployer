@@ -104,7 +104,8 @@ public sealed class MainViewModel : LocalizedObject
         TempMonitor.Overheat += OnTempOverheat;
         TempMonitor.Resolved += OnTempResolved;
         SelectNavCommand = new RelayCommand(p => { if (p is not NavItemViewModel n) return; if (ReferenceEquals(n.Page, Settings)) GoToSettings(); else NavigateTo(n.Page); });
-        Pets.Settings = Settings;
+        Pets.Settings = Quota.Settings = Settings;
+        Settings.QuotasCommand = new RelayCommand(_ => GoToQuotas());
         Settings.ChoosePetCommand = new RelayCommand(_ => { Pets.ShowOptionsCommand.Execute(null); NavigateTo(Pets); });
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
@@ -357,6 +358,7 @@ public sealed class MainViewModel : LocalizedObject
 
     public void GoToTypingTest() => NavigateTo(TypingTest);
     public void GoToPets() => NavigateTo(Pets);
+    public void GoToQuotas() => NavigateTo(Quota);
     /// <summary>To the pantry of the pet on the desktop.</summary>
     public void GoToPantry() { Pets.LookCommand.Execute(Pets.Current); Pets.ShowPantryCommand.Execute(null); NavigateTo(Pets); }
 

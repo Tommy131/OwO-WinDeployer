@@ -16,8 +16,9 @@ public sealed class QuotaMeterViewModel
         double? left = window.UsedPercent is { } used ? Math.Clamp(100 - used, 0, 100) : null;
         (Left, Level) = (left ?? 0, QuotaLevels.Of(left));
         (Label, ShortLabel) = (window.Label, window.Label);
-        Detail = (left == null ? Localizer.T("quota.noUsage") : Localizer.Format("quota.usedPercent", Percent(100 - Left)))
-            + (window.Resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", window.Resets));
+        ResetsAt = window.ResetsAt;
+        _used = left == null ? Localizer.T("quota.noUsage") : Localizer.Format("quota.usedPercent", Percent(100 - Left));
+        _resets = window.Resets;
     }
 
     public QuotaMeterViewModel(QuotaBalance balance, decimal total)
@@ -27,7 +28,8 @@ public sealed class QuotaMeterViewModel
         Left = total <= 0 ? 0 : (double)(left / total * 100);
         Level = QuotaLevels.Of(Left);   // no total means nothing was ever there: used up, not unknown
         (Label, ShortLabel) = (Localizer.T("quota.balance"), balance.Show(balance.Left));
-        Detail = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total), balance.Show(total - left), Percent(100 - Left));
+        IsBalance = true;
+        _used = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total), balance.Show(total - left), Percent(100 - Left));
     }
 
     public string Label { get; }
@@ -39,7 +41,31 @@ public sealed class QuotaMeterViewModel
     private bool IsUnknown => Level == QuotaLevel.Unknown;
     public string LeftText => IsUnknown ? Localizer.T("quota.leftUnknown") : Localizer.Format("quota.left", Percent(Left));
     public string PercentText => IsUnknown ? "—" : Percent(Left) + "%";
-    public string Detail { get; }
+    private readonly string _used, _resets = "";
+    public bool IsBalance { get; }
+    /// <summary>Local time; null for a balance, or when the service was not exact.</summary>
+    public DateTime? ResetsAt { get; }
+    public string Detail => _used + (_resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", ResetText(DateTime.Now) ?? _resets));
+
+    /// <summary>The moment and how long that still takes, e.g. "23:40 (in 17 minutes)".</summary>
+    public string? ResetText(DateTime now)
+        => ResetsAt is not { } at || at <= now ? null
+         : Localizer.Format("quota.resetIn", at.Date == now.Date ? at.ToString("HH:mm", CultureInfo.InvariantCulture) : at.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture), TimeLeft(at - now));
+
+    /// <summary>In the two largest units; a part of a minute counts as a whole one.</summary>
+    public static string TimeLeft(TimeSpan time)
+    {
+        var minutes = (int)Math.Ceiling(time.TotalMinutes);
+        var (days, hours) = (minutes / 1440, minutes % 1440 / 60);
+        return (days, hours, minutes % 60) switch
+        {
+            ( > 0, 0, _) => Localizer.Format("quota.in.day", days),
+            ( > 0, _, _) => Localizer.Format("quota.in.days", days, hours),
+            (_, > 0, 0) => Localizer.Format("quota.in.hour", hours),
+            (_, > 0, var rest) => Localizer.Format("quota.in.hours", hours, rest),
+            _ => Localizer.Format("quota.in.minutes", Math.Max(1, minutes)),
+        };
+    }
 
     // Never "0" while something is left, nor "100" once something is used.
     private static string Percent(double value) => value is > 0 and < 1 ? "<1" : value is > 99 and < 100 ? ">99" : $"{value:0}";
@@ -119,8 +145,8 @@ public sealed class QuotaAccountViewModel : ObservableObject
     };
 }
 
-/// <summary>AI 额度: what is left of the AI subscriptions and balances the user added. Read only on demand, never in
-/// the background.</summary>
+/// <summary>AI 额度: what is left of the AI subscriptions and balances the user added. Read on demand, and in the
+/// background only when the user lets the pet watch them, see <see cref="QuotaGuard"/>.</summary>
 public sealed class QuotaViewModel : LocalizedObject
 {
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(5);
@@ -132,12 +158,15 @@ public sealed class QuotaViewModel : LocalizedObject
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync(force: true), _ => Accounts.Count > 0);
         ShowFormCommand = new RelayCommand(_ => IsAdding = true);
         CancelCommand = new RelayCommand(_ => CloseForm());
+        BrowseCommand = new RelayCommand(_ => Browse());
+        TellNowCommand = new RelayCommand(_ => _ = TellAsync());
         AddCommand = new RelayCommand(_ => Add());
         RemoveCommand = new RelayCommand(p => { if (p is QuotaAccountViewModel a) Remove(a); });
     }
 
     public ObservableCollection<QuotaAccountViewModel> Accounts { get; } = new();
     public bool IsEmpty => Accounts.Count == 0;
+    public bool HasAccounts => !IsEmpty;
     /// <summary>The accounts with numbers, for the pet's panel. The others are explained on the page only.</summary>
     public IReadOnlyList<QuotaAccountViewModel> Ready => Accounts.Where(a => a.HasData).ToList();
     public bool HasReady => Accounts.Any(a => a.HasData);
@@ -146,6 +175,10 @@ public sealed class QuotaViewModel : LocalizedObject
     public RelayCommand ShowFormCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand AddCommand { get; }
+    /// <summary>Picks the configuration folder.</summary>
+    public RelayCommand BrowseCommand { get; }
+    /// <summary>Set once by the shell: whether the pet keeps an eye on the quotas is an ordinary setting.</summary>
+    public SettingsViewModel? Settings { get; set; }
     public RelayCommand RemoveCommand { get; }
     public RelayCommand SetTotalCommand { get; }
 
@@ -178,6 +211,18 @@ public sealed class QuotaViewModel : LocalizedObject
 
     private string _error = "";
     public string Error { get => _error; private set => Set(ref _error, value); }
+
+    private void Browse()
+    {
+        // Starts where it probably is: beside the default folder, in the home folder of the user.
+        var now = Environment.ExpandEnvironmentVariables(NewConfigDir.Trim().Trim('"'));
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = Localizer.T("quota.folderPick"), ShowHiddenItems = true,
+            InitialDirectory = Directory.Exists(now) ? now : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        };
+        if (dialog.ShowDialog(Application.Current.MainWindow) == true) (NewConfigDir, Error) = (dialog.FolderName, "");
+    }
 
     private void Add()
     {
@@ -228,6 +273,7 @@ public sealed class QuotaViewModel : LocalizedObject
     private bool Save()
     {
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasAccounts));
         OnPropertyChanged(nameof(Ready));
         OnPropertyChanged(nameof(HasReady));
         try { QuotaStore.Save(Accounts.Select(a => a.Account)); return true; }
@@ -243,8 +289,32 @@ public sealed class QuotaViewModel : LocalizedObject
 
     // ── reading ──────────────────────────────────────────────────────────────
     /// <summary>All accounts side by side; without <paramref name="force"/> only those not read recently.</summary>
-    public Task RefreshAsync(bool force)
-        => Task.WhenAll(Accounts.Where(a => force || a.ReadAt is not { } at || DateTime.Now - at > Fresh).Select(a => a.RefreshAsync()));
+    public Task RefreshAsync(bool force) => RefreshAsync(force ? TimeSpan.MinValue : Fresh);
+
+    /// <summary>All accounts whose last answer is older than that.</summary>
+    public Task RefreshAsync(TimeSpan age)
+        => Task.WhenAll(Accounts.Where(a => a.ReadAt is not { } at || DateTime.Now - at > age).ToList().Select(a => a.RefreshAsync()));
+
+    // ── watching ─────────────────────────────────────────────────────────────
+    /// <summary>What is known about each account, for <see cref="QuotaWatch"/>.</summary>
+    public IEnumerable<(string Id, string Name, IReadOnlyList<QuotaMeterViewModel> Meters)> Known => Accounts.Select(a => (a.Account.Id, a.Name, a.Meters));
+
+    /// <summary>Tells it at once; set by the shell. False when nothing is known.</summary>
+    public Func<Task<bool>>? TellNow { get; set; }
+    public RelayCommand TellNowCommand { get; }
+    private bool _isTelling;
+
+    private async Task TellAsync()
+    {
+        if (_isTelling || TellNow == null) return;
+        _isTelling = true;
+        WatchNote = "";
+        try { if (!await TellNow()) WatchNote = Localizer.T("quota.watchNothing"); }
+        finally { _isTelling = false; }
+    }
+
+    private string _watchNote = "";
+    public string WatchNote { get => _watchNote; private set => Set(ref _watchNote, value); }
 
     protected override void OnCultureChanged()
     {

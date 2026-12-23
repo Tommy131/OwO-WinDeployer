@@ -246,6 +246,21 @@
       "zh": ["粮食带齐了，撤！", "没人看见吧？我搬家了哦"],
       "en": ["Supplies packed. Retreat!", "Nobody saw that? Off I go"],
       "de": ["Vorräte gepackt. Rückzug!", "Hat keiner gesehen? Dann los"]
+    },
+    "quotalow": {
+      "zh": ["额度告急！快、快省着点用！", "吱！额度的粮仓要见底了！"],
+      "en": ["Quota emergency! Q-quick, save some!", "Eek! The quota pantry is almost empty!"],
+      "de": ["Kontingent-Alarm! Sch-schnell, sparen!", "Quiek! Die Kontingent-Vorräte gehen aus!"]
+    },
+    "quotagone": {
+      "zh": ["一颗都没剩……我早说要囤一点的", "空了空了！要不要分你一颗瓜子？"],
+      "en": ["Not a crumb left… I told you to hoard some", "Empty, empty! Would you like one of my seeds?"],
+      "de": ["Kein Krümel mehr … Hättest du nur gehamstert", "Leer, alles leer! Magst du einen Kern von mir?"]
+    },
+    "quotaback": {
+      "zh": ["补货了！额度的粮仓又满了！", "到货到货！快来点点数！"],
+      "en": ["Restocked! The quota pantry is full again!", "Delivery, delivery! Come and count it!"],
+      "de": ["Nachschub! Die Kontingent-Vorräte sind wieder voll!", "Lieferung, Lieferung! Komm nachzählen!"]
     }
   },
   "diary": {

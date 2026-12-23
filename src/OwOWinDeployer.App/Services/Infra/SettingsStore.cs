@@ -138,6 +138,12 @@ public sealed class AppSettings
     public bool KeyWidgetReminders { get; set; }
     /// <summary>两次提醒至少间隔的分钟数。</summary>
     public int KeyWidgetReminderMinutes { get; set; } = 120;
+    /// <summary>桌宠盯着 AI 额度：在后台定时查询，低于 <see cref="QuotaWatchLine"/> 时提醒。默认关闭。</summary>
+    public bool QuotaWatch { get; set; }
+    /// <summary>剩余百分比降到这里时提醒。</summary>
+    public int QuotaWatchLine { get; set; } = 20;
+    /// <summary>桌宠说的同时也发系统通知；桌宠不在时总是发。</summary>
+    public bool QuotaWatchNotify { get; set; } = true;
     /// <summary>在组件上显示实时打字速度。</summary>
     public bool KeyWidgetShowSpeed { get; set; } = true;
     /// <summary>打字测速的最好成绩（语言 → 字/分 或 WPM）。</summary>

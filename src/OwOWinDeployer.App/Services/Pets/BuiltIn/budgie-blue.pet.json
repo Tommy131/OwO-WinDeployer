@@ -249,6 +249,21 @@
       "zh": ["风来接我了……明天见", "把今天折好，放进口袋里"],
       "en": ["The wind has come for me… see you", "I fold today and put it in my pocket"],
       "de": ["Der Wind holt mich ab … bis bald", "Ich falte den Tag und stecke ihn ein"]
+    },
+    "quotalow": {
+      "zh": ["那个……额度，像傍晚的光，快暗下去了", "沙漏里的沙……剩得不多了"],
+      "en": ["Um… your quota is fading, like evening light", "The sand in the glass… there isn’t much left"],
+      "de": ["Ähm … dein Kontingent schwindet wie das Abendlicht", "Der Sand im Glas … es ist nicht mehr viel"]
+    },
+    "quotagone": {
+      "zh": ["最后一粒沙，也落下了……", "安静了呢……等它再亮起来吧"],
+      "en": ["The last grain has fallen, too…", "It’s quiet now… let’s wait until it glows again"],
+      "de": ["Auch das letzte Korn ist gefallen …", "Still ist es nun … warten wir, bis es wieder leuchtet"]
+    },
+    "quotaback": {
+      "zh": ["天又亮了……额度也是", "沙漏翻过来了，可以重新开始"],
+      "en": ["It is morning again… for your quota, too", "The hourglass has turned. We can begin anew"],
+      "de": ["Es ist wieder Morgen … auch für dein Kontingent", "Die Sanduhr ist gewendet. Wir können neu beginnen"]
     }
   },
   "diary": {

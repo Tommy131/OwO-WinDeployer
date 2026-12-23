@@ -33,7 +33,7 @@ nginx / Apache / Tomcat configuration and virtual hosts; install, start, stop an
 | Network tools | Ping, TCP/UDP performance, site security check, port scan. Use only on targets you are allowed to test |
 | String tools | Base64, URL, JSON, UUID, hash, passwords |
 | Typing test | Chinese, English, German |
-| AI quotas | What is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter: green from 51%, yellow 20–50%, red at 19% or less |
+| AI quotas | What is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter: green from 51%, yellow 20–50%, red at 19% or less. The desktop pet can watch them and tell you when one runs low |
 | Quick launch | Your own list of apps, files, sites and commands, with a desktop widget |
 
 ## Keyboard widget and pets

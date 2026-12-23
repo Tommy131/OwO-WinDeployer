@@ -171,5 +171,11 @@
   "pet.say.bye.2": "Ich geh dann mal, tschüss~",
   "pet.say.bye.3": "Ruh dich bald aus!",
   "pet.farewell": "Beim Beenden verabschieden",
-  "pet.farewellDesc": "Beim Beenden geht das Tier auf seine eigene Art, 3 bis 4 Sekunden lang. Ein Klick darauf oder erneutes Beenden schließt sofort. Entfällt beim Herunterfahren."
+  "pet.farewellDesc": "Beim Beenden geht das Tier auf seine eigene Art, 3 bis 4 Sekunden lang. Ein Klick darauf oder erneutes Beenden schließt sofort. Entfällt beim Herunterfahren.",
+  "pet.say.quotalow.1": "Das Kontingent wird knapp!",
+  "pet.say.quotalow.2": "Psst, es ist kaum noch Kontingent da",
+  "pet.say.quotagone.1": "Das Kontingent ist aufgebraucht …",
+  "pet.say.quotagone.2": "Alles weg. Mach eine Pause",
+  "pet.say.quotaback.1": "Das Kontingent ist wieder da!",
+  "pet.say.quotaback.2": "Es geht wieder!"
 }

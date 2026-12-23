@@ -171,5 +171,11 @@
   "pet.say.bye.2": "I’m off, bye-bye~",
   "pet.say.bye.3": "Get some rest soon!",
   "pet.farewell": "Say goodbye when closing",
-  "pet.farewellDesc": "When you close the app, the pet leaves in its own way, for 3 to 4 seconds. Click it or exit again to close at once. Skipped when Windows shuts down."
+  "pet.farewellDesc": "When you close the app, the pet leaves in its own way, for 3 to 4 seconds. Click it or exit again to close at once. Skipped when Windows shuts down.",
+  "pet.say.quotalow.1": "Your quota is running low!",
+  "pet.say.quotalow.2": "Psst, there is not much quota left",
+  "pet.say.quotagone.1": "The quota is used up…",
+  "pet.say.quotagone.2": "All gone. Take a break",
+  "pet.say.quotaback.1": "The quota is back!",
+  "pet.say.quotaback.2": "You can use it again!"
 }

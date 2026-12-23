@@ -233,6 +233,21 @@
       "zh": ["书签夹好了，明天从这一页继续", "晚安。眼睛也要休息哦"],
       "en": ["Bookmark’s in. We continue here tomorrow", "Good night. Rest your eyes, too"],
       "de": ["Lesezeichen drin. Morgen geht es hier weiter", "Gute Nacht. Gönn auch deinen Augen Ruhe"]
+    },
+    "quotalow": {
+      "zh": ["咕，额度不多了，先挑重要的问吧", "我替你数了数，额度快用完了"],
+      "en": ["Hoo, not much quota left. Ask the important things first", "I’ve been counting: your quota is nearly used up"],
+      "de": ["Huhu, kaum noch Kontingent. Frag zuerst das Wichtige", "Ich habe mitgezählt: Dein Kontingent ist fast verbraucht"]
+    },
+    "quotagone": {
+      "zh": ["额度用完了，剩下的我们自己想想看", "到这里啦。歇歇眼睛，等它重置"],
+      "en": ["The quota is used up. Let’s think for ourselves a while", "That’s it for now. Rest your eyes until it resets"],
+      "de": ["Kontingent verbraucht. Denken wir eine Weile selbst", "Das war’s vorerst. Ruh die Augen aus, bis es neu beginnt"]
+    },
+    "quotaback": {
+      "zh": ["额度重置好了，继续刚才那一章吧", "新的一页，新的额度，咕"],
+      "en": ["The quota has been reset. Back to our chapter", "A new page, a new quota, hoo"],
+      "de": ["Das Kontingent ist erneuert. Zurück zu unserem Kapitel", "Neue Seite, neues Kontingent, huhu"]
     }
   },
   "diary": {
