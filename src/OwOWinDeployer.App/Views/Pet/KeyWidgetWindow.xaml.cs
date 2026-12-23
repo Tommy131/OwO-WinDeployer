@@ -14,7 +14,7 @@ namespace OwOWinDeployer.App.Views.Pet;
 
 /// <summary>The floating keyboard widget: lock-key indicators and the pet that types along. It listens to the
 /// keyboard only while it is visible and not paused, and never takes the focus from the program being typed in.</summary>
-public partial class KeyWidgetWindow : Window
+public partial class KeyWidgetWindow : Window, ITreatTaker
 {
     /// <summary>The user clicked the close button; the owner turns the setting off.</summary>
     public event Action? CloseRequested;
@@ -41,7 +41,7 @@ public partial class KeyWidgetWindow : Window
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
 
         _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); };
+        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); SpendTime(); };
         SpeedChip.MouseLeftButtonDown += (_, e) => { e.Handled = true; TypingTestRequested?.Invoke(); };
         MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
@@ -51,6 +51,10 @@ public partial class KeyWidgetWindow : Window
         Buddy.Music = () => _ear.Now;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;
+        Buddy.Feelings = () => _care.Feelings(Buddy.Design.Id, DateTime.UtcNow);
+        Buddy.Bond = () => _care.Stage(Buddy.Design.Id);
+        Buddy.Petted += () => _care.Stroke(DateTime.UtcNow, Today);
+        Buddy.Carry += by => { var at = DesktopWindow.Bounds(this); DesktopWindow.MoveMiddleTo(this, at.TopLeft + new Vector(at.Width / 2, at.Height / 2) + by); };
         Buddy.Leaving += GoOut;
         Buddy.Recalled += reason => _trip?.CallHome(reason);
         PauseButton.Click += (_, _) => TogglePause();
@@ -80,7 +84,14 @@ public partial class KeyWidgetWindow : Window
     {
         var s = SettingsStore.Load();
         var design = PetLibrary.Get(s.KeyWidgetPet);
-        if (!ReferenceEquals(design, Buddy.Design)) { EndTrip(); Buddy.Design = design; }
+        if (!ReferenceEquals(design, Buddy.Design)) { EndTrip(); Buddy.PutDown(); Buddy.Design = design; }
+        if (s.KeyWidgetShowPet && _here != design.Id)
+        {
+            _here = design.Id;
+            // The two may only just have changed places on the screen.
+            if (_care.Welcome(design, DateTime.UtcNow, Today) is { } friend)
+                Dispatcher.BeginInvoke(() => Buddy.Tell(Localizer.Format("pet.introduce", PetLibrary.Get(friend).Name)), DispatcherPriority.ApplicationIdle);
+        }
         Buddy.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
         if (!s.KeyWidgetShowPet || !s.KeyWidgetTrips) EndTrip();
         // Beside the pet there is room for the buttons; without it they take the row above.
@@ -95,6 +106,30 @@ public partial class KeyWidgetWindow : Window
         Listen();
         ApplyWindowStyles();
     }
+
+    // ── looking after the pet ────────────────────────────────────────────────
+    private static readonly TimeSpan AtWork = TimeSpan.FromMinutes(3);
+    private readonly PetCare _care = PetCare.Shared;
+    private string? _here;       // the pet that has been welcomed
+    private DateTime _spentAt;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    /// <summary>Only time that the user spends here makes hungry, not a computer that merely runs.</summary>
+    private void SpendTime()
+    {
+        var now = DateTime.UtcNow;
+        var passed = now - _spentAt;
+        _spentAt = now;
+        // A long gap was no time together: the computer slept, or the widget was hidden.
+        if (passed > TimeSpan.FromSeconds(5) || passed < TimeSpan.Zero || !SettingsStore.Load().KeyWidgetShowPet || Bedtime.IsNow || UserPresence.Idle > AtWork) return;
+        _care.Spend(passed, now, Today);
+    }
+
+    public bool CanTake => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
+    public void Offer(Snack? snack) => Buddy.Offer(snack);
+    public void Serve(Snack snack) { if (CanTake) Buddy.Take(snack, _care.Feed(snack, DateTime.UtcNow, Today)); }
+    public void ServeAt(Snack snack, Point pointer) { if (CanTake && Buddy.Reaches(pointer)) Serve(snack); else Buddy.Offer(null); }
 
     // ── keyboard ─────────────────────────────────────────────────────────────
     /// <summary>The sound is of interest only to a pet that is there, during something that is not a full-screen game,
@@ -124,7 +159,11 @@ public partial class KeyWidgetWindow : Window
     private void OnTap(KeyTap tap)
     {
         Buddy.Tap(tap);
-        if (tap.IsText) _meter.Tap(DateTime.UtcNow);
+        if (tap.IsText)
+        {
+            _meter.Tap(DateTime.UtcNow);
+            if (SettingsStore.Load().KeyWidgetShowPet) _care.Type(DateTime.UtcNow);
+        }
         if (tap.Label == null || Tools.IsVisible) return;
         KeyText.Text = tap.Label;
         KeyChip.Visibility = Visibility.Visible;
@@ -197,7 +236,12 @@ public partial class KeyWidgetWindow : Window
     // ── window ───────────────────────────────────────────────────────────────
     private void OnDrag(object sender, MouseEventArgs e)
     {
-        if (_pressedAt is not { } from) return;
+        if (_pressedAt is not { } from)
+        {
+            if (e.LeftButton == MouseButtonState.Released && Buddy.IsPet(e.OriginalSource)) Buddy.Touch(e.GetPosition(Buddy));
+            return;
+        }
+        if (Buddy.IsLifted) return;   // it follows the pointer by itself
         var at = e.GetPosition(this);
         var (window, scale) = (DesktopWindow.Bounds(this), DesktopWindow.ScaleOf(this));
         if (!_dragging)
@@ -205,6 +249,13 @@ public partial class KeyWidgetWindow : Window
             // A click with a slightly unsteady hand is still a click.
             if (Math.Abs(at.X - from.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(at.Y - from.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             _dragging = true;
+            // Held by its body, it hangs from the pointer. By the keyboard, everything just moves.
+            if (_onPet && Buddy.Lift())
+            {
+                Tools.Visibility = Visibility.Collapsed;
+                _care.Lift(DateTime.UtcNow, Today);
+                return;
+            }
             _toMiddle = new Vector(window.Width / 2 - from.X * scale, window.Height / 2 - from.Y * scale);
         }
         DesktopWindow.MoveMiddleTo(this, window.TopLeft + (Vector)at * scale + _toMiddle);
@@ -214,6 +265,7 @@ public partial class KeyWidgetWindow : Window
     {
         if (_pressedAt == null) return;
         _pressedAt = null;
+        Buddy.PutDown();
         ReleaseMouseCapture();
         if (!_dragging) return;
         var s = SettingsStore.Load();

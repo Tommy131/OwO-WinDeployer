@@ -24,7 +24,8 @@ public sealed record PetShape(Geometry Outline, Brush? Fill, Brush? Stroke, doub
 /// <param name="Playful">How often it finds something to do, and how wildly it dances.</param>
 /// <param name="Sleepy">How readily and how long it naps.</param>
 /// <param name="Patience">How many clicks it takes before it gets angry.</param>
-public sealed record PetTemper(double Chatty = 1, double Playful = 1, double Sleepy = 1, double Patience = 1);
+/// <param name="Appetite">How soon it is hungry again.</param>
+public sealed record PetTemper(double Chatty = 1, double Playful = 1, double Sleepy = 1, double Patience = 1, double Appetite = 1);
 
 /// <summary>What the app moves on its own. The names in a file are the same in camel case.</summary>
 public enum PetPart { Tail, Foot, Ear, Body, Eyes, Pupils, EyesClosed, EyesHappy, Brows, Cheeks, MouthOpen, Mouth, MouthSad, Front }
@@ -45,10 +46,21 @@ public sealed class PetDesign
     public static readonly string[] Occasions =
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
+        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>
     public static readonly string[] Antics = { "lookAround", "yawn", "stretch", "hum", "dance" };
+
+    /// <summary>What it can write about in its diary; the common texts are in the language files as <c>pets.diary.*</c>.
+    /// A <c>{0}</c> becomes the snack or the number of days.</summary>
+    public static readonly string[] DiaryTopics =
+    {
+        "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days",
+        "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
+    };
+    private const int MaxDiaryLength = 200;
+    private readonly Dictionary<(string Topic, string Language), string> _diary = new();
 
     private readonly Dictionary<string, string> _name = new(), _about = new();
     private readonly Dictionary<PetPart, IReadOnlyList<PetShape>> _parts = new();
@@ -65,6 +77,18 @@ public sealed class PetDesign
     public PetTemper Temper { get; private set; } = new();
     /// <summary>Some of <see cref="Antics"/>.</summary>
     public IReadOnlyList<string> Likes { get; private set; } = Array.Empty<string>();
+    private readonly HashSet<Snack> _loves = new(), _dislikes = new();
+    private bool _hasTastes;
+    /// <summary>What it thinks of a snack. A pet whose file does not say has a favourite all the same, always the same one.</summary>
+    public Taste TasteOf(Snack snack)
+    {
+        if (_hasTastes) return _loves.Contains(snack) ? Taste.Loved : _dislikes.Contains(snack) ? Taste.Disliked : Taste.Fine;
+        if (snack == Snack.Water) return Taste.Fine;
+        var all = Snacks.Stored;
+        var number = Id.Aggregate(0, (sum, c) => (sum * 31 + c) & 0xFFFFFF);
+        var (loved, disliked) = (number % all.Length, (number + 1 + number / 7 % (all.Length - 1)) % all.Length);
+        return (int)snack == loved ? Taste.Loved : (int)snack == disliked ? Taste.Disliked : Taste.Fine;
+    }
     /// <summary>Has wings that carry it; otherwise it jumps and runs when it goes out.</summary>
     public bool Flies { get; private set; }
     /// <summary>The text it was read from, for saving a copy.</summary>
@@ -106,10 +130,23 @@ public sealed class PetDesign
 
     public IReadOnlyList<PetShape> this[PetPart part] => _parts.GetValueOrDefault(part) ?? Array.Empty<PetShape>();
     public bool Has(PetPart part) => _parts.ContainsKey(part);
+    /// <summary>Where food goes in.</summary>
+    public Point MouthAt => this[PetPart.Mouth].Concat(this[PetPart.MouthOpen]).Select(s => s.Outline.Bounds).Where(b => !b.IsEmpty).Select(b => (double?)(b.Top + b.Height / 2)).FirstOrDefault() is { } y ? new Point(110, y) : new Point(110, 90);
 
     /// <summary>The pet's own lines for an occasion, in the current language or else in English.</summary>
     public IReadOnlyList<string> Lines(string occasion)
         => _lines.GetValueOrDefault((occasion, Localizer.Current)) ?? _lines.GetValueOrDefault((occasion, "en")) ?? Array.Empty<string>();
+
+    /// <summary>What it writes about this, in its own words if its file has any.</summary>
+    public string Diary(string topic, string detail = "")
+    {
+        // Not a format string: the text may come from a stranger.
+        var text = (_diary.GetValueOrDefault((topic, Localizer.Current)) ?? (_diary.ContainsKey((topic, "en")) ? _diary[(topic, "en")] : Localizer.T("pets.diary." + topic))).Replace("{0}", detail);
+        return text.Length == 0 ? "" : char.ToUpper(text[0]) + text[1..];   // a snack may begin the sentence
+    }
+
+    /// <summary>The colour it is known by: that of its body.</summary>
+    public Color Tone => this[PetPart.Body].Select(s => s.Fill).OfType<SolidColorBrush>().FirstOrDefault()?.Color ?? (ArmFill as SolidColorBrush)?.Color ?? Colors.Gray;
 
     /// <summary>Whether nothing falls back to another language; the built-in pets speak all three.</summary>
     public bool Speaks(string language) => _name.ContainsKey(language) && (_about.Count == 0 || _about.ContainsKey(language)) && _lines.Keys.GroupBy(k => k.Occasion).All(g => g.Any(k => k.Language == language));
@@ -149,6 +186,7 @@ public sealed class PetDesign
         if (root.TryGetProperty("flies", out var flies)) Flies = flies.ValueKind is JsonValueKind.True or JsonValueKind.False ? flies.GetBoolean() : throw Wrong("flies");
         ReadNames(root);
         ReadTemper(root);
+        ReadTastes(root);
 
         var eyes = Object(root, "eyes") ?? throw Missing("eyes");
         LeftEye = Place(eyes, "left", "eyes.left") ?? throw Missing("eyes.left");
@@ -174,6 +212,7 @@ public sealed class PetDesign
 
         ReadParts(Object(root, "parts") ?? throw Missing("parts"));
         ReadLines(root);
+        ReadDiary(root);
     }
 
     private void ReadNames(JsonElement root)
@@ -191,10 +230,28 @@ public sealed class PetDesign
                 if (Words(about, language, "about." + language, MaxAboutLength) is { } words) _about[language] = words;
         if (Object(root, "temper") is not { } temper) return;
         double Much(string name) => Number(temper, name, "temper." + name, 0.5, 2, 1);
-        Temper = new PetTemper(Much("chatty"), Much("playful"), Much("sleepy"), Much("patience"));
+        Temper = new PetTemper(Much("chatty"), Much("playful"), Much("sleepy"), Much("patience"), Much("appetite"));
         if (!temper.TryGetProperty("likes", out var likes)) return;
         if (likes.ValueKind != JsonValueKind.Array || likes.GetArrayLength() > Antics.Length) throw Wrong("temper.likes");
         Likes = likes.EnumerateArray().Select(l => Text(l, "temper.likes", MaxNameLength)).Select(l => Antics.Contains(l) ? l : throw Wrong("temper.likes")).ToList();
+    }
+
+    private void ReadTastes(JsonElement root)
+    {
+        if (Object(root, "tastes") is not { } tastes) return;
+        _hasTastes = true;
+        Read("loves", _loves);
+        Read("dislikes", _dislikes);
+        if (_loves.Overlaps(_dislikes)) throw Wrong("tastes");
+
+        void Read(string name, HashSet<Snack> into)
+        {
+            if (!tastes.TryGetProperty(name, out var list)) return;
+            var where = "tastes." + name;
+            var names = Snacks.Stored.ToDictionary(s => JsonNamingPolicy.CamelCase.ConvertName(s.ToString()));
+            if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > names.Count) throw Wrong(where);
+            foreach (var item in list.EnumerateArray()) into.Add(names.TryGetValue(Text(item, where, MaxNameLength), out var snack) ? snack : throw Wrong(where));
+        }
     }
 
     private void ReadParts(JsonElement parts)
@@ -278,6 +335,18 @@ public sealed class PetDesign
                 var list = said.EnumerateArray().Select(l => Text(l, $"{where}.{language}", MaxLineLength)).ToList();
                 if (list.Count > 0) _lines[(occasion.Name, language)] = list;
             }
+        }
+    }
+
+    private void ReadDiary(JsonElement root)
+    {
+        if (Object(root, "diary") is not { } diary) return;
+        foreach (var topic in diary.EnumerateObject())
+        {
+            var where = "diary." + topic.Name;
+            if (!DiaryTopics.Contains(topic.Name) || topic.Value.ValueKind != JsonValueKind.Object) throw Wrong(where);
+            foreach (var language in Languages)
+                if (Words(topic.Value, language, $"{where}.{language}", MaxDiaryLength) is { } text) _diary[(topic.Name, language)] = text;
         }
     }
 

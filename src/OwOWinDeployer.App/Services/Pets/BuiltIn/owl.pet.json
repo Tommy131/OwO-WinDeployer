@@ -7,6 +7,7 @@
   "name": {"zh": "猫头鹰", "en": "Owl", "de": "Eule"},
   "about": {"zh": "温和的熬夜学者，总惦记你的作息", "en": "A gentle night-time scholar who minds your bedtime", "de": "Sanfte Nachtgelehrte, die auf deinen Schlaf achtet"},
   "temper": {"chatty": 0.9, "playful": 0.8, "sleepy": 1, "patience": 1.6, "likes": ["lookAround", "hum"]},
+  "tastes": {"loves": ["cookie"], "dislikes": ["seeds"]},
   "flies": true,
   "eyes": {"left": [85, 68], "size": 48, "look": 9, "lid": "#0F4BAE", "dark": "#0B3F97", "line": "#FFFFFF"},
   "arm": {"fill": "#0B3F97", "stroke": "#FFFFFF", "width": 19, "bulge": 1},
@@ -159,6 +160,109 @@
       "zh": ["余音还在，真好", "听完了，我们继续？"],
       "en": ["It still echoes. Lovely", "That was it. Shall we go on?"],
       "de": ["Es klingt noch nach. Schön", "Das war’s. Machen wir weiter?"]
+    },
+    "lifted": {
+      "zh": ["咦，脚下怎么空了？", "请、请慢一点，我恐高"],
+      "en": ["Oh? Where did the floor go?", "S-slowly, please. I’m afraid of heights"],
+      "de": ["Huch? Wo ist der Boden hin?", "L-langsam bitte, ich habe Höhenangst"]
+    },
+    "landed": {
+      "zh": ["呼……还是踩着地踏实", "平安着陆，可以记进日记了"],
+      "en": ["Phew… solid ground is best", "A safe landing. One for the diary"],
+      "de": ["Puh… fester Boden ist doch das Beste", "Sicher gelandet. Das kommt ins Tagebuch"]
+    },
+    "meal": {
+      "zh": ["谢谢，你也记得按时吃饭", "吃饱了，继续陪你"],
+      "en": ["Thank you. Remember to eat, too", "Refreshed. Back to keeping you company"],
+      "de": ["Danke. Vergiss du das Essen auch nicht", "Gestärkt. Ich leiste dir weiter Gesellschaft"]
+    },
+    "treat": {
+      "zh": ["深夜读书，就缺这一口！", "你居然记得我爱吃这个"],
+      "en": ["Just what a late reader needs!", "You remembered my favourite"],
+      "de": ["Genau das fehlt beim nächtlichen Lesen!", "Du hast dir gemerkt, was ich mag"]
+    },
+    "yuck": {
+      "zh": ["心意我收下了，东西就……", "这个，恐怕不合我的胃口"],
+      "en": ["It’s the thought that counts… but no", "I’m afraid that isn’t for me"],
+      "de": ["Der Gedanke zählt … aber nein", "Das ist leider nichts für mich"]
+    },
+    "full": {
+      "zh": ["七分饱最养生，先收起来吧", "够啦，剩下的留到明天"],
+      "en": ["Stop while it’s good. Save the rest", "That’s plenty. Keep some for tomorrow"],
+      "de": ["Man soll aufhören, wenn’s am besten ist", "Das reicht. Heb den Rest für morgen auf"]
+    },
+    "drink": {
+      "zh": ["清爽。你今天喝够水了吗？", "好水。你那杯也别放凉了"],
+      "en": ["Refreshing. Have you had enough today?", "Good water. Don’t forget your own glass"],
+      "de": ["Erfrischend. Hast du heute genug getrunken?", "Gutes Wasser. Vergiss dein eigenes Glas nicht"]
+    },
+    "stroked": {
+      "zh": ["羽毛都被你捋顺了", "嗯……书看到哪一页都忘了"],
+      "en": ["You smoothed every feather", "Mm… now I’ve lost my page"],
+      "de": ["Jetzt liegt jede Feder richtig", "Mm … jetzt weiß ich die Seite nicht mehr"]
+    },
+    "hungry": {
+      "zh": ["咳，好像到用餐时间了", "肚子提醒我：该休息吃点东西了"],
+      "en": ["Ahem. It seems to be mealtime", "My stomach suggests a break"],
+      "de": ["Ähem. Es ist wohl Essenszeit", "Mein Magen schlägt eine Pause vor"]
+    },
+    "thirsty": {
+      "zh": ["有点渴了，你也一起喝一杯？", "坐了这么久，我们都该喝水了"],
+      "en": ["I’m a little thirsty. Join me for a glass?", "We’ve sat a while. Time for water, both of us"],
+      "de": ["Ich habe etwas Durst. Trinkst du ein Glas mit?", "Wir sitzen schon lange. Zeit für Wasser, für uns beide"]
     }
+  },
+  "diary": {
+    "met": { "zh": "今天搬来一张新书桌，桌前坐着一个会熬夜的人。我决定负责提醒这个人睡觉。",
+      "en": "A new desk today, and somebody at it who stays up late. I have decided to be in charge of bedtime.",
+      "de": "Heute ein neuer Schreibtisch, und jemand, der lange aufbleibt. Ich übernehme das Zubettgehen." },
+    "firstLift": { "zh": "正在看书，忽然离开了地面。查了一下，书上没写该怎么办，只好先抱紧。",
+      "en": "I was reading when the ground left. The book had no advice, so I held on tight.",
+      "de": "Beim Lesen verschwand der Boden. Im Buch stand dazu nichts, also hielt ich mich fest." },
+    "firstStroke": { "zh": "头顶被轻轻摸了一下。那一页我读了三遍，一个字也没记住。",
+      "en": "A hand on my head. I read the same page three times and remember none of it.",
+      "de": "Eine Hand auf meinem Kopf. Dieselbe Seite dreimal gelesen und nichts behalten." },
+    "firstDrink": { "zh": "收到一杯水。我想，会给别人倒水的人，自己常常忘了喝。",
+      "en": "Somebody brought me water. Those who pour for others often forget their own glass.",
+      "de": "Jemand brachte mir Wasser. Wer anderen einschenkt, vergisst oft das eigene Glas." },
+    "loves": { "zh": "{0}配上台灯的光，是今晚最好的一章。被发现我爱吃这个了。",
+      "en": "{0} by lamplight: the best chapter tonight. My secret is out.",
+      "de": "{0} im Lampenlicht: das beste Kapitel heute. Mein Geheimnis ist gelüftet." },
+    "dislikes": { "zh": "{0}……我礼貌地推开了。希望没有伤到谁的心。",
+      "en": "{0}… I declined politely. I hope nobody’s feelings were hurt.",
+      "de": "{0} … ich habe höflich abgelehnt. Hoffentlich ist niemand gekränkt." },
+    "bondKnown": { "zh": "我开始认得这双手敲键盘的声音了。很让人安心。",
+      "en": "I can recognise these hands by their typing now. It is a calming sound.",
+      "de": "Ich erkenne diese Hände jetzt am Tippen. Ein beruhigendes Geräusch." },
+    "bondClose": { "zh": "今天多看了几眼屏幕，不是对内容感兴趣，是想知道在忙什么。",
+      "en": "I peeked at the screen today. Not for the text, only to know what keeps you busy.",
+      "de": "Heute auf den Bildschirm geschielt. Nicht wegen des Textes, nur um zu wissen, was dich beschäftigt." },
+    "bondTrusting": { "zh": "被抱起来时，我居然没有合上书。大概这就叫信任。",
+      "en": "I was picked up and did not even close my book. I believe this is called trust.",
+      "de": "Beim Hochheben habe ich nicht einmal das Buch zugeklappt. Das nennt man wohl Vertrauen." },
+    "bondInseparable": { "zh": "我把书签夹在今天这一页。以后老了，想从这里重新读起。",
+      "en": "I put my bookmark on today. When I am old, I want to start again from here.",
+      "de": "Das Lesezeichen liegt bei heute. Wenn ich alt bin, möchte ich von hier an noch einmal lesen." },
+    "days": { "zh": "翻了翻日记，原来已经 {0} 天了。每一天我都没跳过。",
+      "en": "I leafed back: {0} days already. I have not skipped a single one.",
+      "de": "Zurückgeblättert: schon {0} Tage. Keinen einzigen habe ich übersprungen." },
+    "thoughtHungry": { "zh": "书里写到一桌好菜，我读得很慢，肚子叫得很快。",
+      "en": "The book describes a feast. I read slowly; my stomach does not.",
+      "de": "Im Buch steht ein Festmahl. Ich lese langsam, mein Magen knurrt schnell." },
+    "thoughtThirsty": { "zh": "嗓子有点干。桌上那杯水是你的吧？我们一起喝，好不好。",
+      "en": "My throat is dry. Is that your glass? Let us both have some.",
+      "de": "Mein Hals ist trocken. Ist das dein Glas? Trinken wir beide etwas." },
+    "thoughtGlum": { "zh": "今天有点安静。不要紧，安静也是书的一部分。",
+      "en": "A quiet day. No matter, silence is part of every book.",
+      "de": "Ein stiller Tag. Macht nichts, Stille gehört zu jedem Buch." },
+    "thoughtHappy": { "zh": "心情很好，好到想把同一句话读给你听两遍。",
+      "en": "I am so content that I would read you the same line twice.",
+      "de": "Ich bin so zufrieden, dass ich dir denselben Satz zweimal vorlesen würde." },
+    "thoughtFine": { "zh": "键盘声，台灯，还有你。今天是普通的一天，我很喜欢普通的一天。",
+      "en": "Typing, a lamp, and you. An ordinary day. I am fond of those.",
+      "de": "Tippen, eine Lampe und du. Ein gewöhnlicher Tag. Die mag ich sehr." },
+    "thoughtResting": { "zh": "今天轮到我休息，在小窝里看书。外面的键盘声小小的，像下雨。",
+      "en": "My day off, reading in the house. The typing outside sounds like rain.",
+      "de": "Mein freier Tag, ich lese im Häuschen. Das Tippen draußen klingt wie Regen." }
   }
 }

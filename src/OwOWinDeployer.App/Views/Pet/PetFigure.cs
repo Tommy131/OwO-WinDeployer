@@ -11,18 +11,21 @@ namespace OwOWinDeployer.App.Views.Pet;
 public sealed class PetFigure : Canvas
 {
     public const double FigureWidth = 220, FigureHeight = 176, CenterX = 110, EyesY = 68, FeetY = 163;
+    /// <summary>The height of the hands of a pet that hugs the pointer; it swings around this point.</summary>
+    public const double GripY = 116;
 
-    private static readonly Brush Sky = Frozen("#3FA2F7"), Star = Frozen("#F6A623"), Band = Frozen("#2B3240"), Cushion = Frozen("#FF6B8A"), Drool = Frozen("#90BFE3FF"), Spark = Frozen("#FF7A3D"), Cap = Frozen("#6C63C7"), CapDark = Frozen("#544BAA"), Wool = Frozen("#F6F1FF"), TearDrop = Frozen("#7CC4FF");
+    private static readonly Brush Sky = Frozen("#3FA2F7"), Star = Frozen("#F6A623"), Band = Frozen("#2B3240"), Cushion = Frozen("#FF6B8A"), Drool = Frozen("#90BFE3FF"), Spark = Frozen("#FF7A3D"), Cap = Frozen("#6C63C7"), CapDark = Frozen("#544BAA"), Wool = Frozen("#F6F1FF"), TearDrop = Frozen("#7CC4FF"), Love = Frozen("#FF5C86"), Crumb = Frozen("#C98A3D");
 
     private readonly ScaleTransform _size = new() { CenterX = CenterX, CenterY = 156 }, _mouthOpen = new(0, 0), _mouth = new(), _bubble = new(0, 0);
-    private readonly RotateTransform _tilt = new() { CenterX = CenterX, CenterY = 150 }, _tail = new(), _leftEar = new(), _rightEar = new(), _leftSpin = new(), _rightSpin = new();
+    private readonly RotateTransform _tilt = new() { CenterX = CenterX, CenterY = 150 }, _tail = new(), _leftEar = new(), _rightEar = new(), _leftSpin = new(), _rightSpin = new(), _swing = new() { CenterX = CenterX, CenterY = GripY };
+    private readonly ScaleTransform _leftPupil = new(), _rightPupil = new();
     private readonly TranslateTransform _shift = new(), _leftFoot = new(), _rightFoot = new(), _look = new();
     private readonly RectangleGeometry _leftLid = new(), _rightLid = new();
     private readonly Canvas _body = new() { Width = FigureWidth, Height = FigureHeight };
     private readonly TextBlock[] _air = { InAir(), InAir(), InAir() };
 
     private PetDesign _design = null!;
-    private UIElement _feet = null!, _eyesOpen = null!, _eyesClosed = null!, _eyesHappy = null!, _eyesDizzy = null!, _brows = null!, _cheeks = null!, _headphones = null!, _sleepBubble = null!, _tear = null!, _sadBrows = null!, _usualMouth = null!, _sadMouth = null!, _nightcap = null!;
+    private UIElement _feet = null!, _eyesOpen = null!, _eyesClosed = null!, _eyesHappy = null!, _eyesDizzy = null!, _eyesTight = null!, _brows = null!, _cheeks = null!, _headphones = null!, _sleepBubble = null!, _tear = null!, _sadBrows = null!, _usualMouth = null!, _sadMouth = null!, _nightcap = null!;
     private readonly TranslateTransform _tearDown = new();
     private bool _showFeet;
 
@@ -31,7 +34,7 @@ public sealed class PetFigure : Canvas
     public PetFigure(PetDesign design)
     {
         (Width, Height) = (FigureWidth, FigureHeight);
-        _body.RenderTransform = new TransformGroup { Children = { _size, _tilt, _shift } };
+        _body.RenderTransform = new TransformGroup { Children = { _size, _tilt, _swing, _shift } };
         Children.Add(_body);
         Design = design;
     }
@@ -61,19 +64,22 @@ public sealed class PetFigure : Canvas
         (_rightEar.CenterX, _rightEar.CenterY) = (PetDesign.Mirror(d.EarPivot).X, d.EarPivot.Y);
         (_leftSpin.CenterX, _leftSpin.CenterY, _rightSpin.CenterX, _rightSpin.CenterY) = (d.LeftEye.X, d.LeftEye.Y, d.RightEye.X, d.RightEye.Y);
 
+        (_leftPupil.CenterX, _leftPupil.CenterY, _rightPupil.CenterX, _rightPupil.CenterY) = (d.LeftEye.X, d.LeftEye.Y, d.RightEye.X, d.RightEye.Y);
+
         Add(Layer(PetPart.Tail, _tail));
         Add(_feet = Both(PetPart.Foot, _leftFoot, _rightFoot));
         Add(Both(PetPart.Ear, _leftEar, _rightEar));
         Add(Layer(PetPart.Body));
 
         var lids = new Canvas { Children = { Lid(d.LeftEye, _leftLid), Lid(d.RightEye, _rightLid) } };
-        Add(_eyesOpen = new Canvas { Children = { Layer(PetPart.Eyes), Layer(PetPart.Pupils, _look), lids } });
+        Add(_eyesOpen = new Canvas { Children = { Layer(PetPart.Eyes), Pupils(), lids } });
         // The standard eyes are drawn for a diameter of 48.
         var unit = d.EyeSize / 48;
         Add(_eyesClosed = d.Has(PetPart.EyesClosed) ? Layer(PetPart.EyesClosed) : AtEyes("M -17,0 Q 0,14 17,0", d.EyeLine, 5));
         Add(_eyesHappy = d.Has(PetPart.EyesHappy) ? Layer(PetPart.EyesHappy) : AtEyes("M -17,8 Q 0,-14 17,8", d.EyeLine, 6));
         const string spiral = "M 0,0 A 4,4 0 0 1 6,4 A 9,9 0 0 1 -9,4 A 12,12 0 0 1 3,-13 A 15,15 0 0 1 15,4";
         Add(_eyesDizzy = new Canvas { Children = { Layer(PetPart.Eyes), Eye(d.LeftEye, spiral, d.EyeDark, 4, _leftSpin), Eye(d.RightEye, spiral, d.EyeDark, 4, _rightSpin) } });
+        Add(_eyesTight = new Canvas { Children = { Eye(d.LeftEye, "M -13,-11 L 9,0 L -13,11", d.EyeLine, 5.5, null), Eye(d.RightEye, "M 13,-11 L -9,0 L 13,11", d.EyeLine, 5.5, null) } });
         Add(_brows = d.Has(PetPart.Brows) ? Layer(PetPart.Brows) : new Canvas
         {
             Children = { Eye(d.LeftEye, "M -19,-24 L 17,-12", d.EyeDark, 7, null), Eye(d.RightEye, "M 19,-24 L -17,-12", d.EyeDark, 7, null) },
@@ -122,6 +128,13 @@ public sealed class PetFigure : Canvas
             var shape = Draw(new PetShape(outline, null, brush, Math.Max(2.5, width * Math.Sqrt(unit))));
             if (turn != null) shape.RenderTransform = turn;
             return shape;
+        }
+        // Each shrinks towards its own eye.
+        UIElement Pupils()
+        {
+            Canvas left = new() { RenderTransform = _leftPupil }, right = new() { RenderTransform = _rightPupil };
+            foreach (var shape in d[PetPart.Pupils]) (shape.Outline.Bounds is var b && b.Left + b.Width / 2 < CenterX ? left : right).Children.Add(Draw(shape));
+            return new Canvas { RenderTransform = _look, Children = { left, right } };
         }
         UIElement Lid(Point at, RectangleGeometry clip)
         {
@@ -209,6 +222,7 @@ public sealed class PetFigure : Canvas
         // Volume stays the same: what grows taller gets thinner.
         (_size.ScaleX, _size.ScaleY) = (1 - pose.Stretch * 0.6, 1 + pose.Stretch);
         _tilt.Angle = pose.Tilt;
+        _swing.Angle = pose.Swing;
         (_shift.X, _shift.Y) = (pose.Slide, -pose.Rise);
         (_leftFoot.Y, _rightFoot.Y) = (-pose.LeftFoot, -pose.RightFoot);
         // Poses describe the look for pupils that move by 9.
@@ -218,14 +232,16 @@ public sealed class PetFigure : Canvas
         _rightEar.Angle = -_leftEar.Angle;
 
         var closed = pose.Face == PetFace.Asleep || pose.Face == PetFace.Normal && pose.Lids > 0.94;
-        _eyesOpen.Visibility = Show(!closed && (pose.Face is PetFace.Normal or PetFace.Annoyed or PetFace.Sad));
+        _eyesOpen.Visibility = Show(!closed && (pose.Face is PetFace.Normal or PetFace.Annoyed or PetFace.Sad or PetFace.Scared));
         _eyesClosed.Visibility = Show(closed);
         _eyesHappy.Visibility = Show(pose.Face == PetFace.Happy);
         _eyesDizzy.Visibility = Show(pose.Face == PetFace.Dizzy);
+        _eyesTight.Visibility = Show(pose.Face == PetFace.Tight);
+        _leftPupil.ScaleX = _leftPupil.ScaleY = _rightPupil.ScaleX = _rightPupil.ScaleY = pose.Face == PetFace.Scared ? 0.68 : 1;
         var size = _design.EyeSize + 1;
         _leftLid.Rect = _rightLid.Rect = new Rect(0, 0, size, size * Math.Clamp(pose.Lids, 0, 1));
         _brows.Visibility = Show(pose.Face == PetFace.Annoyed || pose.Face == PetFace.Normal && Frowning);
-        _sadBrows.Visibility = Show(pose.Face == PetFace.Sad);
+        _sadBrows.Visibility = Show(pose.Face is PetFace.Sad or PetFace.Scared);
         var frowns = pose.Face == PetFace.Sad && _design.Has(PetPart.MouthSad);
         (_usualMouth.Visibility, _sadMouth.Visibility) = (Show(!frowns), Show(frowns));
         _cheeks.Visibility = Show(pose.Face is PetFace.Happy or PetFace.Annoyed || pose.Face == PetFace.Normal && Blushing);
@@ -271,6 +287,19 @@ public sealed class PetFigure : Canvas
                 case Floating.FallingNotes:
                     (x, y, size) = (i % 2 == 0 ? 182 + 8 * Math.Sin(5 * p) : 34 + 8 * Math.Sin(5 * p), 20 + 70 * p, 0.9);
                     (text.Text, text.Foreground) = ("♪", Sky);
+                    break;
+                case Floating.Hearts:
+                    (x, y) = (i % 2 == 0 ? 172 + 14 * p + 4 * Math.Sin(7 * p) : 48 - 14 * p + 4 * Math.Sin(7 * p), 40 - 46 * p);
+                    (text.Text, text.Foreground) = ("♥", Love);
+                    break;
+                case Floating.Shock:
+                    (x, y, size, visible) = (i == 1 ? 180 : 193, i == 1 ? 22 : 28, i == 1 ? 1.8 : 1.3, i == 2 ? 0 : 1);
+                    (text.Text, text.Foreground) = ("!", Spark);
+                    break;
+                case Floating.Crumbs:
+                    p = (seconds * 1.9 + i / 3.0) % 1;
+                    (x, y, size, visible) = (CenterX + (i - 1) * 16 + 10 * (i - 1) * p, 74 + 34 * p * p, 0.55, 1 - p);
+                    (text.Text, text.Foreground) = ("•", Crumb);
                     break;
                 default:
                     var turn = 2 * Math.PI * (seconds * 0.55 + i / 3.0);

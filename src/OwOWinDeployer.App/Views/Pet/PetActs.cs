@@ -4,10 +4,11 @@ using OwOWinDeployer.App.Services.Pets;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-public enum PetFace { Normal, Happy, Annoyed, Dizzy, Asleep, Sad }
+/// <summary><c>Scared</c> has small pupils and raised brows, <c>Tight</c> squeezes the eyes shut.</summary>
+public enum PetFace { Normal, Happy, Annoyed, Dizzy, Asleep, Sad, Scared, Tight }
 
 /// <summary>Little things around the head: snoring, humming, seeing stars.</summary>
-public enum Floating { None, Zs, Notes, Stars, Sparks, FallingNotes }
+public enum Floating { None, Zs, Notes, Stars, Sparks, FallingNotes, Hearts, Shock, Crumbs }
 
 /// <summary>One moment of the pet. Everything left at its default means "standing still, looking ahead". Places are in
 /// the coordinates of <see cref="PetFigure"/>.</summary>
@@ -42,10 +43,21 @@ public record struct PetPose
     public Point? RightWing { get; set; }
     public PetFace Face { get; set; }
     public Floating Floating { get; set; }
+    /// <summary>Degrees, clockwise, around the point where it is held: see <see cref="PetFigure.GripY"/>.</summary>
+    public double Swing { get; set; }
+    /// <summary>Where the thing in its hands is, on the body.</summary>
+    public Point? Held { get; set; }
+    /// <summary>How much of it is left, 0 … 1.</summary>
+    public double HeldSize { get; set; }
+    /// <summary>Degrees, clockwise.</summary>
+    public double HeldTilt { get; set; }
 }
 
 /// <summary>A movement: a pose for every moment (in seconds) until it is over.</summary>
-public sealed record PetAct(double Seconds, Func<double, PetPose> At);
+public sealed record PetAct(double Seconds, Func<double, PetPose> At)
+{
+    public PetAct Then(PetAct next) => new(Seconds + next.Seconds, t => t < Seconds ? At(t) : next.At(t - Seconds));
+}
 
 /// <summary>Everything the pet can do on the spot. Pure functions of time, so they can be looked at frame by frame.</summary>
 public static class PetActs
@@ -212,5 +224,153 @@ public static class PetActs
     public static readonly PetAct Land = new(0.6, t => new()
     {
         Face = PetFace.Happy, Stretch = -0.12 * Bell(t, 0.35), LeftWing = Between(LeftOut, LeftDown, Math.Min(1, t / 0.5)), RightWing = Between(RightOut, RightDown, Math.Min(1, t / 0.5)),
+    });
+
+    // ── being picked up ──────────────────────────────────────────────────────
+    /// <summary>How far a pet that hangs from the pointer is above its place, so that its feet are clear of the keyboard.</summary>
+    public const double LiftHeight = 34;
+    private static readonly Point GripLeft = new(102, PetFigure.GripY - 3), GripRight = new(118, PetFigure.GripY + 5);
+
+    /// <summary>Hanging from the pointer and hugging it: startled first, then as nervous as the pet is.</summary>
+    /// <param name="t">Seconds since it was picked up.</param>
+    /// <param name="nerves">0 trusts the user … 1 is afraid.</param>
+    /// <param name="speed">How fast it is carried, in units of the drawing per second.</param>
+    /// <param name="flies">Has wings to beat.</param>
+    public static PetPose Dangling(double t, double nerves, double speed, bool flies)
+    {
+        const double startled = 0.55;
+        var pose = new PetPose { Rise = LiftHeight * Math.Min(1, t / 0.16), Gaze = new Vector(0, 8), LeftWing = GripLeft, RightWing = GripRight, Ears = 0.9 * nerves, Tail = nerves * Wave(t * 1.7) };
+        if (t < startled)
+        {
+            // The arms fly up and grab what holds it.
+            var grab = Math.Clamp((t - 0.15) / (startled - 0.15), 0, 1);
+            var flap = (flies ? 26 : 12) * Wave(t * 7) * (1 - grab);
+            return pose with
+            {
+                Face = PetFace.Scared, Floating = Floating.Shock, Mouth = 0.35 + 0.35 * nerves, Stretch = 0.12 * Bell(t, startled), Gaze = default(Vector), LeftFoot = 5 * Wave(t * 6), RightFoot = -5 * Wave(t * 6),
+                LeftWing = Between(LeftUp + new Vector(0, flap), GripLeft, grab * grab), RightWing = Between(RightUp + new Vector(0, -flap), GripRight, grab * grab),
+            };
+        }
+        var kick = 1.2 + nerves;
+        pose.LeftFoot = 4 * Math.Max(0, Wave(t * kick));
+        pose.RightFoot = 4 * Math.Max(0, -Wave(t * kick));
+        // Too fast for anybody: eyes shut and hold on.
+        if (speed > 900) return pose with { Face = PetFace.Tight, Stretch = 0.05, Slide = 0.7 * Wave(t * 11), Mouth = 0.15 };
+        if (nerves < 0.3) return pose with { Face = PetFace.Happy, Tilt = 3 * Wave(t / 2.4) };
+        // Now and then it looks how far down it is.
+        var peek = t % 3.4 > 2.5;
+        return pose with { Face = PetFace.Scared, Mouth = 0.22 * nerves, Slide = 0.9 * nerves * Wave(t * 11), Gaze = peek ? new Vector(5 * Wave(t * 1.1), 9) : new Vector(0, 6) };
+    }
+
+    /// <summary>Nothing wakes it at night, not even this.</summary>
+    public static PetPose DanglingAsleep(double t) => Sleep(t) with { Rise = LiftHeight, Tilt = 4, LeftWing = LeftDown, RightWing = RightDown };
+
+    /// <summary>Falls the last bit and lands on its feet.</summary>
+    public static readonly PetAct Drop = new(0.6, t =>
+    {
+        const double falling = 0.2;
+        if (t < falling) return new() { Face = PetFace.Scared, Rise = LiftHeight * (1 - t * t / (falling * falling)), LeftWing = LeftUp, RightWing = RightUp, Mouth = 0.4, Stretch = 0.05 };
+        var down = (t - falling) / (0.6 - falling);
+        return new() { Face = PetFace.Scared, Stretch = -0.17 * Math.Exp(-4 * down) * Math.Cos(9 * down) * (1 - down), LeftWing = Between(LeftOut, LeftDown, Math.Min(1, down * 1.6)), RightWing = Between(RightOut, RightDown, Math.Min(1, down * 1.6)) };
+    });
+
+    /// <summary>Not moving at all, then making sure that this is the ground, a deep breath with a hand on the heart, and all is well.</summary>
+    public static readonly PetAct Relief = Drop.Then(new(3.1, t =>
+    {
+        if (t < 0.55) return new() { Face = PetFace.Scared, Gaze = default(Vector) };
+        if (t < 1.1) return new() { Face = PetFace.Scared, Gaze = new Vector(7 * Wave((t - 0.55) / 0.55), 9), Tilt = 4 * Wave((t - 0.55) / 0.55) };
+        if (t < 2.4)
+        {
+            var breath = (t - 1.1) / 1.3;
+            var pat = Math.Abs(Wave((t - 1.1) * 1.5));
+            return new() { Lids = 1, Mouth = breath > 0.45 ? 0.35 * Bell(breath - 0.45, 0.55) : 0, Stretch = breath < 0.45 ? 0.06 * Bell(breath, 0.9) : 0.06 - 0.11 * Bell(breath - 0.45, 1.1), RightWing = new Point(122 + 5 * pat, 114), Ears = 0.3 };
+        }
+        return new() { Face = PetFace.Happy, Tilt = 4 * Wave((t - 2.4) / 0.7) * (1 - (t - 2.4) / 0.7) };
+    }));
+
+    // ── being looked after ───────────────────────────────────────────────────
+    private const double Eating = 2.6;
+
+    /// <summary>Four bites, held with both hands.</summary>
+    public static PetAct Eat(PetDesign pet)
+    {
+        var mouth = pet.MouthAt;
+        return new(3.2, t =>
+        {
+            if (t >= Eating) return new() { Face = PetFace.Happy, Mouth = 0.1 * Math.Abs(Wave(t * 2)), Stretch = 0.03 * Bell(t - Eating, 0.6) };
+            var bite = (int)(t / 0.65);
+            var into = t / 0.65 - bite;
+            var up = Bell(into, 0.6);                  // to the mouth for a bite, then it chews
+            var food = mouth + new Vector(0, 25 - 9 * up);
+            return new()
+            {
+                Mouth = into < 0.4 ? 0.8 * up : 0.18 + 0.18 * Wave(into * 3), Lids = 0.25, Gaze = new Vector(0, 8), Tilt = 1.5 * Wave(t / 1.3), Tail = Wave(t / 0.9), Floating = into > 0.35 ? Floating.Crumbs : Floating.None,
+                Held = food, HeldSize = 1 - 0.25 * (into < 0.4 ? bite : bite + 1), LeftWing = food + new Vector(-19, 10), RightWing = food + new Vector(19, 10),
+            };
+        });
+    }
+
+    /// <summary>A long sip with the head back, and a satisfied sigh.</summary>
+    public static PetAct Sip(PetDesign pet)
+    {
+        var mouth = pet.MouthAt;
+        return new(3.3, t =>
+        {
+            if (t > 2.5) return new() { Face = PetFace.Happy, Mouth = 0.55 * Bell(t - 2.5, 0.8), Stretch = 0.03 * Bell(t - 2.5, 0.8) };
+            var up = Plateau(t, 2.5);
+            var cup = mouth + new Vector(0, 29 - 12 * up);
+            return new()
+            {
+                Held = cup, HeldSize = 1, HeldTilt = -8 * up, Tilt = -7 * up, Lids = up > 0.8 ? 1 : 0.2, Mouth = up > 0.8 ? 0.12 + 0.1 * Math.Abs(Wave(t * 1.5)) : 0, Gaze = new Vector(0, 7),
+                LeftWing = cup + new Vector(-19, 9), RightWing = cup + new Vector(19, 9),
+            };
+        });
+    }
+
+    /// <summary>Its favourite.</summary>
+    public static readonly PetAct Savour = new(2.4, t => new()
+    {
+        Face = PetFace.Happy, Floating = Floating.Hearts, Tilt = 7 * Wave(t / 0.8) * (1 - t / 2.8), Rise = 9 * Math.Abs(Wave(t / 0.8)) * (1 - t / 2.4), Tail = Wave(t / 0.4),
+        LeftWing = Between(LeftDown, new Point(84, 112), Plateau(t, 2.4)), RightWing = Between(RightDown, new Point(136, 112), Plateau(t, 2.4)),
+    });
+
+    /// <summary>Not that. A sniff, and away with it.</summary>
+    public static PetAct PushAway(PetDesign pet)
+    {
+        var mouth = pet.MouthAt;
+        return new(2.2, t =>
+        {
+            var from = mouth + new Vector(4, 24);
+            if (t < 0.6) return new() { Held = from, HeldSize = 1, Gaze = new Vector(0, 8), Tilt = 3 * Bell(t, 0.6), RightWing = from + new Vector(19, 9), LeftWing = from + new Vector(-19, 9) };
+            var share = Math.Min(1, (t - 0.6) / 0.5);
+            var at = from + new Vector(74 * share, 4 * share);
+            return new()
+            {
+                Face = PetFace.Annoyed, Tilt = -8 * Plateau(t - 0.6, 1.6), Gaze = new Vector(-9, -3), Held = t < 1.7 ? at : null, HeldSize = t < 1.35 ? 1 : Math.Max(0, 1 - (t - 1.35) / 0.35),
+                RightWing = Between(at + new Vector(-17, 6), RightDown, Math.Clamp((t - 1.5) / 0.5, 0, 1)),
+            };
+        });
+    }
+
+    /// <summary>Shakes its head and pats its belly.</summary>
+    public static readonly PetAct NoMore = new(2, t => new()
+    {
+        Face = t < 1 ? PetFace.Normal : PetFace.Happy, Lids = 0.35, Slide = t < 1 ? 4 * Wave(t * 3) * (1 - t) : 0, Stretch = -0.03 * Plateau(t, 2),
+        LeftWing = Between(LeftDown, new Point(92, 126), Plateau(t, 2)), RightWing = Between(RightDown, new Point(126, 124 + 4 * Wave(t * 2.5)), Plateau(t, 2)),
+    });
+
+    /// <summary>Leans into the hand. Starts again as long as the stroking goes on.</summary>
+    public static readonly PetAct Stroked = new(1.6, t => new() { Face = PetFace.Happy, Floating = Floating.Hearts, Tilt = 5 * Wave(t / 1.6), Stretch = -0.03 * Bell(t, 1.6), Tail = 0.6 * Wave(t / 0.8), Ears = 0.5 * Bell(t, 1.6) });
+
+    /// <summary>A growling stomach.</summary>
+    public static readonly PetAct Hungry = new(2.8, t => new()
+    {
+        Face = PetFace.Sad, Stretch = -0.03 * Plateau(t, 2.8), Tilt = 2 * Wave(t / 1.4), LeftWing = Between(LeftDown, new Point(94, 126), Plateau(t, 2.8)), RightWing = Between(RightDown, new Point(126, 126 + 3 * Wave(t * 1.8)), Plateau(t, 2.8)),
+    });
+
+    /// <summary>A dry throat.</summary>
+    public static readonly PetAct Thirsty = new(2.8, t => new()
+    {
+        Lids = 0.4 * Plateau(t, 2.8), Mouth = (0.3 + 0.15 * Wave(t * 2.2)) * Plateau(t, 2.8), Tilt = -4 * Plateau(t, 2.8), RightWing = Between(RightDown, new Point(134 + 4 * Wave(t * 3), 108), Plateau(t, 2.8)),
     });
 }

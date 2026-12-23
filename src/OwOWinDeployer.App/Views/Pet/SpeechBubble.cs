@@ -28,8 +28,8 @@ public sealed class SpeechBubble : StackPanel
         _hush.Tick += (_, _) => Hush();
     }
 
-    /// <summary>The tail points at <paramref name="head"/>; the bubble stays between 0 and <paramref name="width"/>.</summary>
-    public void Say(string words, Point head, double width)
+    /// <summary>The tail points at <paramref name="head"/>; the bubble stays between 0 and <paramref name="width"/>, and below <paramref name="top"/>.</summary>
+    public void Say(string words, Point head, double width, double top = double.NegativeInfinity)
     {
         if (words.Length == 0) return;
         _words.Text = words;
@@ -37,7 +37,7 @@ public sealed class SpeechBubble : StackPanel
         Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var x = Math.Clamp(head.X - DesiredSize.Width / 2, 0, Math.Max(0, width - DesiredSize.Width));
         Canvas.SetLeft(this, x);
-        Canvas.SetTop(this, head.Y - DesiredSize.Height);
+        Canvas.SetTop(this, Math.Max(top, head.Y - DesiredSize.Height));
         _tail.Margin = new Thickness(Math.Clamp(head.X - x - 7, 12, Math.Max(12, DesiredSize.Width - 26)), -1, 0, 0);
         _hush.Stop();
         _hush.Interval = TimeSpan.FromMilliseconds(1800 + 60 * words.Length);

@@ -41,7 +41,8 @@ public partial class MainWindow : Window
         vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
-        vm.TypingTest.Finished += speed => _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed));
+        vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
+        vm.Pets.Taker = () => _keyWidget is { CanTake: true } widget ? widget : null;
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
         // Then, on a first run only, ask how the app will be used.
@@ -216,7 +217,7 @@ public partial class MainWindow : Window
             actions.Insert(actions.Count - 2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
         }
         _ = vm.Quota.RefreshAsync(force: false);
-        new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions), pointer, DesktopWindow.WorkArea(widget), DesktopWindow.ScaleOf(widget)).Show();
+        new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions, widget.CanTake ? widget : null), pointer, DesktopWindow.WorkArea(widget), DesktopWindow.ScaleOf(widget)).Show();
     }
 
     private void SetKeyWidget(bool on)

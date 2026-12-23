@@ -103,11 +103,11 @@ public sealed class MainViewModel : LocalizedObject
         QuickLaunch.IsWidgetOpen = SettingsStore.Load().ShowDesktopWidget;
         TempMonitor.Overheat += OnTempOverheat;
         TempMonitor.Resolved += OnTempResolved;
-        SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) NavigateTo(n.Page); });
+        SelectNavCommand = new RelayCommand(p => { if (p is not NavItemViewModel n) return; if (ReferenceEquals(n.Page, Settings)) GoToSettings(); else NavigateTo(n.Page); });
         Pets.Settings = Settings;
-        Settings.ChoosePetCommand = new RelayCommand(_ => NavigateTo(Pets));
+        Settings.ChoosePetCommand = new RelayCommand(_ => { Pets.ShowOptionsCommand.Execute(null); NavigateTo(Pets); });
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
-        BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => _history.CanMove(-1, IsPageAvailable));
+        BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
@@ -288,8 +288,12 @@ public sealed class MainViewModel : LocalizedObject
     // itself is disposed when it leaves the screen, so going back builds a new one.
     private NavigationHistory _history = new();
 
+    private bool InSettings => ReferenceEquals(Current, Settings) && !Settings.IsHome;
+
     private void MoveInHistory(int step)
     {
+        // Back leads out of a section first, as the button on the page does.
+        if (step < 0 && InSettings) { Settings.Open(""); return; }
         switch (_history.Move(step, IsPageAvailable))
         {
             case AppItemViewModel item: OnDetailRequested(item); break;
@@ -307,7 +311,8 @@ public sealed class MainViewModel : LocalizedObject
     // (so its highlight follows); falls back to setting the page directly if that item is hidden.
     public void GoToTerminal() => NavigateTo(Terminal);
     public void GoToLogs() => NavigateTo(Logs);
-    public void GoToSettings() => NavigateTo(Settings);
+    /// <summary>Always the overview of the settings.</summary>
+    public void GoToSettings() { Settings.Open(""); NavigateTo(Settings); }
     public void GoToSystemOverview() => NavigateTo(SystemOverview);
     public void GoToCloudflare() => NavigateTo(Cloudflare);
 
@@ -320,7 +325,7 @@ public sealed class MainViewModel : LocalizedObject
     }
 
     /// <summary>What the panel of the pet offers. <paramref name="showMainWindow"/> is called before anything that opens a page.</summary>
-    public PetPanelViewModel CreatePetPanel(Action showMainWindow, IReadOnlyList<PanelTile> petActions)
+    public PetPanelViewModel CreatePetPanel(Action showMainWindow, IReadOnlyList<PanelTile> petActions, ITreatTaker? taker = null)
     {
         _showMainWindow = showMainWindow;
         var chosen = SettingsStore.Load().PanelShortcuts
@@ -333,7 +338,7 @@ public sealed class MainViewModel : LocalizedObject
         var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => ear.Teach(m))).ToArray();
         return new PetPanelViewModel(CollectSearchEntries, showMainWindow, shortcuts,
             new PanelTile("\uE80F", Localizer.T("panel.open"), showMainWindow),
-            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); NavigateTo(Settings); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods);
+            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods, taker, PetCare.Shared);
     }
 
     private Action? _showMainWindow;
@@ -384,6 +389,11 @@ public sealed class MainViewModel : LocalizedObject
             yield return Inside(StringTools, "\uE72E", Localizer.T("strtools.tab.hash"), "hash md5 sha", StringTools.ShowHashCommand);
             yield return Inside(StringTools, "\uE928", Localizer.T("strtools.tab.password"), "password", StringTools.ShowPasswordCommand);
         }
+
+        foreach (var (title, section) in SettingsViewModel.Cards)
+            yield return Inside(Settings, "\uE713", Localizer.T(title), "settings " + Localizer.T("settings.section." + section), new RelayCommand(_ => Settings.Open(section)));
+        yield return Inside(Pets, "\uE719", Localizer.T("pets.tab.pantry"), "pet snack food feed", Pets.ShowPantryCommand);
+        yield return Inside(Pets, "\uE713", Localizer.T("pets.tab.options"), "pet keyboard widget settings", Pets.ShowOptionsCommand);
 
         SearchEntry Theme(string key, Action apply)
             => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key, apply) { OpensWindow = false };

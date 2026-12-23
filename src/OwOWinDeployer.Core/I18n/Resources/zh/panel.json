@@ -16,5 +16,6 @@
   "panel.editing": "拖动可排序，点 ✕ 删除",
   "panel.done": "完成",
   "panel.room": "搜索页面或已安装的软件，点 + 加入快捷方式",
-  "panel.moodWrong": "不对？点正确的情绪"
+  "panel.moodWrong": "不对？点正确的情绪",
+  "panel.treats": "喂点什么？拖到它嘴边，或直接点"
 }

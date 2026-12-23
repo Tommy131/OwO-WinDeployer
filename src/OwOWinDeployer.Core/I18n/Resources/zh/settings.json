@@ -1,6 +1,6 @@
 {
   "settings.title": "设置",
-  "settings.subtitle": "路径变量让清单跨设备通用；脱敏关键词在导出时生效。",
+  "settings.subtitle": "选一个分类，再调整里面的选项。",
   "settings.appearance.title": "外观 · 主题",
   "settings.theme.system": "跟随系统",
   "settings.theme.light": "浅色",
@@ -139,5 +139,24 @@
   "settings.update.dialogTitle": "检查更新",
   "settings.update.prerelease": "接收预览版（pre-release）更新",
   "settings.update.prereleaseDesc": "同时提示预览版（如 v1.3.1-rc.1）。预览版可能不稳定。若你当前运行的就是预览版，则始终检测预览版。",
-  "settings.update.runningPrerelease": "你正在运行预览版（pre-release），稳定性可能不及正式版；如遇问题欢迎反馈。"
+  "settings.update.runningPrerelease": "你正在运行预览版（pre-release），稳定性可能不及正式版；如遇问题欢迎反馈。",
+  "settings.back": "返回设置总览",
+  "settings.searchHint": "知道名字？按 Ctrl+K 可以直接搜到任何一项设置。",
+  "settings.section.general": "常规",
+  "settings.section.general.desc": "使用场景、界面语言、开机启动、托盘、关闭窗口时",
+  "settings.section.look": "外观",
+  "settings.section.look.desc": "主题、软件图标、终端特效",
+  "settings.section.widgets": "桌面组件",
+  "settings.section.widgets.desc": "快速启动、音频波形",
+  "settings.section.pets": "桌宠与键盘组件",
+  "settings.section.pets.desc": "显示、大小、作息、听音乐，都在宠物小窝里",
+  "settings.section.install": "安装与下载",
+  "settings.section.install.desc": "路径变量、仓库与镜像、还原点、下载代理",
+  "settings.section.monitor": "硬件监控",
+  "settings.section.monitor.desc": "CPU、显卡、硬盘的温度提醒",
+  "settings.section.privacy": "隐私与数据",
+  "settings.section.privacy.desc": "脱敏关键词、重置所有数据",
+  "settings.widget.title": "快速启动组件",
+  "settings.reset.title": "重置",
+  "settings.reset.desc": "清除全部设置和应用数据，包括宠物的存档，然后重启。会再确认三次。"
 }

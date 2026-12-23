@@ -5,9 +5,12 @@
   <Canvas x:Name="Scene" Width="220" Height="204" AutomationProperties.Name="{DynamicResource S.pet.name}">
     <pet:PetFigure x:Name="Figure" Cursor="Hand" />
     <pet:KeyboardBoard x:Name="Board" Canvas.Left="12" Canvas.Top="130" />
+    <!-- what it eats: in front of the body, behind the hands -->
+    <pet:SnackPicture x:Name="Food" Width="44" Height="44" Visibility="Collapsed" />
     <!-- drawn in code, from the shoulder to the keys -->
     <pet:PetArm x:Name="LeftWing" Cursor="Hand" />
     <pet:PetArm x:Name="RightWing" Cursor="Hand" />
+    <Canvas x:Name="Dust" IsHitTestVisible="False" Visibility="Collapsed" />
     <!-- left on the keyboard while the pet is out -->
     <Border x:Name="Note" Canvas.Left="64" Canvas.Top="112" Background="#FFF6D0" BorderBrush="#E0C36A" BorderThickness="1" CornerRadius="2" Padding="10,5" Visibility="Collapsed">
       <Border.RenderTransform><RotateTransform Angle="-5" /></Border.RenderTransform>

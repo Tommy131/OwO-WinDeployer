@@ -24,7 +24,7 @@ irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bo
 
 ## 首次打开
 
-程序会询问使用场景，然后带你简单导览。之后可在“设置 → 使用场景”随时更改。
+程序会询问使用场景，然后带你简单导览。之后可在“设置 → 常规 → 使用场景”随时更改。
 
 | 场景 | 增加的页面 | 增加的软件分类 |
 |---|---|---|

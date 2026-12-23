@@ -11,6 +11,20 @@ public sealed record PanelTile(string Glyph, string Text, Action Run, string? Ke
     public bool HasIcon => Icon != null;
 }
 
+/// <summary>Something for the pet, with how much of it is left; water has no number.</summary>
+public sealed record PanelTreat(Snack Snack, int? Left)
+{
+    public string Name => SnackNames.Of(Snack);
+    public string LeftText => Left is { } n ? $"× {n}" : "";
+    public bool IsThere => Left is not <= 0;
+    public string Spoken => $"{Name} {LeftText}".Trim();
+}
+
+public static class SnackNames
+{
+    public static string Of(Snack snack) => Localizer.T("pets.snack." + snack.ToString().ToLowerInvariant());
+}
+
 /// <summary>The shortcuts the user chose, in order.</summary>
 public sealed class PanelShortcuts(IEnumerable<string> keys, Action<IReadOnlyList<string>> save)
 {
@@ -71,10 +85,13 @@ public sealed class PetPanelViewModel : ObservableObject
     private readonly PanelTile _first, _last;
     private readonly Dictionary<string, SearchEntry> _entries;
 
-    public PetPanelViewModel(Func<IEnumerable<SearchEntry>> collect, Action showMainWindow, PanelShortcuts shortcuts, PanelTile first, PanelTile last, IReadOnlyList<PanelTile> petActions, QuotaViewModel quota, string moodText = "", IReadOnlyList<PanelTile>? moods = null)
+    public PetPanelViewModel(Func<IEnumerable<SearchEntry>> collect, Action showMainWindow, PanelShortcuts shortcuts, PanelTile first, PanelTile last, IReadOnlyList<PanelTile> petActions, QuotaViewModel quota, string moodText = "", IReadOnlyList<PanelTile>? moods = null, ITreatTaker? taker = null, PetCare? care = null)
     {
         (_shortcuts, _first, _last, PetActions, Quota) = (shortcuts, first, last, petActions, quota);
         (MoodText, Moods) = (moodText, moods ?? Array.Empty<PanelTile>());
+        Taker = taker;
+        if (taker != null && care != null) Treats = Snacks.Stored.Select(s => new PanelTreat(s, care.Household.Pantry[s])).Append(new PanelTreat(Snack.Water, null)).ToList();
+        ServeCommand = new RelayCommand(p => { if (p is not PanelTreat t) return; Closed?.Invoke(); Taker?.Serve(t.Snack); }, p => p is PanelTreat { IsThere: true });
         var entries = collect().Select(e => e.OpensWindow ? e with { Run = () => { showMainWindow(); e.Run(); }, Shortcut = e.Shortcut } : e).ToList();
         _entries = entries.Where(e => e.CanBeShortcut).GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.First());
         // Software whose state is not known yet is not gone.
@@ -106,6 +123,11 @@ public sealed class PetPanelViewModel : ObservableObject
     /// <summary>The fixed first one, the user's, and the fixed last one.</summary>
     public ObservableCollection<PanelTile> Tiles { get; } = new();
     public IReadOnlyList<PanelTile> PetActions { get; }
+    /// <summary>Null while the pet cannot be given anything.</summary>
+    public ITreatTaker? Taker { get; }
+    public IReadOnlyList<PanelTreat> Treats { get; } = Array.Empty<PanelTreat>();
+    public bool HasTreats => Treats.Count > 0;
+    public RelayCommand ServeCommand { get; }
     public QuotaViewModel Quota { get; }
     /// <summary>What the pet hears, and what it could be instead. Empty without music.</summary>
     public string MoodText { get; }

@@ -161,6 +161,72 @@ public sealed class CircleWatch
     public void Reset() => (_angle, _turned) = (null, 0);
 }
 
+/// <summary>How a pet swings that hangs from the pointer, and how roughly it is carried. Lengths are in units of the drawing.</summary>
+public sealed class Dangle
+{
+    private const double Most = 30, Pull = 110, Drag = 6.5, ShakeSpeed = 450, ShakeGap = 0.7;
+    private const int ShakesToDizzy = 7;
+
+    private Vector _velocity;
+    private double _turning, _sinceShake;
+    private int _side, _shakes;
+
+    /// <summary>Degrees, clockwise.</summary>
+    public double Angle { get; private set; }
+    /// <summary>Units per second.</summary>
+    public double Speed { get; private set; }
+    public Vector Velocity => _velocity;
+    /// <summary>For how many seconds it has hung quietly.</summary>
+    public double Quiet { get; private set; }
+    /// <summary>It was shaken back and forth.</summary>
+    public bool IsShaken { get; private set; }
+
+    public void Move(Vector by, double ms)
+    {
+        if (ms <= 0) return;
+        _velocity += (by * (1000 / ms) - _velocity) * DeskPet.Step(ms, 45);
+        Speed += (_velocity.Length - Speed) * DeskPet.Step(ms, 90);
+        // The body lags behind: carried to the right, it swings to the left.
+        var seconds = ms / 1000;
+        _turning += (Pull * (Math.Clamp(_velocity.X * 0.035, -Most, Most) - Angle) - Drag * _turning) * seconds;
+        Angle = Math.Clamp(Angle + _turning * seconds, -1.4 * Most, 1.4 * Most);
+        Quiet = Speed < 40 ? Quiet + seconds : 0;
+
+        _sinceShake += seconds;
+        if (_sinceShake > ShakeGap) _shakes = 0;
+        var side = Math.Sign(_velocity.X);
+        if (Math.Abs(_velocity.X) < ShakeSpeed || side == _side) return;
+        (_side, _sinceShake) = (side, 0);
+        if (++_shakes >= ShakesToDizzy) IsShaken = true;
+    }
+}
+
+/// <summary>Notices a hand that strokes: the pointer going back and forth over the pet without a button.</summary>
+public sealed class StrokeWatch
+{
+    private static readonly TimeSpan Break = TimeSpan.FromSeconds(0.6);
+    private const double Length = 130, Turn = 6;
+    private const int Turns = 2;
+
+    private Point _at;
+    private DateTime _movedAt;
+    private double _length, _since;
+    private int _direction, _turns;
+
+    /// <summary>In units of the drawing. True as soon as it is stroking, and for as long as it goes on.</summary>
+    public bool Move(Point at, DateTime now)
+    {
+        var (step, late) = (at - _at, now - _movedAt > Break);
+        (_at, _movedAt) = (at, now);
+        if (late) { (_length, _since, _direction, _turns) = (0, 0, 0, 0); return false; }
+        _length += step.Length;
+        _since = Math.Sign(step.X) == Math.Sign(_since) ? _since + step.X : step.X;
+        // A tremble is not a change of direction.
+        if (Math.Abs(_since) >= Turn && Math.Sign(_since) is var direction && direction != _direction) { if (_direction != 0) _turns++; _direction = direction; }
+        return _length >= Length && _turns >= Turns;
+    }
+}
+
 /// <summary>Picks what the pet says: the common lines and those of its own kind. Adding a common line means adding the
 /// next number to the language files.</summary>
 public sealed class PetLines(Random random)

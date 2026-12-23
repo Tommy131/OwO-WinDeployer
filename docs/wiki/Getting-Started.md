@@ -24,7 +24,7 @@ The app is not code-signed. If SmartScreen appears, choose "More info → Run an
 
 ## First launch
 
-The app asks what you will use it for and gives a short tour. Change it any time under Settings → Usage.
+The app asks what you will use it for and gives a short tour. Change it any time under Settings → General → Usage.
 
 | Level | Pages added | Software categories added |
 |---|---|---|
