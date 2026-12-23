@@ -258,7 +258,22 @@
       </StackPanel>
     </Border>
 
+    <!-- While the new look is tried: keep it, or back with one click. Like the tour card, which goes first. -->
+    <Border Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
+      <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
+        <TextBlock Text="{DynamicResource S.look.trial.title}" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="{DynamicResource S.look.trial.body}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,14" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Style="{StaticResource MiniButton}" Command="{Binding RevertCommand}" Content="{DynamicResource S.look.trial.revert}" />
+          <Button Style="{StaticResource PrimaryButton}" Command="{Binding KeepCommand}" Content="{DynamicResource S.look.trial.keep}" Margin="8,0,0,0" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
     <vshell:StatusBarView Grid.Row="1" Grid.Column="{DynamicResource Shell.StatusColumn}" Grid.ColumnSpan="{DynamicResource Shell.StatusColumns}" DataContext="{Binding Status}" />
     <vshell:GlobalSearchView Grid.RowSpan="2" Grid.ColumnSpan="2" DataContext="{Binding Search}" />
+    <!-- The old look, while it fades out -->
+    <Image x:Name="OldLook" Grid.RowSpan="2" Grid.ColumnSpan="2" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
   </Grid>
 </Window>

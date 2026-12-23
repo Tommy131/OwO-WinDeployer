@@ -30,11 +30,15 @@ public static class ThemeManager
     /// — e.g. the desktop widget's glass tint — can refresh live instead of waiting for the next redraw.</summary>
     public static event Action? ThemeChanged;
 
+    /// <summary>Raised just before another look is applied, while the old one is still on the screen.</summary>
+    public static event Action? StyleChanging;
+
     public static void Apply(ThemeMode mode, UiStyle style)
     {
         var res = Application.Current?.Resources;
         if (res == null) return;
 
+        if (style != Style) StyleChanging?.Invoke();
         _dark = mode == ThemeMode.Dark || (mode == ThemeMode.System && IsSystemDark());
         var skins = res.MergedDictionaries;
         if (skins.Count == 0 || skins[0].Source is not { } current || current != Skin.Source(style))

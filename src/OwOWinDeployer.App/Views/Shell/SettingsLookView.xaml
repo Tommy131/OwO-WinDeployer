@@ -2,42 +2,45 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <UserControl.Resources>
-    <!-- A look to choose: a small picture of it, and words. Tag is the picture. -->
-    <Style x:Key="LookChoice" TargetType="RadioButton">
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Width" Value="236" />
-      <Setter Property="Margin" Value="0,0,12,0" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="{DynamicResource R.8}" BorderThickness="2" BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Padding="10">
-              <StackPanel>
-                <ContentPresenter ContentSource="Tag" />
-                <DockPanel Margin="2,10,2,0">
-                  <Grid DockPanel.Dock="Right" Width="18" Height="18">
-                    <Ellipse x:Name="Off" Stroke="{DynamicResource BorderStrong}" StrokeThickness="1.5" />
-                    <Grid x:Name="On" Visibility="Hidden">
-                      <Ellipse Fill="{DynamicResource Accent}" />
-                      <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/OwOWinDeployer;component/Views/Shell/LookPictures.xaml" /></ResourceDictionary.MergedDictionaries>
+      <!-- A look to choose: a small picture of it, and words. Tag is the picture. -->
+      <Style x:Key="LookChoice" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Width" Value="236" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="Bd" CornerRadius="{DynamicResource R.8}" BorderThickness="2" BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Padding="10">
+                <StackPanel>
+                  <ContentPresenter ContentSource="Tag" />
+                  <DockPanel Margin="2,10,2,0">
+                    <Grid DockPanel.Dock="Right" Width="18" Height="18">
+                      <Ellipse x:Name="Off" Stroke="{DynamicResource BorderStrong}" StrokeThickness="1.5" />
+                      <Grid x:Name="On" Visibility="Hidden">
+                        <Ellipse Fill="{DynamicResource Accent}" />
+                        <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{DynamicResource CardBg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Grid>
                     </Grid>
-                  </Grid>
-                  <ContentPresenter VerticalAlignment="Center" />
-                </DockPanel>
-                <TextBlock Text="{TemplateBinding AutomationProperties.HelpText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="2,4,2,2" />
-              </StackPanel>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderStrong}" /></Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter TargetName="On" Property="Visibility" Value="Visible" />
-                <Setter TargetName="Off" Property="Visibility" Value="Hidden" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
+                    <ContentPresenter VerticalAlignment="Center" />
+                  </DockPanel>
+                  <TextBlock Text="{TemplateBinding AutomationProperties.HelpText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="2,4,2,2" />
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderStrong}" /></Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                  <Setter TargetName="On" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Off" Property="Visibility" Value="Hidden" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <StackPanel>
@@ -46,42 +49,12 @@
         <TextBlock Text="{DynamicResource S.settings.look.title}" FontSize="14" FontWeight="SemiBold" />
         <TextBlock Text="{DynamicResource S.settings.look.desc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,12" />
         <WrapPanel>
-          <!-- The pictures show the two looks, so their colours are fixed and do not follow the theme. -->
           <RadioButton x:Name="LookClassic" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClassic}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.classic}" AutomationProperties.HelpText="{DynamicResource S.settings.look.classicDesc}">
-            <RadioButton.Tag>
-              <Border Height="104" CornerRadius="6" Background="#F5F5F2" BorderBrush="#D6D6D0" BorderThickness="1" ClipToBounds="True">
-                <DockPanel>
-                  <Border Width="52" Background="#FBFBF9" BorderBrush="#E6E6E1" BorderThickness="0,0,1,0" CornerRadius="5,0,0,5">
-                    <StackPanel Margin="7,12,7,0">
-                      <Border Height="9" CornerRadius="2" Background="#E6F1FB" /><Border Height="4" Margin="0,7,8,0" Background="#D6D6D0" /><Border Height="4" Margin="0,7,14,0" Background="#D6D6D0" /><Border Height="4" Margin="0,7,10,0" Background="#D6D6D0" />
-                    </StackPanel>
-                  </Border>
-                  <StackPanel Margin="10,12,10,0">
-                    <DockPanel><Border DockPanel.Dock="Right" Width="30" Height="11" CornerRadius="2" Background="#E6F1FB" BorderBrush="#185FA5" BorderThickness="1" /><Border Width="44" Height="6" Background="#5A5A55" HorizontalAlignment="Left" /></DockPanel>
-                    <Border Height="26" Margin="0,10,0,0" CornerRadius="3" Background="White" BorderBrush="#E6E6E1" BorderThickness="1" /><Border Height="26" Margin="0,5,0,0" CornerRadius="3" Background="White" BorderBrush="#E6E6E1" BorderThickness="1" />
-                  </StackPanel>
-                </DockPanel>
-              </Border>
-            </RadioButton.Tag>
+            <RadioButton.Tag><Control Template="{StaticResource LookPicture.Classic}" Focusable="False" /></RadioButton.Tag>
             <TextBlock Text="{DynamicResource S.settings.look.classic}" FontSize="14" FontWeight="SemiBold" />
           </RadioButton>
           <RadioButton x:Name="LookClear" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClear}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.clear}" AutomationProperties.HelpText="{DynamicResource S.settings.look.clearDesc}">
-            <RadioButton.Tag>
-              <Border Height="104" CornerRadius="10" BorderBrush="#24203C78" BorderThickness="1">
-                <Border.Background><LinearGradientBrush EndPoint="1,1"><GradientStop Color="#CFE1FF" /><GradientStop Color="#EEF2FB" Offset="0.55" /><GradientStop Color="#FFE3D1" Offset="1" /></LinearGradientBrush></Border.Background>
-                <DockPanel>
-                  <Border Width="48" Margin="5,5,0,5" CornerRadius="8" Background="#CCFAFBFF" BorderBrush="White" BorderThickness="1">
-                    <StackPanel Margin="6,8,6,0">
-                      <Border Height="10" CornerRadius="4" Background="#0A66E8" /><Border Height="4" CornerRadius="2" Margin="4,7,8,0" Background="#A9B2C6" /><Border Height="4" CornerRadius="2" Margin="4,7,14,0" Background="#A9B2C6" /><Border Height="4" CornerRadius="2" Margin="4,7,10,0" Background="#A9B2C6" />
-                    </StackPanel>
-                  </Border>
-                  <StackPanel Margin="10,12,10,0">
-                    <DockPanel><Border DockPanel.Dock="Right" Width="30" Height="12" CornerRadius="6" Background="#0A66E8" /><Border Width="50" Height="8" CornerRadius="4" Background="#1D1D1F" HorizontalAlignment="Left" /></DockPanel>
-                    <Border Height="26" Margin="0,9,0,0" CornerRadius="8" Background="White" /><Border Height="26" Margin="0,5,0,0" CornerRadius="8" Background="White" />
-                  </StackPanel>
-                </DockPanel>
-              </Border>
-            </RadioButton.Tag>
+            <RadioButton.Tag><Control Template="{StaticResource LookPicture.Clear}" Focusable="False" /></RadioButton.Tag>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="{DynamicResource S.settings.look.clear}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
               <Border CornerRadius="{DynamicResource R.4}" Background="{DynamicResource AccentBg}" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
