@@ -93,7 +93,10 @@ public sealed class QuotaAccountViewModel : ObservableObject
     public IReadOnlyList<QuotaMeterViewModel> Meters { get; private set; } = Array.Empty<QuotaMeterViewModel>();
     /// <summary>Whether there is something to show outside the page: configured, permitted and answered.</summary>
     public bool HasData => Meters.Count > 0;
-    public string Plan => _data?.Plan ?? "";
+    /// <summary>As the service calls it, e.g. "Pro" or "Max".</summary>
+    public string Plan => _data?.Plan is { Length: > 0 } plan ? char.ToUpperInvariant(plan[0]) + plan[1..].Replace('_', ' ') : "";
+    /// <summary>For the pet: the name, and the plan where it is known.</summary>
+    public string FullName => HasPlan ? $"{Name} · {Plan}" : Name;
     public bool HasPlan => Plan.Length > 0;
     public string Problem => _answer?.Problem ?? "";
     public bool HasProblem => Problem.Length > 0;
@@ -297,7 +300,7 @@ public sealed class QuotaViewModel : LocalizedObject
 
     // ── watching ─────────────────────────────────────────────────────────────
     /// <summary>What is known about each account, for <see cref="QuotaWatch"/>.</summary>
-    public IEnumerable<(string Id, string Name, IReadOnlyList<QuotaMeterViewModel> Meters)> Known => Accounts.Select(a => (a.Account.Id, a.Name, a.Meters));
+    public IEnumerable<(string Id, string Name, IReadOnlyList<QuotaMeterViewModel> Meters)> Known => Accounts.Select(a => (a.Account.Id, a.FullName, a.Meters));
 
     /// <summary>Tells it at once; set by the shell. False when nothing is known.</summary>
     public Func<Task<bool>>? TellNow { get; set; }

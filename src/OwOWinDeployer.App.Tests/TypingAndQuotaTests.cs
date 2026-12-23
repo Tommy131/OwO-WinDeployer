@@ -68,6 +68,26 @@ public class TypingAndQuotaTests
         Assert.Null(meter.PerMinute(Start.AddSeconds(60)));           // a new stretch; the break does not count
     }
 
+    [Theory]
+    [InlineData("""{"loggedIn":true,"email":"someone@example.com","orgName":"Someone","subscriptionType":"pro"}""", "pro")]
+    [InlineData("""{"loggedIn":true,"authMethod":"api_key","subscriptionType":null}""", "")]
+    [InlineData("""{"loggedIn":false}""", "")]
+    [InlineData("[]", "")]
+    [InlineData("error: unknown command 'auth'", "")]
+    [InlineData("", "")]
+    public void Claude_TellsThePlan_OrNothing(string answer, string expected) => Assert.Equal(expected, AgentQuota.ParseClaudePlan(answer));
+
+    [Theory]
+    [InlineData("pro", "Pro", "Work · Pro")]
+    [InlineData("free_workspace", "Free workspace", "Work · Free workspace")]
+    [InlineData("", "", "Work")]
+    public void Plan_IsShownWithTheName(string plan, string shown, string full)
+    {
+        var account = new QuotaAccountViewModel(new QuotaAccount { Provider = QuotaProvider.Claude, Name = "Work" });
+        account.Take(new QuotaReport(new[] { new QuotaWindow("5 h", 10, "") }, Array.Empty<QuotaBalance>(), plan));
+        Assert.Equal((shown, full, plan.Length > 0), (account.Plan, account.FullName, account.HasPlan));
+    }
+
     [Fact]
     public void Codex_ReadsWindowsAndPlan()
     {

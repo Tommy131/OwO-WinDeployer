@@ -85,7 +85,10 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <DockPanel Margin="4,3">
-                    <TextBlock Text="{Binding Name}" FontSize="13" Width="104" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Top" />
+                    <StackPanel Width="104" VerticalAlignment="Top" Background="Transparent" ToolTip="{Binding FullName}">
+                      <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Plan}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding Meters}" Focusable="False">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>

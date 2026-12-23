@@ -82,7 +82,7 @@ public sealed record QuotaReport(IReadOnlyList<QuotaWindow> Windows, IReadOnlyLi
 /// <summary>Reads how much of an AI subscription or balance is left.
 ///
 /// It never opens, reads or copies the sign-in data of Claude Code or Codex. Their vendors allow only their own programs
-/// to use it, so the installed program is asked instead: <c>claude -p /usage</c> and the documented
+/// to use it, so the installed program is asked instead: <c>claude -p /usage</c>, <c>claude auth status</c> and the documented
 /// <c>codex app-server</c>. The other services have public balance endpoints for the user's own API key.</summary>
 public static partial class AgentQuota
 {
@@ -129,8 +129,31 @@ public static partial class AgentQuota
     {
         // In a folder of its own, so that no project settings apply.
         var folder = Directory.CreateDirectory(Path.Combine(AppPaths.DataRoot, "quota")).FullName;
-        var result = await Proc.RunAsync("claude", new[] { "-p", "/usage", "--output-format", "json", "--no-session-persistence" }, folder, ct, Environment(account, "CLAUDE_CONFIG_DIR"), CliTimeoutSeconds);
-        return ParseClaude(result.StdOut);
+        var environment = Environment(account, "CLAUDE_CONFIG_DIR");
+        var plan = ReadClaudePlanAsync(folder, environment, ct);
+        var result = await Proc.RunAsync("claude", new[] { "-p", "/usage", "--output-format", "json", "--no-session-persistence" }, folder, ct, environment, CliTimeoutSeconds);
+        var report = ParseClaude(result.StdOut);
+        return report.HasData ? report with { Plan = await plan } : report;
+    }
+
+    /// <summary>The usage does not name the plan, but the sign-in status does. Never a reason to show nothing: older versions
+    /// do not know the command.</summary>
+    private static async Task<string> ReadClaudePlanAsync(string folder, Dictionary<string, string>? environment, CancellationToken ct)
+    {
+        try { return ParseClaudePlan((await Proc.RunAsync("claude", new[] { "auth", "status", "--json" }, folder, ct, environment, PlanTimeoutSeconds)).StdOut); }
+        catch (Exception) { return ""; }
+    }
+    private const int PlanTimeoutSeconds = 15;
+
+    /// <summary>Takes nothing but the plan: the answer also has the e-mail address and the organization.</summary>
+    public static string ParseClaudePlan(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("subscriptionType", out var plan) && plan.ValueKind == JsonValueKind.String ? plan.GetString()! : "";
+        }
+        catch (JsonException) { return ""; }
     }
 
     /// <summary>The answer is text for people: a title and "12% used" per limit. Unknown wording is shown as it is.</summary>
