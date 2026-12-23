@@ -20,8 +20,7 @@ public partial class TerminalView : UserControl
     public TerminalView()
     {
         InitializeComponent();
-        // The input method opens its window at the hidden box, so the box sits on the first cell.
-        Ime.Margin = new Thickness(TerminalSurface.Inset, TerminalSurface.Inset, 0, 0);
+        Surface.CursorCellChanged += PlaceIme;
         // A Border does not cut its content to its rounded corners.
         Screen.SizeChanged += (_, e) =>
         {
@@ -84,6 +83,15 @@ public partial class TerminalView : UserControl
             BindActiveSurface();
             if (_vm?.ActiveSession != null) { Surface.ReportSize(); Ime.Focus(); }
         }));
+
+    /// <summary>The input method opens its window at the hidden box, so the box goes to the terminal cursor.</summary>
+    private void PlaceIme()
+    {
+        var cell = Surface.CursorCell;
+        Canvas.SetLeft(Ime, cell.X);
+        Canvas.SetTop(Ime, cell.Y);
+        Ime.Height = cell.Height;
+    }
 
     /// <summary>The hidden IME box committed text — regular typing or a composed CJK string. Forward it to the
     /// shell, then clear the box (which re-enters here with empty text; guarded).</summary>

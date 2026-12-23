@@ -48,6 +48,11 @@ public sealed class TerminalSurface : FrameworkElement
         Unloaded += (_, _) => _timer.Stop();
     }
 
+    /// <summary>The cell of the terminal cursor, in element coordinates. The host keeps its input box there, so
+    /// the input method opens its window at the cursor.</summary>
+    internal Rect CursorCell { get; private set; }
+    internal event Action? CursorCellChanged;
+
     public void SetScreen(VtScreen screen) { _screen = screen; _lastVersion = -1; _scrollOffset = 0; InvalidateVisual(); }
 
     public bool Hacker
@@ -134,6 +139,7 @@ public sealed class TerminalSurface : FrameworkElement
 
         var frame = _screen.Snapshot(_scrollOffset);
         var cols = frame.Cols; var rows = frame.Rows;
+        TrackCursor(frame);
         dc.PushTransform(new TranslateTransform(Inset, Inset));   // the background above still fills the element
 
         for (var r = 0; r < rows; r++)
@@ -196,6 +202,28 @@ public sealed class TerminalSurface : FrameworkElement
         }
 
         dc.Pop();
+    }
+
+    private void TrackCursor(VtScreen.Frame frame)
+    {
+        var (viewCols, viewRows) = CellGrid(new Size(ActualWidth, ActualHeight));
+        var (col, row) = CursorPlace(frame, _scrollOffset, viewCols, viewRows);
+        var cell = new Rect(Inset + col * _cw, Inset + row * _ch, _cw, _ch);
+        if (cell == CursorCell) return;
+        CursorCell = cell;
+        CursorCellChanged?.Invoke();
+    }
+
+    /// <summary>Column and row of the cursor in the view, also while a program hides it: full-screen programs do
+    /// that and still expect input there. Scrolled back past the cursor, the place stays on the last row.</summary>
+    internal static (int Col, int Row) CursorPlace(VtScreen.Frame frame, int scrollOffset, int viewCols, int viewRows)
+    {
+        // A position restored after the window has shrunk can lie outside the grid.
+        var col = Math.Clamp(frame.CursorX, 0, frame.Cols - 1);
+        var row = Math.Clamp(frame.CursorY, 0, frame.Rows - 1) + Math.Clamp(scrollOffset, 0, frame.Scrollback);
+        // On the second half of a double-width character, take the first.
+        if (row < frame.Rows && col > 0 && (frame.Cells[row * frame.Cols + col].Flags & VtCell.WideCont) != 0) col--;
+        return (Math.Min(col, viewCols - 1), Math.Min(row, viewRows - 1));
     }
 
     private (Color fg, Color bg) Resolve(VtCell cell, Color defFg, Color defBg)
