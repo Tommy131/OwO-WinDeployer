@@ -6,7 +6,14 @@ Apart from the toolbox pages, these appear at the "Development & operations" lev
 ConPTY pseudo-console for PowerShell / cmd / WSL / ssh / vim, with tabs and named sessions.
 
 ## FTP server and client
-A built-in FTP/FTPS server (users and permission groups, self-signed certificate generated for you). The client connects to several servers at once, with drag and drop, batch transfers and server-to-server copy. The certificate fingerprint is pinned on first connect and a changed one is refused.
+A built-in FTP/FTPS server (users and permission groups, self-signed certificate generated for you). The client speaks SFTP, FTPS and FTP and connects to several servers at once, with drag and drop, batch transfers and server-to-server copy, also between different protocols.
+
+- “+” at the top right of a pane opens the connection dialog, where you create, save and delete connections. Double-click a saved one to log in.
+- Saved connections can be sorted into groups: drag a connection onto a group to move it, hold Ctrl to copy it. The context menu clones a connection and renames or deletes a group. The list in a pane without a server works the same way.
+- SFTP logs in with a password or a private key file. The first connection shows the fingerprint of the host key: compare it with the one from the server's administrator before you trust it. You are asked again if it changes.
+- FTPS pins the certificate fingerprint on first connect and asks when it changes.
+- When a folder is transferred, linked folders and special files inside it are skipped and noted in the protocol log. Open the link to transfer its content. Deleting a link never touches what it points to.
+- The built-in server offers FTP/FTPS only. To let others reach this computer over SFTP, enable the OpenSSH server of Windows.
 
 ## Clipboard sync
 Two machines on the same LAN share text and images. One shows a 6-digit PIN, the other enters it; the link is then encrypted with AES-256-GCM. This edition allows 2 devices.

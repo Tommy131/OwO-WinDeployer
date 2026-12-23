@@ -10,6 +10,7 @@
   "about.dep.dotnet": "The app framework and UI (Windows Presentation Foundation) the whole application runs on.",
   "about.dep.naudio": "Audio capture & DSP — powers the desktop audio waveform widget (WASAPI loopback + FFT).",
   "about.dep.avalonedit": "The code editor with line numbers and syntax highlighting used in the service-config editor.",
+  "about.dep.sshnet": "The SSH protocol behind the SFTP client on the FTP page, with cryptography from BouncyCastle (MIT).",
   "about.dep.lhm": "Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor.",
   "about.dep.speech": "System text-to-speech, used for the hardware temperature voice alerts.",
   "about.disclaimer.title": "Disclaimer & terms of use",

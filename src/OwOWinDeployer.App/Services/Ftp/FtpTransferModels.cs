@@ -55,6 +55,10 @@ public sealed record FtpConnectionSnapshot(
     string Password,
     string DisplayName)
 {
+    /// <summary>SFTP only: the private key to log in with; the password is then its passphrase.</summary>
+    public string KeyPath { get; init; } = "";
+    public bool IsSftp => TlsMode == FtpModes.Sftp;
+
     public override string ToString() => $"{DisplayName} ({UserName}@{Host}:{Port}, {TlsMode})";
 }
 

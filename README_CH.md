@@ -101,11 +101,13 @@
 - **自托管 FTP/FTPS 服务器**：自定义端口、主被动模式、TLS 加密、并发数限制
 - **用户 / 权限组管理**：精细化读写权限，MLSD 权限位预告知客户端（自动禁用无权限操作）
 - **自动签发 TLS 证书**（自签名 X.509 RSA 2048-bit，无需手动 openssl）
-- **FTP 客户端**：左右两侧都可切换为本机或任意已连接的服务器；文件和文件夹可从资源管理器拖入，也可在两侧之间拖动
+- **SFTP / FTPS / FTP 客户端**：左右两侧都可切换为本机或任意已连接的服务器；文件和文件夹可从资源管理器拖入，也可在两侧之间拖动
 - **多服务器同时连接**：上传、下载与服务器互传共用一个队列；互传经内存流式中转，不占用本地磁盘
 - **多选批量传输**：Ctrl/Shift 多选文件夹与文件，批量上传 / 下载 / 删除；资源管理器风格右键保持多选
 - **实时传输速度 + ETA**：预扫描总大小，每 0.5 秒采样刷新进度
-- **站点管理器（Saved Logins）**：保存常用登录信息，密码经 DPAPI 加密存储，快速重连
+- **连接弹窗**：打开、新建、保存、删除连接都在独立窗口里完成，不占用文件列表；保存的密码经 DPAPI 加密
+- **连接分组**：拖动移动或排序，按住 Ctrl 拖动复制，可连同登录信息克隆连接
+- **SFTP 登录**：支持密码或私钥文件（OpenSSH、PEM、PuTTY 格式）；首次连接需确认主机密钥，之后变化会提醒
 - **FTPS 证书信任锁定（TOFU）**：首次连接记录证书 SHA-256 指纹（`ftp_trust.json`），后续证书变更（MITM 迹象）自动拒绝；自签名证书照常工作
 - 15 秒连接 / TLS 超时保护；配置持久化（端口 / TLS / 编码 / 限速等）
 
@@ -988,6 +990,7 @@ owodeploy <命令> [选项]
 | [.NET 10 · WPF](https://dotnet.microsoft.com/) | 10.0 | 整个应用运行所依赖的应用框架与界面 | MIT |
 | [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | 音频采集与信号处理——驱动桌面音频波形组件（WASAPI loopback + FFT） | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | 带行号与语法高亮的代码编辑器（服务配置编辑器） | MIT |
+| [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SFTP 客户端的 SSH 协议实现（加密算法来自 BouncyCastle，MIT） | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | 硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控 | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | 系统语音合成（TTS），用于硬件温度语音告警 | MIT |
 | [smartmontools](https://www.smartmontools.org/)（`tools/smartctl.exe`） | 7.5 | 随附的独立程序，读取硬盘 SMART 信息 | GPL-2.0 |

@@ -10,6 +10,7 @@
   "about.dep.dotnet": "Das App-Framework und die Oberfläche (Windows Presentation Foundation), auf der die gesamte App läuft.",
   "about.dep.naudio": "Audioaufnahme & DSP — treibt das Desktop-Audio-Wellenform-Widget an (WASAPI-Loopback + FFT).",
   "about.dep.avalonedit": "Der Code-Editor mit Zeilennummern und Syntaxhervorhebung im Dienstkonfigurations-Editor.",
+  "about.dep.sshnet": "Das SSH-Protokoll hinter dem SFTP-Client der FTP-Seite, mit Kryptografie von BouncyCastle (MIT).",
   "about.dep.lhm": "Hardware-Sensoren (CPU/GPU-Leistung, Temperatur, Auslastung) für Systemübersicht / Temperaturüberwachung.",
   "about.dep.speech": "System-Sprachausgabe (TTS) für die Sprachwarnungen der Hardware-Temperatur.",
   "about.disclaimer.title": "Haftungsausschluss & Nutzungsbedingungen",

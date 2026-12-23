@@ -51,6 +51,7 @@ public sealed class AboutViewModel : ObservableObject
         new(".NET 10 · WPF", "10.0", "https://dotnet.microsoft.com/", "MIT", "about.dep.dotnet"),
         new("NAudio", "2.2.1", "https://github.com/naudio/NAudio", "MIT", "about.dep.naudio"),
         new("AvalonEdit", "6.3.0.90", "https://github.com/icsharpcode/AvalonEdit", "MIT", "about.dep.avalonedit"),
+        new("SSH.NET", "2026.0.1", "https://github.com/sshnet/SSH.NET", "MIT", "about.dep.sshnet"),
         new("LibreHardwareMonitorLib", "0.9.4", "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor", "MPL-2.0 / MIT", "about.dep.lhm"),
         new("System.Speech", "9.0.0", "https://www.nuget.org/packages/System.Speech", "MIT", "about.dep.speech"),
     };

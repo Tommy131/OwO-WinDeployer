@@ -19,7 +19,11 @@ public partial class FtpPaneView : UserControl
     private bool _collapseOnRelease;  // pressed inside a multi-selection: keep it until we know it is no drag
     private FtpRowVm? _dropRow;
 
-    public FtpPaneView() => InitializeComponent();
+    public FtpPaneView()
+    {
+        InitializeComponent();
+        SiteList.Opened += site => Run(Side?.Workspace.ConnectSiteCommand, site);
+    }
 
     private FtpSideViewModel? Side => DataContext as FtpSideViewModel;
 

@@ -10,6 +10,7 @@
   "about.dep.dotnet": "整个应用运行所依赖的应用框架与界面（Windows Presentation Foundation）。",
   "about.dep.naudio": "音频采集与信号处理——驱动桌面音频波形组件（WASAPI loopback + FFT）。",
   "about.dep.avalonedit": "服务配置编辑器所用的带行号与语法高亮的代码编辑器。",
+  "about.dep.sshnet": "FTP 页面 SFTP 客户端所用的 SSH 协议实现，加密算法来自 BouncyCastle（MIT）。",
   "about.dep.lhm": "硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控。",
   "about.dep.speech": "系统语音合成（TTS），用于硬件温度的语音告警。",
   "about.disclaimer.title": "免责声明与使用须知",

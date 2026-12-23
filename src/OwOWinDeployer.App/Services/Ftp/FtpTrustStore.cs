@@ -3,7 +3,8 @@ using System.Text.Json;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
-/// <summary>Trust-on-first-use (TOFU) pin store for FTPS server certificates, keyed by "host:port". The first
+/// <summary>Pin store for server identities: FTPS certificates keyed by "host:port", and SSH host keys keyed by
+/// "sftp://host:port", which are only stored after the user confirmed them. FTPS uses trust on first use: the first
 /// time a non-CA-trusted (e.g. self-signed) cert is seen for a host it is pinned — accepted and recorded; on a
 /// later connection a <em>different</em> cert for the same host is rejected (possible MITM). This keeps the
 /// self-signed-server workflow usable while still detecting interception after the first connect. Persisted to
