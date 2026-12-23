@@ -54,7 +54,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public RelayCommand RestoreCommand { get; }
     public RelayCommand RefreshCommand { get; }
     public RelayCommand ToggleUpdatesCommand { get; }
-    public RelayCommand ShowAllGroupsCommand { get; }
+    public RelayCommand ApplyProfileCommand { get; }
+    public RelayCommand ResetFilterCommand { get; }
     public RelayCommand HideAllGroupsCommand { get; }
     public RelayCommand SaveProfileCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
@@ -108,7 +109,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         RestoreCommand = new RelayCommand(_ => Restore(), _ => _snapshot != null);
         RefreshCommand = new RelayCommand(_ => RefreshRequested?.Invoke(), _ => !IsLoading);
         ToggleUpdatesCommand = new RelayCommand(_ => ToggleUpdates());
-        ShowAllGroupsCommand = new RelayCommand(_ => SetAllGroups(true));
+        ApplyProfileCommand = new RelayCommand(p => { if (p is string name) ApplyProfile(name); });
+        ResetFilterCommand = new RelayCommand(_ => ResetFilter(), _ => IsFiltering);
         HideAllGroupsCommand = new RelayCommand(_ => SetAllGroups(false));
         SaveProfileCommand = new RelayCommand(_ => SaveCurrentAsProfile(), _ => SelectedCount > 0);
         ClearSearchCommand = new RelayCommand(_ => SearchText = "");
@@ -176,10 +178,10 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                 f.Changed += OnCategoryFilterChanged;
                 CategoryFilters.Add(f);
             }
-        OnPropertyChanged(nameof(GroupFilterLabel));
+        RaiseFilterLabel();
     }
 
-    private void OnCategoryFilterChanged() { ApplyFilter(); OnPropertyChanged(nameof(GroupFilterLabel)); }
+    private void OnCategoryFilterChanged() { ApplyFilter(); RaiseFilterLabel(); }
 
     private bool CategoryFilterOn(string key)
         => CategoryFilters.FirstOrDefault(f => f.Key == key) is not { } f || f.IsChecked;
@@ -188,17 +190,37 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     {
         foreach (var f in CategoryFilters) f.SetSilently(show);
         ApplyFilter();
-        OnPropertyChanged(nameof(GroupFilterLabel));
+        RaiseFilterLabel();
     }
 
-    /// <summary>Label for the 筛选分组 dropdown — shows N/total when not all groups are shown.</summary>
-    public string GroupFilterLabel
+    private void ResetFilter()
+    {
+        InstallFilter = InstallStateFilter.All;
+        SetAllGroups(true);
+    }
+
+    private void RaiseFilterLabel()
+    {
+        OnPropertyChanged(nameof(IsFiltering));
+        OnPropertyChanged(nameof(FilterLabel));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private int GroupsShown => CategoryFilters.Count(f => f.IsChecked);
+
+    /// <summary>The filter hides something. The button is coloured then, so that a short list is not a surprise.</summary>
+    public bool IsFiltering => _installFilter != InstallStateFilter.All || GroupsShown < CategoryFilters.Count;
+
+    /// <summary>Says what is filtered, not only that something is: 「筛选」, or 「已安装 · 3/15 组」.</summary>
+    public string FilterLabel
     {
         get
         {
-            var total = CategoryFilters.Count;
-            var on = CategoryFilters.Count(f => f.IsChecked);
-            return total == 0 || on == total ? Localizer.T("install.filterGroups") : Localizer.Format("install.filterGroupsN", on, total);
+            var parts = new List<string>();
+            if (_installFilter != InstallStateFilter.All)
+                parts.Add(Localizer.T(_installFilter == InstallStateFilter.Installed ? "install.filterState.installed" : "install.filterState.notInstalled"));
+            if (GroupsShown < CategoryFilters.Count) parts.Add(Localizer.Format("install.filterGroupsN", GroupsShown, CategoryFilters.Count));
+            return parts.Count == 0 ? Localizer.T("install.filter") : string.Join(" · ", parts);
         }
     }
 
@@ -214,28 +236,23 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             OnPropertyChanged(nameof(IsFilterAll));
             OnPropertyChanged(nameof(IsFilterInstalled));
             OnPropertyChanged(nameof(IsFilterNotInstalled));
-            OnPropertyChanged(nameof(InstallFilterLabel));
+            RaiseFilterLabel();
             ApplyFilter();
         }
     }
 
-    /// <summary>RadioButton bindings for the 安装状态 popup (mutually exclusive via a shared GroupName).</summary>
+    /// <summary>RadioButton bindings for the 安装状态 part of the filter (mutually exclusive via a shared GroupName).</summary>
     public bool IsFilterAll { get => _installFilter == InstallStateFilter.All; set { if (value) InstallFilter = InstallStateFilter.All; } }
     public bool IsFilterInstalled { get => _installFilter == InstallStateFilter.Installed; set { if (value) InstallFilter = InstallStateFilter.Installed; } }
     public bool IsFilterNotInstalled { get => _installFilter == InstallStateFilter.NotInstalled; set { if (value) InstallFilter = InstallStateFilter.NotInstalled; } }
 
-    /// <summary>Label for the 安装状态 dropdown — generic when showing everything, specific once filtered.</summary>
-    public string InstallFilterLabel => (_installFilter switch
-    {
-        InstallStateFilter.Installed => Localizer.T("install.filterState.installed"),
-        InstallStateFilter.NotInstalled => Localizer.T("install.filterState.notInstalled"),
-        _ => Localizer.T("install.filterState"),
-    }) + " ▾";
-
     private bool _hideUpdates;
     public int UpdatableCount => Groups.Sum(g => g.Items.Count(i => i.HasUpdate));
     public bool HasUpdates => UpdatableCount > 0;
-    public string UpdateToggleLabel => _hideUpdates ? Localizer.Format("install.showUpdates", UpdatableCount) : Localizer.Format("install.ignoreUpdates", UpdatableCount);
+    public string UpdateToggleLabel => Localizer.T(_hideUpdates ? "install.showUpdates" : "install.ignoreUpdates");
+
+    /// <summary>The update menu, with the number of programs that have an update.</summary>
+    public string UpdateMenuLabel => HasUpdates ? Localizer.Format("install.updateMenuN", UpdatableCount) : Localizer.T("install.updateMenu");
 
     /// <summary>Label for 更新全部可更新 — every installed item with a known update, regardless of selection.</summary>
     public string UpdateAllLabel => Localizer.Format("install.updateAllUpgradable", UpdatableCount);
@@ -255,7 +272,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             foreach (var i in g.Items) i.BadgeHidden = _hideUpdates;
         OnPropertyChanged(nameof(UpdatableCount));
         OnPropertyChanged(nameof(HasUpdates));
-        OnPropertyChanged(nameof(UpdateToggleLabel));
+        OnPropertyChanged(nameof(UpdateMenuLabel));
         OnPropertyChanged(nameof(UpdateAllLabel));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -311,6 +328,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     }
 
     public int SelectedCount => Groups.Sum(g => g.Items.Count(i => i.IsSelected));
+    public bool HasSelection => SelectedCount > 0;
     public string StartLabel => Localizer.Format("install.startBtn", SelectedCount);
     public string UpdateLabel => Localizer.Format("install.updateSelected", UpdatableSelectedCount);
 
@@ -365,9 +383,9 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OnPropertyChanged(nameof(UpdateLabel));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(UpdateToggleLabel));
-        OnPropertyChanged(nameof(GroupFilterLabel));
+        OnPropertyChanged(nameof(FilterLabel));
+        OnPropertyChanged(nameof(UpdateMenuLabel));
         OnPropertyChanged(nameof(UpdateAllLabel));
-        OnPropertyChanged(nameof(InstallFilterLabel));
     }
 
     private string? _loadError;
@@ -386,13 +404,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     }
     public bool HasSearchText => !string.IsNullOrEmpty(_searchText);
 
-    private string? _selectedProfile;
-    public string? SelectedProfile
-    {
-        get => _selectedProfile;
-        set { if (Set(ref _selectedProfile, value) && value != null) ApplyProfile(value); }
-    }
-
     private void OnSelectionChanged(CategoryGroupViewModel group)
     {
         group.RaiseCount();
@@ -402,6 +413,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     private void RefreshCounts()
     {
         OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(StartLabel));
         OnPropertyChanged(nameof(UpdatableSelectedCount));
         OnPropertyChanged(nameof(UpdateLabel));

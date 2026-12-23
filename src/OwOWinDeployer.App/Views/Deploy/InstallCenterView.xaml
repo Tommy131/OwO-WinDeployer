@@ -12,9 +12,11 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Header / top bar -->
+    <!-- Header: the title with the one main action, then one row of tools. A tool with several commands is a menu: what
+         to tick, what to show, what to update. Only the way of showing the list is a plain switch, on the right. -->
     <Grid Grid.Row="0" Margin="24,18,24,8">
       <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
@@ -23,87 +25,17 @@
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
-      <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,0">
+      <StackPanel Margin="0,0,12,0">
         <TextBlock Text="{DynamicResource S.nav.installCenter}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
         <TextBlock Text="{Binding Subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>
+      <Button Grid.Column="1" Content="{Binding StartLabel}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" VerticalAlignment="Top" Command="{Binding StartCommand}" />
 
-      <!-- action buttons: full width below the title row so they fit on one line, wrapping only when truly narrow -->
-      <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,10,0,0">
-        <!-- 统一用右/下外边距（不用左边距），换行后每一行都从左侧对齐 -->
-        <WrapPanel>
-          <Button Content="{DynamicResource S.install.refresh}" Style="{StaticResource MiniButton}" Command="{Binding RefreshCommand}" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.refreshTip}" />
-          <Border Width="1" Background="{DynamicResource BorderSoft}" Margin="2,2,10,8" />
-          <Button Content="{DynamicResource S.install.selectAll}" Style="{StaticResource MiniButton}" Command="{Binding SelectAllCommand}" Margin="0,0,8,6" />
-          <Button Content="{DynamicResource S.install.invert}" Style="{StaticResource MiniButton}" Command="{Binding InvertCommand}" Margin="0,0,8,6" />
-          <Button Content="{DynamicResource S.install.restore}" Style="{StaticResource MiniButton}" Command="{Binding RestoreCommand}" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.restoreTip}" />
-          <Button Content="{DynamicResource S.install.setPath}" Style="{StaticResource MiniButton}" Click="SetPath_Click" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.setPathTip}" />
-          <Button Content="{DynamicResource S.install.saveProfile}" Style="{StaticResource MiniButton}" Command="{Binding SaveProfileCommand}" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.saveProfileTip}" />
-          <Border Width="1" Background="{DynamicResource BorderSoft}" Margin="2,2,10,8" />
-          <Button Content="{Binding UpdateLabel}" Style="{StaticResource MiniButton}" Command="{Binding UpdateSelectedCommand}" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.updateSelectedTip}" />
-          <Button Content="{Binding UpdateAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding UpdateAllUpdatableCommand}" Margin="0,0,8,6"
-                  ToolTip="{DynamicResource S.install.updateAllUpgradableTip}" />
-          <Button Content="{Binding UpdateToggleLabel}" Style="{StaticResource MiniButton}" Command="{Binding ToggleUpdatesCommand}" Margin="0,0,8,6"
-                  Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVis}}"
-                  ToolTip="{DynamicResource S.install.updatesTip}" />
-          <Border Width="1" Background="{DynamicResource BorderSoft}" Margin="2,2,10,8" />
-          <ToggleButton x:Name="GroupFilterBtn" Content="{Binding GroupFilterLabel}" Style="{StaticResource MiniToggle}" Margin="0,0,8,6"
-                        ToolTip="{DynamicResource S.install.filterGroupsTip}" />
-          <Popup PlacementTarget="{Binding ElementName=GroupFilterBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
-                 IsOpen="{Binding IsChecked, ElementName=GroupFilterBtn}">
-            <Border Style="{StaticResource PopupCard}" Padding="10" MinWidth="180">
-              <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="2,0,2,8">
-                  <TextBlock Text="{DynamicResource S.install.filterTitle}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Button Content="{DynamicResource S.install.selectAll}" Style="{StaticResource MiniButton}" Command="{Binding ShowAllGroupsCommand}" Margin="12,0,0,0" />
-                  <Button Content="{DynamicResource S.install.filterClear}" Style="{StaticResource MiniButton}" Command="{Binding HideAllGroupsCommand}" Margin="6,0,0,0" />
-                </StackPanel>
-                <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
-                  <ItemsControl ItemsSource="{Binding CategoryFilters}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked, Mode=TwoWay}" FontSize="13" Margin="2,4" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </ScrollViewer>
-              </StackPanel>
-            </Border>
-          </Popup>
-          <ToggleButton x:Name="InstallStateFilterBtn" Content="{Binding InstallFilterLabel}" Style="{StaticResource MiniToggle}" Margin="0,0,8,6"
-                        ToolTip="{DynamicResource S.install.filterStateTip}" />
-          <Popup PlacementTarget="{Binding ElementName=InstallStateFilterBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
-                 IsOpen="{Binding IsChecked, ElementName=InstallStateFilterBtn}">
-            <Border Style="{StaticResource PopupCard}" Padding="10" MinWidth="140">
-              <StackPanel>
-                <TextBlock Text="{DynamicResource S.install.filterStateTitle}" FontSize="12.5" FontWeight="SemiBold" Margin="2,0,2,8" />
-                <RadioButton Content="{DynamicResource S.install.filterState.all}" IsChecked="{Binding IsFilterAll}" GroupName="installState" Margin="2,4" />
-                <RadioButton Content="{DynamicResource S.install.filterState.installed}" IsChecked="{Binding IsFilterInstalled}" GroupName="installState" Margin="2,4" />
-                <RadioButton Content="{DynamicResource S.install.filterState.notInstalled}" IsChecked="{Binding IsFilterNotInstalled}" GroupName="installState" Margin="2,4" />
-              </StackPanel>
-            </Border>
-          </Popup>
-          <Border Width="1" Background="{DynamicResource BorderSoft}" Margin="2,2,10,8" />
-          <ToggleButton Content="{DynamicResource S.install.view.cards}" Style="{StaticResource MiniToggle}" Margin="0,0,6,6"
-                        IsChecked="{Binding IsCardView, Mode=OneWay}" Command="{Binding ShowCardsCommand}"
-                        ToolTip="{DynamicResource S.install.view.cardsTip}" />
-          <ToggleButton Content="{DynamicResource S.install.view.list}" Style="{StaticResource MiniToggle}" Margin="0,0,8,6"
-                        IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
-                        ToolTip="{DynamicResource S.install.view.listTip}" />
-        </WrapPanel>
-
-        <TextBlock Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
-      </StackPanel>
-
-      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+      <!-- 统一用右/下外边距（不用左边距），换行后每一行都从左侧对齐 -->
+      <WrapPanel Grid.Row="1" Margin="0,12,8,0">
         <!-- 搜索框（带水印 + 清除按钮） -->
-        <Grid Width="150" Height="32" ToolTip="{DynamicResource S.install.searchTip}">
+        <Grid Width="200" Height="32" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.searchTip}">
           <TextBox VerticalContentAlignment="Center" Padding="8,0,26,0"
                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
           <TextBlock Text="{DynamicResource S.install.searchWatermark}" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0"
@@ -139,25 +71,149 @@
           </Button>
         </Grid>
 
-        <!-- 预设下拉（带水印 + 说明） -->
-        <Grid Width="120" Height="32" Margin="8,0,0,0" ToolTip="{DynamicResource S.install.profileTip}">
-          <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" />
-          <TextBlock Text="{DynamicResource S.install.profileWatermark}" Foreground="{DynamicResource TextTertiary}" Margin="9,0,0,0"
-                     VerticalAlignment="Center" IsHitTestVisible="False">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Setter Property="Visibility" Value="Collapsed" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding SelectedProfile}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-        </Grid>
+        <!-- What to tick; the presets are added when the menu opens -->
+        <Button x:Name="QuickSelect" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.quickSelectTip}">
+          <Button.ContextMenu>
+          <ContextMenu Style="{StaticResource ThemedContextMenu}">
+            <MenuItem Header="{DynamicResource S.install.selectAll}" Style="{StaticResource ThemedMenuItem}" Command="{Binding SelectAllCommand}">
+              <MenuItem.Icon><TextBlock Text="&#xE8B3;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource S.install.invert}" Style="{StaticResource ThemedMenuItem}" Command="{Binding InvertCommand}">
+              <MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource S.install.restore}" Style="{StaticResource ThemedMenuItem}" Command="{Binding RestoreCommand}"
+                      ToolTip="{DynamicResource S.install.restoreTip}" ToolTipService.ShowOnDisabled="True">
+              <MenuItem.Icon><TextBlock Text="&#xE7A7;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator x:Name="PresetsAfter" Style="{StaticResource ThemedSeparator}" />
+            <Separator Style="{StaticResource ThemedSeparator}" />
+            <MenuItem Header="{DynamicResource S.install.saveProfile}" Style="{StaticResource ThemedMenuItem}" Command="{Binding SaveProfileCommand}"
+                      ToolTip="{DynamicResource S.install.saveProfileTip}" ToolTipService.ShowOnDisabled="True">
+              <MenuItem.Icon><TextBlock Text="&#xE74E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource S.install.setPath}" Style="{StaticResource ThemedMenuItem}" Click="SetPath_Click" IsEnabled="{Binding HasSelection}"
+                      ToolTip="{DynamicResource S.install.setPathTip}" ToolTipService.ShowOnDisabled="True">
+              <MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+          </ContextMenu>
+          </Button.ContextMenu>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE73A;" FontFamily="{DynamicResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Text="{DynamicResource S.install.quickSelect}" VerticalAlignment="Center" Margin="7,0,0,0" />
+            <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
+          </StackPanel>
+        </Button>
 
-        <Button Content="{Binding StartLabel}" Style="{StaticResource PrimaryButton}"
-                Margin="8,0,0,0" Command="{Binding StartCommand}" />
+        <!-- What to show -->
+        <ToggleButton x:Name="FilterButton" Height="32" Padding="12,0" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.filterTip}">
+          <ToggleButton.Style>
+            <Style TargetType="ToggleButton" BasedOn="{StaticResource MiniToggle}">
+              <Style.Triggers>
+                <!-- Only while closed: open, the look colours the button itself -->
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsFiltering}" Value="True" />
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="False" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                  <Setter Property="Background" Value="{DynamicResource AccentBg}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource InfoEdge}" />
+                </MultiDataTrigger>
+              </Style.Triggers>
+            </Style>
+          </ToggleButton.Style>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE71C;" FontFamily="{DynamicResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding FilterLabel}" VerticalAlignment="Center" Margin="7,0,0,0" />
+            <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
+          </StackPanel>
+        </ToggleButton>
+        <Popup PlacementTarget="{Binding ElementName=FilterButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               IsOpen="{Binding IsChecked, ElementName=FilterButton}">
+          <Border Style="{StaticResource PopupCard}" Padding="14,12" MinWidth="250">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterReset}" Style="{StaticResource MiniButton}" Command="{Binding ResetFilterCommand}" Margin="12,0,0,0" />
+                <TextBlock Text="{DynamicResource S.install.filterState}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <Border Style="{DynamicResource SegmentTrack}">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.install.filterState.all}" IsChecked="{Binding IsFilterAll}" GroupName="installState" />
+                  <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.install.filterState.installed}" IsChecked="{Binding IsFilterInstalled}" GroupName="installState" />
+                  <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.install.filterState.notInstalled}" IsChecked="{Binding IsFilterNotInstalled}" GroupName="installState" />
+                </StackPanel>
+              </Border>
+              <DockPanel Margin="0,14,0,6">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterClear}" Style="{StaticResource MiniButton}" Command="{Binding HideAllGroupsCommand}" Margin="12,0,0,0" ToolTip="{DynamicResource S.install.filterClearTip}" />
+                <TextBlock Text="{DynamicResource S.install.filterTitle}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding CategoryFilters}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked, Mode=TwoWay}" FontSize="13" Margin="2,4" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+        </Popup>
+
+        <!-- What to update -->
+        <Button Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.updateMenuTip}">
+          <Button.ContextMenu>
+          <ContextMenu Style="{StaticResource ThemedContextMenu}">
+            <MenuItem Header="{Binding UpdateAllLabel}" Style="{StaticResource ThemedMenuItem}" Command="{Binding UpdateAllUpdatableCommand}"
+                      ToolTip="{DynamicResource S.install.updateAllUpgradableTip}" ToolTipService.ShowOnDisabled="True">
+              <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{Binding UpdateLabel}" Style="{StaticResource ThemedMenuItem}" Command="{Binding UpdateSelectedCommand}"
+                      ToolTip="{DynamicResource S.install.updateSelectedTip}" ToolTipService.ShowOnDisabled="True">
+              <MenuItem.Icon><TextBlock Text="&#xE73A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator Style="{StaticResource ThemedSeparator}" />
+            <MenuItem Header="{Binding UpdateToggleLabel}" Style="{StaticResource ThemedMenuItem}" Command="{Binding ToggleUpdatesCommand}"
+                      Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVis}}">
+              <MenuItem.Icon><TextBlock Text="&#xE7B3;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
+          </ContextMenu>
+          </Button.ContextMenu>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE895;" FontFamily="{DynamicResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding UpdateMenuLabel}" VerticalAlignment="Center" Margin="7,0,0,0" />
+            <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+
+      <!-- How to show it -->
+      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,12,0,0">
+        <ToggleButton Style="{StaticResource MiniToggle}" Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                      IsChecked="{Binding IsCardView, Mode=OneWay}" Command="{Binding ShowCardsCommand}"
+                      ToolTip="{DynamicResource S.install.view.cardsTip}" AutomationProperties.Name="{DynamicResource S.install.view.cards}">
+          <TextBlock Text="&#xF0E2;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
+        </ToggleButton>
+        <ToggleButton Style="{StaticResource MiniToggle}" Width="34" Height="32" Padding="0" Margin="0,0,12,0"
+                      IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
+                      ToolTip="{DynamicResource S.install.view.listTip}" AutomationProperties.Name="{DynamicResource S.install.view.list}">
+          <TextBlock Text="&#xE8FD;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
+        </ToggleButton>
+        <Button Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Command="{Binding RefreshCommand}"
+                ToolTip="{DynamicResource S.install.refreshTip}" AutomationProperties.Name="{DynamicResource S.install.refreshTip}">
+          <TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="13" />
+        </Button>
       </StackPanel>
+
+      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,4" TextWrapping="Wrap">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding PathNote}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
     </Grid>
 
     <!-- Error banner -->
