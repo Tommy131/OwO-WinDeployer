@@ -25,7 +25,7 @@ public partial class PetPanelWindow : Window
         Loaded += (_, _) => { Place(pointer, ground, dpi); Activate(); Box.Focus(); };
         Deactivated += (_, _) => Finish();
         // Also when something else closes it, such as Alt+F4: losing the focus then must not close it again.
-        Closing += (_, _) => _closing = true;
+        Closing += (_, _) => { _closing = true; PutBack(); };
         PreviewKeyDown += OnKey;
         List.PreviewMouseLeftButtonUp += (_, e) =>
         {
@@ -39,6 +39,10 @@ public partial class PetPanelWindow : Window
         Shortcuts.PreviewMouseMove += OnDrag;
         Shortcuts.PreviewMouseLeftButtonUp += OnRelease;
         Shortcuts.LostMouseCapture += (_, e) => { if (ReferenceEquals(e.OriginalSource, Shortcuts)) _dragged = null; };
+        Treats.PreviewMouseLeftButtonDown += (_, e) => (_treat, _treatAt) = (Inside<Button>(e.OriginalSource) is { IsEnabled: true, DataContext: PanelTreat t } ? t : null, e.GetPosition(this));
+        Treats.PreviewMouseMove += OnTreatMove;
+        Treats.PreviewMouseLeftButtonUp += OnTreatRelease;
+        Treats.LostMouseCapture += (_, e) => { if (ReferenceEquals(e.OriginalSource, Treats)) PutBack(); };
         Shortcuts.ContextMenuOpening += OnMenu;
         // Grows upwards from the pointer: the pet usually sits at the bottom of the screen.
         SizeChanged += (_, _) => { if (IsLoaded) Place(pointer, ground, dpi); };
@@ -66,6 +70,52 @@ public partial class PetPanelWindow : Window
             default: return;
         }
         e.Handled = true;
+    }
+
+    // ── carrying a treat to the pet ──────────────────────────────────────────
+    private PanelTreat? _treat;
+    private Point _treatAt;
+    private PetTreatWindow? _carried;
+
+    private void OnTreatMove(object sender, MouseEventArgs e)
+    {
+        if (_treat is not { } treat || e.LeftButton != MouseButtonState.Pressed) return;
+        if (_carried == null)
+        {
+            var way = e.GetPosition(this) - _treatAt;
+            if (Math.Abs(way.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(way.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            _carried = new PetTreatWindow(treat.Snack);
+            _carried.Show();
+            Mouse.Capture(Treats);
+            // Out of the way of the pet, but still there: it holds the mouse until the button is let go.
+            Opacity = 0;
+            _vm.Taker?.Offer(treat.Snack);
+        }
+        if (Services.Sys.UserPresence.Pointer is { } pointer) _carried.Follow(pointer);
+    }
+
+    private void OnTreatRelease(object sender, MouseButtonEventArgs e)
+    {
+        var (treat, carried) = (_treat, _carried);
+        _treat = null;
+        if (carried == null || treat == null) return;   // a click; the button takes care of it
+        e.Handled = true;
+        _carried = null;
+        carried.Close();
+        if (Services.Sys.UserPresence.Pointer is { } pointer) _vm.Taker?.ServeAt(treat.Snack, pointer); else _vm.Taker?.Offer(null);
+        Mouse.Capture(null);
+        Finish();
+    }
+
+    /// <summary>Interrupted on the way.</summary>
+    private void PutBack()
+    {
+        _treat = null;
+        if (_carried is not { } carried) return;
+        _carried = null;
+        carried.Close();
+        _vm.Taker?.Offer(null);
+        Finish();
     }
 
     // ── changing the shortcuts ───────────────────────────────────────────────

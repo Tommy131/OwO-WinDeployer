@@ -52,10 +52,47 @@ public sealed class SettingsViewModel : LocalizedObject
         SaveCommand = new RelayCommand(_ => Save());
         ChangeLevelCommand = new RelayCommand(_ => ChangeLevelRequested?.Invoke());
         TourCommand = new RelayCommand(_ => TourRequested?.Invoke());
+        OpenCommand = new RelayCommand(p => { if (p is string section) Open(section); });
+        HomeCommand = new RelayCommand(_ => Open(""));
         RefreshIconsCommand = new RelayCommand(_ => RefreshIconsRequested?.Invoke());
         TestTtsCommand = new RelayCommand(_ => Tts.Speak(Localizer.T("tempmon.tts.test")));
         SaveProxyCommand = new RelayCommand(_ => _ = SaveProxyAsync(), _ => !_proxyTesting);
         ResetCommand = new RelayCommand(_ => ResetAll());
+    }
+
+    // ── the sections of the page ─────────────────────────────────────────────
+    /// <summary>Every card of the page: its title and the section it is in. The search leads to them; a new card belongs here too.</summary>
+    public static readonly (string TitleKey, string Section)[] Cards =
+    {
+        ("usage.settings.title", "general"), ("settings.lang.title", "general"), ("settings.autostart.title", "general"), ("settings.close.title", "general"),
+        ("settings.appearance.title", "look"), ("settings.icons.title", "look"), ("settings.termfx.title", "look"),
+        ("settings.widget.title", "widgets"), ("settings.audiowave.title", "widgets"),
+        ("settings.paths.title", "install"), ("settings.repo.title", "install"), ("settings.deploy.title", "install"), ("settings.proxy.title", "install"),
+        ("settings.tempmon.title", "monitor"),
+        ("settings.redact.title", "privacy"), ("settings.reset.title", "privacy"),
+    };
+
+    private string _section = "";
+    /// <summary>The open section; empty is the overview.</summary>
+    public string Section => _section;
+    public bool IsHome => _section.Length == 0;
+    public bool IsGeneral => _section == "general";
+    public bool IsLook => _section == "look";
+    public bool IsWidgets => _section == "widgets";
+    public bool IsInstall => _section == "install";
+    public bool IsMonitor => _section == "monitor";
+    public bool IsPrivacy => _section == "privacy";
+    public string SectionTitle => IsHome ? "" : Localizer.T("settings.section." + _section);
+    public RelayCommand OpenCommand { get; }
+    public RelayCommand HomeCommand { get; }
+
+    public void Open(string section)
+    {
+        if (section == _section) return;
+        _section = section;
+        Note = "";
+        foreach (var name in new[] { nameof(Section), nameof(IsHome), nameof(IsGeneral), nameof(IsLook), nameof(IsWidgets), nameof(IsInstall), nameof(IsMonitor), nameof(IsPrivacy), nameof(SectionTitle) }) OnPropertyChanged(name);
+        CommandManager.InvalidateRequerySuggested();
     }
 
     public RelayCommand RefreshIconsCommand { get; }
@@ -144,8 +181,8 @@ public sealed class SettingsViewModel : LocalizedObject
 
     public string LevelName => Localizer.T("usage." + (_s.UsageLevel ?? UsageLevels.Key(UsageLevel.Basic)) + ".name");
     public void RaiseLevel() => OnPropertyChanged(nameof(LevelName));
-    // Only the level name is computed text; a blanket refresh would also reach the desktop widgets bound to this object.
-    protected override void OnCultureChanged() => RaiseLevel();
+    // Little here is computed text; a blanket refresh would also reach the desktop widgets bound to this object.
+    protected override void OnCultureChanged() { RaiseLevel(); OnPropertyChanged(nameof(SectionTitle)); }
 
     private bool _restorePointBeforeApply;
     /// <summary>批量安装前创建系统还原点（持久化；安装流程读取此设置）。</summary>

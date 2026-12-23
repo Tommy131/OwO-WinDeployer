@@ -1,6 +1,6 @@
 {
   "settings.title": "Settings",
-  "settings.subtitle": "Path variables make the manifest portable across devices; redaction keywords apply on export.",
+  "settings.subtitle": "Choose a section, then change what is in it.",
   "settings.appearance.title": "Appearance · Theme",
   "settings.theme.system": "Follow system",
   "settings.theme.light": "Light",
@@ -139,5 +139,24 @@
   "settings.update.dialogTitle": "Check for updates",
   "settings.update.prerelease": "Receive preview (pre-release) updates",
   "settings.update.prereleaseDesc": "Also notify me about preview builds (e.g. v1.3.1-rc.1). Previews may be unstable. If you're already running a preview, previews are always checked.",
-  "settings.update.runningPrerelease": "You're running a preview build (pre-release). It may be less stable than a stable release — please report any issues you run into."
+  "settings.update.runningPrerelease": "You're running a preview build (pre-release). It may be less stable than a stable release — please report any issues you run into.",
+  "settings.back": "Back to all settings",
+  "settings.searchHint": "Know the name? Press Ctrl+K to go straight to any setting.",
+  "settings.section.general": "General",
+  "settings.section.general.desc": "Usage, language, startup, tray, closing the window",
+  "settings.section.look": "Appearance",
+  "settings.section.look.desc": "Theme, software icons, terminal effects",
+  "settings.section.widgets": "Desktop widgets",
+  "settings.section.widgets.desc": "Quick launch, audio waveform",
+  "settings.section.pets": "Pet and keyboard widget",
+  "settings.section.pets.desc": "Display, size, habits and music. Opens the Pet House",
+  "settings.section.install": "Install and download",
+  "settings.section.install.desc": "Path variables, repository and mirror, restore point, download proxy",
+  "settings.section.monitor": "Hardware monitoring",
+  "settings.section.monitor.desc": "Temperature alerts for CPU, GPU and disks",
+  "settings.section.privacy": "Privacy and data",
+  "settings.section.privacy.desc": "Redaction keywords, resetting all data",
+  "settings.widget.title": "Quick launch widget",
+  "settings.reset.title": "Reset",
+  "settings.reset.desc": "Deletes all settings and app data, including the pets’ memories, and restarts. You will be asked three times."
 }

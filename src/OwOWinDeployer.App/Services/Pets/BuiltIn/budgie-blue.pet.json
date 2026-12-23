@@ -6,7 +6,8 @@
   "license": "CC BY-NC-SA 4.0",
   "name": {"zh": "蓝色虎皮鹦鹉", "en": "Blue budgie", "de": "Blauer Wellensittich"},
   "about": {"zh": "害羞的小诗人，说话轻轻的", "en": "A shy little poet with a soft voice", "de": "Ein schüchterner kleiner Poet mit leiser Stimme"},
-  "temper": {"chatty": 0.7, "playful": 0.8, "sleepy": 1.1, "patience": 1.4, "likes": ["hum", "lookAround"]},
+  "temper": {"chatty": 0.7, "playful": 0.8, "sleepy": 1.1, "patience": 1.4, "appetite": 0.8, "likes": ["hum", "lookAround"]},
+  "tastes": {"loves": ["berry"], "dislikes": ["fish"]},
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#F1F4F9", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#EEF2F8", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},
@@ -175,6 +176,109 @@
       "zh": ["歌停了，心还在晃", "安静下来了……也好"],
       "en": ["The song stopped. My heart still sways", "Quiet now… that’s nice too"],
       "de": ["Das Lied ist aus. Mein Herz schwingt noch", "Jetzt ist es still… auch schön"]
+    },
+    "lifted": {
+      "zh": ["啊……风把我捡走了吗", "云……是不是离我近了一点"],
+      "en": ["Oh… did the wind pick me up?", "The clouds… are they closer now?"],
+      "de": ["Oh … hat der Wind mich aufgehoben?", "Die Wolken … sind sie jetzt näher?"]
+    },
+    "landed": {
+      "zh": ["一片羽毛，轻轻落地", "大地……原来这么温柔"],
+      "en": ["One feather, softly landing", "The earth… how gentle it is"],
+      "de": ["Eine Feder landet ganz leise", "Die Erde … wie sanft sie ist"]
+    },
+    "meal": {
+      "zh": ["一小口，就是一小节诗", "谢谢……味道暖暖的"],
+      "en": ["A little bite, a little verse", "Thank you… it tastes warm"],
+      "de": ["Ein kleiner Bissen, ein kleiner Vers", "Danke … das schmeckt ganz warm"]
+    },
+    "treat": {
+      "zh": ["这一口……是春天的味道", "你怎么知道……我悄悄喜欢它"],
+      "en": ["This bite… it tastes of spring", "How did you know… I love it in secret"],
+      "de": ["Dieser Bissen … schmeckt nach Frühling", "Woher weißt du … ich mag das heimlich"]
+    },
+    "yuck": {
+      "zh": ["对不起……我写不出赞美它的句子", "这个……可以不吃吗"],
+      "en": ["Sorry… I have no kind verse for this", "Um… may I leave this one?"],
+      "de": ["Verzeih … dafür finde ich keinen Vers", "Ähm … darf ich das lassen?"]
+    },
+    "full": {
+      "zh": ["心和肚子……都满了", "留一点空白，诗才好看"],
+      "en": ["My heart and my belly… both full", "A poem needs some empty space"],
+      "de": ["Herz und Bauch … beide voll", "Ein Gedicht braucht etwas Leere"]
+    },
+    "drink": {
+      "zh": ["像清晨的露水", "喝下一小片天空"],
+      "en": ["Like morning dew", "I drank a little piece of sky"],
+      "de": ["Wie Morgentau", "Ich hab ein Stückchen Himmel getrunken"]
+    },
+    "stroked": {
+      "zh": ["轻轻的……像风经过", "再停一会儿……好吗"],
+      "en": ["So soft… like a passing breeze", "Stay a little longer… will you?"],
+      "de": ["So sanft … wie ein Lufthauch", "Bleib noch ein wenig … ja?"]
+    },
+    "hungry": {
+      "zh": ["肚子里……有一首空空的歌", "有一点点饿……只有一点点"],
+      "en": ["There’s a hollow song… in my belly", "A little hungry… only a little"],
+      "de": ["In meinem Bauch … klingt ein leeres Lied", "Ein bisschen Hunger … nur ein bisschen"]
+    },
+    "thirsty": {
+      "zh": ["想念……一滴雨", "你的杯子……也空了吗"],
+      "en": ["I’m longing… for a drop of rain", "Is your glass… empty as well?"],
+      "de": ["Ich sehne mich … nach einem Regentropfen", "Ist dein Glas … auch leer?"]
     }
+  },
+  "diary": {
+    "met": { "zh": "今天，风把我吹到一扇窗前。窗里有光，光里有你。",
+      "en": "Today the wind left me at a window. There was light inside, and in the light, you.",
+      "de": "Heute trug mich der Wind an ein Fenster. Drinnen war Licht, und im Licht warst du." },
+    "firstLift": { "zh": "地面忽然变小了……我闭上眼睛，听见自己的心在写诗。",
+      "en": "The ground grew small… I closed my eyes and heard my heart write a poem.",
+      "de": "Der Boden wurde klein … Ich schloss die Augen und hörte mein Herz dichten." },
+    "firstStroke": { "zh": "有一只手，像云影一样经过我。我一动也没敢动。",
+      "en": "A hand passed over me like the shadow of a cloud. I did not dare to move.",
+      "de": "Eine Hand zog über mich wie ein Wolkenschatten. Ich wagte nicht, mich zu rühren." },
+    "firstDrink": { "zh": "杯子里有一小片天空。我喝下去，心里就蓝了。",
+      "en": "There was a piece of sky in the glass. I drank it, and turned blue inside.",
+      "de": "Im Glas lag ein Stück Himmel. Ich trank es, und innen wurde ich blau." },
+    "loves": { "zh": "{0}……我只写了两个字：喜欢。然后把这一页折了个角。",
+      "en": "{0}… I wrote only this: I love it. Then I folded the corner of the page.",
+      "de": "{0} … ich schrieb nur: Das liebe ich. Dann knickte ich die Ecke der Seite um." },
+    "dislikes": { "zh": "{0}不押韵。我轻轻把它放到一边。",
+      "en": "{0} does not rhyme. I set it aside, softly.",
+      "de": "{0} reimt sich nicht. Ich legte es leise beiseite." },
+    "bondKnown": { "zh": "我开始等一个声音。是你坐下来时，椅子的声音。",
+      "en": "I have begun to wait for a sound: your chair, when you sit down.",
+      "de": "Ich warte jetzt auf ein Geräusch: deinen Stuhl, wenn du dich setzt." },
+    "bondClose": { "zh": "今天没有写诗，只是看着你。好像……也算一首。",
+      "en": "No poem today. I just watched you. Perhaps… that counts as one.",
+      "de": "Heute kein Gedicht. Ich habe dich nur angesehen. Vielleicht … ist das auch eins." },
+    "bondTrusting": { "zh": "从前害怕离开树枝。现在，你的手也是一根树枝。",
+      "en": "I used to fear leaving the branch. Now your hand is a branch, too.",
+      "de": "Früher fürchtete ich, den Ast zu verlassen. Jetzt ist auch deine Hand ein Ast." },
+    "bondInseparable": { "zh": "如果把日子叠起来，每一层里都有你。",
+      "en": "If I folded all the days together, you would be in every layer.",
+      "de": "Faltete ich alle Tage zusammen, wärst du in jeder Schicht." },
+    "days": { "zh": "{0} 天。{0} 片小小的羽毛，都落在同一张桌上。",
+      "en": "{0} days. {0} little feathers, all on the same desk.",
+      "de": "{0} Tage. {0} kleine Federn, alle auf demselben Tisch." },
+    "thoughtHungry": { "zh": "肚子里空空的，像一页还没写的纸。",
+      "en": "My belly is empty, like a page not yet written.",
+      "de": "Mein Bauch ist leer, wie eine Seite, die noch keiner beschrieb." },
+    "thoughtThirsty": { "zh": "想变成一片叶子……这样就能等到露水。",
+      "en": "I wish I were a leaf… then I could wait for the dew.",
+      "de": "Ich wäre gern ein Blatt … dann könnte ich auf den Tau warten." },
+    "thoughtGlum": { "zh": "今天的云有点低。我把头埋进翅膀里，等它们过去。",
+      "en": "The clouds hang low today. I hide my head in my wing until they pass.",
+      "de": "Die Wolken hängen tief. Ich stecke den Kopf ins Gefieder, bis sie ziehen." },
+    "thoughtHappy": { "zh": "心里亮亮的……像有人在里面点了一盏灯。",
+      "en": "It is bright inside me… as if somebody had lit a lamp.",
+      "de": "In mir ist es hell … als hätte jemand eine Lampe angezündet." },
+    "thoughtFine": { "zh": "什么都没发生。这样的一天，最适合轻轻地写下来。",
+      "en": "Nothing happened. Such days are best written down softly.",
+      "de": "Nichts ist geschehen. Solche Tage schreibt man am besten ganz leise auf." },
+    "thoughtResting": { "zh": "在小窝里，把听见的键盘声，一声一声抄成雨。",
+      "en": "In the house, I copy the sound of your keys, one by one, as rain.",
+      "de": "Im Häuschen schreibe ich deine Tasten ab, eine nach der anderen, als Regen." }
   }
 }

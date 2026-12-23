@@ -9,10 +9,11 @@ using OwOWinDeployer.Core.I18n;
 namespace OwOWinDeployer.App.ViewModels.Tools;
 
 /// <summary>A pet on the page.</summary>
-public sealed record PetCard(PetDesign Design, string Note, bool IsCurrent, bool CanUse, bool CanInstall, bool CanRemove, PetEntry? Entry)
+public sealed record PetCard(PetDesign Design, string Note, bool IsCurrent, bool CanUse, bool CanInstall, bool CanRemove, PetEntry? Entry, PetStatus? Status = null)
 {
     public string Name => Design.Name;
     public string About => Design.About;
+    public bool HasStatus => Status != null;
 }
 
 /// <summary>A mood to choose when the guess was wrong.</summary>
@@ -23,13 +24,28 @@ public sealed record MoodChoice(MusicMood Mood, bool IsCurrent)
     public static string NameOf(MusicMood mood) => Localizer.T("pets.mood." + mood.ToString().ToLowerInvariant());
 }
 
-/// <summary>宠物小窝: choose the desktop pet, make one, and get the ones other people made.</summary>
+/// <summary>宠物小窝: choose the desktop pet, see how each one is, look after the pantry, change what the pet does, make one,
+/// and get the ones other people made.</summary>
 public sealed class PetsViewModel : LocalizedObject
 {
     private IReadOnlyList<PetDesign>? _offered;
+    private readonly PetCare _care;
+    private readonly Dictionary<PetDesign, PetStatus> _statuses = new();
 
-    public PetsViewModel()
+    public PetsViewModel() : this(PetCare.Shared) { }
+
+    public PetsViewModel(PetCare care)
     {
+        _care = care;
+        Shelves = Snacks.Stored.Append(Snack.Water).Select(s => new PantryShelf(s)).ToList();
+        ShowMineCommand = new RelayCommand(_ => Select(0));
+        ShowPantryCommand = new RelayCommand(_ => Select(1));
+        ShowOptionsCommand = new RelayCommand(_ => Select(2));
+        ShowMakeCommand = new RelayCommand(_ => Select(3));
+        PreviousCommand = new RelayCommand(_ => Go(-1));
+        NextCommand = new RelayCommand(_ => Go(1));
+        FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
+        _care.Changed += UpdateCare;
         UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); });
         InstallCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { PetLibrary.Install(c.Design); Use(c.Design.Id); Note = Localizer.Format("pets.installed", c.Name); }); });
         RemoveCommand = new RelayCommand(p => { if (p is PetCard { Entry: { } entry } c) Remove(entry, c.Name); });
@@ -53,13 +69,97 @@ public sealed class PetsViewModel : LocalizedObject
             if (value == null) return;
             value.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(SettingsViewModel.ShowKeyWidget) or nameof(SettingsViewModel.KeyWidgetShowPet)) OnPropertyChanged(nameof(IsHidden));
+                if (e.PropertyName is nameof(SettingsViewModel.ShowKeyWidget) or nameof(SettingsViewModel.KeyWidgetShowPet))
+                    foreach (var name in new[] { nameof(IsHidden), nameof(CanShow), nameof(IsHere) }) OnPropertyChanged(name);
             };
             ShowCommand = new RelayCommand(_ => { value.KeyWidgetShowPet = true; value.ShowKeyWidget = true; });
             Refresh();
         }
     }
     private SettingsViewModel? _settings;
+
+    // ── the parts of the page ──
+    private int _tab;
+    public bool IsMineTab => _tab == 0;
+    public bool IsPantryTab => _tab == 1;
+    public bool IsOptionsTab => _tab == 2;
+    public bool IsMakeTab => _tab == 3;
+    public RelayCommand ShowMineCommand { get; }
+    public RelayCommand ShowPantryCommand { get; }
+    public RelayCommand ShowOptionsCommand { get; }
+    public RelayCommand ShowMakeCommand { get; }
+
+    private void Select(int tab)
+    {
+        _tab = tab;
+        Note = Error = "";
+        foreach (var name in new[] { nameof(IsMineTab), nameof(IsPantryTab), nameof(IsOptionsTab), nameof(IsMakeTab) }) OnPropertyChanged(name);
+    }
+
+    // ── how they are ──
+    private readonly PetLines _lines = new(new Random());
+    private PetCard? _picked;
+    private string _says = "";
+    /// <summary>The pet on the stage. Looking at one does not choose it yet.</summary>
+    public PetCard? Picked { get => _picked; private set { if (Set(ref _picked, value)) ShowPicked(); } }
+    /// <summary>Its place in <see cref="Mine"/>.</summary>
+    public int PickedIndex
+    {
+        get => _picked == null ? 0 : Math.Max(0, Mine.ToList().IndexOf(_picked));
+        set { if (Mine.Count > 0) Picked = Mine[(value % Mine.Count + Mine.Count) % Mine.Count]; }
+    }
+    public RelayCommand PreviousCommand { get; }
+    public RelayCommand NextCommand { get; }
+    private void Go(int by) => PickedIndex += by;
+
+    /// <summary>What it says as it steps forward.</summary>
+    public string Says { get => _says; private set => Set(ref _says, value); }
+    public string PlaceText => Localizer.Format("pets.stage.place", PickedIndex + 1, Mine.Count);
+    public bool CanPick => _picked is { IsCurrent: false };
+    /// <summary>It is the chosen one, but cannot be seen.</summary>
+    public bool CanShow => _picked is { IsCurrent: true } && IsHidden;
+    public bool IsHere => _picked is { IsCurrent: true } && !IsHidden;
+
+    private void ShowPicked()
+    {
+        if (_picked is { Status: { } status } card)
+        {
+            _lines.Design = card.Design;
+            Says = _lines.Pick(status.Occasion);
+        }
+        foreach (var name in new[] { nameof(PickedIndex), nameof(PlaceText), nameof(CanPick), nameof(CanShow), nameof(IsHere) }) OnPropertyChanged(name);
+    }
+
+    public IReadOnlyList<PantryShelf> Shelves { get; }
+    public RelayCommand FeedCommand { get; }
+    /// <summary>The pet on the desktop, when it can be given something; set by the shell.</summary>
+    public Func<ITreatTaker?> Taker { get; set; } = () => null;
+    /// <summary>The one that eats.</summary>
+    public PetCard? Current => Mine.FirstOrDefault(c => c.IsCurrent);
+    public string TogetherText => Localizer.Format("pets.together", _care.Household.DaysTogether);
+    public string FeedText => Localizer.Format("pets.pantry.feed", PetLibrary.Get(_settings?.KeyWidgetPet).Name);
+    public double KeysShare => 100.0 * _care.Household.KeysTowardsSnack / PetCare.KeysForSnack;
+    public string KeysText => Localizer.Format("pets.pantry.keys", _care.Household.KeysTowardsSnack, PetCare.KeysForSnack);
+    public string DailyText => Localizer.Format("pets.pantry.daily", PetCare.DailySnacks);
+    public string TypingText => Localizer.Format("pets.pantry.typing", PetCare.KeysForSnack);
+
+    private void Feed(PantryShelf shelf)
+    {
+        Error = "";
+        if (Taker() is not { } taker) { Note = Localizer.T(Bedtime.IsNow ? "pets.pantry.asleep" : "pets.pantry.notHere"); return; }
+        if (shelf.Snack != Snack.Water && shelf.Count == 0) { Note = Localizer.T("pets.pantry.empty"); return; }
+        Note = "";
+        taker.Serve(shelf.Snack);
+    }
+
+    /// <summary>In place, so that nothing on the page is built again while somebody looks at it.</summary>
+    private void UpdateCare()
+    {
+        foreach (var card in Mine) card.Status?.Update();
+        var designs = PetLibrary.Pets.Select(p => p.Design).ToList();
+        foreach (var shelf in Shelves) shelf.Update(_care, designs);
+        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText) }) OnPropertyChanged(name);
+    }
 
     public RelayCommand UseCommand { get; }
     public RelayCommand InstallCommand { get; }
@@ -100,6 +200,8 @@ public sealed class PetsViewModel : LocalizedObject
     public void Listen()
     {
         var on = _settings?.KeyWidgetMusic == true && !IsHidden;
+        // The ones that rest recover without anything being written.
+        foreach (var card in Mine) card.Status?.Update();
         var ear = MusicEar.Shared;
         if (on) ear.AskForSong();
         var music = on ? ear.Now : null;
@@ -130,16 +232,28 @@ public sealed class PetsViewModel : LocalizedObject
     private void Refresh()
     {
         var current = PetLibrary.Get(_settings?.KeyWidgetPet).Id;
-        Mine = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p)).ToList();
+        Mine = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design))).ToList();
         var have = PetLibrary.Pets.ToDictionary(p => p.Design.Id, p => p.Design.Source);
         Offered = (_offered ?? Array.Empty<PetDesign>()).Select(d => new PetCard(d, By(d), false, false, have.GetValueOrDefault(d.Id) != d.Source, false, null)).ToList();
         Problems = string.Join("\n", PetLibrary.Problems);
-        foreach (var name in new[] { nameof(Mine), nameof(Offered), nameof(Problems), nameof(HasProblems) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(Mine), nameof(Offered), nameof(Problems), nameof(HasProblems), nameof(FeedText), nameof(Current) }) OnPropertyChanged(name);
+        Picked = Mine.FirstOrDefault(c => c.Design.Id == _picked?.Design.Id) ?? Mine.First(c => c.IsCurrent);
+        UpdateCare();
     }
+
+    private PetStatus StatusOf(PetDesign design) => _statuses.TryGetValue(design, out var status) ? status : _statuses[design] = new PetStatus(design, _care);
 
     private static string By(PetDesign d) => d.Author.Length > 0 ? Localizer.Format("pets.by", d.Author) : "";
 
-    protected override void OnCultureChanged() { Note = Error = ""; Refresh(); }
+    protected override void OnCultureChanged()
+    {
+        Note = Error = "";
+        Refresh();
+        foreach (var shelf in Shelves) shelf.RaiseAllPropertiesChanged();
+        foreach (var status in _statuses.Values) { status.Update(); status.RaiseAllPropertiesChanged(); }
+        ShowPicked();
+        base.OnCultureChanged();
+    }
 
     private void Use(string id)
     {
@@ -147,6 +261,7 @@ public sealed class PetsViewModel : LocalizedObject
         _settings.KeyWidgetPet = id;
         Note = Error = "";
         Refresh();
+        Picked = Current;
     }
 
     private void Import()

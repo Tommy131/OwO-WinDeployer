@@ -6,7 +6,8 @@
   "license": "CC BY-NC-SA 4.0",
   "name": {"zh": "虎皮鹦鹉", "en": "Budgie", "de": "Wellensittich"},
   "about": {"zh": "停不下来的话痨小太阳，好话说三遍", "en": "A ray of sunshine who never stops talking", "de": "Ein Sonnenschein, der nie aufhört zu plappern"},
-  "temper": {"chatty": 2, "playful": 1.8, "sleepy": 0.6, "patience": 1.1, "likes": ["dance", "hum"]},
+  "temper": {"chatty": 2, "playful": 1.8, "sleepy": 0.6, "patience": 1.1, "appetite": 1.2, "likes": ["dance", "hum"]},
+  "tastes": {"loves": ["greens"], "dislikes": ["fish"]},
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#FFE43A", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#E9E24A", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},
@@ -175,6 +176,109 @@
       "zh": ["再来一首！再来十首！", "没有音乐？那我来唱！啾啾啾！"],
       "en": ["One more! Ten more!", "No music? Then I’ll sing! Chirp!"],
       "de": ["Noch eins! Noch zehn!", "Keine Musik? Dann singe ich! Piep!"]
+    },
+    "lifted": {
+      "zh": ["啾啾啾？！谁谁谁！", "飞起来了飞起来了！不是我飞的！"],
+      "en": ["Chirp?! Who, who, who?!", "I’m flying! I’m flying! It’s not me doing it!"],
+      "de": ["Piep?! Wer, wer, wer?!", "Ich fliege! Ich fliege! Das bin nicht ich!"]
+    },
+    "landed": {
+      "zh": ["到站到站！吓死啾啦！", "地面地面！我好想你！"],
+      "en": ["Landed! Landed! That scared my feathers off!", "Ground! Ground! I missed you!"],
+      "de": ["Gelandet! Gelandet! Hab ich mich erschreckt!", "Boden! Boden! Ich hab dich vermisst!"]
+    },
+    "meal": {
+      "zh": ["好吃好吃好吃！", "嚼嚼嚼，还能边吃边聊！"],
+      "en": ["Yummy, yummy, yummy!", "Munch munch, I can chat while I eat!"],
+      "de": ["Lecker, lecker, lecker!", "Mampf mampf, ich kann beim Essen reden!"]
+    },
+    "treat": {
+      "zh": ["是它是它就是它！我的最爱！", "天哪天哪天哪！再来一百个！"],
+      "en": ["That’s it, that’s it! My favourite!", "Oh my, oh my! A hundred more!"],
+      "de": ["Das ist es, das ist es! Mein Liebstes!", "Oh Mann, oh Mann! Noch hundert davon!"]
+    },
+    "yuck": {
+      "zh": ["不要不要不要！拿走拿走！", "噗！这个不能吃，真的真的！"],
+      "en": ["No, no, no! Take it away!", "Pfft! That’s not food, really really!"],
+      "de": ["Nein, nein, nein! Weg damit!", "Pfui! Das ist kein Essen, echt nicht!"]
+    },
+    "full": {
+      "zh": ["圆了圆了，再吃就飞不动啦！", "饱饱饱！嗓子眼都满了！"],
+      "en": ["I’m round! One more and I can’t fly!", "Full, full, full! Up to my beak!"],
+      "de": ["Kugelrund! Noch was, und ich flieg nicht mehr!", "Satt, satt, satt! Bis zum Schnabel!"]
+    },
+    "drink": {
+      "zh": ["咕嘟咕嘟！嗓子好啦，继续说！", "水水水！喝完声音更亮！"],
+      "en": ["Gulp gulp! Throat’s fine, where was I?", "Water! Now I’m even louder!"],
+      "de": ["Gluck gluck! Stimme wieder da, wo war ich?", "Wasser! Jetzt bin ich noch lauter!"]
+    },
+    "stroked": {
+      "zh": ["左边左边！对对对！", "啾～舒服得只想说一句话！两句！"],
+      "en": ["Left, left! Yes, yes, there!", "Chirp~ so nice I’ll say just one thing! Two!"],
+      "de": ["Links, links! Ja, ja, genau da!", "Piep~ so schön, ich sag nur eins! Zwei!"]
+    },
+    "hungry": {
+      "zh": ["饿饿饿！你听，是我肚子在唱歌！", "开饭了吗？现在呢？现在呢？"],
+      "en": ["Hungry! Hear that? My tummy is singing!", "Is it dinner yet? Now? Now?"],
+      "de": ["Hunger! Hörst du? Mein Bauch singt!", "Gibt’s schon Essen? Jetzt? Jetzt?"]
+    },
+    "thirsty": {
+      "zh": ["说太多话，嗓子冒烟啦！", "喝水喝水！你也喝你也喝！"],
+      "en": ["Too much talking, my throat’s on fire!", "Water time! You too, you too!"],
+      "de": ["Zu viel geredet, mein Hals brennt!", "Trinkpause! Du auch, du auch!"]
     }
+  },
+  "diary": {
+    "met": { "zh": "新朋友新朋友新朋友！！我说了一百句话，对方全听完了！！",
+      "en": "New friend! New friend! I said a hundred things and they listened to all of it!!",
+      "de": "Neuer Freund! Neuer Freund! Ich hab hundert Sachen gesagt und alles wurde angehört!!" },
+    "firstLift": { "zh": "今天飞了！！没有用翅膀！！吓死了！但是可以再来一次吗？？",
+      "en": "I flew today!! Without wings!! Scariest thing ever! Can we do it again??",
+      "de": "Ich bin geflogen!! Ohne Flügel!! Furchtbar gruselig! Nochmal, bitte??" },
+    "firstStroke": { "zh": "被摸头了！我安静了整整三秒！三秒！破纪录了！",
+      "en": "I got petted! I was quiet for three whole seconds! Three! A record!",
+      "de": "Gestreichelt worden! Ich war ganze drei Sekunden still! Drei! Rekord!" },
+    "firstDrink": { "zh": "喝到水水啦！声音变得超级亮！你听到了吗？隔壁听到了吗？",
+      "en": "I had water! My voice is super bright now! Did you hear? Did the neighbours?",
+      "de": "Es gab Wasser! Meine Stimme ist jetzt superhell! Hast du’s gehört? Die Nachbarn auch?" },
+    "loves": { "zh": "{0}！{0}！{0}！写三遍，因为喜欢三倍！",
+      "en": "{0}! {0}! {0}! Written three times, because I love it three times as much!",
+      "de": "{0}! {0}! {0}! Dreimal geschrieben, weil ich es dreimal so sehr liebe!" },
+    "dislikes": { "zh": "{0}不行不行不行！我讲了十分钟为什么不行！",
+      "en": "{0}: no, no, no! I explained why for ten minutes!",
+      "de": "{0}: nein, nein, nein! Ich hab zehn Minuten lang erklärt, warum!" },
+    "bondKnown": { "zh": "我现在知道你什么时候会笑了！是在我讲第二个笑话的时候！",
+      "en": "I know when you laugh now! It’s at my second joke!",
+      "de": "Ich weiß jetzt, wann du lachst! Beim zweiten Witz!" },
+    "bondClose": { "zh": "今天一看到你，我就先叫了！没忍住！也不想忍！",
+      "en": "I chirped the moment I saw you! Couldn’t help it! Didn’t want to!",
+      "de": "Kaum hab ich dich gesehen, hab ich losgepiept! Ging nicht anders! Wollte auch nicht!" },
+    "bondTrusting": { "zh": "被拎起来的时候我在唱歌！一点都不怕！因为是你呀！",
+      "en": "I sang while being picked up! Not scared at all! Because it’s you!",
+      "de": "Beim Hochheben hab ich gesungen! Kein bisschen Angst! Weil du es bist!" },
+    "bondInseparable": { "zh": "最好的朋友！官方认证！我自己认证的！盖章！啾！",
+      "en": "Best friends! Officially certified! By me! Stamped! Chirp!",
+      "de": "Beste Freunde! Amtlich bestätigt! Von mir! Gestempelt! Piep!" },
+    "days": { "zh": "{0} 天了！{0} 天！我说的话加起来可以绕地球一圈！",
+      "en": "{0} days! {0}! All my words together go around the world!",
+      "de": "{0} Tage! {0}! Alle meine Wörter zusammen reichen einmal um die Welt!" },
+    "thoughtHungry": { "zh": "肚子在唱歌，我也在唱歌，我们是二重唱！快来喂合唱团！",
+      "en": "My tummy sings, I sing, it’s a duet! Please feed the choir!",
+      "de": "Mein Bauch singt, ich singe, das ist ein Duett! Bitte den Chor füttern!" },
+    "thoughtThirsty": { "zh": "讲话讲到嗓子冒烟！字面意思！水水在哪里！",
+      "en": "I talked until my throat smoked! Literally! Where’s the water!",
+      "de": "Geredet, bis der Hals qualmt! Wirklich! Wo ist das Wasser!" },
+    "thoughtGlum": { "zh": "今天只讲了四十句……有点提不起劲。你来陪我讲第四十一句嘛。",
+      "en": "Only forty sentences today… not in the mood. Help me with number forty-one?",
+      "de": "Heute nur vierzig Sätze … keine rechte Lust. Hilfst du mir beim einundvierzigsten?" },
+    "thoughtHappy": { "zh": "开心开心开心！开心得把羽毛都抖蓬了！",
+      "en": "Happy, happy, happy! So happy my feathers went all fluffy!",
+      "de": "Fröhlich, fröhlich, fröhlich! So fröhlich, dass alle Federn abstehen!" },
+    "thoughtFine": { "zh": "今天也有好多话想说！第一句：早！第二句：你真好！剩下的明天写！",
+      "en": "So much to say today! One: hi! Two: you’re great! The rest tomorrow!",
+      "de": "So viel zu erzählen! Erstens: hallo! Zweitens: du bist toll! Der Rest morgen!" },
+    "thoughtResting": { "zh": "在小窝里和影子聊天！影子很会听！但是没有你会听！",
+      "en": "Chatting with my shadow in the house! It listens well! You listen better!",
+      "de": "Ich plaudere im Häuschen mit meinem Schatten! Er hört gut zu! Du noch besser!" }
   }
 }

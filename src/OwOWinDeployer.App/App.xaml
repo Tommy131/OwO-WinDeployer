@@ -50,6 +50,11 @@
       <SolidColorBrush x:Key="WarnFg" Color="#9A5B00" />
       <SolidColorBrush x:Key="WarnBg" Color="#FBEFDD" />
       <SolidColorBrush x:Key="NavBg" Color="#FBFBF9" />
+      <SolidColorBrush x:Key="Rose" Color="#BE3F69" />
+      <SolidColorBrush x:Key="PaperBg" Color="#FFFBF0" />
+      <SolidColorBrush x:Key="PaperLine" Color="#E9DEC6" />
+      <SolidColorBrush x:Key="PaperInk" Color="#4B3F33" />
+      <SolidColorBrush x:Key="PaperSoft" Color="#75654F" />
       <!-- Traffic light: fills for bars (at least 3:1 on a card). Caution is a yellow, apart from the amber WarnFg. -->
       <SolidColorBrush x:Key="OkFill" Color="#24A148" />
       <SolidColorBrush x:Key="CautionFill" Color="#B28600" />

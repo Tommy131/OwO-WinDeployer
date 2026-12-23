@@ -1,6 +1,6 @@
 {
   "settings.title": "Einstellungen",
-  "settings.subtitle": "Pfadvariablen machen das Manifest geräteübergreifend nutzbar; Schwärzungs-Schlüsselwörter greifen beim Export.",
+  "settings.subtitle": "Wählen Sie einen Bereich und passen Sie die Optionen darin an.",
   "settings.appearance.title": "Darstellung · Design",
   "settings.theme.system": "System folgen",
   "settings.theme.light": "Hell",
@@ -139,5 +139,24 @@
   "settings.update.dialogTitle": "Nach Updates suchen",
   "settings.update.prerelease": "Vorabversionen (Pre-release) beziehen",
   "settings.update.prereleaseDesc": "Auch über Vorschau-Builds benachrichtigen (z. B. v1.3.1-rc.1). Vorschauversionen können instabil sein. Wenn du bereits eine Vorschau nutzt, werden Vorschauen immer geprüft.",
-  "settings.update.runningPrerelease": "Du nutzt einen Vorschau-Build (Pre-release). Er ist möglicherweise weniger stabil als eine stabile Version — melde auftretende Probleme bitte."
+  "settings.update.runningPrerelease": "Du nutzt einen Vorschau-Build (Pre-release). Er ist möglicherweise weniger stabil als eine stabile Version — melde auftretende Probleme bitte.",
+  "settings.back": "Zurück zur Übersicht",
+  "settings.searchHint": "Sie kennen den Namen? Mit Strg+K kommen Sie direkt zu jeder Einstellung.",
+  "settings.section.general": "Allgemein",
+  "settings.section.general.desc": "Nutzung, Sprache, Autostart, Infobereich, Schließen des Fensters",
+  "settings.section.look": "Darstellung",
+  "settings.section.look.desc": "Design, Software-Symbole, Terminal-Effekte",
+  "settings.section.widgets": "Desktop-Widgets",
+  "settings.section.widgets.desc": "Schnellstart, Audio-Wellenform",
+  "settings.section.pets": "Tier und Tastatur-Widget",
+  "settings.section.pets.desc": "Anzeige, Größe, Gewohnheiten und Musik. Öffnet das Tierhaus",
+  "settings.section.install": "Installation und Download",
+  "settings.section.install.desc": "Pfadvariablen, Repository und Mirror, Wiederherstellungspunkt, Proxy",
+  "settings.section.monitor": "Hardware-Überwachung",
+  "settings.section.monitor.desc": "Temperaturwarnungen für CPU, GPU und Laufwerke",
+  "settings.section.privacy": "Datenschutz und Daten",
+  "settings.section.privacy.desc": "Schwärzungsbegriffe, alle Daten zurücksetzen",
+  "settings.widget.title": "Schnellstart-Widget",
+  "settings.reset.title": "Zurücksetzen",
+  "settings.reset.desc": "Löscht alle Einstellungen und App-Daten, auch die Erinnerungen der Tiere, und startet neu. Sie werden dreimal gefragt."
 }

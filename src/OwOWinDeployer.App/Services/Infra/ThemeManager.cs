@@ -40,6 +40,11 @@ public static class ThemeManager
         ("FailFill",      "#DA1E28", "#FA4D56"),
         ("Scrim",         "#40000000", "#99000000"),   // behind in-window overlays
         ("NavBg",         "#FBFBF9", "#232323"),
+        ("Rose",          "#BE3F69", "#F27FA3"),   // friendship
+        ("PaperBg",       "#FFFBF0", "#2D2923"),   // the diary of a pet
+        ("PaperLine",     "#E9DEC6", "#453E33"),
+        ("PaperInk",      "#4B3F33", "#EFE4D0"),
+        ("PaperSoft",     "#75654F", "#B8A88F"),
         // Frosted "material" tint for the desktop widget, layered over the real blur-behind (iOS-glass look):
         // translucent enough to see the blurred background through it, opaque enough to keep text legible.
         ("WidgetGlass",   "#99FFFFFF", "#99202024"),

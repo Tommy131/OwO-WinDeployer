@@ -8,7 +8,7 @@
 
 **An update is offered but fails?** winget cannot overwrite an install made with a different installer type. Update from inside the program.
 
-**A page is missing?** Raise the level under Settings → Usage, or search with `Ctrl+K`.
+**A page is missing?** Raise the level under Settings → General → Usage, or search with `Ctrl+K`.
 
 **The terminal page is unavailable?** It needs Windows 10 1809 or later.
 

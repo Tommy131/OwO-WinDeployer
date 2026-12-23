@@ -6,7 +6,8 @@
   "license": "CC BY-NC-SA 4.0",
   "name": {"zh": "小橘猫", "en": "Ginger cat", "de": "Rote Katze"},
   "about": {"zh": "嘴硬心软的傲娇，一天要睡很久", "en": "Proud, sleepy, and secretly fond of you", "de": "Stolz, verschlafen und dir heimlich zugetan"},
-  "temper": {"chatty": 0.8, "playful": 0.8, "sleepy": 2, "patience": 0.6, "likes": ["yawn", "stretch"]},
+  "temper": {"chatty": 0.8, "playful": 0.8, "sleepy": 2, "patience": 0.6, "appetite": 1.1, "likes": ["yawn", "stretch"]},
+  "tastes": {"loves": ["fish"], "dislikes": ["greens"]},
   "flies": false,
   "eyes": {"left": [81, 68], "size": 34, "look": 5, "lid": "#F6A24B", "dark": "#33251C", "line": "#33251C"},
   "arm": {"fill": "#EE9238", "stroke": "#FFFFFF", "hand": "#FFF4E4", "width": 19, "bulge": 0.4, "marks": "#DB7A24"},
@@ -178,6 +179,109 @@
       "zh": ["谁准你停的？", "刚才的事，不许说出去"],
       "en": ["Who said you could stop?", "Not a word about what you saw"],
       "de": ["Wer hat erlaubt aufzuhören?", "Kein Wort über das, was du gesehen hast"]
+    },
+    "lifted": {
+      "zh": ["喵嗷？！谁准你拎本喵的！", "放、放肆！我才没有在抖！"],
+      "en": ["Meow?! Who allowed you to lift me!", "H-how dare you! I am not shaking!"],
+      "de": ["Miau?! Wer hat dir das erlaubt!", "F-Frechheit! Ich zittere überhaupt nicht!"]
+    },
+    "landed": {
+      "zh": ["哼，我是自己想下来的", "……刚才抱紧你，只是怕你摔着"],
+      "en": ["Hmph. I wanted to come down anyway", "…I only held on so YOU wouldn’t fall"],
+      "de": ["Hmpf. Ich wollte sowieso runter", "… Ich hab mich nur festgehalten, damit DU nicht fällst"]
+    },
+    "meal": {
+      "zh": ["勉强能吃，给你六分", "吃是吃了，别以为我会道谢"],
+      "en": ["Edible. Six out of ten", "I ate it. Don’t expect a thank-you"],
+      "de": ["Essbar. Sechs von zehn", "Ich hab’s gegessen. Danke sag ich nicht"]
+    },
+    "treat": {
+      "zh": ["喵！……咳，我是说，还行吧", "都是我的！不许看！"],
+      "en": ["Meow! …Ahem. It’s acceptable", "All mine! Don’t look!"],
+      "de": ["Miau! … Ähem. Ganz annehmbar", "Alles meins! Nicht gucken!"]
+    },
+    "yuck": {
+      "zh": ["你管这个叫食物？", "拿走，趁我还客气"],
+      "en": ["You call this food?", "Take it away while I’m still polite"],
+      "de": ["Das nennst du Essen?", "Nimm’s weg, solange ich noch höflich bin"]
+    },
+    "full": {
+      "zh": ["饱了。碗放着，别动", "再喂就是你的错了"],
+      "en": ["I’m full. Leave the bowl", "If you feed me more, that’s on you"],
+      "de": ["Satt. Der Napf bleibt hier", "Wenn du weiterfütterst, bist du schuld"]
+    },
+    "drink": {
+      "zh": ["杯子里的水，果然比碗里的好喝", "舔一口，算给你面子"],
+      "en": ["Water from your glass does taste better", "One lick, as a favour to you"],
+      "de": ["Aus deinem Glas schmeckt’s eben besser", "Einmal schlecken, dir zuliebe"]
+    },
+    "stroked": {
+      "zh": ["咕噜……是桌子在震，不是我", "下巴。对。别停"],
+      "en": ["Purr… that was the desk, not me", "Chin. Yes. Don’t stop"],
+      "de": ["Schnurr … das war der Tisch, nicht ich", "Kinn. Ja. Weiter"]
+    },
+    "hungry": {
+      "zh": ["你是不是忘了什么很重要的事？", "我的碗空了。这是通知，不是请求"],
+      "en": ["Haven’t you forgotten something important?", "My bowl is empty. That’s a notice, not a request"],
+      "de": ["Hast du nicht etwas Wichtiges vergessen?", "Mein Napf ist leer. Das ist keine Bitte"]
+    },
+    "thirsty": {
+      "zh": ["水。要流动的那种", "你不喝，那杯我可喝了"],
+      "en": ["Water. The moving kind", "If you won’t drink that, I will"],
+      "de": ["Wasser. Das fließende", "Wenn du das nicht trinkst, trink ich es"]
     }
+  },
+  "diary": {
+    "met": { "zh": "今天收了一个新仆人。看起来笨手笨脚的，先观察几天。",
+      "en": "Acquired a new servant today. Looks clumsy. I shall observe for a few days.",
+      "de": "Heute einen neuen Diener angeschafft. Wirkt ungeschickt. Wird erst einmal beobachtet." },
+    "firstLift": { "zh": "竟敢拎本喵。我抱住那个箭头，是怕它摔坏，不是因为我怕。",
+      "en": "How dare they pick me up. I hugged that arrow so it would not break. Not because I was scared.",
+      "de": "Mich hochzuheben, unerhört. Den Pfeil habe ich umarmt, damit er nicht kaputtgeht. Nicht aus Angst." },
+    "firstStroke": { "zh": "被摸了一下。我没有躲，只是当时懒得动。记住，是懒得动。",
+      "en": "I was petted. I did not move away because I could not be bothered. Remember that.",
+      "de": "Wurde gestreichelt. Ausgewichen bin ich nicht, aus Faulheit. Bitte so merken." },
+    "firstDrink": { "zh": "仆人端来了水。温度尚可。没有打翻杯子，算是我的夸奖。",
+      "en": "The servant brought water. Temperature acceptable. I did not knock it over; that is praise.",
+      "de": "Der Diener brachte Wasser. Temperatur annehmbar. Ich habe es nicht umgeworfen, das ist ein Lob." },
+    "loves": { "zh": "{0}。……好吧，今天可以给仆人加两分。不许说出去。",
+      "en": "{0}. …Fine, two extra points for the servant. This stays between us, diary.",
+      "de": "{0}. … Na gut, zwei Extrapunkte für den Diener. Das bleibt unter uns, Tagebuch." },
+    "dislikes": { "zh": "有人把{0}放在我面前。我看了看它，又看了看那个人。",
+      "en": "Somebody put {0} in front of me. I looked at it. Then I looked at them.",
+      "de": "Jemand stellte mir {0} hin. Ich sah es an. Dann sah ich den Menschen an." },
+    "bondKnown": { "zh": "仆人今天晚坐下了十分钟。我没有在等，只是刚好看着门。",
+      "en": "The servant sat down ten minutes late. I was not waiting. I happened to look at the door.",
+      "de": "Der Diener kam zehn Minuten später. Ich habe nicht gewartet. Ich sah nur zufällig zur Tür." },
+    "bondClose": { "zh": "睡觉时挪近了一点。是那边比较暖和，跟人没有关系。",
+      "en": "I moved a little closer to sleep. It is warmer there. Nothing to do with the human.",
+      "de": "Zum Schlafen etwas näher gerückt. Dort ist es wärmer. Mit dem Menschen hat das nichts zu tun." },
+    "bondTrusting": { "zh": "现在被拎起来，我会自己找个舒服的姿势。哼，习惯了而已。",
+      "en": "When picked up, I now find a comfortable position myself. Hmph. Just habit.",
+      "de": "Beim Hochheben suche ich mir jetzt selbst eine bequeme Haltung. Hmpf. Reine Gewohnheit." },
+    "bondInseparable": { "zh": "如果有别的猫问起，我会说：那是我的人。",
+      "en": "If another cat asks, I will say: that one is mine.",
+      "de": "Falls eine andere Katze fragt, sage ich: Der Mensch da gehört mir." },
+    "days": { "zh": "第 {0} 天。我才没有数。是日历自己掉在我面前的。",
+      "en": "Day {0}. I have not been counting. The calendar fell in front of me by itself.",
+      "de": "Tag {0}. Ich habe nicht gezählt. Der Kalender fiel mir von selbst vor die Pfoten." },
+    "thoughtHungry": { "zh": "碗是空的。我坐在碗旁边，坐得很端正。希望有人能看懂。",
+      "en": "The bowl is empty. I sit beside it, very upright. I trust somebody will understand.",
+      "de": "Der Napf ist leer. Ich sitze daneben, sehr aufrecht. Hoffentlich versteht das jemand." },
+    "thoughtThirsty": { "zh": "水碗里没有活水。桌上那杯倒是不错，再等五分钟就归我了。",
+      "en": "No running water in my bowl. That glass on the desk looks good. Mine in five minutes.",
+      "de": "Kein fließendes Wasser im Napf. Das Glas auf dem Tisch sieht gut aus. In fünf Minuten gehört es mir." },
+    "thoughtGlum": { "zh": "今天不想理人。……但如果有人非要来摸一下，也不是不行。",
+      "en": "I am not talking to anybody today. …Though if somebody insisted on petting me, fine.",
+      "de": "Heute rede ich mit niemandem. … Falls jemand unbedingt streicheln will, meinetwegen." },
+    "thoughtHappy": { "zh": "咕噜咕噜。这一行划掉。我什么都没写。",
+      "en": "Purr, purr. Strike that line. I wrote nothing.",
+      "de": "Schnurr, schnurr. Diese Zeile streichen. Ich habe nichts geschrieben." },
+    "thoughtFine": { "zh": "晒太阳，睡觉，监督仆人打字。工作量很大。",
+      "en": "Sunbathing, sleeping, supervising the servant’s typing. A heavy workload.",
+      "de": "Sonnenbad, Schlafen, den Diener beim Tippen beaufsichtigen. Viel zu tun." },
+    "thoughtResting": { "zh": "在小窝里睡午觉。换别人去桌上了，听说没有我可爱。",
+      "en": "Napping in the house. Somebody else is on the desk. Less charming, I hear.",
+      "de": "Mittagsschlaf im Häuschen. Jemand anderes sitzt auf dem Tisch. Weniger charmant, wie man hört." }
   }
 }

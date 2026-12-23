@@ -6,7 +6,8 @@
   "license": "CC BY-NC-SA 4.0",
   "name": {"zh": "小仓鼠", "en": "Hamster", "de": "Hamster"},
   "about": {"zh": "胆小的囤粮大王，满脑子瓜子", "en": "A timid hoarder with seeds on the brain", "de": "Ein ängstlicher Hamsterer, der nur an Kerne denkt"},
-  "temper": {"chatty": 1.1, "playful": 1.2, "sleepy": 1.5, "patience": 0.9, "likes": ["lookAround", "stretch"]},
+  "temper": {"chatty": 1.1, "playful": 1.2, "sleepy": 1.5, "patience": 0.9, "appetite": 1.8, "likes": ["lookAround", "stretch"]},
+  "tastes": {"loves": ["seeds"], "dislikes": []},
   "flies": false,
   "eyes": {"left": [80, 62], "size": 21, "look": 2.5, "lid": "#EFC288", "dark": "#1F1A1A", "line": "#1F1A1A"},
   "arm": {"fill": "#EBB878", "stroke": "#FFFFFF", "hand": "#FFB9B7", "width": 19, "bulge": 0.5, "rest": [90, 122]},
@@ -172,6 +173,109 @@
       "zh": ["呼……跳饿了", "停了？那是不是该开饭了？"],
       "en": ["Phew… dancing makes me hungry", "It stopped? Dinner, then?"],
       "de": ["Puh… Tanzen macht hungrig", "Aus? Dann gibt’s jetzt Essen?"]
+    },
+    "lifted": {
+      "zh": ["吱——！别吃我！", "等等！我的存粮还在下面！"],
+      "en": ["Squeak! Don’t eat me!", "Wait! My supplies are still down there!"],
+      "de": ["Quiek! Friss mich nicht!", "Warte! Meine Vorräte sind noch da unten!"]
+    },
+    "landed": {
+      "zh": ["吱……腿软了，先数数瓜子还在不在", "活着……活着真好……"],
+      "en": ["Squeak… wobbly legs. Are my seeds still here?", "Alive… being alive is great…"],
+      "de": ["Quiek … weiche Knie. Sind meine Kerne noch da?", "Am Leben … am Leben sein ist toll …"]
+    },
+    "meal": {
+      "zh": ["唔唔唔（嘴里塞满了）", "半颗吃掉，半颗藏起来"],
+      "en": ["Mmf mmf mmf (cheeks full)", "Half for now, half for the hideout"],
+      "de": ["Mmpf mmpf mmpf (Backen voll)", "Die eine Hälfte jetzt, die andere ins Versteck"]
+    },
+    "treat": {
+      "zh": ["是宝藏！快，趁没人看见！", "吱吱！腮帮子要不够用了！"],
+      "en": ["Treasure! Quick, before anyone sees!", "Squeak! I need bigger cheeks!"],
+      "de": ["Ein Schatz! Schnell, bevor es wer sieht!", "Quiek! Ich brauche größere Backen!"]
+    },
+    "yuck": {
+      "zh": ["闻起来……会咬我的样子", "这个不囤，仓库不要"],
+      "en": ["It smells… like it could bite me", "Not storing that. Pantry says no"],
+      "de": ["Das riecht … als könnte es mich beißen", "Das wird nicht gebunkert. Kommt nicht rein"]
+    },
+    "full": {
+      "zh": ["两边腮帮都满了！真的满了！", "先放着，别拿走！我晚点来取！"],
+      "en": ["Both cheeks are full! Really full!", "Leave it there! I’ll fetch it later!"],
+      "de": ["Beide Backen voll! Wirklich voll!", "Lass es liegen! Ich hol’s später!"]
+    },
+    "drink": {
+      "zh": ["咕噜咕噜……这个没法藏，只能喝掉", "吨吨吨，肚子会晃！"],
+      "en": ["Glug… can’t store this, so I drink it", "Glug glug, my belly sloshes!"],
+      "de": ["Gluck … kann man nicht bunkern, also weg damit", "Gluck gluck, mein Bauch schwappt!"]
+    },
+    "stroked": {
+      "zh": ["不、不是要抓我？那……继续吧", "缩成一团，软乎乎的给你摸"],
+      "en": ["Y-you’re not catching me? Then… go on", "Rolled up into a fluffy ball for you"],
+      "de": ["D-du fängst mich nicht? Dann … weiter so", "Zusammengerollt, ganz flauschig für dich"]
+    },
+    "hungry": {
+      "zh": ["存粮告急！一级警报！", "我闻到了……你那里有吃的，对吧？"],
+      "en": ["Supplies low! Red alert!", "I can smell it… you have food, right?"],
+      "de": ["Vorräte fast leer! Großalarm!", "Ich riech’s … du hast was zu essen, oder?"]
+    },
+    "thirsty": {
+      "zh": ["吃太干了，咳咳，水……", "我的水壶空了，你的呢？"],
+      "en": ["Too many dry seeds, cough, water…", "My bottle’s empty. Is yours?"],
+      "de": ["Zu viele trockene Kerne, hust, Wasser …", "Meine Flasche ist leer. Deine auch?"]
     }
+  },
+  "diary": {
+    "met": { "zh": "来到新地方。先检查出口、角落和藏东西的位置。那个大大的人……好像不吃仓鼠。",
+      "en": "A new place. Checked exits, corners and hiding spots. The big one… does not seem to eat hamsters.",
+      "de": "Ein neuer Ort. Ausgänge, Ecken, Verstecke geprüft. Der große Mensch … frisst wohl keine Hamster." },
+    "firstLift": { "zh": "被抓走了！！我以为完了！！结果只是换了个位置。瓜子一颗没少。",
+      "en": "I was taken!! I thought it was over!! It was only a move. No seeds lost.",
+      "de": "Entführt!! Ich dachte, das war’s!! War aber nur ein Umzug. Kein Kern fehlt." },
+    "firstStroke": { "zh": "有只手过来，我装死。它摸了摸我。我继续装，因为很舒服。",
+      "en": "A hand came. I played dead. It petted me. I kept playing dead, because it was nice.",
+      "de": "Eine Hand kam. Ich stellte mich tot. Sie streichelte mich. Ich blieb tot, weil es schön war." },
+    "firstDrink": { "zh": "收到水一杯。试过藏起来，床湿了。记录：水不能囤。",
+      "en": "Received: one glass of water. Tried to hide it. Bed is wet. Note: water cannot be stored.",
+      "de": "Erhalten: ein Glas Wasser. Versteckversuch. Bett nass. Merke: Wasser kann man nicht bunkern." },
+    "loves": { "zh": "重大发现：{0}！！已在地图上画了三个圈。这一页看完请吃掉。",
+      "en": "Major discovery: {0}!! Circled three times on the map. Eat this page after reading.",
+      "de": "Große Entdeckung: {0}!! Auf der Karte dreimal eingekreist. Seite nach dem Lesen aufessen." },
+    "dislikes": { "zh": "{0}：不进仓库。理由：它看我的眼神不对。",
+      "en": "{0}: not admitted to storage. Reason: it looked at me funny.",
+      "de": "{0}: kommt nicht ins Lager. Grund: Es hat mich komisch angeguckt." },
+    "bondKnown": { "zh": "今天那个人靠近，我只躲了一半。另一半在等吃的。",
+      "en": "The human came close and I hid only half of me. The other half waited for food.",
+      "de": "Der Mensch kam näher, und ich versteckte mich nur halb. Die andere Hälfte wartete auf Essen." },
+    "bondClose": { "zh": "我把第二大的那颗存粮放在你的键盘旁边。最大的还在考虑。",
+      "en": "I left my second-biggest seed by your keyboard. Still thinking about the biggest.",
+      "de": "Mein zweitgrößter Kern liegt an deiner Tastatur. Über den größten denke ich noch nach." },
+    "bondTrusting": { "zh": "被拎起来的时候，嘴里的东西一点没掉。因为没有害怕。",
+      "en": "Nothing fell out of my cheeks when I was picked up. Because I was not afraid.",
+      "de": "Beim Hochheben fiel nichts aus den Backen. Weil ich keine Angst hatte." },
+    "bondInseparable": { "zh": "仓库的位置，我告诉你了。全世界只有你知道。",
+      "en": "I told you where my storage is. You are the only one in the world who knows.",
+      "de": "Ich habe dir verraten, wo mein Lager ist. Nur du auf der ganzen Welt weißt das." },
+    "days": { "zh": "库存盘点：已经一起 {0} 天。这个不能吃，但我也想存着。",
+      "en": "Inventory: {0} days together. Not edible, but I am keeping them anyway.",
+      "de": "Inventur: {0} gemeinsame Tage. Nicht essbar, aber ich hebe sie trotzdem auf." },
+    "thoughtHungry": { "zh": "红色警报。腮帮空了，左边空，右边也空。",
+      "en": "Red alert. Cheeks empty. Left one empty. Right one empty.",
+      "de": "Alarmstufe Rot. Backen leer. Links leer. Rechts leer." },
+    "thoughtThirsty": { "zh": "嘴巴干得像去年的瓜子壳。需要水。不多，一点点。",
+      "en": "My mouth is as dry as last year’s shells. Need water. Not much. A bit.",
+      "de": "Mein Mund ist trocken wie Schalen vom letzten Jahr. Brauche Wasser. Nur ein bisschen." },
+    "thoughtGlum": { "zh": "今天不想数粮食。你就知道有多严重了。",
+      "en": "I do not feel like counting my supplies. That is how serious it is.",
+      "de": "Heute keine Lust, Vorräte zu zählen. So ernst ist es." },
+    "thoughtHappy": { "zh": "肚子圆，仓库满，有人在。没有比这更安全的日子了。",
+      "en": "Belly round, storage full, somebody here. It does not get safer than this.",
+      "de": "Bauch rund, Lager voll, jemand da. Sicherer geht es nicht." },
+    "thoughtFine": { "zh": "今日无事。没有老鹰，没有搬家，没有打翻东西。优秀的一天。",
+      "en": "Nothing to report. No hawks, no moving house, nothing spilled. Excellent day.",
+      "de": "Keine Vorkommnisse. Kein Falke, kein Umzug, nichts verschüttet. Ausgezeichneter Tag." },
+    "thoughtResting": { "zh": "在小窝里躺着。很暖和。偷偷说，有点想出去上班。",
+      "en": "Lying in the house. Very warm. Secretly, I would not mind going to work.",
+      "de": "Ich liege im Häuschen. Sehr warm. Heimlich würde ich ganz gern arbeiten gehen." }
   }
 }

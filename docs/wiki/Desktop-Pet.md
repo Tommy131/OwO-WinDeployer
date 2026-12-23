@@ -1,11 +1,17 @@
 # Desktop pets
 
-A pet types along with you, follows the pointer with its eyes, reacts to clicks, and naps or goes for a walk while you are away. Choose one under **Tools → Pet House**.
+A pet types along with you, follows the pointer with its eyes, reacts to clicks, and naps or goes for a walk while you are away. Under **Tools → Pet House** you choose one, see how each is doing, look after the snacks and change the settings.
 
 - **Built in**: an owl, a green and a blue budgie, a hamster and a ginger cat.
 - **Character**: the owl is gentle and minds your bedtime, the green budgie never stops talking, the blue one is a shy poet, the hamster is timid and greedy, and the cat is proud and sleepy. This shows in what they say, how much they talk, how soon they nap and how many pokes they take.
+- **Pick it up**: drag it by its body. It gets a fright, hugs the pointer and dangles below it; back on the ground it checks its feet and sighs with relief. Dragging the keyboard just moves everything. Shaking makes it dizzy, picking it up again and again annoys it, and a pet that knows you well is not afraid.
+- **Feed it**: right-click it and drag a snack to its mouth, or click the snack. Each pet has something it loves and something it will not eat, which you find out by offering. What it pushes away is not lost. There is always water.
+- **Pet it**: move the pointer back and forth over it without a button.
+- **How it feels**: food, water and mood show in its behaviour, and as bars in the Pet House. Only the pet on the desktop gets hungry and thirsty, slowly, and only while you use the computer. It never gets worse than “a little hungry”. The others rest and recover.
+- **Friendship**: feeding, water and petting bring you closer, up to a daily limit, and it never goes down. Each pet has its own, and a diary in its own words with a page for each day.
+- **Pantry**: shared by all pets. You get 3 snacks the first time you meet on a day, 1 for every 1500 keys typed with the pet beside you, and 1 for each typing test. Only the number of keys is counted. Everything is kept in `data/pet-care.json` and nothing is uploaded.
 - **Move to the music**: off by default. About five seconds after music starts, the pet puts on headphones and dances. A few seconds later it guesses whether the song is cheerful, intense, calm, sentimental or sad, and moves and talks accordingly; the Pet House shows the guess. It does not understand lyrics and is sometimes wrong; click the right mood in the Pet House or in the right-click panel, and it remembers the song (as a fingerprint, not by name). It only reads what the computer plays, never the microphone, and nothing is saved or uploaded.
-- **Bedtime**: on by default. From 23:30 to 6:00 the pet sleeps in its nightcap and nothing wakes it. While you are still up, it talks in its sleep now and then to send you to bed. Turn it off or change the times in the settings.
+- **Bedtime**: on by default. From 23:30 to 6:00 the pet sleeps in its nightcap and nothing wakes it. While you are still up, it talks in its sleep now and then to send you to bed. Turn it off or change the times under Pet House → Pet settings.
 - **Right-click panel**: the six shortcuts in the middle are yours. Hold one to drag or remove it; search for a page or installed software and click + to add it.
 
 ## Make your own
@@ -96,16 +102,28 @@ The numbers in `temper` go from 0.5 to 2. An average pet has 1, which is also us
 | `chatty` | It talks more often by itself |
 | `playful` | More antics, wilder dancing |
 | `sleepy` | It naps sooner and longer |
-| `patience` | It takes more clicks to annoy |
+| `patience` | It takes more clicks to annoy, and its mood changes less |
+| `appetite` | It is hungry again sooner |
 | `likes` | Favourite antics: `lookAround`, `yawn`, `stretch`, `hum`, `dance` |
 
 For example: `"temper": { "chatty": 0.8, "sleepy": 2, "patience": 0.6, "likes": ["yawn", "stretch"] }`
+
+### Tastes
+
+`tastes` lists what it loves and what it will not eat; both may be left out or empty: `"tastes": { "loves": ["fish"], "dislikes": ["greens"] }`. There are `seeds`, `berry`, `fish`, `greens` and `cookie`. Without the field, the app derives one favourite and one dislike from the `id`, always the same.
 
 ### Lines
 
 `lines` are grouped by occasion, with up to 20 lines of up to 80 characters per language. With two or more lines for an occasion, the pet says only yours; occasions you leave out use the common lines.
 
-`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`.
+`hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`, `lifted` (picked up), `landed`, `meal`, `treat` (its favourite), `yuck` (dislikes it), `full`, `drink`, `stroked`, `hungry`, `thirsty`. The last ten need a version after 1.6.3; earlier ones refuse a file that contains them.
+
+### Diary
+
+`diary` holds what the pet writes about itself, in the first person: one text of up to 200 characters per language. What is missing uses the common texts. For example: `"diary": { "met": { "en": "Acquired a new servant today." } }`
+
+- Things that happened: `met`, `firstLift` (picked up), `firstStroke`, `firstDrink`, `loves`, `dislikes`, `bondKnown`, `bondClose`, `bondTrusting`, `bondInseparable` (closer friends), `days`. In `loves` and `dislikes`, `{0}` becomes the snack; in `days`, the number of days.
+- What it thinks right now: `thoughtHungry`, `thoughtThirsty`, `thoughtGlum`, `thoughtHappy`, `thoughtFine`, `thoughtResting` (another pet is out).
 
 ## Share it
 

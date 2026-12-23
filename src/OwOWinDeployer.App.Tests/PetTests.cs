@@ -114,6 +114,10 @@ public class PetTests
     [InlineData("\"arm\"", "\"temper\": { \"chatty\": 9 }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"temper\": { \"likes\": [\"homework\"] }, \"arm\"", "value")]
     [InlineData("\"arm\"", "\"lines\": { \"party\": {} }, \"arm\"", "unknownLines")]
+    [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"homework\"] }, \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"water\"] }, \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"tastes\": { \"loves\": [\"fish\"], \"dislikes\": [\"fish\"] }, \"arm\"", "value")]
+    [InlineData("\"arm\"", "\"diary\": { \"homework\": {} }, \"arm\"", "value")]
     [InlineData("\"Tiny\"", "\"line\\nbreak\"", "value")]
     [InlineData("{ \"format\"", "\"format\"", "json")]
     public void BadFiles_AreRefusedWithAReason(string from, string to, string reason)
@@ -185,7 +189,7 @@ public class PetTests
     {
         var guide = File.ReadAllText(Path.Combine(Root, "docs", "wiki", file));
         Assert.Equal("my-pet", PetDesign.Parse(guide.Split("```json")[1].Split("```")[0]).Id);
-        foreach (var name in Enum.GetNames<PetPart>().Select(JsonNamingPolicy.CamelCase.ConvertName).Concat(PetDesign.Occasions)) Assert.Contains($"`{name}`", guide);
+        foreach (var name in Enum.GetNames<PetPart>().Select(JsonNamingPolicy.CamelCase.ConvertName).Concat(PetDesign.Occasions).Concat(PetDesign.DiaryTopics)) Assert.Contains($"`{name}`", guide);
     }
 
     /// <summary>Runs for every pull request that touches <c>pets/</c>.</summary>

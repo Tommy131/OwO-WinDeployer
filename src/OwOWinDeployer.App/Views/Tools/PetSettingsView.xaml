@@ -1,0 +1,74 @@
+<UserControl x:Class="OwOWinDeployer.App.Views.Tools.PetSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
+             xmlns:local="clr-namespace:OwOWinDeployer.App.Views.Tools">
+  <UserControl.Resources><ResourceDictionary Source="PetHouse.xaml" /></UserControl.Resources>
+  <!-- Everything about the pet and the keyboard widget it lives on. These used to be on the settings page. -->
+  <StackPanel>
+    <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource S.pets.options.show}" Style="{StaticResource Heading}" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.show}" IsChecked="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.showDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showPet}" IsChecked="{Binding Settings.KeyWidgetShowPet}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <Grid MinHeight="44" Margin="0,8,0,0" IsEnabled="{Binding Settings.ShowKeyWidget}">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
+          <TextBlock Text="{DynamicResource S.pet.scale}" FontSize="14" VerticalAlignment="Center" />
+          <Slider Grid.Column="1" Minimum="0.5" Maximum="2" Value="{Binding Settings.KeyWidgetScale}" VerticalAlignment="Center" Margin="6,0" AutomationProperties.Name="{DynamicResource S.pet.scale}" />
+          <TextBlock Grid.Column="2" Text="{Binding Settings.KeyWidgetScaleText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.settings.audiowave.clickThrough}" IsChecked="{Binding Settings.KeyWidgetClickThrough}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pets.options.clickThroughDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource S.pets.options.habits}" Style="{StaticResource Heading}" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.bedtime}" IsChecked="{Binding Settings.KeyWidgetBedtime}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.bedtimeDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding Settings.KeyWidgetBedtime}">
+          <TextBlock Text="{DynamicResource S.pet.bedtimeFrom}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding Settings.HalfHours}" SelectedIndex="{Binding Settings.BedtimeFromIndex}" Width="92" Height="30" Margin="8,0,14,0" AutomationProperties.Name="{DynamicResource S.pet.bedtimeFrom}" />
+          <TextBlock Text="{DynamicResource S.pet.bedtimeTo}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding Settings.HalfHours}" SelectedIndex="{Binding Settings.BedtimeToIndex}" Width="92" Height="30" Margin="8,0,0,0" AutomationProperties.Name="{DynamicResource S.pet.bedtimeTo}" />
+        </StackPanel>
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.trips}" IsChecked="{Binding Settings.KeyWidgetTrips}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.tripsDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.music}" IsChecked="{Binding Settings.KeyWidgetMusic}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.musicDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <TextBlock Text="{Binding Hearing}" Style="{StaticResource Notice}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+            <StackPanel Visibility="{Binding CanTeach, Converter={StaticResource BoolToVis}}">
+              <TextBlock Text="{Binding TeachText}" Style="{StaticResource Notice}" />
+              <WrapPanel Margin="0,6,0,0">
+                <ItemsControl ItemsSource="{Binding Moods}" Focusable="False">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Margin="0,0,6,6" Padding="12,4" Content="{Binding Name}" Command="{Binding DataContext.TeachCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                        <Button.Style>
+                          <Style TargetType="Button" BasedOn="{StaticResource MiniButton}">
+                            <Style.Triggers><DataTrigger Binding="{Binding IsCurrent}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBg}" /><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="Foreground" Value="{DynamicResource Accent}" /></DataTrigger></Style.Triggers>
+                          </Style>
+                        </Button.Style>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Style="{StaticResource MiniButton}" MinHeight="32" Margin="0,0,0,6" Padding="12,4" Content="{DynamicResource S.pets.teach.forget}" Command="{Binding ForgetMoodCommand}" Visibility="{Binding IsTaught, Converter={StaticResource BoolToVis}}" />
+              </WrapPanel>
+            </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource S.pets.options.keyboard}" Style="{StaticResource Heading}" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showSpeed}" IsChecked="{Binding Settings.KeyWidgetShowSpeed}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.showSpeedDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showKeys}" IsChecked="{Binding Settings.KeyWidgetShowKeys}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.showKeysDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <TextBlock Text="{DynamicResource S.pet.privacy}" Style="{StaticResource Explain}" Margin="0,16,0,0" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
