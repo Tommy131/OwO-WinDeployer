@@ -97,7 +97,8 @@ public sealed class TrayIcon : IDisposable
             var exe = Environment.ProcessPath;
             if (!string.IsNullOrEmpty(exe))
             {
-                var ico = Icon.ExtractAssociatedIcon(exe);
+                // In the size the tray shows: the small frames are drawn for it, a larger one scaled down would blur.
+                var ico = Icon.ExtractIcon(exe, 0, WF.SystemInformation.SmallIconSize.Width) ?? Icon.ExtractAssociatedIcon(exe);
                 if (ico != null) return ico;
             }
         }

@@ -22,5 +22,10 @@
   "welcome.notice": "感谢使用 OwO! Win Deployer。本软件为免费开源社区版（Community），仅限个人学习与研究使用，禁止用作商业用途；软件不作任何担保，使用风险自负。如果它对你有帮助，欢迎给个 Star 或捐赠支持！",
   "welcome.contact.title": "联系与支持",
   "welcome.btn.ok": "知道了",
-  "welcome.btn.donate": "支持作者"
+  "welcome.btn.donate": "支持作者",
+  "logo.before": "旧图标",
+  "logo.after": "新图标",
+  "logo.title": "我们换了新图标",
+  "logo.body": "还是你熟悉的那只猫头鹰，现在它自己就是一个工具箱：提手在头顶，喙就是锁扣。程序还是同一个，功能、设置和数据都没有变。",
+  "logo.pinned": "任务栏或桌面上可能还显示旧图标，重新固定一次就会更新。"
 }

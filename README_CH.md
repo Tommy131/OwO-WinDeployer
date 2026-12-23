@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/branding/app-icon.svg" width="112" alt="OwO! Win Deployer"></p>
+
 # OwO! Win Deployer (owo-win-deployer)
 
 > [!NOTE]

@@ -1,0 +1,49 @@
+<UserControl x:Class="OwOWinDeployer.App.Views.Common.LogoChangeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The old icon steps aside and the new one is put together beside it. The parts are those of assets/branding/app-icon.svg. -->
+  <Border Background="{DynamicResource AccentBg}" CornerRadius="{DynamicResource R.12}" Padding="16,14,16,16">
+    <StackPanel>
+      <Grid Height="132" Width="380" HorizontalAlignment="Center">
+        <!-- without the wide empty margin of the old picture -->
+        <Border x:Name="Before" Width="84" Height="84" CornerRadius="18" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="40,0,0,0" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="HighQuality"
+                AutomationProperties.Name="{DynamicResource S.logo.before}">
+          <Border.RenderTransform><TransformGroup><ScaleTransform /><TranslateTransform /></TransformGroup></Border.RenderTransform>
+          <Border.Background><ImageBrush ImageSource="/OwOWinDeployer;component/app-icon-before.png" Viewbox="0.215,0.245,0.57,0.57" /></Border.Background>
+        </Border>
+        <TextBlock x:Name="Arrow" Text="&#xE72A;" FontFamily="{DynamicResource IconFont}" FontSize="20" Foreground="{DynamicResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="160,0,0,0"><TextBlock.RenderTransform><TranslateTransform /></TextBlock.RenderTransform></TextBlock>
+        <Viewbox Width="124" Height="124" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,36,0" AutomationProperties.Name="{DynamicResource S.logo.after}">
+        <Canvas Width="512" Height="512">
+          <Path x:Name="Handle" Data="M166 176 V110 C166 66 192 40 236 40 H276 C320 40 346 66 346 110 V176" StrokeThickness="38"><Path.RenderTransform><TranslateTransform /></Path.RenderTransform><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#8CC4FF" /><GradientStop Offset="1" Color="#3F8DF8" /></LinearGradientBrush></Path.Stroke></Path>
+          <Canvas x:Name="Box">
+            <Canvas.RenderTransform><ScaleTransform CenterX="256" CenterY="476" /></Canvas.RenderTransform>
+            <Path Data="M36 118 C30 80 60 68 88 92 C126 126 164 142 218 146 H294 C348 142 386 126 424 92 C452 68 482 80 476 118 V372 C476 440 440 476 372 476 H140 C72 476 36 440 36 372 Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#5AA6FF" /><GradientStop Offset="0.55" Color="#1D74F2" /><GradientStop Offset="1" Color="#0A55DC" /></LinearGradientBrush></Path.Fill></Path>
+            <Path Data="M36 298 H476 V372 C476 440 440 476 372 476 H140 C72 476 36 440 36 372 Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#1160E4" /><GradientStop Offset="1" Color="#0A3FB4" /></LinearGradientBrush></Path.Fill></Path>
+            <Path Data="M36 292 H476 V304 H36 Z" Fill="#0A3FB4" /><Path Data="M36 304 H476 V309 H36 Z" Fill="#38FFFFFF" />
+          </Canvas>
+          <Canvas x:Name="LeftEye" RenderTransformOrigin="0,0">
+            <Canvas.RenderTransform><ScaleTransform CenterX="148" CenterY="264" /></Canvas.RenderTransform>
+            <Ellipse Canvas.Left="60" Canvas.Top="176" Width="176" Height="176"><Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#FFFFFF" /><GradientStop Offset="1" Color="#E4EEFF" /></LinearGradientBrush></Ellipse.Fill></Ellipse>
+            <Ellipse Canvas.Left="108.7" Canvas.Top="217.7" Width="98.6" Height="98.6" Fill="#0B1F4B" />
+            <Ellipse Canvas.Left="160.6" Canvas.Top="232.6" Width="30" Height="30" Fill="#FFFFFF" />
+          </Canvas>
+          <Canvas x:Name="RightEye" RenderTransformOrigin="0,0">
+            <Canvas.RenderTransform><ScaleTransform CenterX="364" CenterY="264" /></Canvas.RenderTransform>
+            <Ellipse Canvas.Left="276" Canvas.Top="176" Width="176" Height="176"><Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#FFFFFF" /><GradientStop Offset="1" Color="#E4EEFF" /></LinearGradientBrush></Ellipse.Fill></Ellipse>
+            <Ellipse Canvas.Left="304.7" Canvas.Top="217.7" Width="98.6" Height="98.6" Fill="#0B1F4B" />
+            <Ellipse Canvas.Left="356.6" Canvas.Top="232.6" Width="30" Height="30" Fill="#FFFFFF" />
+          </Canvas>
+          <Canvas x:Name="Beak">
+            <Canvas.RenderTransform><ScaleTransform CenterX="256" CenterY="310" /></Canvas.RenderTransform>
+            <Path Data="M229 262 H283 C299 262 308 275 303 290 L280 354 C271 377 241 377 232 354 L209 290 C204 275 213 262 229 262 Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#FFBE55" /><GradientStop Offset="1" Color="#FF7414" /></LinearGradientBrush></Path.Fill></Path>
+            <Ellipse Canvas.Left="244" Canvas.Top="293" Width="24" Height="24" Fill="#9A3D00" /><Path Data="M250 308 H262 L265 332 H247 Z" Fill="#9A3D00" />
+          </Canvas>
+        </Canvas>
+        </Viewbox>
+      </Grid>
+      <TextBlock Text="{DynamicResource S.logo.title}" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
+      <TextBlock Text="{DynamicResource S.logo.body}" FontSize="13" LineHeight="20" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <TextBlock Text="{DynamicResource S.logo.pinned}" FontSize="12" LineHeight="18" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+    </StackPanel>
+  </Border>
+</UserControl>

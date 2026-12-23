@@ -44,6 +44,9 @@ public static class AppUserModel
     /// so it isn't on disk otherwise), used as the toast attribution icon and body logo. Null on failure.</summary>
     public static string? IconPath { get; } = EnsureIcon();
 
+    /// <summary>Raise it with a new icon, so that it also shows where this version has already run.</summary>
+    private const int IconRevision = 2;
+
     private static string? EnsureIcon()
     {
         try
@@ -55,7 +58,7 @@ public static class AppUserModel
             // keep serving the previous icon forever (it's only written when missing), and Windows would also hold
             // its own toast-image cache keyed by path. A version-stamped name misses on upgrade → regenerates from
             // the new exe icon, and the fresh path busts Windows' cache. Stale stamps are swept first.
-            var pngPath = Path.Combine(dir, $"app-{AppInfo.Version}.png");
+            var pngPath = Path.Combine(dir, $"app-{AppInfo.Version}-{IconRevision}.png");
             if (!File.Exists(pngPath))
             {
                 foreach (var stale in Directory.EnumerateFiles(dir, "app*.png"))

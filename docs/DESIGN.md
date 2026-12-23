@@ -419,6 +419,7 @@ WPF 主界面采用「左侧导航 + 顶栏 + 内容区」布局（类 WinUI Nav
 
 winget 等来源无统一图标 API，方案：
 
+- **应用图标**：源文件是 `assets/branding/app-icon.svg`（32 像素及以上）和 `app-icon-small.svg`（更小的尺寸，眼睛更大、没有细节）。修改后运行 `scripts/build-icon.ps1` 生成 `app.ico` 和 512 像素的 PNG，并把 `AppUserModel.IconRevision` 加 1，否则同版本的通知仍显示旧图标。更新后的介绍（`LogoChangeView`）放在欢迎窗口里，不另开窗口；它用同样的路径画出各个部件，测试会检查与 SVG 一致。`AppSettings.LogoChangeSeen` 保证只对老用户显示一次。
 - 仓库内置 `assets/icons/<id>.(png|svg)`，随 catalog 维护——离线可用、风格可控。
 - catalog 新增字段：`summary`（卡片简述）、`icon`（图标路径/URL）、`homepage?`（详情链接）。
 - 回退：分类色块 + 首字母；「已装」项可用 `ExtractAssociatedIcon` 从本机 exe 提取图标。
