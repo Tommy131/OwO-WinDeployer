@@ -7,7 +7,7 @@ using OwOWinDeployer.Core.Net;
 
 namespace OwOWinDeployer.App.ViewModels.Shell;
 
-public sealed class SettingsViewModel : ObservableObject
+public sealed class SettingsViewModel : LocalizedObject
 {
     private readonly AppSettings _s;
 
@@ -144,6 +144,8 @@ public sealed class SettingsViewModel : ObservableObject
 
     public string LevelName => Localizer.T("usage." + (_s.UsageLevel ?? UsageLevels.Key(UsageLevel.Basic)) + ".name");
     public void RaiseLevel() => OnPropertyChanged(nameof(LevelName));
+    // Only the level name is computed text; a blanket refresh would also reach the desktop widgets bound to this object.
+    protected override void OnCultureChanged() => RaiseLevel();
 
     private bool _restorePointBeforeApply;
     /// <summary>批量安装前创建系统还原点（持久化；安装流程读取此设置）。</summary>
