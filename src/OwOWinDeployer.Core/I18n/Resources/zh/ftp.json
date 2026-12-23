@@ -213,7 +213,7 @@
   "ftp.tab.client": "客户端",
   "ftp.tab.config": "服务端配置",
   "ftp.tab.server": "服务端",
-  "ftp.time.aboutHours": "约 {0} 小时 {1} 分",
+  "ftp.time.aboutHours": "约 {0} 时 {1} 分",
   "ftp.time.aboutMinutes": "约 {0} 分 {1} 秒",
   "ftp.time.aboutOneSecond": "约 1 秒",
   "ftp.time.aboutSeconds": "约 {0} 秒",

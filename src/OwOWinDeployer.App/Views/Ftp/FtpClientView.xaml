@@ -91,7 +91,7 @@
                 <DataTemplate><TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}" /></DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="70" />
+            <DataGridTextColumn Header="{DynamicResource S.ftp.col.size}" Binding="{Binding SizeText}" Width="76" />
             <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.progress}" Width="96">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
@@ -105,9 +105,9 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.speed}" Binding="{Binding SpeedText}" Width="76" />
-            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.eta}" Binding="{Binding EtaText}" Width="76" />
-            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.status}" Width="90">
+            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.speed}" Binding="{Binding SpeedText}" Width="84" />
+            <DataGridTextColumn Header="{DynamicResource S.ftp.transfer.eta}" Binding="{Binding EtaText}" Width="92" />
+            <DataGridTemplateColumn Header="{DynamicResource S.ftp.transfer.status}" Width="96">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText}">

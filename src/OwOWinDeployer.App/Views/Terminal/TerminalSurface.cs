@@ -18,6 +18,9 @@ public sealed class TerminalSurface : FrameworkElement
     private readonly Typeface _typeface = new(new FontFamily("Cascadia Mono, Consolas, Consolas"),
         FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private const double FontSize = 14.0;
+    /// <summary>Space between the edge of the element and the cell grid. The host cuts the surface to rounded
+    /// corners, which would take the first character of the first and last row.</summary>
+    internal const double Inset = 8;
     private double _cw = 8, _ch = 16;
     private int _cols = 80, _rows = 25;
     private long _lastVersion = -1;
@@ -84,11 +87,13 @@ public sealed class TerminalSurface : FrameworkElement
     {
         base.OnRenderSizeChanged(info);
         Measure();
-        var cols = Math.Max(2, (int)(info.NewSize.Width / _cw));
-        var rows = Math.Max(1, (int)(info.NewSize.Height / _ch));
+        var (cols, rows) = CellGrid(info.NewSize);
         if (cols != _cols || rows != _rows) { _cols = cols; _rows = rows; ViewportChanged?.Invoke(cols, rows); }
         InvalidateVisual();
     }
+
+    private (int cols, int rows) CellGrid(Size size) =>
+        (Math.Max(2, (int)((size.Width - 2 * Inset) / _cw)), Math.Max(1, (int)((size.Height - 2 * Inset) / _ch)));
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -103,8 +108,7 @@ public sealed class TerminalSurface : FrameworkElement
     {
         if (ActualWidth < 1 || ActualHeight < 1) return;
         Measure();
-        _cols = Math.Max(2, (int)(ActualWidth / _cw));
-        _rows = Math.Max(1, (int)(ActualHeight / _ch));
+        (_cols, _rows) = CellGrid(new Size(ActualWidth, ActualHeight));
         ViewportChanged?.Invoke(_cols, _rows);
     }
 
@@ -130,6 +134,7 @@ public sealed class TerminalSurface : FrameworkElement
 
         var frame = _screen.Snapshot(_scrollOffset);
         var cols = frame.Cols; var rows = frame.Rows;
+        dc.PushTransform(new TranslateTransform(Inset, Inset));   // the background above still fills the element
 
         for (var r = 0; r < rows; r++)
         {
@@ -189,6 +194,8 @@ public sealed class TerminalSurface : FrameworkElement
             var cw = idx >= 0 && idx < frame.Cells.Length && (frame.Cells[idx].Flags & VtCell.Wide) != 0 ? 2 * _cw : _cw;
             dc.DrawRectangle(new SolidColorBrush(CursorColor) { Opacity = 0.6 }, null, new Rect(cx, cy, cw, _ch));
         }
+
+        dc.Pop();
     }
 
     private (Color fg, Color bg) Resolve(VtCell cell, Color defFg, Color defBg)
