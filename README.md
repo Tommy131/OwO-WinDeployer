@@ -11,7 +11,7 @@ Replicate your entire Windows development environment, applications, and persona
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
-> **Current version: v1.6.3** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
+> **Current version: v1.7.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
 User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: [`docs/DESIGN.md`](docs/DESIGN.md) · release notes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
 
