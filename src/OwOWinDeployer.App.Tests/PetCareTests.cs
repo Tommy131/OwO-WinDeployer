@@ -526,6 +526,32 @@ public class PetCareTests
         finally { settings.KeyWidgetPet = before; }
     }
 
+    /// <summary>The words and the hint must say the same as what the pet then does.</summary>
+    [Fact]
+    public void TheHint_KnowsHowMuchStillFits()
+    {
+        var before = Localizer.Current;
+        try
+        {
+            Localizer.SetLanguage("zh");
+            var care = With("cat");
+            PetStatus At(double fed, double mood = 65) { (care.Of("cat").Fed, care.Of("cat").Watered, care.Of("cat").Mood) = (fed, 80, mood); return new PetStatus(Pet("cat"), care); }
+            foreach (var start in new[] { 20.0, 57, 80, 91 })
+            {
+                var tip = At(start).FedTip;
+                var eaten = 0;
+                while (care.Feed(Snack.Shrimp, Noon.AddHours(eaten), Day) == Serving.Eaten) { eaten++; care.Of("cat").Pantry[Snack.Shrimp] = 5; }
+                Assert.Contains($"再吃 {eaten} 份", tip);
+                Assert.Equal(Localizer.T("pets.fed.full"), new PetStatus(Pet("cat"), care).FedText);
+            }
+            Assert.Equal(Localizer.T("pets.fed.good"), At(91).FedText);
+            Assert.Contains(Localizer.T("pets.tip.fedFull"), At(92).FedTip);
+            Assert.Equal(Localizer.T("pets.mood.low"), At(80, 44).MoodText);   // as in the diary
+            Assert.Contains(Localizer.T("pets.tip.moodMissing"), At(30).MoodTip);
+        }
+        finally { Localizer.SetLanguage(before); }
+    }
+
     /// <summary>A setting that is moved or added must stay findable: the search uses the same list.</summary>
     [Fact]
     public void EverySettingsCard_IsInTheListForTheSearch_UnderItsSection()

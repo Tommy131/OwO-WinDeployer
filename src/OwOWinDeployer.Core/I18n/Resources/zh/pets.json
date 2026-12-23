@@ -247,5 +247,15 @@
   "pets.bond.rulesNote": "每天最多增加 {0}、减少 {1}。已经到达的阶段不会倒退；离开多久都不会扣。脾气急的宠物更容易烦。",
   "pets.bond.every": "每 {0} 分钟计一次",
   "pets.speed.keys": "{0} 键/分",
-  "pets.speed.words": "{0} WPM"
+  "pets.speed.words": "{0} WPM",
+  "pets.fed.full": "吃不下啦",
+  "pets.watered.full": "喝饱啦",
+  "pets.tip.level": "{0} {1} / 100",
+  "pets.tip.fed": "还能再吃 {0} 份，之后就吃不下了。",
+  "pets.tip.fedFull": "再喂它会先拒绝，一直喂会惹它烦。",
+  "pets.tip.watered": "还能再喝 {0} 杯，之后就喝不下了。",
+  "pets.tip.wateredFull": "再递水它会先拒绝，一直递会惹它烦。",
+  "pets.tip.mood": "{0} {1} / 100，平时会慢慢回到 {2} 左右。",
+  "pets.tip.moodBetter": "喂食、摸头、陪它玩，会让它更开心。",
+  "pets.tip.moodMissing": "它饿了或渴了，心情会越来越差。"
 }

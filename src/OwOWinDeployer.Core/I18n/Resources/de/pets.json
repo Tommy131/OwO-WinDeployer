@@ -247,5 +247,15 @@
   "pets.bond.rulesNote": "Höchstens {0} Gewinn und {1} Verlust am Tag. Eine erreichte Stufe bleibt, und Abwesenheit kostet nie etwas. Ungeduldige Tiere sind schneller genervt.",
   "pets.bond.every": "zählt alle {0} Minuten",
   "pets.speed.keys": "{0} Anschläge/Min.",
-  "pets.speed.words": "{0} WPM"
+  "pets.speed.words": "{0} WPM",
+  "pets.fed.full": "Pappsatt",
+  "pets.watered.full": "Genug getrunken",
+  "pets.tip.level": "{0} {1} / 100",
+  "pets.tip.fed": "Noch {0}-mal füttern, dann ist es satt.",
+  "pets.tip.fedFull": "Jetzt lehnt es ab. Wer weiter anbietet, geht ihm auf die Nerven.",
+  "pets.tip.watered": "Noch {0}-mal trinken, dann hat es genug.",
+  "pets.tip.wateredFull": "Jetzt lehnt es ab. Wer weiter anbietet, geht ihm auf die Nerven.",
+  "pets.tip.mood": "{0} {1} / 100. Von selbst pendelt sie sich bei etwa {2} ein.",
+  "pets.tip.moodBetter": "Futter, Streicheln und Spielen heben sie.",
+  "pets.tip.moodMissing": "Es hat Hunger oder Durst, das drückt auf die Laune."
 }

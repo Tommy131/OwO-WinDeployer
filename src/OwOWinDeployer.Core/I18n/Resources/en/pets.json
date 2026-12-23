@@ -247,5 +247,15 @@
   "pets.bond.rulesNote": "At most {0} gained and {1} lost a day. A stage once reached is kept, and being away never costs anything. Impatient pets are annoyed sooner.",
   "pets.bond.every": "counts every {0} minutes",
   "pets.speed.keys": "{0} keys/min",
-  "pets.speed.words": "{0} WPM"
+  "pets.speed.words": "{0} WPM",
+  "pets.fed.full": "Completely full",
+  "pets.watered.full": "Had plenty",
+  "pets.tip.level": "{0} {1} / 100",
+  "pets.tip.fed": "It can eat {0} more, then it is full.",
+  "pets.tip.fedFull": "It will say no now. Go on offering and it gets annoyed.",
+  "pets.tip.watered": "Drinks before it has had enough: {0}.",
+  "pets.tip.wateredFull": "It will say no now. Go on offering and it gets annoyed.",
+  "pets.tip.mood": "{0} {1} / 100. It settles at about {2} by itself.",
+  "pets.tip.moodBetter": "Food, petting and playing cheer it up.",
+  "pets.tip.moodMissing": "It is hungry or thirsty, which spoils its mood."
 }

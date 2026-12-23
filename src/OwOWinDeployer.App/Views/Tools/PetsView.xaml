@@ -101,25 +101,25 @@
               <StackPanel>
                 <TextBlock Text="{DynamicResource S.pets.now}" Style="{StaticResource Heading}" />
                 <UniformGrid Columns="3" Margin="0,16,0,0">
-                      <StackPanel HorizontalAlignment="Center">
+                      <StackPanel HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding FedTip}">
                         <Grid>
-                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding FedText}" />
+                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Fed, Mode=OneWay}" Foreground="{StaticResource FedFill}" AutomationProperties.Name="{DynamicResource S.pets.fed}" AutomationProperties.HelpText="{Binding FedTip}" />
                           <pet:SnackPicture Kind="{Binding Food}" Width="30" Height="30" />
                         </Grid>
                         <TextBlock Text="{DynamicResource S.pets.fed}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding FedText}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </StackPanel>
-                      <StackPanel HorizontalAlignment="Center">
+                      <StackPanel HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding WateredTip}">
                         <Grid>
-                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding WateredText}" />
+                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Watered, Mode=OneWay}" Foreground="{StaticResource WateredFill}" AutomationProperties.Name="{DynamicResource S.pets.watered}" AutomationProperties.HelpText="{Binding WateredTip}" />
                           <pet:SnackPicture Kind="Water" Width="30" Height="30" />
                         </Grid>
                         <TextBlock Text="{DynamicResource S.pets.watered}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding WateredText}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </StackPanel>
-                      <StackPanel HorizontalAlignment="Center">
+                      <StackPanel HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding MoodTip}">
                         <Grid>
-                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Mood, Mode=OneWay}" Foreground="{StaticResource MoodFill}" AutomationProperties.Name="{DynamicResource S.pets.mood}" AutomationProperties.HelpText="{Binding MoodText}" />
+                          <ProgressBar Style="{StaticResource Ring}" Value="{Binding Mood, Mode=OneWay}" Foreground="{StaticResource MoodFill}" AutomationProperties.Name="{DynamicResource S.pets.mood}" AutomationProperties.HelpText="{Binding MoodTip}" />
                           <TextBlock Text="&#xEB52;" FontFamily="{DynamicResource IconFont}" FontSize="24" Foreground="{StaticResource MoodFill}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock Text="{DynamicResource S.pets.mood}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,8,0,0" />
