@@ -28,7 +28,7 @@ The app asks what you will use it for and gives a short tour. Change it any time
 
 | Level | Pages added | Software categories added |
 |---|---|---|
-| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
 

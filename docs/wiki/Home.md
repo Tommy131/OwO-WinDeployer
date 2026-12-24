@@ -9,7 +9,7 @@ Set up a new Windows PC in one go: software, toolchain, environment and dotfiles
 |---|---|
 | [安装与首次使用](Getting-Started-zh) | [Getting started](Getting-Started) |
 | [软件安装中心](Install-Center-zh) | [Install Center](Install-Center) |
-| [配置同步与多机](Config-Sync-zh) | [Config sync and multiple machines](Config-Sync) |
+| [备份与恢复](Config-Sync-zh) | [Backup and restore](Config-Sync) |
 | [系统维护与磁盘清理](System-Maintenance-zh) | [System maintenance and disk cleanup](System-Maintenance) |
 | [开发与运维工具](Developer-Tools-zh) | [Developer tools and toolbox](Developer-Tools) |
 | [命令行](CLI-zh) | [Command line](CLI) |

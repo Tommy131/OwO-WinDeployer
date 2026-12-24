@@ -367,11 +367,11 @@
       <DataTemplate DataType="{x:Type vmd:ProgressViewModel}">
         <vd:ProgressView />
       </DataTemplate>
-      <DataTemplate DataType="{x:Type vmd:ConfigSyncViewModel}">
-        <vd:ConfigSyncView />
+      <DataTemplate DataType="{x:Type vmd:BackupViewModel}">
+        <vd:BackupView />
       </DataTemplate>
-      <DataTemplate DataType="{x:Type vmd:ExportViewModel}">
-        <vd:ExportView />
+      <DataTemplate DataType="{x:Type vmtools:SshToolsViewModel}">
+        <vtools:SshToolsView />
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmd:DetailViewModel}">
         <vd:DetailView />

@@ -38,7 +38,7 @@
   "usage.tour.install": "勾选要装的软件，再点开始安装。卡片右键可以单独操作。",
   "usage.tour.progress": "安装和更新的进度、结果都在这里。",
   "usage.tour.overview": "查看 CPU、内存、磁盘和激活状态。",
-  "usage.tour.config": "把个人配置同步到这台电脑。",
+  "usage.tour.config": "备份这台电脑的软件设置，换电脑时还原。",
   "usage.tour.maintenance": "常用修复命令和最近的错误记录。",
   "usage.tour.processes": "查看占用，结束没响应的程序。",
   "usage.tour.tweaks": "常用且可撤销的系统设置开关。",
@@ -78,5 +78,7 @@
   "usage.gate.wsl.use": "管理 Linux 子系统发行版。",
   "usage.gate.wsl.risk": "注销发行版会删掉里面的所有文件；先导出备份。",
   "usage.gate.advancedTools.use": "环境体检、清单校验、版本锁定和离线部署包。",
-  "usage.gate.advancedTools.risk": "导出的迁移和离线包可能含个人配置，分享前先检查。"
+  "usage.gate.advancedTools.risk": "导出的迁移和离线包可能含个人配置，分享前先检查。",
+  "usage.gate.sshTools.use": "生成 SSH 密钥、登记到 GitHub，以及在另一台电脑上远程部署。",
+  "usage.gate.sshTools.risk": "远程部署会在另一台电脑上安装软件和改设置，先确认目标无误。"
 }

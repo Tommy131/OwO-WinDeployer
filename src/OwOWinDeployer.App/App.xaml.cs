@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Threading;
 using OwOWinDeployer.App.Services;
 using OwOWinDeployer.Core;
+using OwOWinDeployer.Core.Backup;
 using OwOWinDeployer.Core.Config;
 using OwOWinDeployer.Core.Engine;
 using OwOWinDeployer.Core.Engine.Installers;
@@ -121,8 +122,7 @@ public partial class App : Application
         thread.Start();
     }
 
-    /// <summary>Unattended config capture for the scheduled-export task: replicate the CLI "export" pipeline
-    /// (catalog configs + environment/agent configs, non-sensitive) and log the result. No UI.</summary>
+    /// <summary>The scheduled backup: the choices saved by the backup page, never with secrets. No UI.</summary>
     private static void RunHeadlessCapture(string? repoRootArg)
     {
         var log = Path.Combine(SettingsStore.Folder, "capture.log");
@@ -133,18 +133,20 @@ public partial class App : Application
                 ? Path.Combine(repoRootArg, "catalog")
                 : CatalogLoader.FindCatalogDir(AppContext.BaseDirectory)
                   ?? CatalogLoader.FindCatalogDir(Directory.GetCurrentDirectory());
-            if (catalogDir is null) { W("capture skipped: catalog not found"); return; }
+            if (catalogDir is null) { W("backup skipped: catalog not found"); return; }
 
-            var root = Path.GetDirectoryName(catalogDir)!;
             var cat = CatalogLoader.Load(Path.Combine(catalogDir, "catalog.json"));
-            var pr = new PathResolver(cat.PathVars);
-            var ctx = new EngineContext { Path = pr, RepoRoot = root, Ct = CancellationToken.None };
-            var cfg = new ConfigEngine().ExportAsync(cat, ctx, it => Detection.IsInstalledAsync(it, pr)).GetAwaiter().GetResult();
-            var env = EnvCapture.Capture(root, allowSensitive: false);   // never auto-export secrets unattended
-            var ok = cfg.Count(r => r.Status == StepStatus.Ok) + env.Count(r => r.Status == StepStatus.Ok);
-            W($"capture done: {ok} source(s) written to configs/ under {root}");
+            var vars = new Dictionary<string, string>(cat.PathVars, StringComparer.OrdinalIgnoreCase);
+            if (SettingsStore.Load().DevRoot is { Length: > 0 } devRoot) vars["DevRoot"] = devRoot;
+            var pr = new PathResolver(vars);
+            var tokens = PathTokens.ForMachine(pr);
+            var settings = BackupSettings.Load(BackupViewModel.SettingsFile);
+            var sources = BackupRunner.Scan(RecipeList.Load(catalogDir), settings.Custom, tokens);
+            var report = BackupRunner.RunAsync(settings, sources, tokens, cat, pr, includeSecrets: false, automatic: true)
+                .GetAwaiter().GetResult();
+            W($"backup done: {report.Manifest.Files.Count} files, {report.Skipped.Count} skipped, {report.File}");
         }
-        catch (Exception ex) { W("capture error: " + ex.Message); }
+        catch (Exception ex) { W("backup error: " + ex.Message); }
     }
 
     /// <summary>Prompt for and perform the one-time data-location migration (legacy %LOCALAPPDATA%\OwOWinDeployer →

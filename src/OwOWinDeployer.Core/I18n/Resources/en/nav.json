@@ -5,9 +5,7 @@
   "nav.group.dev": "Development",
   "nav.group.misc": "Other",
   "nav.installCenter": "Install Center",
-  "nav.configSync": "Config Sync",
   "nav.progress": "Progress",
-  "nav.export": "Export",
   "nav.systemOverview": "System Overview",
   "nav.power": "Power & Efficiency",
   "nav.maintenance": "Maintenance",
@@ -34,5 +32,7 @@
   "nav.stringTools": "String Tools",
   "nav.typingTest": "Typing Test",
   "nav.quota": "AI Quotas",
-  "nav.pets": "Pet House"
+  "nav.pets": "Pet House",
+  "nav.backup": "Backup & Restore",
+  "nav.sshTools": "SSH & Remote Deploy"
 }

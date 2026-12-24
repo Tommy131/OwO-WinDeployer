@@ -38,7 +38,7 @@
   "usage.tour.install": "Software ankreuzen und Installation starten. Rechtsklick auf eine Karte für Einzelaktionen.",
   "usage.tour.progress": "Hier stehen Fortschritt und Ergebnisse von Installationen und Updates.",
   "usage.tour.overview": "CPU, Arbeitsspeicher, Datenträger und Aktivierung prüfen.",
-  "usage.tour.config": "Eigene Konfiguration auf diesen PC übertragen.",
+  "usage.tour.config": "App-Einstellungen sichern und auf einem anderen PC wiederherstellen.",
   "usage.tour.maintenance": "Gängige Reparaturbefehle und letzte Fehler.",
   "usage.tour.processes": "Auslastung ansehen und hängende Programme beenden.",
   "usage.tour.tweaks": "Schalter für gängige, umkehrbare Systemeinstellungen.",
@@ -78,5 +78,7 @@
   "usage.gate.wsl.use": "Linux-Distributionen unter WSL verwalten.",
   "usage.gate.wsl.risk": "Das Entfernen einer Distribution löscht alle Dateien; vorher exportieren.",
   "usage.gate.advancedTools.use": "Umgebungsprüfung, Katalogprüfung, Versionssperre und Offline-Pakete.",
-  "usage.gate.advancedTools.risk": "Exportierte Pakete können persönliche Einstellungen enthalten; vor dem Teilen prüfen."
+  "usage.gate.advancedTools.risk": "Exportierte Pakete können persönliche Einstellungen enthalten; vor dem Teilen prüfen.",
+  "usage.gate.sshTools.use": "SSH-Schlüssel erzeugen, bei GitHub eintragen und auf einen anderen PC bereitstellen.",
+  "usage.gate.sshTools.risk": "Die Remote-Bereitstellung installiert Software und ändert Einstellungen auf dem anderen PC; prüfen Sie zuerst das Ziel."
 }

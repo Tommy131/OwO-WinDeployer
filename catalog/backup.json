@@ -1,0 +1,102 @@
+// 配置备份的定义：每个软件把设置放在哪里。加软件只改这个文件。
+// 路径必须以位置变量开头：%USERPROFILE% %APPDATA% %LOCALAPPDATA% %PROGRAMDATA% %DOCUMENTS%。
+// "*" 匹配一段，末尾的 "**" 匹配下面的全部；链接和联接只记录指向，不复制内容。
+{
+  "recipes": [
+    // ── AI Agent ──（登录凭据任何情况下都不备份）
+    { "id": "claude", "name": "Claude Code", "group": "agent",
+      "files": [
+        "%USERPROFILE%/.claude/settings.json", "%USERPROFILE%/.claude/CLAUDE.md",
+        "%USERPROFILE%/.claude/commands/**", "%USERPROFILE%/.claude/agents/**", "%USERPROFILE%/.claude/rules/**",
+        "%USERPROFILE%/.claude/output-styles/**", "%USERPROFILE%/.claude/skills/**",
+        "%USERPROFILE%/.claude/memory/**", "%USERPROFILE%/.claude/projects/*/memory/**"
+      ],
+      "exclude": ["synced", ".git", "node_modules", "__pycache__"],
+      "sections": [ { "file": "%USERPROFILE%/.claude.json", "keys": ["mcpServers"] } ] },
+
+    { "id": "codex", "name": "Codex", "group": "agent",
+      "files": [
+        "%USERPROFILE%/.codex/AGENTS.md", "%USERPROFILE%/.codex/config.toml",
+        "%USERPROFILE%/.codex/rules/**", "%USERPROFILE%/.codex/prompts/**",
+        "%USERPROFILE%/.codex/memories/**", "%USERPROFILE%/.codex/skills/**"
+      ],
+      "exclude": [".system", ".git", "node_modules", "__pycache__"] },
+
+    { "id": "antigravity", "name": "Antigravity", "group": "agent",
+      "files": [
+        "%USERPROFILE%/.gemini/GEMINI.md", "%USERPROFILE%/.gemini/config/config.json",
+        "%USERPROFILE%/.gemini/config/mcp_config.json", "%USERPROFILE%/.gemini/antigravity/skills/**"
+      ],
+      "exclude": [".git", "node_modules", "__pycache__"] },
+
+    { "id": "agents-shared", "name": "~/.agents", "group": "agent",
+      "files": [ "%USERPROFILE%/.agents/AGENTS.md", "%USERPROFILE%/.agents/skills/**" ],
+      "exclude": [".git", "node_modules", "__pycache__"] },
+
+    // ── 编辑器 ──
+    { "id": "vscode", "name": "VS Code", "group": "editor", "extensions": "code",
+      "files": [
+        "%APPDATA%/Code/User/settings.json", "%APPDATA%/Code/User/keybindings.json",
+        "%APPDATA%/Code/User/tasks.json", "%APPDATA%/Code/User/mcp.json", "%APPDATA%/Code/User/snippets/**"
+      ] },
+    { "id": "cursor", "name": "Cursor", "group": "editor", "extensions": "cursor",
+      "files": [
+        "%APPDATA%/Cursor/User/settings.json", "%APPDATA%/Cursor/User/keybindings.json",
+        "%APPDATA%/Cursor/User/tasks.json", "%APPDATA%/Cursor/User/snippets/**", "%USERPROFILE%/.cursor/mcp.json"
+      ] },
+    { "id": "jetbrains", "name": "JetBrains IDE", "group": "editor",
+      "files": [
+        "%APPDATA%/JetBrains/*/options/**", "%APPDATA%/JetBrains/*/keymaps/**",
+        "%APPDATA%/JetBrains/*/codestyles/**", "%APPDATA%/JetBrains/*/templates/**"
+      ],
+      "exclude": ["*.log", "recentProjects.xml", "recentSolutions.xml", "trusted-paths.xml"] },
+    { "id": "notepadpp", "name": "Notepad++", "group": "editor",
+      "files": [ "%APPDATA%/Notepad++/*.xml", "%APPDATA%/Notepad++/userDefineLangs/**" ],
+      "exclude": ["session.xml"] },
+    { "id": "vim", "name": "Vim / Neovim", "group": "editor",
+      "files": [ "%USERPROFILE%/.vimrc", "%USERPROFILE%/_vimrc", "%LOCALAPPDATA%/nvim/**" ],
+      "exclude": [".git"] },
+
+    // ── 终端 ──
+    { "id": "windows-terminal", "name": "Windows Terminal", "group": "terminal",
+      "files": [ "%LOCALAPPDATA%/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json" ] },
+    { "id": "powershell", "name": "PowerShell", "group": "terminal",
+      "files": [ "%DOCUMENTS%/PowerShell/*profile.ps1", "%DOCUMENTS%/WindowsPowerShell/*profile.ps1" ] },
+    { "id": "starship", "name": "Starship", "group": "terminal", "files": [ "%USERPROFILE%/.config/starship.toml" ] },
+    { "id": "wsl", "name": "WSL", "group": "terminal", "files": [ "%USERPROFILE%/.wslconfig" ] },
+
+    // ── 开发环境 ──
+    { "id": "git", "name": "Git", "group": "dev",
+      "files": [ "%USERPROFILE%/.gitconfig", "%USERPROFILE%/.config/git/*" ],
+      "sensitive": [ "%USERPROFILE%/.git-credentials", "%USERPROFILE%/.netrc" ],
+      "exclude": [ "credentials" ] },
+    { "id": "ssh", "name": "SSH", "group": "dev",
+      "files": [ "%USERPROFILE%/.ssh/config", "%USERPROFILE%/.ssh/known_hosts", "%USERPROFILE%/.ssh/authorized_keys", "%USERPROFILE%/.ssh/*.pub" ],
+      "sensitive": [ "%USERPROFILE%/.ssh/id_*", "%USERPROFILE%/.ssh/*.pem", "%USERPROFILE%/.ssh/*.key", "%USERPROFILE%/.ssh/*.ppk" ] },
+    { "id": "gnupg", "name": "GnuPG", "group": "dev",
+      "files": [ "%APPDATA%/gnupg/*.conf", "%APPDATA%/gnupg/pubring.kbx", "%APPDATA%/gnupg/trustdb.gpg",
+                 "%USERPROFILE%/.gnupg/*.conf", "%USERPROFILE%/.gnupg/pubring.kbx", "%USERPROFILE%/.gnupg/trustdb.gpg" ],
+      "sensitive": [ "%APPDATA%/gnupg/private-keys-v1.d/**", "%USERPROFILE%/.gnupg/private-keys-v1.d/**",
+                     "%APPDATA%/gnupg/openpgp-revocs.d/**", "%USERPROFILE%/.gnupg/openpgp-revocs.d/**" ] },
+    { "id": "nodejs", "name": "npm / Yarn", "group": "dev", "files": [ "%USERPROFILE%/.npmrc", "%USERPROFILE%/.yarnrc" ] },
+    { "id": "python", "name": "pip", "group": "dev", "files": [ "%APPDATA%/pip/pip.ini" ] },
+    { "id": "conda", "name": "Conda", "group": "dev", "files": [ "%USERPROFILE%/.condarc" ] },
+    { "id": "maven", "name": "Maven", "group": "dev", "files": [ "%USERPROFILE%/.m2/settings.xml", "%USERPROFILE%/.m2/toolchains.xml" ] },
+    { "id": "gradle", "name": "Gradle", "group": "dev", "files": [ "%USERPROFILE%/.gradle/gradle.properties", "%USERPROFILE%/.gradle/init.gradle" ] },
+    { "id": "cargo", "name": "Cargo", "group": "dev", "files": [ "%USERPROFILE%/.cargo/config.toml" ] },
+    { "id": "nuget", "name": "NuGet", "group": "dev", "files": [],
+      "sensitive": [ "%APPDATA%/NuGet/NuGet.Config" ] },
+    { "id": "docker", "name": "Docker", "group": "dev", "files": [ "%USERPROFILE%/.docker/daemon.json" ] },
+
+    // ── 常用工具 ──
+    { "id": "powertoys", "name": "PowerToys", "group": "tool",
+      "files": [ "%LOCALAPPDATA%/Microsoft/PowerToys/**" ],
+      "exclude": [ "Logs", "Updates", "*.log", "*.txt", "*.exe", "*.dll", "*.msi", "etw", "*.etl" ] },
+    { "id": "sharex", "name": "ShareX", "group": "tool",
+      "files": [ "%DOCUMENTS%/ShareX/ApplicationConfig.json", "%DOCUMENTS%/ShareX/HotkeysConfig.json" ] },
+    { "id": "everything", "name": "Everything", "group": "tool", "files": [ "%APPDATA%/Everything/Everything.ini" ] },
+    { "id": "obs", "name": "OBS Studio", "group": "tool",
+      "files": [ "%APPDATA%/obs-studio/global.ini", "%APPDATA%/obs-studio/basic/**" ],
+      "exclude": [ "service.json*", "*.bak" ] }
+  ]
+}

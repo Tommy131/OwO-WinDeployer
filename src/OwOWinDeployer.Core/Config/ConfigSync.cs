@@ -30,10 +30,25 @@ public static class ConfigSync
             var d = Path.Combine(target, f);
             Directory.CreateDirectory(Path.GetDirectoryName(d)!);
             if (File.Exists(d)) { try { File.Copy(d, $"{d}.bak.{Stamp}", true); } catch { /* best effort */ } }
-            File.Copy(s, d, true);
+            CopyKeepingSecrets(s, d);
             n++;
         }
         return n > 0 ? ConfigResult.Ok(item.Name, Localizer.Format("engine.cfgsync.applied", n)) : ConfigResult.Skip(item.Name, Localizer.T("engine.cfgsync.noFiles"));
+    }
+
+    /// <summary>Repo copies are redacted on export; keep this machine's values where they were masked.</summary>
+    internal static void CopyKeepingSecrets(string source, string target)
+    {
+        if (Secrets.IsTextConfig(Path.GetFileName(source)) && File.Exists(target))
+        {
+            var text = File.ReadAllText(source);
+            if (Secrets.HasMask(text))
+            {
+                File.WriteAllText(target, Secrets.Unredact(text, File.ReadAllText(target)).Text);
+                return;
+            }
+        }
+        File.Copy(source, target, true);
     }
 
     /// <summary>Machine → repo (precise: only the declared files). When <paramref name="redact"/> is false the
