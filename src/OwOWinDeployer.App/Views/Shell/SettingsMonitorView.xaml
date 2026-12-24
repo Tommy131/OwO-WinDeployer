@@ -23,7 +23,7 @@
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.cpu}" IsChecked="{Binding TempCpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
-            <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
           <Grid Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
@@ -34,7 +34,7 @@
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.gpu}" IsChecked="{Binding TempGpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
-            <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
           <Grid Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
@@ -45,7 +45,7 @@
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.disk}" IsChecked="{Binding TempDisk}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBox Grid.Column="1" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
-            <TextBlock Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
 
           <!-- 提醒频率：温度持续过高时的重复提醒间隔，集中统一管理（非单设备） -->
@@ -54,7 +54,7 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.tempmon.freq}" FontSize="13"
+            <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.tempmon.freq}" FontSize="13"
                        Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" Width="150" Height="32" SelectedIndex="{Binding ReminderIndex}">
               <ComboBoxItem Content="{DynamicResource S.tempmon.freq.30s}" />

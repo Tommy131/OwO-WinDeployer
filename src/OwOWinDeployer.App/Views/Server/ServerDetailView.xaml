@@ -222,7 +222,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Button Content="{DynamicResource S.svc.view.collect}" Style="{StaticResource MiniButton}" Command="{Binding CollectLogsCommand}" />
               <Button Content="{DynamicResource S.svc.view.dir}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" Command="{Binding OpenLogDirCommand}" />
-              <Button Content="↻" Style="{StaticResource MiniButton}" Margin="6,0,0,0" Command="{Binding RefreshLogsCommand}" />
+              <Button Style="{StaticResource RefreshButton}" Margin="6,0,0,0" Command="{Binding RefreshLogsCommand}" />
             </StackPanel>
           </Grid>
           <Border Style="{StaticResource Card}" Padding="10,8">

@@ -16,7 +16,7 @@
     </StackPanel>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <Button Content="{DynamicResource S.sysov.refresh}" Style="{StaticResource MiniButton}" Command="{Binding RefreshCommand}" />
+      <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}" />
       <Button Content="{DynamicResource S.sysov.exportInventory}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding ExportInventoryCommand}" />
       <Button Content="{DynamicResource S.sysov.adminRun}" Style="{StaticResource WarnButton}" Margin="8,0,0,0"
               Command="{Binding RelaunchAdminCommand}"
@@ -60,15 +60,14 @@
                     <TextBlock Text="{Binding RamPercentText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
                   </StackPanel>
                 </Grid>
-                <ProgressBar Value="{Binding RamPercent, Mode=OneWay}" Maximum="100" Height="6" Margin="0,5,12,5"
-                             Background="{DynamicResource PageBg}" Foreground="{DynamicResource Accent}" BorderThickness="0" />
+                <ProgressBar Style="{StaticResource FullnessBar}" Value="{Binding RamPercent, Mode=OneWay}" Tag="{Binding RamHigh}" Height="6" Margin="0,5,12,5" />
                 <TextBlock Text="{Binding RamLive}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,12,10" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <TextBlock Text="{DynamicResource S.sysov.runtime}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
                 <TextBlock Text="{Binding Uptime}" FontSize="13" Margin="0,2,0,10" />
                 <TextBlock Text="{DynamicResource S.sysov.power.activationBattery}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
-                <TextBlock FontSize="13" Margin="0,2,0,3">
+                <TextBlock FontSize="13" TextWrapping="Wrap" Margin="0,2,0,3">
                   <Run Text="{Binding Activation}" /><Run Text="  ·  " /><Run Text="{Binding Battery}" />
                 </TextBlock>
                 <TextBlock Text="{Binding ActivationDetail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
@@ -137,8 +136,7 @@
                     </StackPanel>
                     <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
                   </Grid>
-                  <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="6" Margin="0,8,0,0"
-                               Background="{DynamicResource PageBg}" Foreground="{DynamicResource Accent}" BorderThickness="0" />
+                  <ProgressBar Style="{StaticResource FullnessBar}" Value="{Binding UsedPercent, Mode=OneWay}" Tag="{Binding Low}" Height="6" Margin="0,8,0,0" />
                 </StackPanel>
               </Border>
             </DataTemplate>

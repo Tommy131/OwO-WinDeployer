@@ -12,7 +12,7 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="Bd" Background="{DynamicResource CardFill}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="{DynamicResource R.10}" Padding="16,14">
               <DockPanel>
-                <Border Width="38" Height="38" CornerRadius="{DynamicResource R.9}" Background="{DynamicResource TileBg}" VerticalAlignment="Top" Margin="0,1,14,0">
+                <Border Width="38" Height="38" CornerRadius="{DynamicResource R.9}" Background="{DynamicResource TileBg}" VerticalAlignment="Center" Margin="0,0,14,0">
                   <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="17" Foreground="{DynamicResource TileFg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />

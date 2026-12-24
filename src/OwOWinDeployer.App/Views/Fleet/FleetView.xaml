@@ -94,7 +94,7 @@
           <Border Style="{StaticResource Card}" Padding="24">
             <DockPanel>
               <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.fleet.start}" Command="{Binding ToggleCommand}"
-                      Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+                      Style="{StaticResource PrimaryButton}" Height="32" HorizontalAlignment="Left" Margin="0,16,0,0" />
               <StackPanel>
                 <TextBlock Text="&#xE7F4;" FontFamily="{DynamicResource IconFont}" FontSize="26" Foreground="{DynamicResource Accent}" />
                 <TextBlock Text="{DynamicResource S.fleet.home.manage}" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,0" />
@@ -105,7 +105,7 @@
           <Border Style="{StaticResource Card}" Padding="24">
             <DockPanel>
               <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.fleet.managed.enable}" Command="{Binding EnableManagedCommand}"
-                      Style="{StaticResource MiniButton}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+                      Style="{StaticResource MiniButton}" Height="32" Padding="14,5" HorizontalAlignment="Left" Margin="0,16,0,0" />
               <StackPanel>
                 <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="26" Foreground="{DynamicResource Accent}" />
                 <TextBlock Text="{DynamicResource S.fleet.managed.title}" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,0" />

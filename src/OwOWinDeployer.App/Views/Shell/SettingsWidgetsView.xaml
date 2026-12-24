@@ -14,15 +14,15 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="56" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.widget.opacity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.widget.opacity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <Slider Grid.Column="1" Minimum="0.15" Maximum="0.9" Value="{Binding WidgetSeeThrough}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Grid.Column="2" Text="{Binding WidgetSeeThroughText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding WidgetSeeThroughText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
-        <TextBlock FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0"
+        <TextBlock Style="{StaticResource RowLabel}" IsEnabled="{Binding ShowDesktopWidget}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0"
                    Text="{DynamicResource S.settings.widget.opacityHint}" />
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.widget.native}" IsChecked="{Binding WidgetNativeGlass}" FontSize="13" Margin="0,12,0,0"
                   IsEnabled="{Binding ShowDesktopWidget}" />
-        <TextBlock Text="{DynamicResource S.settings.widget.nativeDesc}" FontSize="12"
+        <TextBlock Style="{StaticResource RowLabel}" IsEnabled="{Binding ShowDesktopWidget}" Text="{DynamicResource S.settings.widget.nativeDesc}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
       </StackPanel>
     </Border>
@@ -43,7 +43,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
-          <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.style}" FontSize="12.5"
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Row="0" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.style}" FontSize="12.5"
                      Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <ComboBox Grid.Row="0" Grid.Column="1" Height="30" SelectedIndex="{Binding AudioStyleIndex}">
             <ComboBoxItem Content="{DynamicResource S.settings.audiowave.style.mirror}" />
@@ -58,7 +58,7 @@
             <ComboBoxItem Content="{DynamicResource S.settings.audiowave.style.blob}" />
             <ComboBoxItem Content="{DynamicResource S.settings.audiowave.style.dual}" />
           </ComboBox>
-          <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.color}" FontSize="12.5"
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Row="1" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.color}" FontSize="12.5"
                      Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,8,0,0" />
           <ComboBox Grid.Row="1" Grid.Column="1" Height="30" Margin="0,8,0,0" SelectedIndex="{Binding AudioColorIndex}">
             <ComboBoxItem Content="{DynamicResource S.settings.audiowave.color.accent}" />
@@ -80,9 +80,9 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="56" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.audiowave.sensitivity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.sensitivity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <Slider Grid.Column="1" Minimum="0.3" Maximum="3.0" Value="{Binding AudioWidgetSensitivity}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Grid.Column="2" Text="{Binding AudioWidgetSensitivityText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding AudioWidgetSensitivityText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
 
         <Grid Margin="0,12,0,0" IsEnabled="{Binding ShowAudioWidget}">
@@ -91,9 +91,9 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="56" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.widget.opacity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.widget.opacity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <Slider Grid.Column="1" Minimum="0.15" Maximum="0.9" Value="{Binding AudioWidgetSeeThrough}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Grid.Column="2" Text="{Binding AudioWidgetSeeThroughText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding AudioWidgetSeeThroughText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
 
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.audiowave.beat}" IsChecked="{Binding AudioWidgetBeatReactive}" FontSize="13" Margin="0,12,0,0"
@@ -112,12 +112,14 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="56" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.audiowave.glow}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.audiowave.glow}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <Slider Grid.Column="1" Minimum="0.2" Maximum="2.5" Value="{Binding AudioWidgetGlow}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Grid.Column="2" Text="{Binding AudioWidgetGlowText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding AudioWidgetGlowText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.widget.native}" IsChecked="{Binding AudioWidgetNativeGlass}" FontSize="13" Margin="0,12,0,0"
                   IsEnabled="{Binding ShowAudioWidget}" />
+        <TextBlock Style="{StaticResource RowLabel}" IsEnabled="{Binding ShowAudioWidget}" Text="{DynamicResource S.settings.widget.nativeDesc}" FontSize="12"
+                   Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
         <TextBlock Text="{DynamicResource S.settings.audiowave.privacy}" FontSize="{DynamicResource Fs.11}"
                    Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,8,0,0" />
       </StackPanel>

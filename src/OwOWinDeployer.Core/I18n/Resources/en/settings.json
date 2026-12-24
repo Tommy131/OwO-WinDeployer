@@ -47,7 +47,7 @@
   "settings.widget.showDesc": "Open your favourites from the desktop. Drag it anywhere.",
   "settings.widget.opacity": "Background see-through",
   "settings.widget.opacityHint": "Higher is clearer.",
-  "settings.widget.native": "Use native glass (no rounded corners, snappier drag)",
+  "settings.widget.native": "Use native glass",
   "settings.widget.nativeDesc": "Follows the pointer better, but has square corners.",
   "settings.audiowave.title": "Audio waveform widget",
   "settings.audiowave.show": "Show the audio waveform desktop widget",

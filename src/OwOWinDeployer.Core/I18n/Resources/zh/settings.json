@@ -47,7 +47,7 @@
   "settings.widget.showDesc": "在桌面上一键打开常用项目，可以拖到任意位置。",
   "settings.widget.opacity": "背景透视程度",
   "settings.widget.opacityHint": "越大越通透。",
-  "settings.widget.native": "使用原生毛玻璃（无圆角，拖动更跟手）",
+  "settings.widget.native": "使用原生毛玻璃",
   "settings.widget.nativeDesc": "拖动更跟手，但四角是直角。",
   "settings.audiowave.title": "音频波形组件",
   "settings.audiowave.show": "在桌面显示音频波形小组件",

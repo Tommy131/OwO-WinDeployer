@@ -12,8 +12,7 @@
     </Grid.RowDefinitions>
 
     <DockPanel Grid.Row="0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="0" VerticalAlignment="Top" Command="{Binding RefreshCommand}"
-              ToolTip="{DynamicResource S.common.refresh}" AutomationProperties.Name="{DynamicResource S.common.refresh}"><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="13" /></Button>
+      <Button DockPanel.Dock="Right" Style="{StaticResource RefreshButton}" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
       <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,8,0" VerticalAlignment="Top" Command="{Binding ShutdownCommand}"
               Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}" />
       <StackPanel>

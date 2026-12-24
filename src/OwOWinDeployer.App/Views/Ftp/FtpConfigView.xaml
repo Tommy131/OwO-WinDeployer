@@ -54,20 +54,21 @@
                 <TextBlock Text="{DynamicResource S.ftp.config.listenAddress}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                 <TextBox Width="180" HorizontalAlignment="Left" Padding="8,5" b:InputFilter.Mode="ipv4" Text="{Binding ListenAddress, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
-              <StackPanel Margin="0,0,16,0">
-                <TextBlock Text="{DynamicResource S.ftp.config.maxConnections}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+              <!-- long labels wrap; the fields stay on one line -->
+              <StackPanel Margin="0,0,16,0" VerticalAlignment="Bottom">
+                <TextBlock Text="{DynamicResource S.ftp.config.maxConnections}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,4" />
                 <TextBox Style="{StaticResource NumBox}" Text="{Binding MaxConnections, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <StackPanel Margin="0,0,16,0">
-                  <TextBlock Text="{DynamicResource S.ftp.config.maxPerUser}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+              <UniformGrid Columns="2" VerticalAlignment="Bottom">
+                <StackPanel Margin="0,0,16,0" VerticalAlignment="Bottom">
+                  <TextBlock Text="{DynamicResource S.ftp.config.maxPerUser}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,4" />
                   <TextBox Width="90" HorizontalAlignment="Left" Padding="8,5" b:InputFilter.Mode="digits" Text="{Binding MaxConnectionsPerUser, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
-                <StackPanel>
-                  <TextBlock Text="{DynamicResource S.ftp.config.maxPerIp}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                <StackPanel VerticalAlignment="Bottom">
+                  <TextBlock Text="{DynamicResource S.ftp.config.maxPerIp}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,0,0,4" />
                   <TextBox Width="90" HorizontalAlignment="Left" Padding="8,5" b:InputFilter.Mode="digits" Text="{Binding MaxConnectionsPerIp, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
-              </StackPanel>
+              </UniformGrid>
             </UniformGrid>
           </StackPanel>
         </Border>

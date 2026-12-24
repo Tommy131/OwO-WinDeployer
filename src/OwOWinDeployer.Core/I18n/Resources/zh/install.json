@@ -69,7 +69,6 @@
   "install.report.prompt": "本次部署报告已生成：\n{0}\n\n是否现在打开？",
   "install.report.failOpen": "无法打开报告：{0}",
   "install.pathSet": "已为 {0} 个软件设置安装位置：{1}",
-  "install.refresh": "↻ 刷新",
   "install.refreshTip": "重新检测本机软件安装状态与可用更新",
   "install.restore": "恢复上次勾选",
   "install.restoreTip": "回到上一次批量勾选之前",

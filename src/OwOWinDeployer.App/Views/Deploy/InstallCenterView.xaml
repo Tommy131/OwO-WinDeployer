@@ -199,10 +199,8 @@
                       ToolTip="{DynamicResource S.install.view.listTip}" AutomationProperties.Name="{DynamicResource S.install.view.list}">
           <TextBlock Text="&#xE8FD;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
         </ToggleButton>
-        <Button Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Command="{Binding RefreshCommand}"
-                ToolTip="{DynamicResource S.install.refreshTip}" AutomationProperties.Name="{DynamicResource S.install.refreshTip}">
-          <TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="13" />
-        </Button>
+        <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}"
+                ToolTip="{DynamicResource S.install.refreshTip}" AutomationProperties.Name="{DynamicResource S.install.refreshTip}" />
       </StackPanel>
 
       <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,4" TextWrapping="Wrap">

@@ -7,7 +7,7 @@
     <StackPanel Margin="24,18">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.quota.refresh}" Command="{Binding RefreshCommand}" />
+          <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}" />
           <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Content="{DynamicResource S.quota.add}" Command="{Binding ShowFormCommand}" IsEnabled="{Binding IsNotAdding}" />
         </StackPanel>
         <StackPanel Margin="0,0,16,0">

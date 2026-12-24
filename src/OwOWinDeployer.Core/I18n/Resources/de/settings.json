@@ -47,7 +47,7 @@
   "settings.widget.showDesc": "Favoriten direkt vom Desktop öffnen. Frei verschiebbar.",
   "settings.widget.opacity": "Hintergrund-Durchsicht",
   "settings.widget.opacityHint": "Höher ist durchsichtiger.",
-  "settings.widget.native": "Natives Milchglas verwenden (keine runden Ecken, flüssigeres Ziehen)",
+  "settings.widget.native": "Natives Milchglas verwenden",
   "settings.widget.nativeDesc": "Folgt dem Zeiger besser, hat aber eckige Ecken.",
   "settings.audiowave.title": "Audio-Wellenform-Widget",
   "settings.audiowave.show": "Audio-Wellenform-Desktop-Widget anzeigen",

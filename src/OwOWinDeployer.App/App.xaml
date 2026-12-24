@@ -119,6 +119,47 @@
         </Style.Triggers>
       </Style>
 
+      <!-- Reads the page again. The same everywhere; pages set ToolTip when they have more to say. -->
+      <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ToolTip" Value="{DynamicResource S.common.refresh}" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
+        <Setter Property="Content" Value="&#xE72C;" />
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontFamily="{DynamicResource IconFont}" FontSize="13" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Words beside a control that can be switched off: they fade with it. -->
+      <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Style.Triggers>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+        </Style.Triggers>
+      </Style>
+
+      <!-- How full a disk or the memory is. Tag="True" when little is left. -->
+      <Style x:Key="FullnessBar" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Background" Value="{DynamicResource PageBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
+        </Style.Triggers>
+      </Style>
+
+      <!-- A page that scrolls is not a control: no stop for Tab, and no frame around the whole page. -->
+      <Style TargetType="ScrollViewer">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      </Style>
+
       <!-- Small round icon button on cards (e.g. ▶ 启动) -->
       <Style x:Key="CardIconButton" TargetType="Button">
         <Setter Property="Width" Value="{DynamicResource Round.Size}" />

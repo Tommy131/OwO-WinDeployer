@@ -25,7 +25,7 @@
       </Style.Triggers>
     </Style>
     <!-- Right padding keeps a gap between the nav tabs and the (now edge-flush) scrollbar. -->
-    <Style x:Key="RailScroll" TargetType="ScrollViewer">
+    <Style x:Key="RailScroll" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
       <Setter Property="Padding" Value="0,0,8,0" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Padding" Value="0" /></DataTrigger>

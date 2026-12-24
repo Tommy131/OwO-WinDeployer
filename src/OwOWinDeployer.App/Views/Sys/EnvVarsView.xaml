@@ -32,7 +32,13 @@
                 Foreground="{DynamicResource TextPrimary}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="{DynamicResource S.env.col.name}" Binding="{Binding Name}" Width="240" />
-          <DataGridTextColumn Header="{DynamicResource S.env.col.value}" Binding="{Binding Value}" Width="*" />
+          <DataGridTextColumn Header="{DynamicResource S.env.col.value}" Binding="{Binding Value}" Width="*">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
         </DataGrid.Columns>
       </DataGrid>
     </Border>

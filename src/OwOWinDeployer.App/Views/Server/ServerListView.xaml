@@ -11,8 +11,7 @@
     </Grid.RowDefinitions>
 
     <DockPanel Grid.Row="0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="0" VerticalAlignment="Top" Command="{Binding RefreshCommand}"
-              ToolTip="{DynamicResource S.common.refresh}" AutomationProperties.Name="{DynamicResource S.common.refresh}"><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="13" /></Button>
+      <Button DockPanel.Dock="Right" Style="{StaticResource RefreshButton}" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
       <StackPanel>
         <TextBlock Text="{DynamicResource S.nav.serviceConfig}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
         <TextBlock Text="{DynamicResource S.svc.view.listSubtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />

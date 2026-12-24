@@ -69,7 +69,6 @@
   "install.report.prompt": "Ein Bereitstellungsbericht wurde erstellt:\n{0}\n\nJetzt öffnen?",
   "install.report.failOpen": "Bericht konnte nicht geöffnet werden: {0}",
   "install.pathSet": "Installationsort für {0} Programme festgelegt: {1}",
-  "install.refresh": "↻ Aktualisieren",
   "install.refreshTip": "Installationsstatus und verfügbare Updates erneut erkennen",
   "install.restore": "Vorherige Auswahl wiederherstellen",
   "install.restoreTip": "Zurück zum Stand vor der letzten Sammelauswahl",

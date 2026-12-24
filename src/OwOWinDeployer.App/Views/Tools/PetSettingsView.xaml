@@ -14,9 +14,9 @@
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showPet}" IsChecked="{Binding Settings.KeyWidgetShowPet}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
         <Grid MinHeight="44" Margin="0,8,0,0" IsEnabled="{Binding Settings.ShowKeyWidget}">
           <Grid.ColumnDefinitions><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
-          <TextBlock Text="{DynamicResource S.pet.scale}" FontSize="14" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Text="{DynamicResource S.pet.scale}" FontSize="14" VerticalAlignment="Center" />
           <Slider Grid.Column="1" Minimum="0.5" Maximum="2" Value="{Binding Settings.KeyWidgetScale}" VerticalAlignment="Center" Margin="6,0" AutomationProperties.Name="{DynamicResource S.pet.scale}" />
-          <TextBlock Grid.Column="2" Text="{Binding Settings.KeyWidgetScaleText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding Settings.KeyWidgetScaleText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.settings.audiowave.clickThrough}" IsChecked="{Binding Settings.KeyWidgetClickThrough}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pets.options.clickThroughDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
@@ -28,15 +28,15 @@
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.bedtime}" IsChecked="{Binding Settings.KeyWidgetBedtime}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.bedtimeDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding Settings.KeyWidgetBedtime}">
-          <TextBlock Text="{DynamicResource S.pet.bedtimeFrom}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Text="{DynamicResource S.pet.bedtimeFrom}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Settings.HalfHours}" SelectedIndex="{Binding Settings.BedtimeFromIndex}" Width="92" Height="30" Margin="8,0,14,0" AutomationProperties.Name="{DynamicResource S.pet.bedtimeFrom}" />
-          <TextBlock Text="{DynamicResource S.pet.bedtimeTo}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Text="{DynamicResource S.pet.bedtimeTo}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Settings.HalfHours}" SelectedIndex="{Binding Settings.BedtimeToIndex}" Width="92" Height="30" Margin="8,0,0,0" AutomationProperties.Name="{DynamicResource S.pet.bedtimeTo}" />
         </StackPanel>
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.remind}" IsChecked="{Binding Settings.KeyWidgetReminders}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.remindDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <WrapPanel Margin="0,8,0,0" IsEnabled="{Binding Settings.KeyWidgetReminders}">
-          <TextBlock Text="{DynamicResource S.pet.remindEvery}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Style="{StaticResource RowLabel}" Text="{DynamicResource S.pet.remindEvery}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <ComboBox SelectedIndex="{Binding Settings.ReminderEveryIndex}" Width="120" Height="32" Margin="8,0,12,0" AutomationProperties.Name="{DynamicResource S.pet.remindEvery}">
             <ComboBoxItem Content="{DynamicResource S.pet.remind.30}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.60}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.120}" /><ComboBoxItem Content="{DynamicResource S.pet.remind.240}" />
           </ComboBox>

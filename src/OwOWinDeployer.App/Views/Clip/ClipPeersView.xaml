@@ -81,7 +81,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <StackPanel Grid.Row="0">
+          <StackPanel x:Name="LeftHead" Grid.Row="0">
             <TextBlock Text="{DynamicResource S.clip.peers.discovered}" FontSize="12.5" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextSecondary}" Margin="14,11,0,6" />
             <!-- manual connect by IP — guaranteed path when auto-discovery is blocked (AP isolation / multicast filtering) -->
@@ -133,8 +133,16 @@
           </Grid.RowDefinitions>
           <TextBlock Grid.Row="0" Text="{DynamicResource S.clip.peers.active}" FontSize="12.5" FontWeight="SemiBold"
                      Foreground="{DynamicResource TextSecondary}" Margin="14,11,0,8" />
-          <common:EmptyState Grid.Row="1" IsCompact="True" Glyph="&#xE8C8;" Title="{DynamicResource S.clip.peers.noActive.title}" Hint="{DynamicResource S.clip.peers.noActive}"
+          <!-- as far down as the one on the left, whose head is taller -->
+          <Grid Grid.RowSpan="2">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Height="{Binding ActualHeight, ElementName=LeftHead}" />
+            <common:EmptyState Grid.Row="1" IsCompact="True" Glyph="&#xE8C8;" Title="{DynamicResource S.clip.peers.noActive.title}" Hint="{DynamicResource S.clip.peers.noActive}"
                      Visibility="{Binding NoLinks, Converter={StaticResource BoolToVis}}" />
+          </Grid>
           <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding ActiveLinks}" Margin="6,0,6,6">
               <ItemsControl.ItemTemplate>

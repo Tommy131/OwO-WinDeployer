@@ -111,9 +111,9 @@
 
     <Grid Grid.Row="1" Margin="0,14,0,0">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="280" />
+        <ColumnDefinition Width="36*" MinWidth="200" MaxWidth="280" />
         <ColumnDefinition Width="14" />
-        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="64*" />
       </Grid.ColumnDefinitions>
 
       <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
@@ -164,41 +164,36 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.connection}" FontSize="15" FontWeight="SemiBold" />
+            <!-- one field per line: two of them side by side are too narrow to read at the usual window size -->
             <Grid Grid.Row="1" Margin="0,14,0,0">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
-              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.name}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,14,0" />
-              <TextBlock Grid.Column="2" Text="{DynamicResource S.gnomerdp.port}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="3" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" />
-            </Grid>
-            <Grid Grid.Row="2" Margin="0,10,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.host}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" />
-            </Grid>
-            <Grid Grid.Row="3" Margin="0,10,0,0">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.user}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,14,0" />
-              <TextBlock Grid.Column="2" Text="{DynamicResource S.gnomerdp.password}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <PasswordBox x:Name="PasswordBox" Grid.Column="3" Padding="8,5"
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.name}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
+              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBlock Grid.Row="1" Text="{DynamicResource S.gnomerdp.host}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBlock Grid.Row="2" Text="{DynamicResource S.gnomerdp.port}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" Width="90" HorizontalAlignment="Left" />
+              <TextBlock Grid.Row="3" Text="{DynamicResource S.gnomerdp.user}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBlock Grid.Row="4" Text="{DynamicResource S.gnomerdp.password}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <PasswordBox x:Name="PasswordBox" Grid.Row="4" Grid.Column="1" Padding="8,5"
                            Style="{StaticResource GnomePasswordBox}"
                            PasswordChanged="PasswordBox_PasswordChanged" />
-            </Grid>
-            <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="110,8,0,0">
-              <CheckBox Content="{DynamicResource S.gnomerdp.savePassword}" IsChecked="{Binding SavePassword}" />
-              <TextBlock Text="{DynamicResource S.gnomerdp.passwordHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="12,2,0,0" />
-            </StackPanel>
-            <Grid Grid.Row="5" Margin="0,18,0,0">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-              <TextBlock Grid.Column="0" Text="{DynamicResource S.gnomerdp.resolution}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <WrapPanel Grid.Row="5" Grid.Column="1" Margin="0,8,0,18">
+                <CheckBox Content="{DynamicResource S.gnomerdp.savePassword}" IsChecked="{Binding SavePassword}" Margin="0,0,12,0" />
+                <TextBlock Text="{DynamicResource S.gnomerdp.passwordHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,2,0,0" />
+              </WrapPanel>
+              <TextBlock Grid.Row="6" Text="{DynamicResource S.gnomerdp.resolution}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
+              <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBox Width="80" Text="{Binding DesktopWidth}" Padding="8,5" />
                 <TextBlock Text="×" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource TextSecondary}" />
                 <TextBox Width="80" Text="{Binding DesktopHeight}" Padding="8,5" />
-                <CheckBox Content="{DynamicResource S.gnomerdp.fullScreen}" IsChecked="{Binding FullScreen}"
-                          Margin="18,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
+              <CheckBox Grid.Row="7" Grid.Column="1" Content="{DynamicResource S.gnomerdp.fullScreen}" IsChecked="{Binding FullScreen}" Margin="0,8,0,0" />
             </Grid>
             <StackPanel Grid.Row="6" Margin="0,18,0,0">
               <Grid>
@@ -215,7 +210,7 @@
 
               <TextBlock Text="{DynamicResource S.gnomerdp.drives}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4" />
-              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="8,4">
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="{DynamicResource R.8}" Padding="10,6">
                 <StackPanel>
                   <TextBlock Text="{DynamicResource S.gnomerdp.drives.empty}" FontSize="12"
                              Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
@@ -239,7 +234,7 @@
 
               <TextBlock Text="{DynamicResource S.gnomerdp.usb}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource TextSecondary}" Margin="0,14,0,4" />
-              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="8,4">
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="{DynamicResource R.8}" Padding="10,6">
                 <StackPanel>
                   <TextBlock Text="{DynamicResource S.gnomerdp.usb.empty}" FontSize="12"
                              Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
@@ -259,7 +254,7 @@
                   </ItemsControl>
                 </StackPanel>
               </Border>
-              <Border Background="{DynamicResource WarnBg}" Padding="10" Margin="0,8,0,0"
+              <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,8,0,0"
                       Visibility="{Binding UsbRedirectionReady, Converter={StaticResource InverseBoolToVis}}">
                 <StackPanel>
                   <TextBlock Text="{Binding UsbPolicyNote}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnFg}" />
@@ -273,17 +268,17 @@
               <TextBlock Text="{DynamicResource S.gnomerdp.usbip.steps}" TextWrapping="Wrap" FontSize="12"
                          Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
               <TextBlock Text="{Binding UsbIp.Status}" FontSize="12" Margin="0,10,0,0" Foreground="{DynamicResource TextPrimary}" />
-              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button Content="{DynamicResource S.gnomerdp.usbip.install}" Style="{StaticResource OkButton}"
+              <WrapPanel Margin="0,8,0,0">
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.usbip.install}" Style="{StaticResource OkButton}"
                         Command="{Binding UsbIp.InstallCommand}"
                         Visibility="{Binding UsbIp.IsInstalled, Converter={StaticResource InverseBoolToVis}}" />
-                <Button Content="{DynamicResource S.gnomerdp.usbip.refresh}" Style="{StaticResource MiniButton}" Margin="8,0,0,0"
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.usbip.refresh}" Style="{StaticResource MiniButton}"
                         Command="{Binding UsbIp.RefreshCommand}" />
-                <Button Content="{DynamicResource S.gnomerdp.usbip.bind}" Style="{StaticResource InfoButton}" Margin="8,0,0,0"
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.usbip.bind}" Style="{StaticResource InfoButton}"
                         Command="{Binding UsbIp.BindCommand}" />
-                <Button Content="{DynamicResource S.gnomerdp.usbip.unbind}" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.usbip.unbind}" Style="{StaticResource DangerButton}"
                         Command="{Binding UsbIp.UnbindCommand}" />
-              </StackPanel>
+              </WrapPanel>
               <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="110" />
@@ -295,7 +290,7 @@
               </Grid>
               <TextBlock Text="{DynamicResource S.gnomerdp.usbip.devices}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4" />
-              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Padding="4">
+              <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="{DynamicResource R.8}" Padding="6">
                 <StackPanel>
                   <TextBlock Text="{DynamicResource S.gnomerdp.usbip.empty}" FontSize="12"
                              Foreground="{DynamicResource TextTertiary}" Margin="2,4,0,4"
@@ -328,22 +323,22 @@
                         HorizontalAlignment="Right" Command="{Binding UsbIp.CopyCommand}" />
               </Grid>
               <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                      Padding="8" Margin="0,6,0,0">
+                      CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,6,0,0">
                 <TextBlock Text="{Binding UsbIp.Commands}" FontFamily="{DynamicResource MonoFont}" FontSize="12" TextWrapping="Wrap" />
               </Border>
               <TextBlock Text="{Binding UsbIp.Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                          Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
-            <Border Grid.Row="8" Background="{DynamicResource AccentBg}" Padding="12" Margin="0,18,0,0">
+            <Border Grid.Row="8" Background="{DynamicResource AccentBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,18,0,0">
               <TextBlock Text="{DynamicResource S.gnomerdp.compatibility}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Accent}" />
             </Border>
             <StackPanel Grid.Row="9" Margin="0,16,0,0">
-              <StackPanel Orientation="Horizontal">
-                <Button Content="{DynamicResource S.gnomerdp.test}" Style="{StaticResource MiniButton}" Command="{Binding TestCommand}" VerticalAlignment="Top" />
-                <Button Content="{DynamicResource S.common.save}" Style="{StaticResource InfoButton}" Margin="8,0,0,0" Command="{Binding SaveCommand}" VerticalAlignment="Top" />
-                <Button Content="{DynamicResource S.gnomerdp.connect}" Style="{StaticResource OkButton}" Margin="8,0,0,0" Command="{Binding ConnectCommand}" VerticalAlignment="Top" />
-                <Button Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Command="{Binding DeleteCommand}" VerticalAlignment="Top" />
-              </StackPanel>
+              <WrapPanel>
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.test}" Style="{StaticResource MiniButton}" Command="{Binding TestCommand}" VerticalAlignment="Top" />
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.common.save}" Style="{StaticResource InfoButton}" Command="{Binding SaveCommand}" VerticalAlignment="Top" />
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.gnomerdp.connect}" Style="{StaticResource OkButton}" Command="{Binding ConnectCommand}" VerticalAlignment="Top" />
+                <Button Margin="0,0,8,8" Content="{DynamicResource S.common.delete}" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" VerticalAlignment="Top" />
+              </WrapPanel>
               <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                          Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>

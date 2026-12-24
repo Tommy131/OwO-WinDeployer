@@ -67,7 +67,7 @@
                       ToolTip="{DynamicResource S.settings.about.openDataDirTip}" />
               <TextBlock Text="{Binding UpdateNote}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </StackPanel>
-            <CheckBox Content="{DynamicResource S.settings.update.prerelease}" IsChecked="{Binding PreReleaseUpdates}" FontSize="13" Margin="0,12,0,0" />
+            <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.update.prerelease}" IsChecked="{Binding PreReleaseUpdates}" FontSize="13" Margin="0,12,0,0" />
             <TextBlock Text="{DynamicResource S.settings.update.prereleaseDesc}" FontSize="12"
                        Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <Border Visibility="{Binding IsRunningPrerelease, Converter={StaticResource BoolToVis}}"

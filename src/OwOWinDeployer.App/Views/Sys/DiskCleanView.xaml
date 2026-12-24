@@ -41,17 +41,7 @@
           <Border Style="{StaticResource Card}" Padding="14,10">
             <StackPanel>
               <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" />
-              <ProgressBar Height="5" Margin="0,6,0,5" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}"
-                           Background="{DynamicResource PageBg}" BorderThickness="0">
-                <ProgressBar.Style>
-                  <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
-                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding Low}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </ProgressBar.Style>
-              </ProgressBar>
+              <ProgressBar Style="{StaticResource FullnessBar}" Value="{Binding UsedPercent, Mode=OneWay}" Tag="{Binding Low}" Height="5" Margin="0,6,0,5" />
               <TextBlock Text="{Binding FreeText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
             </StackPanel>
           </Border>

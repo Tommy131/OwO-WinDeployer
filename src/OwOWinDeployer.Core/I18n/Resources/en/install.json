@@ -69,7 +69,6 @@
   "install.report.prompt": "A deployment report was generated:\n{0}\n\nOpen it now?",
   "install.report.failOpen": "Could not open the report: {0}",
   "install.pathSet": "Install location set for {0} programs: {1}",
-  "install.refresh": "↻ Refresh",
   "install.refreshTip": "Re-detect installed status and available updates",
   "install.restore": "Restore previous selection",
   "install.restoreTip": "Go back to before the last bulk selection",
