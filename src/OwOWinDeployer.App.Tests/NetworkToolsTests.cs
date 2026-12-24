@@ -62,14 +62,15 @@ public class NetworkToolsTests
     [InlineData(true)]
     public async Task Perf_ClientStopsAtTheSendLimit_AndTheServerCountsIt(bool udp)
     {
-        var port = FreePort(IPAddress.Loopback);
+        var port = FreePort(IPAddress.Loopback, udp);
         var server = new PerfTester();
         long received = 0;
         var listening = new TaskCompletionSource();
         server.Tick += s => Interlocked.Add(ref received, s.ReceiveBytes);
         server.Message += _ => listening.TrySetResult();
+        server.Ended += why => listening.TrySetException(new InvalidOperationException($"no server on port {port}: {why}"));
         server.Start(new PerfConfig("127.0.0.1", port, udp, Server: true));
-        await listening.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await listening.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
         var client = new PerfTester();
         long sent = 0;
@@ -81,9 +82,22 @@ public class NetworkToolsTests
         Assert.False(client.IsRunning);
         Assert.InRange(sent, 36_000, 40_000);       // a send in flight at the limit may be dropped
 
-        await Task.Delay(1500);
+        for (var i = 0; i < 100 && Interlocked.Read(ref received) < 30_000; i++) await Task.Delay(100);   // counted once a second
         server.Stop();
         Assert.InRange(received, 30_000, 40_000);
+    }
+
+    [Fact]
+    public async Task Perf_SaysWhyTheServerCannotStart()
+    {
+        using var taken = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        taken.ExclusiveAddressUse = true;
+        taken.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var server = new PerfTester();
+        var ended = new TaskCompletionSource<string?>();
+        server.Ended += ended.SetResult;
+        server.Start(new PerfConfig("127.0.0.1", ((IPEndPoint)taken.LocalEndPoint!).Port, Udp: true, Server: true));
+        Assert.False(string.IsNullOrEmpty(await ended.Task.WaitAsync(TimeSpan.FromSeconds(30))));
     }
 
     [Fact]
@@ -117,8 +131,14 @@ public class NetworkToolsTests
         Assert.Null(result.Protection("Referrer-Policy"));
     }
 
-    private static int FreePort(IPAddress address)
+    /// <summary>TCP and UDP ports are taken separately: one that is free for the one may be reserved for the other.</summary>
+    private static int FreePort(IPAddress address, bool udp = false)
     {
+        if (udp)
+        {
+            using var u = new UdpClient(new IPEndPoint(address, 0));
+            return ((IPEndPoint)u.Client.LocalEndPoint!).Port;
+        }
         using var l = new TcpListener(address, 0);
         l.Start();
         return ((IPEndPoint)l.LocalEndpoint).Port;
