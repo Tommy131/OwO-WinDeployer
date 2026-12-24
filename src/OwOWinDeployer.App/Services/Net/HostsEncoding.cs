@@ -11,7 +11,9 @@ namespace OwOWinDeployer.App.Services.Net;
 /// </summary>
 internal static class HostsEncoding
 {
-    private const uint CpAcp = 0;
+    /// <summary>0 is CP_ACP, the code page of this computer. Tests set another one on their own thread, so that what
+    /// a Chinese Windows does is also checked on an English one.</summary>
+    [ThreadStatic] internal static uint AnsiCodePage;
 
     public readonly record struct Decoded(string Text, bool Utf8);
 
@@ -48,20 +50,20 @@ internal static class HostsEncoding
     private static string FromAcp(byte[] bytes)
     {
         if (bytes.Length == 0) return "";
-        var needed = MultiByteToWideChar(CpAcp, 0, bytes, bytes.Length, null, 0);
+        var needed = MultiByteToWideChar(AnsiCodePage, 0, bytes, bytes.Length, null, 0);
         if (needed <= 0) return Encoding.Latin1.GetString(bytes);
         var chars = new char[needed];
-        MultiByteToWideChar(CpAcp, 0, bytes, bytes.Length, chars, chars.Length);
+        MultiByteToWideChar(AnsiCodePage, 0, bytes, bytes.Length, chars, chars.Length);
         return new string(chars);
     }
 
     private static byte[] ToAcp(string text)
     {
         if (text.Length == 0) return Array.Empty<byte>();
-        var needed = WideCharToMultiByte(CpAcp, 0, text, text.Length, null, 0, nint.Zero, nint.Zero);
+        var needed = WideCharToMultiByte(AnsiCodePage, 0, text, text.Length, null, 0, nint.Zero, nint.Zero);
         if (needed <= 0) return Encoding.Latin1.GetBytes(text);
         var bytes = new byte[needed];
-        WideCharToMultiByte(CpAcp, 0, text, text.Length, bytes, bytes.Length, nint.Zero, nint.Zero);
+        WideCharToMultiByte(AnsiCodePage, 0, text, text.Length, bytes, bytes.Length, nint.Zero, nint.Zero);
         return bytes;
     }
 

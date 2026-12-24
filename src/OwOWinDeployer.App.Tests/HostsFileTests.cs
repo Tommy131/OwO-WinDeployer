@@ -50,8 +50,18 @@ public class HostsFileTests : IDisposable
         Assert.Equal(HostsWriteStatus.Unchanged, second.Status);
     }
 
-    [Fact]
-    public void Write_OverExistingFile_KeepsABackup_AndPreservesAnsiComments()
+    [Theory]
+    [InlineData(936u, "微软保留的注释")]        // a Chinese Windows
+    [InlineData(1252u, "Î¢Èí±£ÁôµÄ×¢ÊÍ")]     // the same bytes on a Western European one: odd, but not to be damaged
+    [InlineData(0u, null)]                     // whatever this computer uses
+    public void Write_OverExistingFile_KeepsABackup_AndPreservesAnsiComments(uint codePage, string? shown)
+    {
+        HostsEncoding.AnsiCodePage = codePage;
+        try { CheckAnsiComments(shown); }
+        finally { HostsEncoding.AnsiCodePage = 0; }
+    }
+
+    private void CheckAnsiComments(string? shown)
     {
         var path = FileOf("hosts");
         // "微软保留的注释" as GBK bytes — the encoding a Chinese Windows hosts file ships with.
@@ -64,7 +74,7 @@ public class HostsFileTests : IDisposable
 
         var (doc, _, error) = HostsFile.Read(path, "Imported");
         Assert.Null(error);
-        Assert.Contains("微软保留的注释", doc.Prefix);
+        if (shown != null) Assert.Contains(shown, doc.Prefix);
         Assert.Contains("localhost", doc.Prefix);
 
         var result = HostsFile.Write(doc, path, FileOf("bak"), requireAdmin: false);
