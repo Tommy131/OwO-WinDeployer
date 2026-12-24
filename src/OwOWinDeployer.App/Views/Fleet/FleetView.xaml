@@ -45,7 +45,12 @@
           </Button>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{DynamicResource S.nav.fleet}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+          <WrapPanel>
+            <TextBlock Text="{DynamicResource S.nav.fleet}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" Margin="0,0,10,0" />
+            <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.4}" Padding="8,3" VerticalAlignment="Center" ToolTip="{DynamicResource S.fleet.experimental.note}">
+              <TextBlock Text="{DynamicResource S.fleet.experimental}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource WarnFg}" AutomationProperties.HelpText="{DynamicResource S.fleet.experimental.note}" />
+            </Border>
+          </WrapPanel>
           <TextBlock Text="{DynamicResource S.fleet.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
         </StackPanel>
       </DockPanel>
@@ -84,6 +89,7 @@
 
       <!-- before anything runs: two ways in -->
       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
         <common:FillGrid MinTile="300" Gap="12">
           <Border Style="{StaticResource Card}" Padding="24">
             <DockPanel>
@@ -108,6 +114,8 @@
             </DockPanel>
           </Border>
         </common:FillGrid>
+        <TextBlock Text="{DynamicResource S.fleet.experimental.note}" Style="{StaticResource Muted}" Margin="4,14,4,0" />
+        </StackPanel>
       </ScrollViewer>
 
       <!-- nobody there yet -->

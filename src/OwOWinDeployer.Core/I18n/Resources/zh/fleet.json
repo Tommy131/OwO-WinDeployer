@@ -149,5 +149,7 @@
   "fleet.round.done": "这一轮部署结束：{0}。",
   "fleet.time.seconds": "{0} 秒",
   "fleet.time.minutes": "{0} 分 {1} 秒",
-  "fleet.time.hours": "{0} 小时 {1} 分"
+  "fleet.time.hours": "{0} 小时 {1} 分",
+  "fleet.experimental": "实验性",
+  "fleet.experimental.note": "实验性功能：还没有在多台设备上做过集群测试，请先在不重要的电脑上试用。"
 }

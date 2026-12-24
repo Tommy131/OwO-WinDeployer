@@ -149,5 +149,7 @@
   "fleet.round.done": "Deployment finished: {0}.",
   "fleet.time.seconds": "{0} s",
   "fleet.time.minutes": "{0} min {1} s",
-  "fleet.time.hours": "{0} h {1} min"
+  "fleet.time.hours": "{0} h {1} min",
+  "fleet.experimental": "Experimental",
+  "fleet.experimental.note": "Experimental: not yet tested across a group of computers. Try it on ones you can afford to reinstall first."
 }
