@@ -164,7 +164,7 @@
                       <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                          <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource CardBg}">
+                          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource CardBg}">
                             <TextBlock Text="{Binding StateText}" FontSize="{DynamicResource Fs.11}">
                               <TextBlock.Style>
                                 <Style TargetType="TextBlock">

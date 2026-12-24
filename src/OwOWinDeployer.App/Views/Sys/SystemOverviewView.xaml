@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Sys.SystemOverviewView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -52,7 +53,7 @@
                 <Grid Margin="0,0,12,0">
                   <TextBlock Text="{DynamicResource S.sysov.mem.label}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="0,0,8,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="0,0,8,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                             Visibility="{Binding RamHigh, Converter={StaticResource BoolToVis}}">
                       <TextBlock Text="{DynamicResource S.sysov.mem.high}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                     </Border>
@@ -81,7 +82,7 @@
         <!-- Power monitoring -->
         <Grid Margin="2,18,0,8">
           <TextBlock Text="{DynamicResource S.sysov.power.live}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <Border CornerRadius="{DynamicResource R.8}" Padding="12,4" HorizontalAlignment="Right" Background="{DynamicResource AccentBg}"
+          <Border b:Capsule.UpTo="{DynamicResource R.8}" Padding="12,4" HorizontalAlignment="Right" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding HasPower, Converter={StaticResource BoolToVis}}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="{DynamicResource S.sysov.power.total}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -100,7 +101,7 @@
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" CornerRadius="{DynamicResource R.6}" Padding="7,2" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Border Grid.Column="0" b:Capsule.UpTo="{DynamicResource R.6}" Padding="7,2" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left" VerticalAlignment="Center">
                       <TextBlock Text="{Binding KindLabel}" FontSize="{DynamicResource Fs.11}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
@@ -129,7 +130,7 @@
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="{Binding Drive}" FontSize="14" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
+                      <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
                               Visibility="{Binding Low, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{DynamicResource S.sysov.disk.low}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                       </Border>

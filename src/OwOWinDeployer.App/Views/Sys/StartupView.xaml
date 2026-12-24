@@ -52,10 +52,10 @@
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" MaxWidth="280" />
-                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
+                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Source}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
                     </Border>
-                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                             Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.startup.badge.needAdmin.tip}">
                       <TextBlock Text="{DynamicResource S.startup.badge.needAdmin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                     </Border>

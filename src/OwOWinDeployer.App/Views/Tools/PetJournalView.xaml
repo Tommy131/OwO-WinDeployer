@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Tools.PetJournalView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
              xmlns:local="clr-namespace:OwOWinDeployer.App.Views.Tools">
   <UserControl.Resources>
@@ -88,7 +89,7 @@
                 <StackPanel>
                 <StackPanel Visibility="{Binding Journal.Page.HasThought, Converter={StaticResource BoolToVis}}">
                   <Grid Height="30">
-                    <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="9" BorderBrush="{DynamicResource Rose}" BorderThickness="1" Background="{DynamicResource PaperBg}" Padding="9,1"><TextBlock Text="{DynamicResource S.pets.journal.today}" FontSize="12" Foreground="{DynamicResource Rose}" /></Border>
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Center" b:Capsule.UpTo="9" BorderBrush="{DynamicResource Rose}" BorderThickness="1" Background="{DynamicResource PaperBg}" Padding="9,1"><TextBlock Text="{DynamicResource S.pets.journal.today}" FontSize="12" Foreground="{DynamicResource Rose}" /></Border>
                   </Grid>
                   <ContentControl Content="{Binding Journal.Page.Thought}" ContentTemplate="{StaticResource Entry}" Focusable="False" />
                 </StackPanel>

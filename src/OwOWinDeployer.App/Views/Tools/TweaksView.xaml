@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Tools.TweaksView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -33,7 +34,7 @@
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Border CornerRadius="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
                             Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
                       <TextBlock Text="{DynamicResource S.tweaks.badge.needsAdmin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
                     </Border>
