@@ -121,6 +121,7 @@ public sealed class ProgressViewModel : LocalizedObject
 
     public void Done(ProgressItemViewModel row, StepStatus status, string? message)
     {
+        message = WingetErrors.Explain(message);
         row.Kind = status switch
         {
             StepStatus.Ok => "ok",
@@ -157,6 +158,7 @@ public sealed class ProgressViewModel : LocalizedObject
     /// <summary>Finish a quick-op row independently of the active run.</summary>
     public void FinishRow(ProgressItemViewModel row, StepStatus status, string? message, string verb)
     {
+        message = WingetErrors.Explain(message);
         row.Kind = status switch
         {
             StepStatus.Ok => "ok",
