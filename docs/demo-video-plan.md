@@ -1,6 +1,6 @@
 # 演示视频重录清单（v1.7.0 起）
 
-现有视频录制于 v1.6.2（中文 5:39，英文 4:49），还是旧图标和经典界面。录制需要占用电脑，约好时间再做。
+**已完成（2026-12-24，v1.8.0）**：中文 6:46，英文 5:51，清透界面，开头加了半分钟的动画介绍，封面同步换新。下面的清单留作下次重录的参考。录制需要占用电脑，约好时间再做。
 
 ## 录之前
 
@@ -21,6 +21,6 @@
 
 ## 录完之后（官网 `owo-service-page`）
 
-- 覆盖 `public/video/deployer-{zh,en}.mp4` 和同名 `.jpg` 封面。
-- 改 `src/data/products.ts` 里 `video` 的 `title`、`desc`（去掉“录制于 v1.6.2”那句）、`duration`、`uploaded`。
-- README 中英文「界面预览」里那句“录制于 v1.6.2”一起改掉。
+- [x] 覆盖 `public/video/deployer-{zh,en}.mp4` 和同名 `.jpg` 封面。
+- [x] 改 `src/data/products.ts` 里 `video` 的 `title`、`desc`、`duration`、`uploaded`。
+- [x] 改 README 中英文「界面预览」里的时长和录制版本。

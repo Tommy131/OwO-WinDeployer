@@ -34,7 +34,7 @@ User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: 
 
 ## Screenshots
 
-> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (4:49; choose EN at the top of the page; recorded with v1.6.2, so it shows the old icon and the Classic look). The screenshots below show the Clear look of v1.7.0 (Classic is still the default; switch under Settings → Appearance). Screenshots and video use demo data.
+> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (5:51; choose EN at the top of the page; recorded with v1.8.0 in the Clear look). The screenshots below show the Clear look of v1.7.0 (Classic is still the default; switch under Settings → Appearance). Screenshots and video use demo data.
 
 | Install Center (cards by category · search · tick to install) | Progress (live download / install log) |
 | :---: | :---: |
