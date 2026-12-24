@@ -1,3 +1,4 @@
+using OwOWinDeployer.Core.Engine;
 using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Models;
 
@@ -36,11 +37,14 @@ public sealed class FleetItemRow(FleetItem item, bool running = false)
         FleetItemStatus.Failed => 0, FleetItemStatus.Blocked => 1, FleetItemStatus.Installing => 2, _ => 3,
     };
 
+    /// <summary>The managed computer's reason, in the user's language where it is one of ours.</summary>
+    public static string Why(FleetItem item) => item.Message is { } m && m.StartsWith("fleet.why.") ? Localizer.T(m) : WingetErrors.Explain(item.Message);
+
     public string Detail
     {
         get
         {
-            var why = item.Message is { } m && m.StartsWith("fleet.why.") ? Localizer.T(m) : item.Message;
+            var why = Why(item);
             // where it was asked to go: some packages ignore that and use their own place
             var where = item.Location is { } l ? Localizer.Format("fleet.location", l) : null;
             var version = item.Version is { } v ? Localizer.Format("fleet.version", v) : null;
@@ -51,18 +55,30 @@ public sealed class FleetItemRow(FleetItem item, bool running = false)
 }
 
 /// <summary>One line of the list of what will be sent; the note says why it is there or why it can't be.</summary>
-public sealed class FleetPickRow(string name, string note, bool blocked, string? wingetId, string version) : ObservableObject
+public sealed class FleetPickRow(string id, string name, string note, bool blocked, string? wingetId, string version) : ObservableObject
 {
     private const int Parallel = 4;
     private string _version = version;
+    private bool _keep = true;
+    private bool _needed = true;
 
+    public string Id { get; } = id;
     public string Name { get; } = name;
-    public string Note { get; } = note;
+    /// <summary>Left out by hand but still wanted by something else: it is installed all the same.</summary>
+    public string Note => _needed && !_keep ? Localizer.T("fleet.list.dependency") : note;
     public bool HasNote => Note.Length > 0;
     public bool Blocked { get; } = blocked;
     /// <summary>The package to ask winget about; null when the version is already known or there is none.</summary>
     public string? WingetId { get; } = wingetId;
     public string Version { get => _version; private set => Set(ref _version, value); }
+
+    /// <summary>Set for software ticked in the Install Center; what only comes along as a dependency can't be dropped.</summary>
+    public Action<bool>? OnKeep { get; set; }
+    public bool CanDrop => OnKeep != null;
+    public bool Keep { get => CanDrop ? _keep : _needed; set { if (CanDrop && Set(ref _keep, value)) OnKeep!(value); } }
+
+    /// <summary>Still part of the deployment after something in the list was ticked or unticked.</summary>
+    public bool Needed { get => _needed; set { _needed = value; OnPropertyChanged(string.Empty); } }
 
     /// <summary>Versions picked by hand on the detail page, for everything these ids bring along.</summary>
     public static Dictionary<string, string> ChosenVersions(Catalog catalog, IReadOnlyCollection<string> picked)
@@ -75,7 +91,7 @@ public sealed class FleetPickRow(string name, string note, bool blocked, string?
         var direct = picked.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var versions = ChosenVersions(catalog, picked);
         var (allowed, blocked) = FleetPolicy.Resolve(catalog, picked, versions);
-        return blocked.Select(b => new FleetPickRow(b.Name, Localizer.T("fleet.item.Blocked"), true, null, ""))
+        return blocked.Select(b => new FleetPickRow(b.Id, b.Name, Localizer.T("fleet.item.Blocked"), true, null, ""))
             .Concat(allowed.Select(i =>
             {
                 var chosen = versions.GetValueOrDefault(i.Id);
@@ -85,7 +101,7 @@ public sealed class FleetPickRow(string name, string note, bool blocked, string?
                     direct.Contains(i.Id) ? "" : Localizer.T("fleet.list.dependency"),
                     chosen == null ? "" : Localizer.T("fleet.list.chosen"),
                 }.Where(t => t.Length > 0));
-                return new FleetPickRow(i.Name, note, false, ask, chosen ?? (ask != null ? "…" : Localizer.T("fleet.list.latest")));
+                return new FleetPickRow(i.Id, i.Name, note, false, ask, chosen ?? (ask != null ? "…" : Localizer.T("fleet.list.latest")));
             }))
             .ToList();
     }
@@ -126,25 +142,32 @@ public readonly record struct FleetProgress(int Total, int Done, int Failed, int
     public string PlanText => Localizer.Format("fleet.plan.summary", ToInstall, Installed, Blocked);
 }
 
+/// <summary>One of the six boxes of a pairing code.</summary>
+public sealed record FleetCodeCell(string Digit, bool IsNext, bool GapAfter)
+{
+    public static IReadOnlyList<FleetCodeCell> Of(string code, bool typing = false)
+        => Enumerable.Range(0, 6).Select(i => new FleetCodeCell(i < code.Length ? code[i].ToString() : "", typing && i == code.Length, i == 2)).ToList();
+}
+
 /// <summary>One computer in the controller's list.</summary>
 public sealed class FleetDeviceRow : ObservableObject
 {
     private readonly Action _selectionChanged;
+    private readonly Action<FleetDeviceRow>? _codeComplete;
     private bool _selected = true;
-    private bool? _detailsOpen;
+    private bool _problem;
     private string _code = "";
     private string _notice = "";
     private string _programs = "";
 
-    public FleetDeviceRow(FleetDevice device, Action selectionChanged)
+    public FleetDeviceRow(FleetDevice device, Action selectionChanged, Action<FleetDeviceRow>? codeComplete = null)
     {
         Device = device;
         _selectionChanged = selectionChanged;
-        ToggleDetailsCommand = new RelayCommand(_ => { _detailsOpen = !DetailsOpen; OnPropertyChanged(string.Empty); });
+        _codeComplete = codeComplete;
     }
 
     public FleetDevice Device { get; }
-    public RelayCommand ToggleDetailsCommand { get; }
     /// <summary>Install root and permission choice of the latest deployment, for the report.</summary>
     public string? RootNote { get; set; }
 
@@ -156,8 +179,27 @@ public sealed class FleetDeviceRow : ObservableObject
     /// <summary>The tick as shown: a computer that isn't paired can't be picked.</summary>
     public bool Checked { get => Paired && _selected; set => Selected = value; }
 
-    public string Code { get => _code; set => Set(ref _code, value); }
-    public string Notice { get => _notice; set { if (Set(ref _notice, value)) OnPropertyChanged(nameof(HasNotice)); } }
+    /// <summary>Digits only, so a code pasted as "123 456" works. The sixth digit sends it.</summary>
+    public string Code
+    {
+        get => _code;
+        set
+        {
+            var digits = string.Concat(value.Where(char.IsAsciiDigit).Take(6));
+            if (!Set(ref _code, digits)) return;
+            OnPropertyChanged(nameof(CodeCells));
+            if (digits.Length == 6) _codeComplete?.Invoke(this);
+        }
+    }
+    public IReadOnlyList<FleetCodeCell> CodeCells => FleetCodeCell.Of(_code, typing: true);
+
+    public string Notice
+    {
+        get => _notice;
+        set { _problem = false; if (Set(ref _notice, value)) OnPropertyChanged(string.Empty); }
+    }
+    /// <summary>A notice the user has to act on; it also marks the computer in the list.</summary>
+    public void Fail(string text) { Notice = text; _problem = true; OnPropertyChanged(string.Empty); }
     public bool HasNotice => Notice.Length > 0;
     public string Programs { get => _programs; set { if (Set(ref _programs, value)) OnPropertyChanged(nameof(HasPrograms)); } }
     public bool HasPrograms => Programs.Length > 0;
@@ -179,6 +221,7 @@ public sealed class FleetDeviceRow : ObservableObject
         : !Device.Online ? ("fleet.state.offline", FleetTone.Neutral, "\uE8CD")
         : !Device.Paired ? (Device.PairingOpen ? ("fleet.state.unpaired", FleetTone.Attention, "\uE72E") : ("fleet.state.closed", FleetTone.Neutral, "\uE72E"))
         : Device.Running ? ("fleet.state.running", FleetTone.Running, "\uE896")
+        : _problem ? ("fleet.state.notDone", FleetTone.Attention, "\uE7BA")
         : Finished && (Progress.Failed > 0 || Device.Error != null) ? ("fleet.state.failed", FleetTone.Failed, "\uE711")
         : Finished ? ("fleet.state.done", FleetTone.Info, "\uE73E")
         : ("fleet.state.ready", FleetTone.Info, "\uE73E");
@@ -186,6 +229,13 @@ public sealed class FleetDeviceRow : ObservableObject
     public string StateText => Localizer.T(State.Key);
     public FleetTone Tone => State.Tone;
     public string StateGlyph => State.Glyph;
+    public bool NeedsAttention => Tone is FleetTone.Attention or FleetTone.Failed;
+
+    /// <summary>What to do with a computer that has nothing to show yet.</summary>
+    public string HintText => Localizer.T(Device.Stale ? "fleet.detail.stale"
+        : !Device.Online ? "fleet.detail.offline"
+        : Device.Paired ? "fleet.detail.ready"
+        : Device.PairingOpen ? "fleet.detail.pair" : "fleet.detail.closed");
 
     public bool CanPair => Device is { Online: true, Paired: false, Stale: false, PairingOpen: true };
     public bool Paired => Device.Paired;
@@ -196,11 +246,9 @@ public sealed class FleetDeviceRow : ObservableObject
     public bool HasActivity => Activity.Length > 0;
 
     public bool HasItems => Device.Items.Count > 0;
+    public bool NoItems => !HasItems;
     public bool HasRun => HasItems && Device.RunId != null;
     public double Percent => Progress.Percent;
     public string Summary => HasRun ? Progress.RunText : Progress.PlanText;
     public IReadOnlyList<FleetItemRow> Items => Device.Items.Select(i => new FleetItemRow(i, Device.Running)).OrderBy(r => r.Order).ToList();
-    /// <summary>Open by itself while something is happening or needs a look; the user's choice wins.</summary>
-    public bool DetailsOpen => HasItems && (_detailsOpen ?? (Device.Running || !HasRun || Progress.Failed + Progress.Blocked > 0));
-    public string DetailsText => Localizer.T(DetailsOpen ? "fleet.details.hide" : "fleet.details.show");
 }

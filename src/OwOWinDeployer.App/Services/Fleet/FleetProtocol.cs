@@ -66,6 +66,8 @@ public sealed class FleetMessage
     public bool AdminOnly { get; set; } = true;
     public string? RunId { get; set; }
     public bool Running { get; set; }
+    /// <summary>How long the run took, by the managed computer's own clock; 0 while it runs.</summary>
+    public long Seconds { get; set; }
     public List<FleetItem>? Items { get; set; }
     public List<InstalledProgram>? Programs { get; set; }
     public string? Text { get; set; }

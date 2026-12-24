@@ -62,6 +62,7 @@ public sealed class FleetAgent : IDisposable
     public string? ControllerName => _state.Peers.FirstOrDefault()?.Name;
     public bool Connected => _controller != null;
     public string? RunId { get; private set; }
+    private long _seconds;
     public bool Running => _run != null;
     /// <summary>Install root of the latest run and who may write to it; null for the default locations.</summary>
     public (string Path, bool AdminOnly)? Root { get; private set; }
@@ -328,6 +329,7 @@ public sealed class FleetAgent : IDisposable
             _run = run = new CancellationTokenSource();
             RunId = request.RunId;
             Items = [];
+            _seconds = 0;
         }
         Changed?.Invoke();
         _ = Task.Run(() => ExecuteAsync(request, run));
@@ -336,6 +338,7 @@ public sealed class FleetAgent : IDisposable
     private async Task ExecuteAsync(FleetMessage request, CancellationTokenSource run)
     {
         string? error = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             using var awake = new KeepAwake();
@@ -386,6 +389,7 @@ public sealed class FleetAgent : IDisposable
                     {
                         StepStatus.Ok => FleetItemStatus.Ok,
                         StepStatus.Failed => FleetItemStatus.Failed,
+                        StepStatus.Skipped when WingetErrors.MeansInstalled(r.Message) => FleetItemStatus.Installed,
                         _ => FleetItemStatus.Skipped,
                     }, r.Message);
                 });
@@ -397,6 +401,7 @@ public sealed class FleetAgent : IDisposable
             foreach (var item in Items)
                 if (item.Status is FleetItemStatus.ToInstall or FleetItemStatus.Installing)
                     item.Status = FleetItemStatus.Skipped;
+            _seconds = Math.Max(1, (long)clock.Elapsed.TotalSeconds);
             lock (_gate) _run = null;
             run.Dispose();
             _o.Audit?.Invoke($"受管代理：安装结束，成功 {Items.Count(i => i.Status == FleetItemStatus.Ok)}，" +
@@ -420,7 +425,7 @@ public sealed class FleetAgent : IDisposable
 
     private FleetMessage Snapshot() => new()
     {
-        Kind = FleetKind.RunState, RunId = RunId, Running = Running, Items = Items.ToList(),
+        Kind = FleetKind.RunState, RunId = RunId, Running = Running, Seconds = _seconds, Items = Items.ToList(),
     };
 
     /// <summary>To the controller if it is connected; if not, it asks again after reconnecting.</summary>

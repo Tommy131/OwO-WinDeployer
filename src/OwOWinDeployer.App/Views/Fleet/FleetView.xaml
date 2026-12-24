@@ -12,41 +12,79 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <Grid Margin="24,18,24,18">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
+  <Grid>
+    <Grid x:Name="Page" Margin="24,18,24,18">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
 
-    <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"
-                  Visibility="{Binding HasWorkspace, Converter={StaticResource BoolToVis}}">
-        <Button Content="{DynamicResource S.fleet.stop}" Command="{Binding ToggleCommand}" Style="{StaticResource MiniButton}" Height="32"
-                Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}" />
-        <Button Content="{DynamicResource S.fleet.start}" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButton}" Height="32"
-                Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
-        <Button Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True"
-                Tag="{Binding}" ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
-          <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
-          <Button.ContextMenu>
-            <ContextMenu Style="{StaticResource ThemedContextMenu}">
-              <MenuItem Header="{DynamicResource S.fleet.managed.title}" Style="{StaticResource ThemedMenuItem}"
-                        Command="{Binding PlacementTarget.Tag.EnableManagedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-            </ContextMenu>
-          </Button.ContextMenu>
-        </Button>
-      </StackPanel>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="{DynamicResource S.nav.fleet}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
-        <TextBlock Text="{DynamicResource S.fleet.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
-      </StackPanel>
-    </DockPanel>
+      <!-- title -->
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"
+                    Visibility="{Binding HasWorkspace, Converter={StaticResource BoolToVis}}">
+          <Button Content="{DynamicResource S.fleet.stop}" Command="{Binding ToggleCommand}" Style="{StaticResource MiniButton}" Height="32"
+                  Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}" />
+          <Button Content="{DynamicResource S.fleet.start}" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButton}" Height="32"
+                  Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
+          <Button Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True"
+                  Tag="{Binding}" ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
+            <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+            <Button.ContextMenu>
+              <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                <MenuItem Header="{DynamicResource S.fleet.report}" Style="{StaticResource ThemedMenuItem}" IsEnabled="{Binding HasResults}"
+                          Command="{Binding PlacementTarget.Tag.ReportCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <Separator Style="{StaticResource ThemedSeparator}" />
+                <MenuItem Header="{DynamicResource S.fleet.managed.title}" Style="{StaticResource ThemedMenuItem}"
+                          Command="{Binding PlacementTarget.Tag.EnableManagedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource S.nav.fleet}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+          <TextBlock Text="{DynamicResource S.fleet.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+        </StackPanel>
+      </DockPanel>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,14,0,0">
-      <StackPanel>
+      <!-- three numbers; each shows just those computers -->
+      <UniformGrid Grid.Row="1" Columns="3" Margin="0,14,-10,0" Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
+        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterOnline, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Online">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding OnlineCount}" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="{DynamicResource S.fleet.stat.online}" Style="{StaticResource StatLabel}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterRunning, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Running">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding RunningCount}" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="{DynamicResource S.fleet.stat.running}" Style="{StaticResource StatLabel}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterAttention, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Attention">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="0,2,8,0"
+                       Visibility="{Binding AnyAttention, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="{Binding AttentionCount}" FontSize="20" FontWeight="SemiBold">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding AnyAttention}" Value="True"><Setter Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Text="{DynamicResource S.fleet.stat.attention}" Style="{StaticResource StatLabel}" />
+          </StackPanel>
+        </ToggleButton>
+      </UniformGrid>
 
-        <!-- two ways in -->
-        <common:FillGrid MinTile="300" Gap="12" Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
+      <!-- before anything runs: two ways in -->
+      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
+        <common:FillGrid MinTile="300" Gap="12">
           <Border Style="{StaticResource Card}" Padding="24">
             <DockPanel>
               <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.fleet.start}" Command="{Binding ToggleCommand}"
@@ -70,227 +108,291 @@
             </DockPanel>
           </Border>
         </common:FillGrid>
+      </ScrollViewer>
 
-        <TextBlock Text="{Binding Message}" FontSize="12.5" TextWrapping="Wrap" Margin="4,0,0,10"
-                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+      <!-- nobody there yet -->
+      <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,14,0,0" Padding="16" Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVis}}">
+        <common:EmptyState Glyph="&#xE7F4;" Title="{DynamicResource S.fleet.waiting.title}" Hint="{DynamicResource S.fleet.waiting.hint}">
+          <StackPanel MaxWidth="460">
+            <TextBlock Text="{DynamicResource S.fleet.address}" Style="{StaticResource Muted}" TextAlignment="Center" />
+            <TextBlock Text="{Binding Addresses}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,5,0,0" />
+          </StackPanel>
+        </common:EmptyState>
+      </Border>
 
-        <!-- computers on the left, what to send them on the right; stacked when narrow (code-behind) -->
-        <Grid x:Name="Workspace" Visibility="{Binding HasWorkspace, Converter={StaticResource BoolToVis}}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition x:Name="SideColumn" Width="320" />
-          </Grid.ColumnDefinitions>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-          </Grid.RowDefinitions>
+      <!-- computers on the left, the one being looked at on the right -->
+      <Grid Grid.Row="2" Margin="0,12,0,0" Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="36*" MinWidth="220" MaxWidth="320" />
+          <ColumnDefinition Width="64*" />
+        </Grid.ColumnDefinitions>
 
-          <Border x:Name="ListPane" Style="{StaticResource Card}" VerticalAlignment="Top">
-            <StackPanel>
-              <StackPanel Margin="18,14,18,12">
-                <TextBlock Text="{DynamicResource S.fleet.computers}" FontSize="14" FontWeight="SemiBold" />
-                <StackPanel Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
-                  <TextBlock Text="{DynamicResource S.fleet.address}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
-                  <TextBlock Text="{Binding Addresses}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                </StackPanel>
+        <Border Style="{StaticResource Card}" Padding="6">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="10,8,10,6" Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
+              <ToggleButton x:Name="Missing" Content="{DynamicResource S.fleet.missing}" Style="{StaticResource ChipToggle}" HorizontalAlignment="Left" />
+              <StackPanel Margin="0,8,0,0" Visibility="{Binding IsChecked, ElementName=Missing, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{DynamicResource S.fleet.address}" Style="{StaticResource Muted}" />
+                <TextBlock Text="{Binding Addresses}" FontSize="12" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" Margin="0,4,0,0" />
               </StackPanel>
-
-              <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSoft}" Padding="12,28"
-                      Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVis}}">
-                <common:EmptyState Glyph="&#xE7F4;" Title="{DynamicResource S.fleet.waiting.title}" Hint="{DynamicResource S.fleet.waiting.hint}" />
-              </Border>
-
-              <ItemsControl ItemsSource="{Binding Devices}">
-                <ItemsControl.ItemTemplate>
+            </StackPanel>
+            <Border DockPanel.Dock="Bottom" Height="1" Background="{DynamicResource BorderSoft}" Margin="10,4,10,0"
+                    Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}" />
+            <Grid>
+              <ListBox ItemsSource="{Binding Shown}" SelectedItem="{Binding Current}" ItemContainerStyle="{StaticResource DeviceItem}"
+                       Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource S.fleet.computers}">
+                <ListBox.ItemTemplate>
                   <DataTemplate>
-                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSoft}" Padding="18,14">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="30" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <CheckBox IsChecked="{Binding Checked}" VerticalAlignment="Top" Margin="0,2,0,0" AutomationProperties.Name="{Binding Name}"
-                                  Visibility="{Binding Paired, Converter={StaticResource BoolToVis}}" />
-                        <TextBlock Text="&#xE7F4;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource TextTertiary}"
-                                   VerticalAlignment="Top" Margin="0,2,0,0" Visibility="{Binding NotPaired, Converter={StaticResource BoolToVis}}" />
-
-                        <StackPanel Grid.Column="1">
-                          <WrapPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Chip}" VerticalAlignment="Center" />
-                          </WrapPanel>
-                          <TextBlock Text="{Binding About}" Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                     Visibility="{Binding HasAbout, Converter={StaticResource BoolToVis}}" />
-
-                          <StackPanel Margin="0,12,0,0" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{DynamicResource S.fleet.code}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                              <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Width="132" MaxLength="6" FontSize="16" Padding="8,0"
-                                       FontFamily="{DynamicResource MonoFont}" VerticalContentAlignment="Center" Height="34"
-                                       AutomationProperties.Name="{DynamicResource S.fleet.code.label}">
-                                <TextBox.InputBindings>
-                                  <KeyBinding Key="Enter" Command="{Binding DataContext.PairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                </TextBox.InputBindings>
-                              </TextBox>
-                              <Button Content="{DynamicResource S.fleet.pair}" Style="{StaticResource InfoButton}" Margin="8,0,0,0" MinWidth="72" Height="34"
-                                      Command="{Binding DataContext.PairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                            </StackPanel>
-                          </StackPanel>
-
-                          <TextBlock Text="{Binding Notice}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
-                                     Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
-
-                          <StackPanel Margin="0,12,0,0" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
-                            <ProgressBar Height="6" Foreground="{DynamicResource Accent}" Background="{DynamicResource BorderSoft}" BorderThickness="0" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Margin="0,0,0,8"
-                                         Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}" />
-                            <DockPanel>
-                              <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Content="{Binding DetailsText}" Command="{Binding ToggleDetailsCommand}" />
-                              <TextBlock Text="{Binding Summary}" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            </DockPanel>
-                          </StackPanel>
-                          <TextBlock Text="{Binding Activity}" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"
-                                     Visibility="{Binding HasActivity, Converter={StaticResource BoolToVis}}" />
-
-                          <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource ItemLine}" Margin="0,6,0,0"
-                                        Visibility="{Binding DetailsOpen, Converter={StaticResource BoolToVis}}" />
-
-                          <TextBox Text="{Binding Programs, Mode=OneWay}" IsReadOnly="True" Height="170" Margin="0,10,0,0" FontFamily="{DynamicResource MonoFont}" FontSize="12"
-                                   VerticalScrollBarVisibility="Auto" Visibility="{Binding HasPrograms, Converter={StaticResource BoolToVis}}" />
-                        </StackPanel>
-
-                        <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="32" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Top"
-                                b:MenuButton.IsOn="True"
-                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}"
-                                Visibility="{Binding Paired, Converter={StaticResource BoolToVis}}">
-                          <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
-                          <Button.ContextMenu>
-                            <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                              <MenuItem Header="{DynamicResource S.fleet.programs}" Style="{StaticResource ThemedMenuItem}" IsEnabled="{Binding Ready}"
-                                        Command="{Binding PlacementTarget.Tag.ProgramsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
-                              <Separator Style="{StaticResource ThemedSeparator}" />
-                              <MenuItem Header="{DynamicResource S.fleet.unpair}" Style="{StaticResource ThemedMenuItem}"
-                                        Command="{Binding PlacementTarget.Tag.UnpairCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
-                            </ContextMenu>
-                          </Button.ContextMenu>
-                        </Button>
-                      </Grid>
-                    </Border>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <CheckBox IsChecked="{Binding Checked}" VerticalAlignment="Top" Margin="0,1,0,0" AutomationProperties.Name="{Binding Name}"
+                                Visibility="{Binding Paired, Converter={StaticResource BoolToVis}}" />
+                      <TextBlock Text="&#xE7F4;" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource TextTertiary}"
+                                 VerticalAlignment="Top" Margin="0,2,0,0" Visibility="{Binding NotPaired, Converter={StaticResource BoolToVis}}" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StateLine}" Focusable="False" Margin="0,3,0,0" />
+                        <ProgressBar Height="3" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Margin="0,6,0,0"
+                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource BorderSoft}" BorderThickness="0"
+                                     Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}" />
+                      </StackPanel>
+                    </Grid>
                   </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
-
-          <Border x:Name="SidePane" Grid.Column="1" Style="{StaticResource Card}" Padding="18,14,18,18" Margin="12,0,0,0" VerticalAlignment="Top">
-            <StackPanel>
-              <TextBlock Text="{DynamicResource S.fleet.panel.title}" FontSize="14" FontWeight="SemiBold" />
-
-              <!-- the short list; hovering (or focusing, or clicking) opens the whole one -->
-              <Button x:Name="ListButton" Margin="0,14,0,0" Cursor="Hand" HorizontalContentAlignment="Stretch" IsEnabled="{Binding HasSelection}"
-                      AutomationProperties.Name="{Binding FullListTitle}">
-                <Button.Template>
-                  <ControlTemplate TargetType="Button">
-                    <Border Background="Transparent"><ContentPresenter /></Border>
-                  </ControlTemplate>
-                </Button.Template>
-                <StackPanel>
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="{DynamicResource S.fleet.panel.software}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" />
-                  </DockPanel>
-                  <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding SelectionPreview}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    <TextBlock Text="{DynamicResource S.fleet.list.hint}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource Accent}" Margin="0,4,0,0" />
-                  </StackPanel>
-                </StackPanel>
-              </Button>
-              <Popup x:Name="ListPopup" PlacementTarget="{Binding ElementName=ListButton}" Placement="Left" AllowsTransparency="True" StaysOpen="True">
-                <Border Style="{StaticResource PopupCard}" Padding="16,12" Width="580" TextElement.Foreground="{DynamicResource TextPrimary}">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding FullListTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource S.fleet.list.note}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
-                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
-                      <ItemsControl ItemsSource="{Binding FullList}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Grid Margin="0,3,18,3">
-                              <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                              </Grid.ColumnDefinitions>
-                              <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                              <TextBlock x:Name="Note" Grid.Column="1" Text="{Binding Note}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" Margin="8,1,0,0"
-                                         Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Version}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0"
-                                         MaxWidth="110" TextTrimming="CharacterEllipsis" ToolTip="{Binding Version}" />
-                            </Grid>
-                            <DataTemplate.Triggers>
-                              <DataTrigger Binding="{Binding Blocked}" Value="True"><Setter TargetName="Note" Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger>
-                            </DataTemplate.Triggers>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
-                  </DockPanel>
-                </Border>
-              </Popup>
-              <Button Content="{DynamicResource S.fleet.openInstall}" Command="{Binding OpenInstallCommand}" Style="{StaticResource MiniButton}"
-                      HorizontalAlignment="Left" Margin="0,8,0,0" />
-              <TextBlock Text="{DynamicResource S.fleet.winget.note}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
-
-              <Border Style="{StaticResource Divider}" />
-              <TextBlock Text="{DynamicResource S.fleet.where}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8" />
-              <Border Style="{DynamicResource SegmentTrack}" HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal">
-                  <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.fleet.where.default}" GroupName="fleetWhere" IsChecked="{Binding DefaultLocation}" />
-                  <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.fleet.where.custom}" GroupName="fleetWhere" IsChecked="{Binding CustomLocation}" />
-                </StackPanel>
-              </Border>
-              <StackPanel Margin="0,12,0,0" Visibility="{Binding CustomLocation, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{DynamicResource S.fleet.where.root}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-                <DockPanel Margin="0,6,0,0">
-                  <Button DockPanel.Dock="Right" Content="{DynamicResource S.fleet.where.browse}" Command="{Binding BrowseRootCommand}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" />
-                  <TextBox Text="{Binding InstallRoot, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.fleet.where.root}" />
-                </DockPanel>
-                <TextBlock Text="{DynamicResource S.fleet.where.hint}" Style="{StaticResource Muted}" Margin="0,6,0,10" />
-                <RadioButton IsChecked="{Binding AdminOnly}" GroupName="fleetAcl">
-                  <TextBlock Text="{DynamicResource S.fleet.root.locked}" TextWrapping="Wrap" />
-                </RadioButton>
-                <RadioButton IsChecked="{Binding UsersMayWrite}" GroupName="fleetAcl" Margin="0,8,0,0">
-                  <TextBlock Text="{DynamicResource S.fleet.root.open}" TextWrapping="Wrap" />
-                </RadioButton>
-                <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="10,8" Margin="0,10,0,0"
-                        Visibility="{Binding UsersMayWrite, Converter={StaticResource BoolToVis}}">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" Foreground="{DynamicResource WarnFg}" Margin="0,2,8,0" />
-                    <TextBlock Text="{DynamicResource S.fleet.root.openNote}" FontSize="12" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" />
-                  </DockPanel>
-                </Border>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <StackPanel VerticalAlignment="Center" Margin="12" Visibility="{Binding NothingShown, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{DynamicResource S.fleet.filter.none}" Style="{StaticResource Muted}" TextAlignment="Center" />
+                <Button Content="{DynamicResource S.fleet.filter.all}" Command="{Binding FilterCommand}" CommandParameter="All" Style="{StaticResource MiniButton}"
+                        HorizontalAlignment="Center" Margin="0,10,0,0" />
               </StackPanel>
+            </Grid>
+          </DockPanel>
+        </Border>
 
-              <Border Style="{StaticResource Divider}" />
-              <Button Content="{Binding DeployText}" Command="{Binding DeployCommand}" Style="{StaticResource PrimaryButton}" Height="36"
-                      IsEnabled="{Binding CanDeploy}" />
-              <TextBlock Text="{Binding BlockedReason}" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,8,0,0"
-                         Visibility="{Binding HasBlockedReason, Converter={StaticResource BoolToVis}}" />
-              <WrapPanel Margin="0,10,0,0">
-                <Button Content="{DynamicResource S.fleet.preview}" Command="{Binding PreviewCommand}" Style="{StaticResource MiniButton}" Margin="0,0,8,6" IsEnabled="{Binding CanPreview}" />
-                <Button Content="{DynamicResource S.fleet.cancel}" Command="{Binding CancelCommand}" Style="{StaticResource DangerButton}" Margin="0,0,8,6"
-                        Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}" />
-                <Button Content="{DynamicResource S.fleet.report}" Command="{Binding ReportCommand}" Style="{StaticResource MiniButton}" Margin="0,0,0,6"
-                        Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}" />
-              </WrapPanel>
+        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0" Visibility="{Binding HasCurrent, Converter={StaticResource BoolToVis}}">
+          <DockPanel DataContext="{Binding Current}">
+            <DockPanel DockPanel.Dock="Top" Margin="20,16,16,0">
+              <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Top"
+                      b:MenuButton.IsOn="True" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}"
+                      Visibility="{Binding Paired, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                    <MenuItem Header="{DynamicResource S.fleet.programs}" Style="{StaticResource ThemedMenuItem}" IsEnabled="{Binding Ready}"
+                              Command="{Binding PlacementTarget.Tag.ProgramsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                    <Separator Style="{StaticResource ThemedSeparator}" />
+                    <MenuItem Header="{DynamicResource S.fleet.unpair}" Style="{StaticResource ThemedMenuItem}"
+                              Command="{Binding PlacementTarget.Tag.UnpairCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+              <StackPanel>
+                <WrapPanel>
+                  <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Chip}" Focusable="False" VerticalAlignment="Center"
+                                  Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding About}" Style="{StaticResource Muted}" Margin="0,4,0,0" Visibility="{Binding HasAbout, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Notice}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
+              </StackPanel>
+            </DockPanel>
+
+            <StackPanel DockPanel.Dock="Top" Margin="20,16,20,0" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+              <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Margin="0,0,0,8"
+                           Foreground="{DynamicResource Accent}" Background="{DynamicResource BorderSoft}" BorderThickness="0"
+                           Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}" />
+              <TextBlock Text="{Binding Summary}" FontSize="13" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Activity}" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                         Visibility="{Binding HasActivity, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
-          </Border>
-        </Grid>
+
+            <Grid Margin="0,12,0,0">
+              <common:EmptyState Glyph="{Binding StateGlyph}" Title="{Binding StateText}" Hint="{Binding HintText}"
+                                 Visibility="{Binding NoItems, Converter={StaticResource BoolToVis}}">
+                <Button Content="{DynamicResource S.fleet.pair.open}" Style="{StaticResource InfoButton}" Padding="18,8"
+                        Command="{Binding DataContext.PairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                        Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}" />
+              </common:EmptyState>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,0,20,14" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource ItemLine}" Focusable="False" />
+              </ScrollViewer>
+              <Border Background="{DynamicResource CardBg}" CornerRadius="{DynamicResource R.8}" Margin="20,0,20,16" Visibility="{Binding HasPrograms, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.close}" Style="{StaticResource MiniButton}"
+                            Command="{Binding DataContext.ProgramsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                    <TextBlock Text="{DynamicResource S.fleet.programs}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  </DockPanel>
+                  <TextBox Text="{Binding Programs, Mode=OneWay}" IsReadOnly="True" Padding="8,6" FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource S.fleet.programs}" />
+                </DockPanel>
+              </Border>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </Grid>
+
+      <StackPanel Grid.Row="3">
+        <!-- the round is over: say how it went and offer the report -->
+        <Border Style="{StaticResource Card}" Padding="16,10,10,10" Margin="0,12,0,0" Visibility="{Binding ShowRoundDone, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="30" Height="28" Padding="0" Margin="8,0,0,0" Command="{Binding DismissRoundCommand}"
+                    ToolTip="{DynamicResource S.common.close}" AutomationProperties.Name="{DynamicResource S.common.close}">
+              <TextBlock Text="&#xE711;" FontFamily="{DynamicResource IconFont}" FontSize="10" />
+            </Button>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.fleet.report}" Command="{Binding ReportCommand}" Style="{StaticResource InfoButton}" Height="28" Margin="12,0,0,0" />
+            <TextBlock DockPanel.Dock="Left" Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0"
+                       Visibility="{Binding RoundIsComplete, Converter={StaticResource BoolToVis}}" />
+            <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="0,0,10,0"
+                       Visibility="{Binding RoundHasGaps, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="{Binding RoundText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          </DockPanel>
+        </Border>
+        <TextBlock Text="{Binding Message}" FontSize="12.5" TextWrapping="Wrap" Margin="4,10,0,0"
+                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
       </StackPanel>
-    </ScrollViewer>
+
+      <!-- what, where, go: always in reach -->
+      <Grid Grid.Row="4" Margin="0,12,0,0" Visibility="{Binding HasWorkspace, Converter={StaticResource BoolToVis}}">
+        <Border Background="{DynamicResource CardBg}" CornerRadius="{DynamicResource R.10}" Effect="{DynamicResource Popup.Shadow}" />
+        <Border Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Padding="12,10">
+          <StackPanel>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="{DynamicResource S.fleet.cancel}" Command="{Binding CancelCommand}" Style="{StaticResource DangerButton}" Height="34" Margin="0,0,8,0"
+                        Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}" />
+                <Button Content="{DynamicResource S.fleet.preview}" Command="{Binding PreviewCommand}" Style="{StaticResource MiniButton}" Height="34" Margin="0,0,8,0" IsEnabled="{Binding CanPreview}" />
+                <Button Content="{Binding DeployText}" Command="{Binding DeployCommand}" Style="{StaticResource PrimaryButton}" Height="34" IsEnabled="{Binding CanDeploy}" />
+              </StackPanel>
+              <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="ListButton" Style="{StaticResource MiniButton}" Height="34" Margin="0,0,8,0" Command="{Binding OpenPanelCommand}" CommandParameter="Software">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding CountText}" />
+                    <TextBlock Text="&#xE70D;" Style="{StaticResource Chevron}" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource MiniButton}" Height="34" Command="{Binding OpenPanelCommand}" CommandParameter="Location">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="0,0,6,0"
+                               ToolTip="{DynamicResource S.fleet.root.openNote}" Visibility="{Binding LocationIsOpen, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding LocationText}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="&#xE70D;" Style="{StaticResource Chevron}" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+            </DockPanel>
+            <TextBlock Text="{Binding BlockedReason}" Style="{StaticResource Muted}" TextAlignment="Right" Margin="0,6,2,0"
+                       Visibility="{Binding HasBlockedReason, Converter={StaticResource BoolToVis}}" />
+          </StackPanel>
+        </Border>
+        <!-- a look at the whole list without opening it -->
+        <Popup x:Name="ListPopup" PlacementTarget="{Binding ElementName=ListButton}" Placement="Custom" AllowsTransparency="True" StaysOpen="True">
+          <Border Style="{StaticResource PopupCard}" Padding="16,12" Width="580" TextElement.Foreground="{DynamicResource TextPrimary}">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="{Binding FullListTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+              <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource S.fleet.list.note}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+              <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FullList}" ItemTemplate="{StaticResource PickLine}" ItemsPanel="{StaticResource TwoColumns}" Focusable="False" />
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Popup>
+      </Grid>
+    </Grid>
+
+    <!-- one panel at a time, pulled down over the page -->
+    <Grid x:Name="Overlay" Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVis}}">
+      <Border x:Name="Shade" Background="{DynamicResource Scrim}" />
+      <Grid x:Name="Sheet" MaxWidth="660" Margin="24,12,24,24" VerticalAlignment="Top" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+        <Border Background="{DynamicResource CardBg}" CornerRadius="{DynamicResource R.10}" Effect="{DynamicResource Popup.Shadow}" />
+        <Border Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Padding="22,16,22,20">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,12">
+              <Button x:Name="SheetClose" DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="28" Padding="0" Command="{Binding ClosePanelCommand}"
+                      ToolTip="{DynamicResource S.common.close}" AutomationProperties.Name="{DynamicResource S.common.close}">
+                <TextBlock Text="&#xE711;" FontFamily="{DynamicResource IconFont}" FontSize="11" />
+              </Button>
+              <TextBlock Text="{Binding PanelTitle}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+
+            <!-- software: untick to leave out -->
+            <DockPanel Grid.Row="1" Visibility="{Binding IsSoftwarePanel, Converter={StaticResource BoolToVis}}">
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource S.fleet.done}" Command="{Binding ClosePanelCommand}" Style="{StaticResource PrimaryButton}" MinWidth="84" />
+                <Button Content="{DynamicResource S.fleet.openInstall}" Command="{Binding OpenInstallCommand}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left" Padding="14,7" />
+              </DockPanel>
+              <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <TextBlock Text="{DynamicResource S.fleet.winget.note}" Style="{StaticResource Muted}" />
+                <TextBlock Text="{DynamicResource S.fleet.list.note}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+              </StackPanel>
+              <Grid>
+                <TextBlock Text="{DynamicResource S.fleet.software.none}" FontSize="13" Margin="0,8" Visibility="{Binding NoSelection, Converter={StaticResource BoolToVis}}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding FullList}" ItemTemplate="{StaticResource PickChoice}" ItemsPanel="{StaticResource TwoColumns}" Focusable="False" />
+                </ScrollViewer>
+              </Grid>
+            </DockPanel>
+
+            <!-- where -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsLocationPanel, Converter={StaticResource BoolToVis}}">
+              <StackPanel>
+                <Border Style="{DynamicResource SegmentTrack}" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.fleet.where.default}" GroupName="fleetWhere" IsChecked="{Binding DefaultLocation}" />
+                    <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.fleet.where.custom}" GroupName="fleetWhere" IsChecked="{Binding CustomLocation}" />
+                  </StackPanel>
+                </Border>
+                <StackPanel Margin="0,16,0,0" Visibility="{Binding CustomLocation, Converter={StaticResource BoolToVis}}">
+                  <TextBlock Text="{DynamicResource S.fleet.where.root}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                  <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.fleet.where.browse}" Command="{Binding BrowseRootCommand}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" />
+                    <TextBox Text="{Binding InstallRoot, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.fleet.where.root}" />
+                  </DockPanel>
+                  <TextBlock Text="{DynamicResource S.fleet.where.hint}" Style="{StaticResource Muted}" Margin="0,6,0,14" />
+                  <RadioButton IsChecked="{Binding AdminOnly}" GroupName="fleetAcl">
+                    <TextBlock Text="{DynamicResource S.fleet.root.locked}" TextWrapping="Wrap" />
+                  </RadioButton>
+                  <RadioButton IsChecked="{Binding UsersMayWrite}" GroupName="fleetAcl" Margin="0,8,0,0">
+                    <TextBlock Text="{DynamicResource S.fleet.root.open}" TextWrapping="Wrap" />
+                  </RadioButton>
+                  <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="10,8" Margin="0,12,0,0"
+                          Visibility="{Binding UsersMayWrite, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" Foreground="{DynamicResource WarnFg}" Margin="0,2,8,0" />
+                      <TextBlock Text="{DynamicResource S.fleet.root.openNote}" FontSize="12" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" />
+                    </DockPanel>
+                  </Border>
+                </StackPanel>
+                <Button Content="{DynamicResource S.fleet.done}" Command="{Binding ClosePanelCommand}" Style="{StaticResource PrimaryButton}" MinWidth="84" HorizontalAlignment="Right" Margin="0,18,0,0" />
+              </StackPanel>
+            </ScrollViewer>
+
+            <!-- pairing: the sixth digit sends it -->
+            <StackPanel Grid.Row="1" DataContext="{Binding Current}" Margin="0,6,0,10"
+                        Visibility="{Binding DataContext.IsPairPanel, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+              <TextBlock Text="{DynamicResource S.fleet.code}" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+              <Grid HorizontalAlignment="Center" Margin="0,16">
+                <ItemsControl ItemsSource="{Binding CodeCells}" ItemTemplate="{StaticResource CodeCell}" ItemsPanel="{StaticResource CodeCells}" Focusable="False" />
+                <!-- the real field lies over the boxes: typing, pasting and screen readers see one input -->
+                <TextBox x:Name="CodeInput" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Foreground="Transparent"
+                         CaretBrush="Transparent" SelectionBrush="Transparent" FocusVisualStyle="{x:Null}" InputMethod.IsInputMethodEnabled="False" Cursor="IBeam"
+                         IsReadOnly="{Binding DataContext.IsPairing, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         AutomationProperties.Name="{DynamicResource S.fleet.code.label}" />
+              </Grid>
+              <TextBlock Text="{Binding Notice}" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center" MinHeight="18" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </Grid>
 </UserControl>

@@ -4,6 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using OwOWinDeployer.App.Services.Fleet;
+using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.ViewModels.Fleet;
 using OwOWinDeployer.Core;
 using OwOWinDeployer.Core.Engine;
@@ -45,6 +46,7 @@ public sealed class FleetTests : IDisposable
         public readonly List<string> Installed = new();
         public readonly Dictionary<string, string?> Versions = new();
         public string? AlreadyThere;
+        public string? FoundByWinget;
         public TaskCompletionSource? Hold;
 
         public Task<List<PlanItem>> PlanAsync(IEnumerable<CatalogItem> items, PathResolver paths)
@@ -65,6 +67,11 @@ public sealed class FleetTests : IDisposable
                 onStart(p);
                 Versions[p.Item.Id] = p.Item.Version;
                 if (Hold != null) await Hold.Task;
+                if (p.Item.Id == FoundByWinget)
+                {
+                    onDone(new RunResult { Item = p.Item, Status = StepStatus.Skipped, Message = "winget exit -1978335189" });
+                    continue;
+                }
                 var fail = p.Item.Id == "broken";
                 if (!fail) Installed.Add(p.Item.Id);
                 onDone(new RunResult { Item = p.Item, Status = fail ? StepStatus.Failed : StepStatus.Ok });
@@ -239,8 +246,17 @@ public sealed class FleetTests : IDisposable
         await Until(() => !device.Running ? device : null, "run not finished");
 
         Assert.Equal(["git", "gh"], installer.Installed);
+
+        installer.FoundByWinget = "git";   // detection missed it; winget says it is there
+        await controller.RunAsync(device, ["git"], null, true);
+        await Until(() => !device.Running ? device : null, "second run not finished");
+        Assert.Equal(FleetItemStatus.Installed, device.Items.Single().Status);
+        installer.FoundByWinget = null;
+        await controller.RunAsync(device, ids, null, true);
+        await Until(() => !device.Running ? device : null, "third run not finished");
         Assert.Equal(FleetItemStatus.Ok, device.Items.Single(i => i.Id == "gh").Status);
         Assert.Equal(FleetItemStatus.Failed, device.Items.Single(i => i.Id == "broken").Status);
+        Assert.True(device.Took > TimeSpan.Zero);
     }
 
     [Fact]
@@ -336,6 +352,98 @@ public sealed class FleetTests : IDisposable
         var git = rows.Single(r => r.Name == "Git");                   // a dependency, and winget has no answer
         Assert.True(git.HasNote);
         Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.T("fleet.list.latest"), git.Version);
+    }
+
+    [Fact]
+    public void SomethingLeftOutButStillNeededSaysSo()
+    {
+        var rows = FleetPickRow.Build(SampleCatalog(), ["gh", "git"]);
+        var git = rows.Single(r => r.Id == "git");
+        Assert.False(git.HasNote);
+        git.OnKeep = _ => git.Needed = true;   // gh still depends on it
+        git.Keep = false;
+        Assert.False(git.Keep);
+        Assert.True(git.HasNote);
+        git.Needed = false;                    // gh went as well
+        Assert.False(git.HasNote);
+
+        var dependency = FleetPickRow.Build(SampleCatalog(), ["gh"]).Single(r => r.Id == "git");
+        Assert.False(dependency.CanDrop);
+        dependency.Keep = false;               // no effect: it comes and goes with gh
+        Assert.True(dependency.Keep);
+        dependency.Needed = false;
+        Assert.False(dependency.Keep);
+    }
+
+    [Fact]
+    public void ThePairingCodeTakesDigitsAndIsSentOnce()
+    {
+        var sent = new List<string>();
+        var row = new FleetDeviceRow(new FleetDevice { Fingerprint = "x" }, () => { }, r => sent.Add(r.Code));
+        row.Code = "12a";
+        Assert.Equal("12", row.Code);
+        Assert.Equal(2, row.CodeCells.ToList().FindIndex(c => c.IsNext));
+        Assert.Empty(sent);
+        row.Code = "123 4567";
+        Assert.Equal(["123456"], sent);
+        row.Code = "1234567";                  // a seventh key changes nothing
+        Assert.Single(sent);
+    }
+
+    [Fact]
+    public async Task ARunThatNeverReachedTheComputerIsNotShownAsRunning()
+    {
+        var (controller, agent, _, device) = await Paired();
+        controller.Stop();
+        await Until(() => agent.Connected ? null : agent, "still connected");
+        await Until(() => device.Online ? null : device, "still online");
+
+        await Assert.ThrowsAsync<IOException>(() => controller.RunAsync(device, ["git"], null, true));
+        Assert.False(device.Running);
+        Assert.Null(device.RunId);
+    }
+
+    private static FleetReport.Data Sample(params FleetReportDevice[] devices)
+        => new("OPS", new DateTime(2026, 1, 2, 3, 4, 0), new DateTime(2026, 1, 2, 3, 9, 5), true, devices);
+
+    private static FleetReportDevice Computer(string name, params FleetItem[] items) => new(name, "10.0.0.1", null, TimeSpan.FromSeconds(65), false, null, items);
+
+    [Fact]
+    public void TheReportShowsTextFromOtherComputersAsText()
+    {
+        var html = FleetReport.ToHtml(Sample(Computer("<script>alert(1)</script>",
+            new FleetItem { Id = "x", Name = "<img src=x>", Status = FleetItemStatus.Failed, Message = "\"><b>boom</b>", Version = "<i>1" })), UiStyle.Clear, dark: true);
+        Assert.DoesNotContain("<script", html);
+        Assert.DoesNotContain("<img", html);
+        Assert.DoesNotContain("<b>boom", html);
+        Assert.DoesNotContain("<i>1", html);
+        Assert.Contains("default-src 'none'", html);
+        Assert.DoesNotContain("http://", html);
+        Assert.DoesNotContain("https://", html);
+    }
+
+    [Theory]
+    [InlineData(UiStyle.Classic, false)]
+    [InlineData(UiStyle.Classic, true)]
+    [InlineData(UiStyle.Clear, false)]
+    [InlineData(UiStyle.Clear, true)]
+    public void TheReportWearsTheChosenLook_AndDefinesEveryColourItUses(UiStyle style, bool dark)
+    {
+        var html = FleetReport.ToHtml(Sample(Computer("A", new FleetItem { Id = "git", Name = "Git", Status = FleetItemStatus.Ok })), style, dark);
+        var accent = (style == UiStyle.Clear ? Skin.Clear : Skin.Classic).Single(c => c.Key == "Accent");
+        Assert.Contains($":root{{", html);
+        Assert.Contains($"--Accent:{(dark ? accent.Dark : accent.Light)};", html);
+        foreach (System.Text.RegularExpressions.Match use in System.Text.RegularExpressions.Regex.Matches(html, @"var\((--[\w]+)\)"))
+            Assert.Contains(use.Groups[1].Value + ":", html);
+    }
+
+    [Fact]
+    public void AHundredPercentMeansNothingIsMissing()
+    {
+        var items = Enumerable.Range(0, 300).Select(i => new FleetItem { Id = "p" + i, Name = "P" + i, Status = i == 0 ? FleetItemStatus.Failed : FleetItemStatus.Ok }).ToArray();
+        Assert.Contains("<b>99%</b>", FleetReport.ToHtml(Sample(Computer("A", items)), UiStyle.Classic, false));
+        Assert.False(Computer("A", items).Complete);
+        Assert.True(Computer("A", items[1..]).Complete);
     }
 
     [Fact]

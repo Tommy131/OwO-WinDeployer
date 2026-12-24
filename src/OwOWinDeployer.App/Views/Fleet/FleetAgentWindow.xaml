@@ -44,8 +44,8 @@
         <Border Style="{StaticResource Card}" Padding="20" Visibility="{Binding ShowCode, Converter={StaticResource BoolToVis}}">
           <StackPanel>
             <TextBlock Text="{DynamicResource S.fleet.code.label}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding CodeText}" FontSize="44" FontWeight="SemiBold" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource Accent}"
-                       HorizontalAlignment="Center" Margin="0,8" />
+            <ItemsControl ItemsSource="{Binding CodeCells}" ItemTemplate="{StaticResource CodeCell}" ItemsPanel="{StaticResource CodeCells}"
+                          HorizontalAlignment="Center" Margin="0,12" Focusable="False" AutomationProperties.Name="{Binding Code}" />
             <TextBlock Text="{DynamicResource S.fleet.agent.codeHint}" Style="{StaticResource Muted}" TextAlignment="Center" />
           </StackPanel>
         </Border>

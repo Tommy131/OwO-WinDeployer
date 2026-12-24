@@ -25,6 +25,8 @@ public sealed class FleetDevice
     public bool Stale { get; set; }
     public string? RunId { get; set; }
     public bool Running { get; set; }
+    /// <summary>Length of the finished run; zero when unknown.</summary>
+    public TimeSpan Took { get; set; }
     public string? Activity { get; set; }
     public string? Error { get; set; }
     public List<FleetItem> Items { get; set; } = new();
@@ -207,6 +209,7 @@ public sealed class FleetController : IDisposable
             case FleetKind.RunState:
                 device.RunId = message.RunId;
                 device.Running = message.Running;
+                device.Took = TimeSpan.FromSeconds(Math.Clamp(message.Seconds, 0, 7 * 24 * 3600));
                 device.Items = message.Items ?? new();
                 device.Error = message.Text;
                 if (!message.Running) device.Activity = null;
@@ -324,10 +327,22 @@ public sealed class FleetController : IDisposable
         device.RunId = Guid.NewGuid().ToString("N");
         device.Running = true;
         device.Error = null;
-        await SendAsync(device, new FleetMessage
+        device.Items = new();
+        device.Took = TimeSpan.Zero;
+        try
         {
-            Kind = FleetKind.Run, RunId = device.RunId, Ids = ids.ToList(), Versions = versions, InstallRoot = installRoot, AdminOnly = adminOnly,
-        });
+            await SendAsync(device, new FleetMessage
+            {
+                Kind = FleetKind.Run, RunId = device.RunId, Ids = ids.ToList(), Versions = versions, InstallRoot = installRoot, AdminOnly = adminOnly,
+            });
+        }
+        catch
+        {
+            // It never got the order, so nothing is running there.
+            device.Running = false;
+            device.RunId = null;
+            throw;
+        }
         Changed?.Invoke();
     }
 

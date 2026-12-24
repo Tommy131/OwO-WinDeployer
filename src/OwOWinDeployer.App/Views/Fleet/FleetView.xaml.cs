@@ -1,62 +1,123 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace OwOWinDeployer.App.Views.Fleet;
 
 public partial class FleetView : UserControl
 {
-    /// <summary>Below this the two panes don't both fit.</summary>
-    private const double StackBelow = 720;
-
-    /// <summary>Long enough to move the mouse from the short list into the popup.</summary>
-    private readonly DispatcherTimer _closeList = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    /// <summary>Runs while the list is open and looks where the mouse is; two misses in a row close it.</summary>
+    private readonly DispatcherTimer _closeList = new() { Interval = TimeSpan.FromMilliseconds(130) };
+    private readonly TranslateTransform _drop = new();
     private Window? _window;
-    /// <summary>Reached with the keyboard: stays open until the focus moves on.</summary>
-    private bool _byKeyboard;
+    private FleetViewModel? _model;
+    private FleetPanel _shown;
+    private IInputElement? _opener;
 
     public FleetView()
     {
         InitializeComponent();
         WireList();
-        Loaded += (_, _) => (DataContext as FleetViewModel)?.Refresh();
-        SizeChanged += (_, e) => Arrange(e.NewSize.Width - 48);   // the page's own margins
+        Sheet.RenderTransform = _drop;
+        Shade.MouseLeftButtonDown += (_, _) => _model?.ClosePanelCommand.Execute(null);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || _model?.IsPanelOpen != true) return;
+            _model.ClosePanelCommand.Execute(null);
+            e.Handled = true;
+        };
+        // a popup is a window of its own: it would stay on top after switching away
+        void Away(object? sender, EventArgs e) => ListPopup.IsOpen = false;
+        Loaded += (_, _) =>
+        {
+            _model = DataContext as FleetViewModel;
+            if (_model != null) { _model.PropertyChanged += OnModelChanged; _model.Refresh(); }
+            _window = Window.GetWindow(this);
+            if (_window != null) _window.Deactivated += Away;
+        };
+        Unloaded += (_, _) =>
+        {
+            ListPopup.IsOpen = false;
+            if (_model != null) _model.PropertyChanged -= OnModelChanged;
+            if (_window != null) _window.Deactivated -= Away;
+        };
+    }
+
+    /// <summary>A panel takes the focus when it opens and hands it back when it closes.</summary>
+    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_model == null || _model.Panel == _shown) return;
+        var opened = _shown == FleetPanel.None;
+        _shown = _model.Panel;
+        ListPopup.IsOpen = false;
+        if (_shown == FleetPanel.None)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => _opener?.Focus());
+            return;
+        }
+        if (opened) _opener = Keyboard.FocusedElement;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => (_shown == FleetPanel.Pair ? (UIElement)CodeInput : SheetClose).Focus());
+        if (!opened || !SystemParameters.ClientAreaAnimation) return;
+        _drop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-28, 0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,   // text on a layer that is still animated stays blurred
+        });
+    }
+
+    /// <summary>Above the button, or below it where there is no room. The transparent margin the Clear look keeps for the
+    /// shadow is not part of the size given here, but it must not lie on the button either: it takes the mouse away from
+    /// it, the list closes, the button gets the mouse back and the list opens again, without end.</summary>
+    private CustomPopupPlacement[] PlaceList(Size list, Size button, Point offset)
+    {
+        var margin = ((FrameworkElement)ListPopup.Child).Margin;
+        var dpi = VisualTreeHelper.GetDpi(this);   // sizes and points here are device pixels
+        double left = -margin.Left * dpi.DpiScaleX, whole = list.Height + (margin.Top + margin.Bottom) * dpi.DpiScaleY;
+        return [new(new Point(left, -whole), PopupPrimaryAxis.Horizontal), new(new Point(left, button.Height), PopupPrimaryAxis.Horizontal)];
     }
 
     private void WireList()
     {
+        ListPopup.CustomPopupPlacementCallback = PlaceList;
+        var away = 0;
         _closeList.Tick += (_, _) =>
         {
-            _closeList.Stop();
-            var popup = (FrameworkElement)ListPopup.Child;
-            if (!ListButton.IsMouseOver && !popup.IsMouseOver && !_byKeyboard) ListPopup.IsOpen = false;
+            // Looked up, not taken from enter and leave: the way from the button to the list crosses the shadow.
+            away = IsMouseAtList() ? 0 : away + 1;
+            if (away >= 2) ListPopup.IsOpen = false;
         };
-        void Open() { _closeList.Stop(); if (!ListButton.IsEnabled || ListPopup.IsOpen) return; (DataContext as FleetViewModel)?.OpenList(); ListPopup.IsOpen = true; }
-        ListPopup.Closed += (_, _) => (DataContext as FleetViewModel)?.CloseList();
-        void CloseSoon() { _closeList.Stop(); _closeList.Start(); }
-        ListButton.MouseEnter += (_, _) => Open();
-        ListButton.GotKeyboardFocus += (_, _) => { _byKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice; if (_byKeyboard) Open(); };
-        ListButton.Click += (_, _) => Open();
-        ListButton.MouseLeave += (_, _) => CloseSoon();
-        ListButton.LostKeyboardFocus += (_, _) => { _byKeyboard = false; CloseSoon(); };
-        ((FrameworkElement)ListPopup.Child).MouseEnter += (_, _) => _closeList.Stop();
-        ((FrameworkElement)ListPopup.Child).MouseLeave += (_, _) => CloseSoon();
-        ListButton.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { ListPopup.IsOpen = false; e.Handled = true; } };
-        // a popup is a window of its own: it would stay on top after switching away
-        void Away(object? sender, EventArgs e) => ListPopup.IsOpen = false;
-        Loaded += (_, _) => { _window = Window.GetWindow(this); if (_window != null) _window.Deactivated += Away; };
-        Unloaded += (_, _) => { ListPopup.IsOpen = false; if (_window != null) _window.Deactivated -= Away; };
+        ListButton.MouseEnter += (_, _) =>
+        {
+            if (_model is not { HasSelection: true, IsPanelOpen: false } || ListPopup.IsOpen) return;
+            _model.OpenList();
+            away = 0;
+            ListPopup.IsOpen = true;
+            _closeList.Start();
+        };
+        ListPopup.Closed += (_, _) =>
+        {
+            _closeList.Stop();
+            // the software panel uses the same list: don't stop its version lookups
+            if (_model?.IsSoftwarePanel != true) _model?.CloseList();
+        };
     }
 
-    private void Arrange(double width)
+    /// <summary>On the button, on the list, or on the shadow between them.</summary>
+    private bool IsMouseAtList()
     {
-        var stacked = width < StackBelow;
-        SideColumn.Width = new GridLength(stacked ? 0 : 320);
-        Grid.SetColumn(SidePane, stacked ? 0 : 1);
-        Grid.SetRow(SidePane, stacked ? 1 : 0);
-        Grid.SetColumnSpan(SidePane, stacked ? 2 : 1);
-        Grid.SetColumnSpan(ListPane, stacked ? 2 : 1);
-        SidePane.Margin = stacked ? new Thickness(0, 12, 0, 0) : new Thickness(12, 0, 0, 0);
+        if (PresentationSource.FromVisual(ListPopup.Child) is not HwndSource list || PresentationSource.FromVisual(ListButton) == null
+            || UserPresence.Pointer is not { } at || !GetWindowRect(list.Handle, out var r)) return false;
+        return new Rect(ListButton.PointToScreen(new Point()), ListButton.PointToScreen(new Point(ListButton.ActualWidth, ListButton.ActualHeight))).Contains(at)
+               || new Rect(new Point(r.Left, r.Top), new Point(r.Right, r.Bottom)).Contains(at);
     }
+
+    [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
 }

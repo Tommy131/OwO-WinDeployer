@@ -65,8 +65,7 @@ public sealed class FleetAgentViewModel : LocalizedObject
         : _agent.Running ? FleetTone.Running : _agent.Connected ? FleetTone.Info : FleetTone.Neutral;
     public string Glyph => !_agent.IsPaired ? "\uE72E" : _agent.Running ? "\uE896" : _agent.Connected ? "\uE73E" : "\uE8CD";
 
-    /// <summary>Six digits read better in two groups.</summary>
-    public string CodeText => Code.Length == 6 ? Code.Insert(3, " ") : Code;
+    public IReadOnlyList<FleetCodeCell> CodeCells => FleetCodeCell.Of(Code);
     private bool _showAddress;
     public bool ShowAddress { get => _showAddress; set => Set(ref _showAddress, value); }
 
