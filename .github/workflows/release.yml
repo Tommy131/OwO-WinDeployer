@@ -29,6 +29,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # 测试不过就不构建、不发布。
+      - name: Run tests
+        shell: pwsh
+        run: dotnet test OwOWinDeployer.sln -c Release --nologo
+
       - name: Publish all variants (集成运行环境 / 纯App / 单文件)
         shell: pwsh
         run: |
