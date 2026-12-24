@@ -47,17 +47,18 @@ public class SkinTests
     [Fact]
     public void SmallShapes_AreNotRoundedIntoAnEllipse()
     {
+        var clear = Regex.Matches(Source(UiStyle.Clear), @"x:Key=""(R\.\d+)"">([\d.]+)<").ToDictionary(m => m.Groups[1].Value, m => Number(m.Groups[2].Value));
+        const double line = 15;   // the smallest text on a page
         foreach (var file in Directory.EnumerateFiles(Path.Combine(AppDir, "Views"), "*.xaml", SearchOption.AllDirectories))
         {
             var source = File.ReadAllText(file);
-            foreach (Match label in Regex.Matches(source, @"<Border\b[^<>]*?\bCornerRadius=""\{DynamicResource R\.(8|10|12)\}""[^<>]*?>"))
-                Assert.False(Regex.IsMatch(label.Value, @"Padding=""\d+,[0-3](,\d+,\d+)?"""), $"{Path.GetFileName(file)}: use Capsule.UpTo in {label.Value}");
-            foreach (Match box in Regex.Matches(source, @"<Grid[^<>]*\bHeight=""(\d+)""[^<>]*>\s*<Border[^<>]*?\bCornerRadius=""\{DynamicResource (R\.\d+)\}"""))
-            {
-                var radius = double.Parse(Regex.Match(Source(UiStyle.Clear), $@"x:Key=""{Regex.Escape(box.Groups[2].Value)}"">([\d.]+)<").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-                Assert.True(radius * 2 <= double.Parse(box.Groups[1].Value), $"{Path.GetFileName(file)}: {box.Value}");
-            }
+            foreach (Match label in Regex.Matches(source, @"<Border\b[^<>]*?(?<![\w.])CornerRadius=""\{DynamicResource (R\.\d+)\}""[^<>]*?>"))
+                if (Regex.Match(label.Value, @"Padding=""\d+,([0-5])(,\d+,\d+)?""") is { Success: true } pad)
+                    Assert.True(clear[label.Groups[1].Value] * 2 <= line + Number(pad.Groups[1].Value) * 2, $"{Path.GetFileName(file)}: use Capsule.UpTo in {label.Value}");
+            foreach (Match box in Regex.Matches(source, @"<Grid[^<>]*\bHeight=""(\d+)""[^<>]*>\s*<Border[^<>]*?(?<![\w.])CornerRadius=""\{DynamicResource (R\.\d+)\}"""))
+                Assert.True(clear[box.Groups[2].Value] * 2 <= Number(box.Groups[1].Value), $"{Path.GetFileName(file)}: {box.Value}");
         }
+        static double Number(string s) => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public static TheoryData<string, string, double> Pairs => new()

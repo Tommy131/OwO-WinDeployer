@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using OwOWinDeployer.App.Behaviors;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Common;
@@ -43,10 +44,11 @@ public sealed class WelcomeDialog : Window
         var edition = new Border
         {
             Background = B("AccentBg"), BorderBrush = B("Accent"), BorderThickness = new Thickness(1),
-            CornerRadius = Skin.Radius(10), Padding = new Thickness(9, 2, 9, 2),
+            Padding = new Thickness(9, 2, 9, 2),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
             Child = new TextBlock { Text = Localizer.T("about.edition"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = B("Accent") },
         };
+        Capsule.SetUpTo(edition, Skin.Radius(10));
         root.Children.Add(edition);
 
         // Usage notice (community / personal use only / no commercial)

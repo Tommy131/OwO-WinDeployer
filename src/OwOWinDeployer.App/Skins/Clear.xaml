@@ -303,7 +303,7 @@
   <!-- One of two to five: a track with the chosen part filled -->
   <Style x:Key="SegmentTrack" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource MiniBg}" />
-    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="b:Capsule.IsOn" Value="True" />
     <Setter Property="Padding" Value="3" />
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
