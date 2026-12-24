@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Deploy.ProgressView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
@@ -103,7 +104,7 @@
                       <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}"
                                  Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Border x:Name="Pill" HorizontalAlignment="Right" CornerRadius="{DynamicResource R.10}" Padding="9,2"
+                    <Border x:Name="Pill" HorizontalAlignment="Right" b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2"
                             Background="{DynamicResource PageBg}">
                       <TextBlock x:Name="PillText" Text="{Binding Status}" FontSize="{DynamicResource Fs.11}"
                                  Foreground="{DynamicResource TextSecondary}" />

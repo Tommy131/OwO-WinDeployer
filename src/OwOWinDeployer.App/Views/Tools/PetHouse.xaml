@@ -104,8 +104,8 @@
           <DockPanel Background="Transparent">
             <Border x:Name="Focus" DockPanel.Dock="Right" CornerRadius="16" BorderThickness="2" BorderBrush="Transparent" Padding="2" VerticalAlignment="Center" Margin="16,0,0,0">
               <Grid Width="44" Height="24">
-                <Border x:Name="Off" CornerRadius="{DynamicResource R.12}" Background="{DynamicResource BorderSoft}" BorderBrush="{DynamicResource TextTertiary}" BorderThickness="1" />
-                <Border x:Name="On" CornerRadius="{DynamicResource R.12}" Background="{DynamicResource Accent}" Opacity="0" />
+                <Border x:Name="Off" CornerRadius="12" Background="{DynamicResource BorderSoft}" BorderBrush="{DynamicResource TextTertiary}" BorderThickness="1" />
+                <Border x:Name="On" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0" />
                 <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{DynamicResource TextTertiary}" HorizontalAlignment="Left" Margin="4,0,0,0"><Ellipse.RenderTransform><TranslateTransform /></Ellipse.RenderTransform></Ellipse>
               </Grid>
             </Border>

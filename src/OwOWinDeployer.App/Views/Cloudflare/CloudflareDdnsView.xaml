@@ -73,7 +73,7 @@
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Text="{DynamicResource S.cloud.monitor.section}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Border CornerRadius="{DynamicResource R.10}" Padding="9,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,1" Margin="10,0,0,0" VerticalAlignment="Center">
                     <Border.Style>
                       <Style TargetType="Border">
                         <Setter Property="Background" Value="{DynamicResource PageBg}" />

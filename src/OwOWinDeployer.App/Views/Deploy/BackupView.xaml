@@ -31,7 +31,7 @@
       <TextBlock Text="{DynamicResource S.backup.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
       <TextBlock Text="{DynamicResource S.backup.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
       <StackPanel Orientation="Horizontal" Margin="0,14,0,0" Visibility="{Binding IsHome, Converter={StaticResource InverseBoolToVis}}">
-        <Border Background="{DynamicResource AccentBg}" CornerRadius="{DynamicResource R.10}" Padding="10,3" VerticalAlignment="Center">
+        <Border Background="{DynamicResource AccentBg}" b:Capsule.UpTo="{DynamicResource R.10}" Padding="10,3" VerticalAlignment="Center">
           <TextBlock Text="{Binding StepText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
         </Border>
         <TextBlock Text="{Binding ScreenTitle}" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -254,7 +254,7 @@
                 <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Padding="2,6">
                   <DockPanel>
                     <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Path}" />
-                    <Border x:Name="Pill" DockPanel.Dock="Right" CornerRadius="{DynamicResource R.10}" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
+                    <Border x:Name="Pill" DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
                       <TextBlock x:Name="PillText" Text="{Binding StateText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
                     </Border>
                     <Button DockPanel.Dock="Right" Content="{DynamicResource S.backup.preview.locate}" Style="{StaticResource MiniButton}" Margin="10,0,0,0"

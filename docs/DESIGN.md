@@ -894,6 +894,8 @@ GNOME Remote Desktop 没有原始 USB 通道，连接页的勾选不能让远程
 | 应用 | `ThemeManager.Apply(主题, 风格)` | 替换皮肤字典和全部颜色；设置存为 `UiStyle`，空值或未知值按经典处理 |
 | 主窗口 | `Services/Infra/WindowFrame.cs` | 清透版把页面画到窗口顶边，自绘最小化、最大化、关闭按钮 |
 
+圆角超过高度一半时，WPF 会画成椭圆。小标签因此用 `b:Capsule.UpTo="{DynamicResource R.<经典值>}"` 代替 `CornerRadius`，固定高度的形状直接写高度的一半（`SkinTests` 会检查）。
+
 WPF 里缺少一个键不会报错，控件只会丢失模板或颜色，所以由 `SkinTests` 保证两边的键一致、页面引用的键都存在。
 
 ### 22.2 清透的规则

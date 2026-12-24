@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Pet.DeskPet"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet">
   <Canvas x:Name="Scene" Width="220" Height="204" AutomationProperties.Name="{DynamicResource S.pet.name}">
     <pet:PetFigure x:Name="Figure" Cursor="Hand" />
@@ -18,7 +19,7 @@
     </Border>
     <pet:SpeechBubble x:Name="Bubble" />
     <!-- what it just thought of the user -->
-    <Border x:Name="Change" Canvas.Top="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="{DynamicResource R.10}" Padding="8,2" IsHitTestVisible="False" Visibility="Collapsed">
+    <Border x:Name="Change" Canvas.Top="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" b:Capsule.UpTo="{DynamicResource R.10}" Padding="8,2" IsHitTestVisible="False" Visibility="Collapsed">
       <TextBlock x:Name="ChangeText" FontSize="12" FontWeight="SemiBold" />
     </Border>
   </Canvas>

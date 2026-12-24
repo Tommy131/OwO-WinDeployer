@@ -43,6 +43,23 @@ public class SkinTests
         }
     }
 
+    /// <summary>WPF draws a corner radius above half the height as an ellipse, and the clear look asks for up to 22.</summary>
+    [Fact]
+    public void SmallShapes_AreNotRoundedIntoAnEllipse()
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(AppDir, "Views"), "*.xaml", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(file);
+            foreach (Match label in Regex.Matches(source, @"<Border\b[^<>]*?\bCornerRadius=""\{DynamicResource R\.(8|10|12)\}""[^<>]*?>"))
+                Assert.False(Regex.IsMatch(label.Value, @"Padding=""\d+,[0-3](,\d+,\d+)?"""), $"{Path.GetFileName(file)}: use Capsule.UpTo in {label.Value}");
+            foreach (Match box in Regex.Matches(source, @"<Grid[^<>]*\bHeight=""(\d+)""[^<>]*>\s*<Border[^<>]*?\bCornerRadius=""\{DynamicResource (R\.\d+)\}"""))
+            {
+                var radius = double.Parse(Regex.Match(Source(UiStyle.Clear), $@"x:Key=""{Regex.Escape(box.Groups[2].Value)}"">([\d.]+)<").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                Assert.True(radius * 2 <= double.Parse(box.Groups[1].Value), $"{Path.GetFileName(file)}: {box.Value}");
+            }
+        }
+    }
+
     public static TheoryData<string, string, double> Pairs => new()
     {
         { "TextPrimary", "CardBg", 7 }, { "TextPrimary", "PageBg", 7 }, { "TextSecondary", "CardBg", 7 }, { "TextSecondary", "PageBg", 7 },
