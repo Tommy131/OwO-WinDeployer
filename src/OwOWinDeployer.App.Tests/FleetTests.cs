@@ -99,6 +99,28 @@ public sealed class FleetTests : IDisposable
         return (agent, installer);
     }
 
+    /// <summary>A computer that loses power sends nothing; loopback can't imitate that, so look at both sockets.</summary>
+    [Fact]
+    public async Task BothEnds_AskWindowsToNoticeADeadPeer()
+    {
+        using var one = FleetIdentity.LoadOrCreate(Path.Combine(_dir, "one", "identity.bin"));
+        using var two = FleetIdentity.LoadOrCreate(Path.Combine(_dir, "two", "identity.bin"));
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var dialled = FleetLink.ConnectAsync("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, one, _stop.Token);
+        using var accepted = await FleetLink.AcceptAsync(await listener.AcceptTcpClientAsync(), two, _stop.Token);
+        using var made = await dialled;
+        listener.Stop();
+        foreach (var link in new[] { made, accepted })
+        {
+            var socket = ((TcpClient)typeof(FleetLink).GetField("_client", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(link)!).Client;
+            int Option(SocketOptionLevel level, SocketOptionName name) => (int)socket.GetSocketOption(level, name)!;
+            Assert.NotEqual(0, Option(SocketOptionLevel.Socket, SocketOptionName.KeepAlive));
+            Assert.InRange(Option(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime)
+                + Option(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval) * Option(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount), 1, 90);
+        }
+    }
+
     private void Connect(FleetAgent agent, int port) => _ = Task.Run(() => agent.ServeAsync("127.0.0.1", port, _stop.Token));
 
     private static async Task<T> Until<T>(Func<T?> look, string what) where T : class

@@ -22,9 +22,21 @@ public sealed class FleetLink : IDisposable
     {
         _client = client;
         _tls = tls;
+        NoticeDeadPeer(client.Client);
         SelfFingerprint = self.Fingerprint;
         PeerFingerprint = FleetIdentity.FingerprintOf(tls.RemoteCertificate!);
         Remote = (client.Client.RemoteEndPoint as System.Net.IPEndPoint)?.Address.ToString() ?? "?";
+    }
+
+    /// <summary>A peer that loses power, sleeps or drops off the network says no goodbye. Both sides mostly wait for
+    /// the other to speak, so without this they would take the connection for alive and never make a new one.
+    /// Noticed after about a minute; done by Windows, so it needs nothing from the other side's version.</summary>
+    internal static void NoticeDeadPeer(Socket socket)
+    {
+        socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 30);
+        socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 10);
+        socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
     }
 
     /// <summary>The managed computer dials the controller, so it never has to listen.</summary>
