@@ -1,0 +1,39 @@
+<Window x:Class="OwOWinDeployer.App.Views.Deploy.AgentInstructionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource S.backup.instructions}" Width="980" Height="640" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource TextPrimary}">
+  <Grid Margin="18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="12" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Grid.Column="0">
+      <ComboBox x:Name="LeftPick" SelectionChanged="OnPick" />
+      <TextBlock x:Name="LeftInfo" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,6" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+      <ComboBox x:Name="RightPick" SelectionChanged="OnPick" />
+      <TextBlock x:Name="RightInfo" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,6" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+
+    <TextBox x:Name="LeftText" Grid.Row="1" Grid.Column="0" Style="{StaticResource MonoAreaRO}" />
+    <TextBox x:Name="RightText" Grid.Row="1" Grid.Column="2" Style="{StaticResource MonoAreaRO}" />
+
+    <WrapPanel Grid.Row="2" Grid.Column="0" Margin="0,10,0,0">
+      <Button x:Name="LeftOpen" Content="{DynamicResource S.backup.openInNotepad}" Style="{StaticResource MiniButton}" Click="OnOpenLeft" Margin="0,0,8,0" />
+      <Button x:Name="CopyRight" Content="{DynamicResource S.backup.instructions.toRight}" Style="{StaticResource PrimaryButton}" Click="OnCopyRight" />
+    </WrapPanel>
+    <WrapPanel Grid.Row="2" Grid.Column="2" Margin="0,10,0,0">
+      <Button x:Name="RightOpen" Content="{DynamicResource S.backup.openInNotepad}" Style="{StaticResource MiniButton}" Click="OnOpenRight" Margin="0,0,8,0" />
+      <Button x:Name="CopyLeft" Content="{DynamicResource S.backup.instructions.toLeft}" Style="{StaticResource PrimaryButton}" Click="OnCopyLeft" />
+    </WrapPanel>
+  </Grid>
+</Window>

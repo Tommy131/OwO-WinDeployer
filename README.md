@@ -73,12 +73,13 @@ All milestones are complete:
 - **One-click OwO! Host deploy**: downloads the latest release, checks its SHA-256, then runs its own setup command
 - Live progress: download speed, ETA, per-item status, scrolling log tail
 
-### Config Sync (M2)
+### Backup & Restore (M2)
 
-- **Bidirectional apply / capture**: VS Code · Git · SSH · env vars · Windows Terminal · PowerShell · npm · conda · pip
-- Export auto-**redacts** tokens, passwords, and API keys; customizable redaction keywords
-- SSH keys **generated fresh per device** (ed25519), one-click register to GitHub, private keys never stored in the repo
-- Automatic backup before apply (`.bak.yyyyMMdd-HHmmss`)
+- **Three guided steps**: only apps found on this computer are listed (editors, terminals, dev tools, utilities, Claude Code / Codex / Antigravity), plus any files and folders you add
+- One archive; preview every change on the other computer before restoring, and undo afterwards
+- Keys and passwords are masked by default (the target keeps its own values); AI agent logins are never backed up
+- SSH keys **generated fresh per device** (ed25519), one-click register to GitHub
+- The `export` / `apply-config` commands still manage configs through the `configs/` folder
 
 ### Multi-Machine Sync (M4)
 
@@ -967,7 +968,7 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 
 | Level | Pages added | Software categories added |
 |---|---|---|
-| Everyday use (default) | Install Center, Config Sync, Progress, Export, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
+| Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 

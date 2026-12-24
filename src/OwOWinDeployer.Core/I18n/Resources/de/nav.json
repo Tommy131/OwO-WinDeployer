@@ -5,9 +5,7 @@
   "nav.group.dev": "Entwicklung",
   "nav.group.misc": "Sonstiges",
   "nav.installCenter": "Installationscenter",
-  "nav.configSync": "Konfig-Sync",
   "nav.progress": "Fortschritt",
-  "nav.export": "Exportieren",
   "nav.systemOverview": "Systemübersicht",
   "nav.power": "Energie & Effizienz",
   "nav.maintenance": "Wartung",
@@ -34,5 +32,7 @@
   "nav.stringTools": "String-Werkzeuge",
   "nav.typingTest": "Tipptest",
   "nav.quota": "KI-Kontingente",
-  "nav.pets": "Tierhaus"
+  "nav.pets": "Tierhaus",
+  "nav.backup": "Sichern & Wiederherstellen",
+  "nav.sshTools": "SSH & Remote-Bereitstellung"
 }

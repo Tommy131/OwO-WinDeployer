@@ -57,7 +57,7 @@ public static class EnvCapture
             SensitiveDirs: Array.Empty<string>(), RedactText: true)
         {
             // Small agent memory; the bulky session logs / caches live elsewhere under ~/.codex and are skipped.
-            IncludeDirs = new[] { "memory" },
+            IncludeDirs = new[] { "memories" },
         },
 
         new EnvCaptureSource("claude", "Claude Code (~/.claude)", @"%USERPROFILE%\.claude",
@@ -157,7 +157,7 @@ public static class EnvCapture
                 var d = Path.Combine(dir, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(d)!);
                 if (File.Exists(d)) { try { File.Copy(d, $"{d}.bak.{Stamp}", true); } catch { /* best effort */ } }
-                File.Copy(path, d, true);
+                ConfigSync.CopyKeepingSecrets(path, d);
                 if (sensitive.Any(r => r.IsMatch(Path.GetFileName(d)))) HardenAcl(d);   // private key / credential
                 n++;
                 string? text = null;
@@ -176,7 +176,7 @@ public static class EnvCapture
 
     /// <summary>Tighten a restored private key / credential file's ACL to the current user only (remove
     /// inheritance), so tools like OpenSSH don't reject a too-permissive key. Best-effort, no elevation needed.</summary>
-    private static void HardenAcl(string file)
+    internal static void HardenAcl(string file)
     {
         try
         {

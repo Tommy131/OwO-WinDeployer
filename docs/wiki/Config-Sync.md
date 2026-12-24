@@ -1,29 +1,27 @@
-# Config sync and multiple machines
+# Backup and restore
 
-Configs live in `configs/`, independent of what is installed: a machine without a program still carries its settings and can apply them later.
+Pack this computer's app settings into one archive and put them back on another computer.
 
-## Capture (old machine)
+## Back up (old computer)
 
-The Export page writes local settings back to `configs/`: VS Code, Git, environment variables, Windows Terminal, PowerShell, npm, conda, pip and more. Tokens, passwords and API keys are redacted by default; the keywords can be changed in Settings. Capture can be scheduled.
+Open “Backup & Restore” and choose “Start a backup”:
 
-## Apply (new machine)
+1. **Choose what**: only apps found on this computer are listed. Add or drag in your own files and folders.
+2. **Choose where**: `Documents\OwO Backup` by default; a cloud or USB folder is easier to carry. Scheduling is optional.
+3. **Back up**: you get one zip file.
 
-Apply configs or restore the environment on the Config Sync page. Restoring first lists the files that will be added or overwritten; overwritten files are backed up as `.bak.<timestamp>`.
+## Restore (new computer)
 
-## SSH keys
+Choose “Start restoring”: pick the archive, check what is new and what would be overwritten, untick what you do not want, restore. Close the affected apps first. Originals are saved, so the last restore can be undone.
 
-Each machine generates its own ed25519 key; private keys never enter the repository. Optionally register the public key on GitHub with `gh`.
+## Keys and passwords
 
-## Several machines
+Masked by default; restoring keeps the values the target computer already has. To take private keys along, tick the option under “Advanced”; the archive is **not encrypted**. AI agent logins are never backed up, so sign in again.
 
-| Way | What it does |
-|---|---|
-| `save --push` / `sync` | One machine commits configs, another pulls and applies |
-| `catalog/hosts.json` | Picks a preset by hostname (see `hosts.example.json`) |
-| `lock` + `apply --locked` | Installs the same set of versions |
-| `migrate --export / --import` | Migration kit for a new machine |
-| Remote deploy | Pushes the repository over SSH and runs a deploy there |
+## Command line
 
-## Keep personal data out of public repositories
+`export` / `apply-config` still capture and apply the `configs/` folder, for those who version configs in a private Git repository. `save --push` / `sync`, `catalog/hosts.json`, `lock` + `apply --locked` and `migrate --export / --import` are unchanged. Check `git status` before pushing.
 
-`configs/ssh`, `configs/codex`, `configs/claude`, `configs/gnupg`, the git identity and editor settings are git-ignored by default. To version your own configs, use a **private** repository and check `git status` before pushing.
+## SSH keys and remote deploy
+
+Under Tools → “SSH & Remote Deploy”: create an ed25519 key for this computer (the private key stays here), or deploy to another computer over SSH.

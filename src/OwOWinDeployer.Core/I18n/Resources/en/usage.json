@@ -38,7 +38,7 @@
   "usage.tour.install": "Tick the software you want, then start the installation. Right-click a card for single actions.",
   "usage.tour.progress": "Progress and results of installs and updates appear here.",
   "usage.tour.overview": "Check CPU, memory, disks and activation.",
-  "usage.tour.config": "Sync your own configuration to this PC.",
+  "usage.tour.config": "Back up your app settings and restore them on another computer.",
   "usage.tour.maintenance": "Common repair commands and recent errors.",
   "usage.tour.processes": "See what uses resources and end programs that hang.",
   "usage.tour.tweaks": "Switches for common, reversible system settings.",
@@ -78,5 +78,7 @@
   "usage.gate.wsl.use": "Manage Linux distributions under WSL.",
   "usage.gate.wsl.risk": "Unregistering a distribution deletes all its files; export a backup first.",
   "usage.gate.advancedTools.use": "Environment checks, catalog validation, version locking and offline bundles.",
-  "usage.gate.advancedTools.risk": "Exported bundles may contain personal settings; check them before sharing."
+  "usage.gate.advancedTools.risk": "Exported bundles may contain personal settings; check them before sharing.",
+  "usage.gate.sshTools.use": "Create an SSH key, add it to GitHub, and deploy to another computer.",
+  "usage.gate.sshTools.risk": "Remote deploy installs software and changes settings on the other computer; check the target first."
 }

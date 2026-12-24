@@ -29,8 +29,8 @@ public sealed class MainViewModel : LocalizedObject
     public ObservableCollection<NavGroupViewModel> NavGroups { get; } = new();
     public InstallCenterViewModel Install { get; } = new();
     public ProgressViewModel Progress { get; } = new();
-    public ConfigSyncViewModel ConfigSync { get; } = new();
-    public ExportViewModel Export { get; } = new();
+    public BackupViewModel Backup { get; } = new();
+    public SshToolsViewModel SshTools { get; } = new();
     public EnvVarsViewModel EnvVars { get; } = new();
     public TerminalViewModel Terminal { get; } = new();
     public ProcessManagerViewModel Processes { get; } = new();
@@ -90,7 +90,7 @@ public sealed class MainViewModel : LocalizedObject
         Install.OpenDirRequested += item => OpenInstallDir(item.Model);
         Install.OpenHomepageRequested += item => OpenHomepage(item.Model);
         Install.RefreshRequested += () => _ = DetectAllAsync();
-        ConfigSync.ProfileSaved += Install.AddProfileIfNew;
+        Backup.ProfileSaved += Install.AddProfileIfNew;
         Processes.OperationRequested += (item, op) => _ = ConfirmRiskAndRun(item, op);
         Progress.CancelRequested += () => _cts?.Cancel();
         Settings.Saved += () => Secrets.ExtraKeywords = SettingsViewModel.ParseKeywords(Settings.RedactKeywords);
@@ -208,7 +208,7 @@ public sealed class MainViewModel : LocalizedObject
         (Install, "usage.tour.install", UsageLevel.Basic),
         (Progress, "usage.tour.progress", UsageLevel.Basic),
         (SystemOverview, "usage.tour.overview", UsageLevel.Basic),
-        (ConfigSync, "usage.tour.config", UsageLevel.Basic),
+        (Backup, "usage.tour.config", UsageLevel.Basic),
         (Maintenance, "usage.tour.maintenance", UsageLevel.Standard),
         (Processes, "usage.tour.processes", UsageLevel.Standard),
         (Tweaks, "usage.tour.tweaks", UsageLevel.Standard),
@@ -494,9 +494,8 @@ public sealed class MainViewModel : LocalizedObject
 
         var deploy = new NavGroupViewModel("", "nav.group.deploy");
         deploy.Items.Add(new("", "nav.installCenter", Install, pageKey: "nav.installCenter"));
-        deploy.Items.Add(new("", "nav.configSync", ConfigSync, pageKey: "nav.configSync"));
+        deploy.Items.Add(new("\uE777", "nav.backup", Backup, pageKey: "nav.backup"));
         deploy.Items.Add(new("", "nav.progress", Progress, pageKey: "nav.progress"));
-        deploy.Items.Add(new("", "nav.export", Export, pageKey: "nav.export"));
 
         var system = new NavGroupViewModel("", "nav.group.system");
         system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
@@ -529,6 +528,7 @@ public sealed class MainViewModel : LocalizedObject
         tools.Items.Add(new("\uEB52", "nav.pets", Pets, pageKey: "nav.pets"));
         tools.Items.Add(new("\uE765", "nav.typingTest", TypingTest, pageKey: "nav.typingTest"));
         tools.Items.Add(new("\uEC4A", "nav.quota", Quota, pageKey: "nav.quota"));
+        tools.Items.Add(new("\uE8D7", "nav.sshTools", SshTools, UsageLevel.Standard, pageKey: "nav.sshTools"));
         tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, UsageLevel.Standard, pageKey: "nav.networkTools"));
         tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, UsageLevel.Standard, pageKey: "nav.stringTools"));
 
@@ -684,8 +684,8 @@ public sealed class MainViewModel : LocalizedObject
 
         IconResolver.Init(_catalog, _repoRoot);
         Install.Initialize(_catalog, dir);
-        ConfigSync.Initialize(_catalog, _resolver, _repoRoot);
-        Export.Initialize(_catalog, _resolver, _repoRoot);
+        Backup.Initialize(_catalog, _resolver, _repoRoot, dir);
+        SshTools.Initialize(_repoRoot);
         Processes.Initialize(_catalog, _resolver, _repoRoot);
         AdvancedTools.Initialize(_catalog, _resolver, _repoRoot, dir);
         ServiceConfig.Initialize(_catalog, _resolver);
