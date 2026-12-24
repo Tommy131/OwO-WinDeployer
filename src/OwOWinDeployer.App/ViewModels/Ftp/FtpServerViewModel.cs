@@ -195,7 +195,7 @@ public sealed class FtpServerViewModel : LocalizedObject
         return Localizer.Format("ftp.server.uptimeSeconds", (int)up.TotalSeconds);
     }
 
-    private static IEnumerable<string> LocalIPv4()
+    internal static IEnumerable<string> LocalIPv4()
     {
         var list = new List<string> { "127.0.0.1" };
         try

@@ -9,6 +9,8 @@
              xmlns:vmnet="clr-namespace:OwOWinDeployer.App.ViewModels.Net"
              xmlns:vmterm="clr-namespace:OwOWinDeployer.App.ViewModels.Terminal"
              xmlns:vmtools="clr-namespace:OwOWinDeployer.App.ViewModels.Tools"
+             xmlns:vmfleet="clr-namespace:OwOWinDeployer.App.ViewModels.Fleet"
+             xmlns:vfleet="clr-namespace:OwOWinDeployer.App.Views.Fleet"
              xmlns:vmshell="clr-namespace:OwOWinDeployer.App.ViewModels.Shell"
              xmlns:vmlaunch="clr-namespace:OwOWinDeployer.App.ViewModels.Launch"
              xmlns:vd="clr-namespace:OwOWinDeployer.App.Views.Deploy"
@@ -369,6 +371,9 @@
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmd:BackupViewModel}">
         <vd:BackupView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vmfleet:FleetViewModel}">
+        <vfleet:FleetView />
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmtools:SshToolsViewModel}">
         <vtools:SshToolsView />

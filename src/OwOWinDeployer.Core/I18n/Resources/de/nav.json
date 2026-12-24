@@ -34,5 +34,6 @@
   "nav.quota": "KI-Kontingente",
   "nav.pets": "Tierhaus",
   "nav.backup": "Sichern & Wiederherstellen",
-  "nav.sshTools": "SSH & Remote-Bereitstellung"
+  "nav.sshTools": "SSH & Remote-Bereitstellung",
+  "nav.fleet": "Massenverteilung"
 }

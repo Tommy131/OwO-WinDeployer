@@ -49,6 +49,7 @@ public sealed class MainViewModel : LocalizedObject
     public ServiceConfigViewModel ServiceConfig { get; } = new();
     public FtpViewModel Ftp { get; } = new();
     public ClipSyncViewModel ClipSync { get; } = new();
+    public FleetViewModel Fleet { get; } = new();
     public CloudflareDdnsViewModel Cloudflare { get; } = new();
     public HostsViewModel Hosts { get; } = new();
     // Named QuickLaunch (not Launcher) to avoid shadowing the Core `Launcher` type referenced elsewhere in this VM.
@@ -234,7 +235,8 @@ public sealed class MainViewModel : LocalizedObject
     private bool InUse(object page)
         => (ReferenceEquals(page, Ftp) && Ftp.Server.Running)
            || (ReferenceEquals(page, Cloudflare) && Cloudflare.MonitorRunning)
-           || (ReferenceEquals(page, ClipSync) && ClipSync.IsRunning);
+           || (ReferenceEquals(page, ClipSync) && ClipSync.IsRunning)
+           || (ReferenceEquals(page, Fleet) && Fleet.IsListening);
 
     // ── 硬件温度持续过高：回到应用时弹出「忽略 / 调整频率」高级提示 ──────────────────────────
     private readonly Dictionary<string, OverheatInfo> _pendingOverheat = new();
@@ -512,6 +514,7 @@ public sealed class MainViewModel : LocalizedObject
         dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, UsageLevel.Full, pageKey: "nav.serviceConfig"));
         dev.Items.Add(new("", "nav.ftp", Ftp, UsageLevel.Full, pageKey: "nav.ftp"));
         dev.Items.Add(new("", "nav.clip", ClipSync, UsageLevel.Full, pageKey: "nav.clip"));
+        dev.Items.Add(new("\uE7F4", "nav.fleet", Fleet, UsageLevel.Full, pageKey: "nav.fleet"));
         dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, UsageLevel.Full, pageKey: "nav.cloudflare"));
         dev.Items.Add(new("\uE977", "nav.wsl", Wsl, UsageLevel.Full, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
         dev.Items.Add(new("", "nav.tweaks", Tweaks, UsageLevel.Standard, pageKey: "nav.tweaks"));
@@ -684,6 +687,7 @@ public sealed class MainViewModel : LocalizedObject
 
         IconResolver.Init(_catalog, _repoRoot);
         Install.Initialize(_catalog, dir);
+        Fleet.Initialize(_catalog, Install, () => NavigateTo(Install));
         Backup.Initialize(_catalog, _resolver, _repoRoot, dir);
         SshTools.Initialize(_repoRoot);
         Processes.Initialize(_catalog, _resolver, _repoRoot);

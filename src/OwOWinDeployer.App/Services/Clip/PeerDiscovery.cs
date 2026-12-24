@@ -180,7 +180,7 @@ public sealed class PeerDiscovery : IDisposable
     /// <summary>Every up, non-loopback IPv4 interface with its directed subnet broadcast address. Multicast
     /// join is attempted per-NIC (failures skipped); the directed broadcast still reaches NICs that can't
     /// multicast. A missing/zero mask falls back to the limited broadcast.</summary>
-    private static List<(IPAddress Ip, IPAddress Bcast)> LocalIPv4Interfaces(string? onlyIp)
+    internal static List<(IPAddress Ip, IPAddress Bcast)> LocalIPv4Interfaces(string? onlyIp)
     {
         var list = new List<(IPAddress, IPAddress)>();
         try

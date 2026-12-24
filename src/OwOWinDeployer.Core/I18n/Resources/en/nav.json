@@ -34,5 +34,6 @@
   "nav.quota": "AI Quotas",
   "nav.pets": "Pet House",
   "nav.backup": "Backup & Restore",
-  "nav.sshTools": "SSH & Remote Deploy"
+  "nav.sshTools": "SSH & Remote Deploy",
+  "nav.fleet": "Fleet Deploy"
 }

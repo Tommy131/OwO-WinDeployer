@@ -46,6 +46,18 @@ public partial class App : Application
             return;
         }
 
+        // Managed mode: set it up (one elevated run), or run as the agent. Neither shares the app's instance.
+        if (e.Args.Length >= 2 && e.Args[0] == FleetSetup.EnableSwitch)
+        {
+            Shutdown(FleetSetup.Enable(e.Args[1]));
+            return;
+        }
+        if (e.Args.Length >= 1 && e.Args[0] == FleetSetup.AgentSwitch)
+        {
+            StartFleetAgent(e);
+            return;
+        }
+
         // Only the first instance proceeds. A duplicate launch signals the running instance to come to the
         // foreground, then shuts itself down before creating any window.
         var elevatedHandoff = e.Args.Any(a => string.Equals(a, ElevatedRestartSwitch, StringComparison.OrdinalIgnoreCase));
@@ -101,6 +113,41 @@ public partial class App : Application
         StartActivationListener();
         MainWindow = new MainWindow();
         MainWindow.Show();
+    }
+
+    private TrayIcon? _agentTray;
+
+    /// <summary>The managed computer's resident process: a tray icon and a small status window, nothing else.</summary>
+    private void StartFleetAgent(StartupEventArgs e)
+    {
+        var settings = SettingsStore.Load();
+        Localizer.SetLanguage(settings.Language ?? Lang.FromCulture(CultureInfo.CurrentUICulture));
+        LocalizationManager.Apply();
+        ThemeManager.Apply(ThemeManager.Parse(settings.Theme), Skin.Parse(settings.UiStyle));
+
+        // Never run elevated from a folder that ordinary programs can write to.
+        if (!FleetSetup.IsProtectedInstall())
+        {
+            MessageBox.Show(Localizer.T("fleet.agent.notProtected"), Localizer.T("fleet.agent.title"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(1);
+            return;
+        }
+        _instanceMutex = new Mutex(initiallyOwned: true, FleetSetup.AgentMutex, out var first);
+        if (!first) { Shutdown(); return; }
+        _isPrimary = true;
+
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        FleetSetup.HardenEnvironment();
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        base.OnStartup(e);
+
+        var window = new FleetAgentWindow();
+        MainWindow = window;
+        void Show() { window.Show(); window.WindowState = WindowState.Normal; window.Activate(); }
+        _agentTray = new TrayIcon(Localizer.T("fleet.agent.title"), Show, () => { _agentTray?.Dispose(); Shutdown(); });
+        _agentTray.Show(hint: false);
+        if (!window.Model.IsPaired) Show();
     }
 
     // Background thread that wakes whenever another instance signals the activation event, then asks the
