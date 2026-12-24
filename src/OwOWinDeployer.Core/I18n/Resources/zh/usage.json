@@ -80,5 +80,7 @@
   "usage.gate.advancedTools.use": "环境体检、清单校验、版本锁定和离线部署包。",
   "usage.gate.advancedTools.risk": "导出的迁移和离线包可能含个人配置，分享前先检查。",
   "usage.gate.sshTools.use": "生成 SSH 密钥、登记到 GitHub，以及在另一台电脑上远程部署。",
-  "usage.gate.sshTools.risk": "远程部署会在另一台电脑上安装软件和改设置，先确认目标无误。"
+  "usage.gate.sshTools.risk": "远程部署会在另一台电脑上安装软件和改设置，先确认目标无误。",
+  "usage.gate.fleet.use": "在一台电脑上给多台电脑批量安装软件。",
+  "usage.gate.fleet.risk": "配对后主控能以管理员权限在受管电脑上安装软件。"
 }

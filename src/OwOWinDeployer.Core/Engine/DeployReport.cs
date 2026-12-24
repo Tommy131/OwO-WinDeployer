@@ -37,7 +37,7 @@ public static class DeployReport
                 _ => ("skip", Localizer.T("engine.report.statusSkipped")),
             };
             sb.AppendLine($"<tr><td>{H(r.Item.Name)}</td><td>{H(r.Item.Id)}</td><td>{H(r.Item.Install.Method)}</td>"
-                          + $"<td class=\"{cls}\">{H(label)}</td><td>{Dur(r.Duration)}</td><td>{H(r.Message)}</td></tr>");
+                          + $"<td class=\"{cls}\">{H(label)}</td><td>{Dur(r.Duration)}</td><td>{H(WingetErrors.Explain(r.Message))}</td></tr>");
         }
         sb.AppendLine("</table></body></html>");
         return sb.ToString();

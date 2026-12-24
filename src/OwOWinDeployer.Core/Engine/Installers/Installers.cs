@@ -83,7 +83,7 @@ public sealed class WingetInstaller : IInstaller
         var sw = Stopwatch.StartNew();
         string? last = null;
         var r = await Proc.RunStreamingAsync("winget", args, tok => last = WingetProgress.Handle(tok, ctx, sw, last), ct: ctx.Ct);
-        return r.Ok ? StepOutcome.Done() : StepOutcome.Fail($"winget exit {r.ExitCode}");
+        return r.Ok ? StepOutcome.Done() : WingetErrors.Outcome(r.ExitCode, item.Version);
     }
 }
 
@@ -103,7 +103,7 @@ public sealed class WingetBundleInstaller : IInstaller
                 "install", "--id", id, "-e",
                 "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity",
             }, ct: ctx.Ct);
-            if (!r.Ok) failed.Add(id);
+            if (!r.Ok && !WingetErrors.MeansInstalled(r.ExitCode)) failed.Add(id);
         }
         return failed.Count == 0 ? StepOutcome.Done() : StepOutcome.Fail("failed: " + string.Join(", ", failed));
     }

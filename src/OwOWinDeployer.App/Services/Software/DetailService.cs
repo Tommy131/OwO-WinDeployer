@@ -67,7 +67,7 @@ public static class DetailService
         catch { /* ignore */ }
 
         IReadOnlyList<string> result = list;
-        lock (Gate) VersionCache[id] = result;
+        if (list.Count > 0) lock (Gate) VersionCache[id] = result;   // a failed query (offline) may succeed next time
         return result;
     }
 
