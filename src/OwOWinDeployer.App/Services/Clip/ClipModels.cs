@@ -15,7 +15,7 @@ public static class ClipEdition
     public static int MaxLinks => Math.Max(1, MaxPeers - 1);
 
     /// <summary>Wire protocol version; bumped on any breaking change to the handshake / message shapes.</summary>
-    public const int Proto = 1;
+    public const int Proto = 2;
 
     /// <summary>Magic marker so we never mistake an unrelated TCP/UDP packet for a clip peer.</summary>
     public const string Magic = "OWOCLIP1";
@@ -80,7 +80,7 @@ public sealed class ClipPeer
 /// on-disk history (when enabled) lives in a separate file and is opt-in.</summary>
 public sealed class ClipSyncConfig
 {
-    /// <summary>Stable per-install identity advertised in beacons and bound into the pairing proof. Generated
+    /// <summary>Stable per-install identity advertised in beacons and bound into the pairing exchange. Generated
     /// once (when blank) and persisted, so this device keeps the same id across restarts.</summary>
     public string InstanceId { get; set; } = "";
 

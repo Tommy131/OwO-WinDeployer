@@ -117,7 +117,7 @@
 
 ### 剪贴板同步（M6 · 开发与运维）
 
-- **发现与配对**：发现局域网内同样运行 OwO! Win Deployer 的设备（UDP 多播信标，仅暴露在线状态），用一次性 **6 位 PIN** 配对。PIN 永不上线——双方经 PBKDF2 + 双向 HMAC 挑战应答互证，再派生 **AES-256-GCM** 会话密钥，建立端到端加密链路。
+- **发现与配对**：发现局域网内同样运行 OwO! Win Deployer 的设备（UDP 多播信标，仅暴露在线状态），用一次性 **6 位 PIN** 配对。配对采用口令认证密钥交换（J-PAKE），录下的流量既推不出 PIN，也推不出端到端加密链路的 **AES-256-GCM** 会话密钥。邀请 3 分钟内有效，最多尝试 5 次。
 - **共享文本 + 图片**：共享列表双向同步——预览、手动新增文本、**删除跨设备同步**、一键复制回本机剪贴板。图片带缩略图 + 自适应预览，点击可在独立窗口查看大图。
 - **稳健的发现**：逐网卡多播 + 定向子网广播，多虚拟网卡机器可用**监听网卡选择器**指定真实网卡；自动发现不通时可用**手动按 IP 连接**兜底。
 - **可选项（默认关闭，更安全）**：「自动镜像到本机剪贴板」（真·同步）与「历史落盘」；否则剪贴板内容仅存内存、退出即清。
@@ -997,6 +997,7 @@ owodeploy <命令> [选项]
 | [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | 音频采集与信号处理——驱动桌面音频波形组件（WASAPI loopback + FFT） | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | 带行号与语法高亮的代码编辑器（服务配置编辑器） | MIT |
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SFTP 客户端的 SSH 协议实现（加密算法来自 BouncyCastle，MIT） | MIT |
+| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | 剪贴板同步配对的 J-PAKE 密钥交换；SSH.NET 也在使用 | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | 硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控 | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | 系统语音合成（TTS），用于硬件温度语音告警 | MIT |
 | [smartmontools](https://www.smartmontools.org/)（`tools/smartctl.exe`） | 7.5 | 随附的独立程序，读取硬盘 SMART 信息 | GPL-2.0 |

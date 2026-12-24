@@ -6,32 +6,55 @@ using System.Text.Json.Serialization;
 namespace OwOWinDeployer.App.Services.Clip;
 
 // ── handshake messages (plaintext JSON frames, exchanged before the session key exists) ──────────────
+// Initiator → joiner: ClipHello once. Then, per PIN attempt:
+//   initiator ClipRound1 → joiner ClipReplyB → initiator ClipRound2 → joiner ClipConfirmB → initiator ClipAuthA.
+// The numbers are J-PAKE values (see ClipPake); System.Text.Json writes byte[] as base64.
 
-/// <summary>Step 1, initiator → joiner: announce identity + the public salt/nonce for the PIN handshake.</summary>
+/// <summary>Initiator → joiner: announce identity and protocol version.</summary>
 public sealed class ClipHello
 {
     public string Magic { get; set; } = ClipEdition.Magic;
     public int Proto { get; set; } = ClipEdition.Proto;
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
-    public string Salt { get; set; } = "";     // base64
-    public string NonceA { get; set; } = "";   // base64
 }
 
-/// <summary>Step 2, joiner → initiator: identity + nonceB + proof it knows the PIN.</summary>
-public sealed class ClipAuthB
+/// <summary>J-PAKE round 1: two ephemeral public values, each with a proof that the sender knows its exponent.</summary>
+public sealed class ClipRound1
+{
+    public byte[]? Gx1 { get; set; }
+    public byte[]? Gx2 { get; set; }
+    public byte[][]? ProofX1 { get; set; }
+    public byte[][]? ProofX2 { get; set; }
+}
+
+/// <summary>J-PAKE round 2: the value that mixes in the PIN, with its proof.</summary>
+public sealed class ClipRound2
+{
+    public byte[]? A { get; set; }
+    public byte[][]? Proof { get; set; }
+}
+
+/// <summary>Joiner → initiator: identity plus the joiner's rounds 1 and 2.</summary>
+public sealed class ClipReplyB
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
-    public string NonceB { get; set; } = "";   // base64
-    public string MacB { get; set; } = "";     // base64
+    public ClipRound1? Round1 { get; set; }
+    public ClipRound2? Round2 { get; set; }
 }
 
-/// <summary>Step 3, initiator → joiner: accept/reject + (on accept) proof it also knows the PIN.</summary>
+/// <summary>Joiner → initiator: proof that the joiner reached the shared secret.</summary>
+public sealed class ClipConfirmB
+{
+    public byte[]? Tag { get; set; }
+}
+
+/// <summary>Initiator → joiner: accept/reject + (on accept) the initiator's own proof.</summary>
 public sealed class ClipAuthA
 {
     public bool Ok { get; set; }
-    public string MacA { get; set; } = "";     // base64
+    public byte[]? Tag { get; set; }
 }
 
 // ── session messages (carried inside AES-GCM frames after pairing) ───────────────────────────────────
@@ -59,6 +82,9 @@ public static class ClipProtocol
     /// plus JSON overhead, with headroom. A hard cap so a hostile/garbled peer can't make us allocate wildly.</summary>
     public const int MaxFrame = 32 * 1024 * 1024;
 
+    /// <summary>Max handshake frame. The peer is not authenticated yet and the real messages are a few KB.</summary>
+    public const int MaxHandshakeFrame = 16 * 1024;
+
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -79,12 +105,12 @@ public static class ClipProtocol
     }
 
     /// <summary>Read one frame, or null on a clean EOF (peer closed). Throws on a malformed / oversized frame.</summary>
-    public static async Task<byte[]?> ReadFrameAsync(Stream s, CancellationToken ct)
+    public static async Task<byte[]?> ReadFrameAsync(Stream s, CancellationToken ct, int maxLength = MaxFrame)
     {
         var header = new byte[4];
         if (!await ReadExactAsync(s, header, ct)) return null;
         var len = BinaryPrimitives.ReadInt32BigEndian(header);
-        if (len < 0 || len > MaxFrame) throw new IOException($"bad frame length: {len}");
+        if (len < 0 || len > maxLength) throw new IOException($"bad frame length: {len}");
         var buf = new byte[len];
         if (len > 0 && !await ReadExactAsync(s, buf, ct)) return null;
         return buf;
