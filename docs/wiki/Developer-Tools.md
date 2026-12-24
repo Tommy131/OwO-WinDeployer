@@ -18,6 +18,10 @@ A built-in FTP/FTPS server (users and permission groups, self-signed certificate
 ## Clipboard sync
 Two machines on the same LAN share text and images. One shows a 6-digit PIN, the other enters it; the link is then encrypted with AES-256-GCM. This edition allows 2 devices.
 
+- Pairing uses a password-authenticated key exchange (J-PAKE): someone recording the network traffic can neither work out the PIN nor decrypt what you share.
+- An invitation expires after 3 minutes and allows 5 tries. Each invitation has a new PIN.
+- Both computers need a version with the same pairing protocol. Versions up to 1.7.0 cannot pair with newer ones: update both.
+
 ## GNOME remote desktop
 Saved Ubuntu GNOME RDP connections, with passwords in Windows Credential Manager. The GNOME server does not support drive or USB redirection yet; to hand a USB device to a remote Linux, the page offers a usbipd-win route.
 

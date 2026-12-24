@@ -1,22 +1,18 @@
 using System.Security.Cryptography;
-using System.Text;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
 /// <summary>
-/// Crypto primitives for the PIN-based pairing handshake and the encrypted link.
+/// Crypto primitives for PIN pairing and the encrypted link.
 ///
-/// Threat model: a LAN with passive sniffers and possible active attackers, a short-lived 6-digit PIN
-/// conveyed out-of-band (the initiator reads it off-screen to the joiner). We never put the PIN on the
-/// wire — both sides derive a key from it (PBKDF2) and prove knowledge via a mutual HMAC challenge /
-/// response over public nonces. A correct exchange then derives an ephemeral AES-GCM session key (HKDF).
-/// A wrong PIN fails the MAC, so it leaks nothing; online guessing is bounded by the joiner's attempt
-/// cap and the invite's short validity window. (A full PAKE — SPAKE2/J-PAKE — would also defeat an
-/// active MITM that online-guesses the PIN; that is noted as future hardening in the design doc.)
+/// Threat model: a LAN with passive sniffers and possible active attackers, and a 6-digit PIN conveyed
+/// out-of-band (the initiator reads it off-screen to the joiner). So few PINs exist that nothing on the wire
+/// may let anyone test a guess offline. Pairing therefore uses a PAKE, J-PAKE (<see cref="ClipPake"/>): a
+/// sniffer can neither recover the PIN nor derive the session key, even if it learns the PIN later, and an
+/// active attacker gets one online guess per attempt. Attempts are capped per invite, and an invite expires.
 /// </summary>
 public static class ClipCrypto
 {
-    private const int PbkdfIterations = 200_000;
     private const int KeySize = 32;     // 256-bit
     private const int GcmNonce = 12;
     private const int GcmTag = 16;
@@ -26,28 +22,9 @@ public static class ClipCrypto
 
     public static byte[] RandomBytes(int n) => RandomNumberGenerator.GetBytes(n);
 
-    /// <summary>Derive the shared pairing key from the PIN and the initiator's random salt.</summary>
-    public static byte[] DeriveKey(string pin, byte[] salt) => Rfc2898DeriveBytes.Pbkdf2(
-        Encoding.UTF8.GetBytes(pin ?? ""), salt, PbkdfIterations, HashAlgorithmName.SHA256, KeySize);
-
-    /// <summary>HMAC-SHA256 of the concatenation of the given parts under <paramref name="key"/>.</summary>
-    public static byte[] Mac(byte[] key, params byte[][] parts)
-    {
-        using var h = new HMACSHA256(key);
-        foreach (var p in parts) h.TransformBlock(p, 0, p.Length, null, 0);
-        h.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return h.Hash!;
-    }
-
-    /// <summary>Constant-time MAC comparison.</summary>
-    public static bool MacEquals(byte[] a, byte[] b) => CryptographicOperations.FixedTimeEquals(a, b);
-
-    /// <summary>Derive the per-session AES key from the pairing key and both nonces (HKDF-SHA256).</summary>
-    public static byte[] DeriveSessionKey(byte[] pairingKey, byte[] nonceA, byte[] nonceB)
-    {
-        var info = Concat(Encoding.ASCII.GetBytes("owo-clip-session"), nonceA, nonceB);
-        return HKDF.DeriveKey(HashAlgorithmName.SHA256, pairingKey, KeySize, salt: null, info: info);
-    }
+    /// <summary>Derive the per-session AES key from the secret the PAKE agreed on (HKDF-SHA256).</summary>
+    public static byte[] DeriveSessionKey(byte[] sharedSecret) => HKDF.DeriveKey(HashAlgorithmName.SHA256,
+        sharedSecret, KeySize, salt: null, info: "owo-clip-session-v2"u8.ToArray());
 
     /// <summary>AES-256-GCM seal: returns nonce(12) ‖ tag(16) ‖ ciphertext.</summary>
     public static byte[] Encrypt(byte[] key, byte[] plaintext)

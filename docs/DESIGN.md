@@ -486,7 +486,7 @@ OwO-WinDeployer/
 | **M3 WPF GUI** | 安装中心（图标卡片）/ Profile / 配置面板 / 运行进度（ETA）/ 导出 / 设置 | 交付主交互（见 §9） |
 | **M4 多机同步 + 发布** | profiles 完善、sync 闭环、CI 出单文件 exe + Release | 可日常多机使用 |
 | **M5 系统管理与专业工具** | 系统概览 / 维护、WSL、系统调优、高级工具、服务 / FTP / Cloudflare DDNS（按使用场景显示，§19） | 专业运维能力 |
-| **M6 局域网剪贴板同步** | UDP 发现 + PIN 配对（PBKDF2 / HMAC）+ AES-GCM 加密链路 + 文本/图片共享板（见 §15） | 多设备即时共享剪贴板 |
+| **M6 局域网剪贴板同步** | UDP 发现 + PIN 配对（J-PAKE）+ AES-GCM 加密链路 + 文本/图片共享板（见 §15） | 多设备即时共享剪贴板 |
 
 ---
 
@@ -511,24 +511,38 @@ OwO-WinDeployer/
 | 组件 | 文件 | 职责 |
 |---|---|---|
 | 发现 | `PeerDiscovery` | UDP 多播（`239.255.71.84`，TTL 1）周期信标：广播 `id/设备名/TCP端口/版本`，监听并维护在线 peer 列表（仅暴露在线状态，**不经此通道传任何剪贴板数据**）。 |
-| 配对 | `ClipLink`（握手部分）+ `ClipPinDialog` | 发起方拨号、加入方应答；PIN 双向证明 + 会话密钥派生。 |
-| 加密 | `ClipCrypto` | PIN → PBKDF2 派生密钥；HMAC 挑战应答；HKDF 派生会话密钥；AES-256-GCM 封包。 |
+| 配对 | `ClipLink`（握手部分）+ `ClipPinDialog` | 发起方拨号、加入方应答；`ClipPake` 执行 J-PAKE 并做双向密钥确认。 |
+| 加密 | `ClipCrypto` | PIN 生成；HKDF 从 PAKE 共享秘密派生会话密钥；AES-256-GCM 封包。 |
 | 传输 | `ClipProtocol` + `ClipLink` | 4 字节大端长度前缀分帧；握手为明文 JSON 帧，配对后为 AES-GCM 密文帧。 |
 | 监听 | `ClipboardMonitor` | Win32 `AddClipboardFormatListener`（消息专用窗口，事件驱动非轮询）捕获本机文本 / 图片；带回声抑制。 |
 | 编排 | `ClipSyncManager` | 拥有发现 / 监听器 / TcpListener / 链路集 / 共享板；强制设备上限；应用「自动镜像」「落盘」开关；按 id 去重的 mesh 转发，使 3+ 设备一致。 |
 | 持久化 | `ClipConfigStore` | 设置 → `clipsync.json`；**仅在用户开启时**历史 → `clipsync-history.json`（设置永不含剪贴板内容）。 |
 | UI | `ViewModels/Clip` · `Views/Clip` | 三 Tab：设备与配对（发现 / 邀请 / 启停 / 日志）、共享剪贴板（板 + 预览 + 集中管理）、设置。 |
 
-### 15.2 PIN 配对握手（PIN 永不上线）
+### 15.2 PIN 配对握手（J-PAKE）
 
 > 发起方 A 生成并**屏幕显示** 6 位 PIN（口头告知 B），A 拨号连接 B；B 收到入站连接后被提示输入 PIN（同一连接最多重试 5 次）。
 
-1. **A→B** `Hello{ id_A, salt, nonceA }`（明文；salt/nonce 为公开值）。
-2. **B**（用户输入 PIN）`K = PBKDF2(PIN, salt)`；**B→A** `AuthB{ id_B, nonceB, macB = HMAC_K("B"‖nonceA‖nonceB‖id_A‖id_B) }`。
-3. **A** 校验 `macB`：失败回 `AuthA{Ok=false}`（B 重试）；成功回 `AuthA{Ok=true, macA = HMAC_K("A"‖…)}`。
-4. **B** 校验 `macA`；双方 `SK = HKDF(K, nonceA‖nonceB)`，此后全程 AES-256-GCM。
+6 位 PIN 只有 10^6 种，因此线路上不能出现任何可以离线验证猜测的数据。握手采用 PAKE：**J-PAKE**（RFC 8236，3072 位群），使用 BouncyCastle 的实现，群运算与零知识证明不自行编写。`ClipPake` 只负责把数值搬上线路。
 
-**威胁模型**：LAN 含被动嗅探 + 可能的主动攻击；PIN 短时有效、尝试次数受限。PIN 不上线，错误 PIN 仅使 MAC 失败、不泄露任何信息；在线穷举受重试上限与邀请时窗约束。**后续硬化**：以真正的 PAKE（SPAKE2 / J-PAKE）替换，进一步抵御「在线猜 PIN 的主动中间人」。
+1. **A→B** `Hello{ magic, proto, id_A, 设备名 }`。
+2. 每次尝试是一轮全新的 J-PAKE（新的临时密钥），参与者标识为 `initiator:id_A` / `joiner:id_B`：
+   1. **A→B** `Round1`（两个临时公钥及其零知识证明）。
+   2. **B**（用户输入 PIN）**→A** `ReplyB{ id_B, 设备名, Round1, Round2 }`。
+   3. **A→B** `Round2`。
+   4. **B→A** `ConfirmB{ tag_B }`（密钥确认）。
+   5. **A** 校验 `tag_B`：失败回 `AuthA{Ok=false}`（B 重试）；成功回 `AuthA{Ok=true, tag_A}`。
+3. **B** 校验 `tag_A`；双方 `SK = HKDF(K, "owo-clip-session-v2")`，`K` 为 J-PAKE 的共享秘密，此后全程 AES-256-GCM。
+
+**威胁模型**：LAN 含被动嗅探与主动攻击。
+
+- 嗅探者拿到完整握手，也无法离线验证 PIN 猜测；即使事后得知 PIN，也推不出会话密钥。
+- 主动攻击者（冒充任一方或居中）每轮只能在线验证一个猜测。发起方每次邀请最多接受 5 轮，每次邀请换新 PIN；加入方每一轮都需要用户亲自输入。
+- 由 A 最后出示密钥确认，对方未先证明知道 PIN 时拿不到可验证的数据。
+- **邀请时限**：发起方 3 分钟（`ClipPeersViewModel` 的取消令牌覆盖整个握手，含等待对方输入），超时即断开。加入方自身不设时限，对话框会留着，但此时输入的 PIN 已经无效。
+- 握手帧上限 16 KB，超长数值在运算前拒绝。
+
+**协议版本**：`ClipEdition.Proto = 2`。v1（PBKDF2 + HMAC）的握手可被嗅探者离线穷举出 PIN 与会话密钥，已移除且不兼容，两台设备都需升级。新版加入方收到 v1 邀请时提示协议版本不兼容；发起方根据发现信标中的版本号在拨号前给出同样提示。手动按 IP 连接旧版（此时不知道对方版本）或旧版邀请新版时，发起方只看到连接被关闭，版本不兼容的提示记在加入方的日志里。
 
 ### 15.3 数据流与一致性
 
@@ -552,7 +566,6 @@ OwO-WinDeployer/
 
 1. **配对记忆**：是否在首次 PIN 配对后保存长期信任（派生长期密钥），免去每次重新输 PIN？（当前为每会话配对，更安全。）
 2. **文件类型**：v1 支持文本 + 图片；是否扩展到文件 / 文件列表（接近 FTP 传输工作量）。
-3. **PAKE 硬化**：是否引入 SPAKE2/J-PAKE 以抵御在线猜 PIN 的主动中间人。
 
 ---
 

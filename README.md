@@ -121,7 +121,7 @@ All milestones are complete:
 
 ### Clipboard Sync (M6 · Development & operations)
 
-- **Discover & pair**: finds other machines on the LAN that also run OwO! Win Deployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. The PIN never goes on the wire — both sides prove it via a mutual HMAC challenge/response (PBKDF2), then derive an **AES-256-GCM** session key for an end-to-end encrypted link.
+- **Discover & pair**: finds other machines on the LAN that also run OwO! Win Deployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. Pairing is a password-authenticated key exchange (J-PAKE), so recorded traffic reveals neither the PIN nor the **AES-256-GCM** session key of the end-to-end encrypted link. An invitation expires after 3 minutes and allows 5 tries.
 - **Share text + images**: a shared board syncs both ways — preview entries, add text manually, **delete propagates across devices**, and copy any entry back to the local clipboard. Image thumbnails + a fit-to-pane preview; click to open full size in a window.
 - **Robust discovery**: per-interface multicast + directed subnet broadcast, a **listen-NIC picker** for machines with many virtual adapters, and a **manual connect-by-IP** fallback for networks that block multicast.
 - **Optional, off by default**: *auto-mirror to the local clipboard* (true sync) and *persist history to disk*; otherwise clipboard content stays in memory and clears on exit.
@@ -1005,6 +1005,7 @@ This app is built on the following open-source libraries — many thanks to thei
 | [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | Audio capture & DSP — powers the desktop audio waveform widget (WASAPI loopback + FFT) | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | Code editor with line numbers and syntax highlighting (service-config editor) | MIT |
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SSH protocol behind the SFTP client (cryptography from BouncyCastle, MIT) | MIT |
+| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | J-PAKE key exchange for clipboard sync pairing; also used by SSH.NET | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | System text-to-speech for the hardware temperature voice alerts | MIT |
 | [smartmontools](https://www.smartmontools.org/) (`tools/smartctl.exe`) | 7.5 | Bundled stand-alone program that reads drive SMART data | GPL-2.0 |

@@ -101,6 +101,8 @@
     <PackageReference Include="NAudio" Version="2.2.1" />
     <!-- SFTP 客户端的 SSH 协议实现（带 BouncyCastle 加密库）。FTP/FTPS 仍为自带实现。 -->
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <!-- 剪贴板同步配对用的 J-PAKE（SSH.NET 本就依赖此库；这里直接引用，版本与之一致）。 -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
   </ItemGroup>
 
   <ItemGroup>
