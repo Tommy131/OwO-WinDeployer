@@ -80,5 +80,7 @@
   "usage.gate.advancedTools.use": "Environment checks, catalog validation, version locking and offline bundles.",
   "usage.gate.advancedTools.risk": "Exported bundles may contain personal settings; check them before sharing.",
   "usage.gate.sshTools.use": "Create an SSH key, add it to GitHub, and deploy to another computer.",
-  "usage.gate.sshTools.risk": "Remote deploy installs software and changes settings on the other computer; check the target first."
+  "usage.gate.sshTools.risk": "Remote deploy installs software and changes settings on the other computer; check the target first.",
+  "usage.gate.fleet.use": "Install software on many computers from one.",
+  "usage.gate.fleet.risk": "A paired controller installs software with administrator rights."
 }

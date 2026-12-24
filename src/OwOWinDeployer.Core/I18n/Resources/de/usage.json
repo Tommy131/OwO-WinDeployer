@@ -80,5 +80,7 @@
   "usage.gate.advancedTools.use": "Umgebungsprüfung, Katalogprüfung, Versionssperre und Offline-Pakete.",
   "usage.gate.advancedTools.risk": "Exportierte Pakete können persönliche Einstellungen enthalten; vor dem Teilen prüfen.",
   "usage.gate.sshTools.use": "SSH-Schlüssel erzeugen, bei GitHub eintragen und auf einen anderen PC bereitstellen.",
-  "usage.gate.sshTools.risk": "Die Remote-Bereitstellung installiert Software und ändert Einstellungen auf dem anderen PC; prüfen Sie zuerst das Ziel."
+  "usage.gate.sshTools.risk": "Die Remote-Bereitstellung installiert Software und ändert Einstellungen auf dem anderen PC; prüfen Sie zuerst das Ziel.",
+  "usage.gate.fleet.use": "Software von einem Rechner aus auf vielen installieren.",
+  "usage.gate.fleet.risk": "Eine gekoppelte Steuerung installiert mit Administratorrechten."
 }

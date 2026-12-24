@@ -34,5 +34,6 @@
   "nav.quota": "AI 额度",
   "nav.pets": "宠物小窝",
   "nav.backup": "备份与恢复",
-  "nav.sshTools": "SSH 与远程部署"
+  "nav.sshTools": "SSH 与远程部署",
+  "nav.fleet": "批量部署"
 }

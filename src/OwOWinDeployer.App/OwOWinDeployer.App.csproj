@@ -61,6 +61,7 @@
     <Using Include="OwOWinDeployer.App.Services.Infra" />
     <Using Include="OwOWinDeployer.App.Services.Ftp" />
     <Using Include="OwOWinDeployer.App.Services.Clip" />
+    <Using Include="OwOWinDeployer.App.Services.Fleet" />
     <Using Include="OwOWinDeployer.App.Services.Launch" />
     <Using Include="OwOWinDeployer.App.Services.Audio" />
     <Using Include="OwOWinDeployer.App.Services.Pets" />
@@ -74,6 +75,8 @@
     <Using Include="OwOWinDeployer.App.ViewModels.Tools" />
     <Using Include="OwOWinDeployer.App.ViewModels.Shell" />
     <Using Include="OwOWinDeployer.App.ViewModels.Launch" />
+    <Using Include="OwOWinDeployer.App.ViewModels.Fleet" />
+    <Using Include="OwOWinDeployer.App.Views.Fleet" />
     <Using Include="OwOWinDeployer.App.Views.Deploy" />
     <Using Include="OwOWinDeployer.App.Views.Sys" />
     <Using Include="OwOWinDeployer.App.Views.Ftp" />

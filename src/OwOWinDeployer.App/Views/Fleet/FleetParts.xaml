@@ -1,0 +1,206 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Pieces the controller page and the managed computer's window share. -->
+  <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="Divider" TargetType="Border">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource BorderSoft}" />
+    <Setter Property="Margin" Value="0,16" />
+  </Style>
+
+  <!-- A status chip: glyph and words on a tint. Binds Tone, StateGlyph and StateText. -->
+  <DataTemplate x:Key="Chip">
+    <Border x:Name="Back" CornerRadius="{DynamicResource R.4}" Padding="9,3" Background="{DynamicResource BorderSoft}">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="Icon" Text="{Binding StateGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}"
+                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,5,0" />
+        <TextBlock x:Name="Words" Text="{Binding StateText}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Tone}" Value="Info">
+        <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentBg}" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Accent}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Running">
+        <Setter TargetName="Back" Property="Background" Value="{DynamicResource OkBg}" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource OkFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource OkFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Attention">
+        <Setter TargetName="Back" Property="Background" Value="{DynamicResource WarnBg}" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource WarnFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource WarnFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Failed">
+        <Setter TargetName="Back" Property="Background" Value="{DynamicResource FailBg}" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource FailFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource FailFg}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One software entry: glyph, name with its note under it, status at the right. -->
+  <DataTemplate x:Key="ItemLine">
+    <Grid Margin="0,5,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="22" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+      <StackPanel Grid.Column="1">
+        <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="Note" Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock x:Name="Words" Grid.Column="2" Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="12,1,0,0" />
+    </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding HasDetail}" Value="False"><Setter TargetName="Note" Property="Visibility" Value="Collapsed" /></DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Info"><Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Accent}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Running">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource OkFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource OkFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Attention">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource WarnFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource WarnFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Failed">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource FailFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource FailFg}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <Style x:Key="StatLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="8,0,0,3" />
+  </Style>
+
+  <Style x:Key="Chevron" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontFamily" Value="{DynamicResource IconFont}" />
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="7,1,0,0" />
+  </Style>
+
+  <!-- A number that filters the list. -->
+  <Style x:Key="Stat" TargetType="ToggleButton">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Margin" Value="0,0,10,0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="B" Background="{DynamicResource CardFill}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1"
+                  CornerRadius="{DynamicResource R.8}" Padding="16,8">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource BorderStrong}" /></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
+              <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="DeviceItem" TargetType="ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+    <Setter Property="AutomationProperties.HelpText" Value="{Binding StateText}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="B" Background="Transparent" CornerRadius="{DynamicResource R.8}" Padding="10,9">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource HeadBg}" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The same state as the chip, without a tint: it stands on the selected row's. -->
+  <DataTemplate x:Key="StateLine">
+    <DockPanel>
+      <TextBlock x:Name="Icon" Text="{Binding StateGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}"
+                 Foreground="{DynamicResource TextSecondary}" Margin="0,2,5,0" />
+      <TextBlock x:Name="Words" Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+    </DockPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Tone}" Value="Running">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource OkFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource OkFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Attention">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource WarnFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource WarnFg}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Failed">
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource FailFg}" />
+        <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource FailFg}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- A pairing code: six boxes, the same on both computers. -->
+  <ItemsPanelTemplate x:Key="CodeCells"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+  <DataTemplate x:Key="CodeCell">
+    <Border x:Name="Cell" Width="46" Height="58" CornerRadius="{DynamicResource R.8}" BorderThickness="1.5" BorderBrush="{DynamicResource FieldEdge}"
+            Background="{DynamicResource FieldBg}" Margin="0,0,8,0">
+      <TextBlock Text="{Binding Digit}" FontSize="28" FontWeight="SemiBold" FontFamily="{DynamicResource MonoFont}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding GapAfter}" Value="True"><Setter TargetName="Cell" Property="Margin" Value="0,0,22,0" /></DataTrigger>
+      <DataTrigger Binding="{Binding IsNext}" Value="True"><Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Accent}" /></DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One program of the list: name, note, version. -->
+  <ItemsPanelTemplate x:Key="TwoColumns"><UniformGrid Columns="2" VerticalAlignment="Top" /></ItemsPanelTemplate>
+  <DataTemplate x:Key="PickLine">
+    <Grid Margin="0,3,18,3">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+      <TextBlock x:Name="Note" Grid.Column="1" Text="{Binding Note}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" Margin="8,1,0,0"
+                 Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
+      <TextBlock Grid.Column="2" Text="{Binding Version}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0"
+                 MaxWidth="110" TextTrimming="CharacterEllipsis" ToolTip="{Binding Version}" />
+    </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Blocked}" Value="True"><Setter TargetName="Note" Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <!-- ...and with a tick to leave it out -->
+  <DataTemplate x:Key="PickChoice">
+    <DockPanel Margin="0,2">
+      <CheckBox IsChecked="{Binding Keep}" IsEnabled="{Binding CanDrop}" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="{Binding Name}" />
+      <ContentControl x:Name="Line" Content="{Binding}" ContentTemplate="{StaticResource PickLine}" Focusable="False" />
+    </DockPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Needed}" Value="False"><Setter TargetName="Line" Property="Opacity" Value="0.55" /></DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+</ResourceDictionary>
