@@ -1,6 +1,7 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Tools.PetPantryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
              xmlns:local="clr-namespace:OwOWinDeployer.App.Views.Tools">
   <UserControl.Resources><ResourceDictionary Source="PetHouse.xaml" /></UserControl.Resources>
@@ -74,7 +75,7 @@
                 </Button>
                 <StackPanel Margin="18,12,18,0">
                   <DockPanel>
-                    <Border DockPanel.Dock="Right" CornerRadius="{DynamicResource R.10}" Background="{DynamicResource AccentBg}" Padding="9,2" VerticalAlignment="Top"><TextBlock Text="{Binding CountText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" /></Border>
+                    <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.10}" Background="{DynamicResource AccentBg}" Padding="9,2" VerticalAlignment="Top"><TextBlock Text="{Binding CountText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" /></Border>
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0" />
                   </DockPanel>
                   <TextBlock Text="{Binding About}" Style="{StaticResource Explain}" />

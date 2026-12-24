@@ -14,6 +14,26 @@ public static class Capsule
     public static void SetIsOn(DependencyObject d, bool value) => d.SetValue(IsOnProperty, value);
     public static bool GetIsOn(DependencyObject d) => (bool)d.GetValue(IsOnProperty);
 
+    /// <summary>The radius a small label asks for. It gets less when that is more than half its height; use this in place
+    /// of CornerRadius where the skins ask for more than the label is high.</summary>
+    public static readonly DependencyProperty UpToProperty = DependencyProperty.RegisterAttached(
+        "UpTo", typeof(CornerRadius), typeof(Capsule), new PropertyMetadata(default(CornerRadius), OnUpTo));
+    public static void SetUpTo(DependencyObject d, CornerRadius value) => d.SetValue(UpToProperty, value);
+    public static CornerRadius GetUpTo(DependencyObject d) => (CornerRadius)d.GetValue(UpToProperty);
+
+    private static void OnUpTo(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not Border border) return;
+        border.SizeChanged -= Fit;
+        border.SizeChanged += Fit;
+        Fit(border);
+    }
+
+    private static void Fit(object sender, SizeChangedEventArgs e) => Fit((Border)sender);
+
+    private static void Fit(Border border)
+        => border.CornerRadius = new CornerRadius(Math.Min(GetUpTo(border).TopLeft, Math.Min(border.ActualHeight, border.ActualWidth) / 2));
+
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Border border) return;
