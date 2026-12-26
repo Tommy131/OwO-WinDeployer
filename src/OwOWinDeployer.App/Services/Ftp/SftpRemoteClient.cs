@@ -268,6 +268,31 @@ public sealed class SftpRemoteClient : IFtpRemoteClient
             await FtpClient.PumpExactAsync(input, output, length, progress, ct).ConfigureAwait(false);
         });
 
+    public Task<FtpFileStamp?> GetStampAsync(string remotePath, CancellationToken ct)
+        => RunAsync(null, async () => await StatAsync(remotePath, ct).ConfigureAwait(false) is { } x
+            ? new FtpFileStamp(x.Size, x.LastWriteTimeUtc) : null);
+
+    public Task<bool> ResumeDownloadAsync(string remotePath, string localPath, long offset, IProgress<long>? progress, CancellationToken ct)
+        => RunAsync($"get {remotePath} [{offset}+]", async () =>
+        {
+            await using var input = await Client.OpenAsync(remotePath, FileMode.Open, FileAccess.Read, ct).ConfigureAwait(false);
+            await using var output = new FileStream(localPath, FileMode.Open, FileAccess.Write, FileShare.None);
+            output.SetLength(offset);
+            input.Position = output.Position = offset;
+            await FtpClient.PumpExactAsync(input, output, input.Length - offset, progress, ct).ConfigureAwait(false);
+            return true;
+        });
+
+    public Task<bool> ResumeUploadAsync(string localPath, string remotePath, long offset, IProgress<long>? progress, CancellationToken ct)
+        => RunAsync($"put {remotePath} [{offset}+]", async () =>
+        {
+            await using var input = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            await using var output = await Client.OpenAsync(remotePath, FileMode.Open, FileAccess.Write, ct).ConfigureAwait(false);
+            input.Position = output.Position = offset;
+            await FtpClient.PumpExactAsync(input, output, input.Length - offset, progress, ct).ConfigureAwait(false);
+            return true;
+        });
+
     public Task UploadAsync(string localPath, string remotePath, IProgress<long>? progress, CancellationToken ct)
         => RunAsync(null, async () =>
         {

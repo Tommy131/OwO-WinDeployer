@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using OwOWinDeployer.Core.Models;
 using OwOWinDeployer.Core.Util;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Software;
 
@@ -112,7 +113,7 @@ public static class DetailService
         if (info.Version == "—" && item.Version != null) info.Version = item.Version;
         if (info.Homepage == "—" && !string.IsNullOrWhiteSpace(item.Homepage)) info.Homepage = item.Homepage!;
         if (info.Homepage == "—" && Homepages.TryGetValue(item.Id, out var hp)) info.Homepage = hp;
-        if (info.Publisher == "—" && Publishers.TryGetValue(item.Id, out var pub)) info.Publisher = pub;
+        if (info.Publisher == "—" && Publishers.TryGetValue(item.Id, out var pub)) info.Publisher = PublisherName(pub);
         return info;
     }
 
@@ -149,12 +150,14 @@ public static class DetailService
     {
         foreach (var line in output.Split('\n'))
         {
+            // MATCHED: `winget show` separates with a full-width colon in Chinese.
             var i = line.IndexOfAny(new[] { ':', '：' });
             if (i <= 0) continue;
             var label = line[..i].Trim();
             var value = line[(i + 1)..].Trim();
             if (value.Length == 0) continue;
 
+            // MATCHED: labels of `winget show` in English and Chinese.
             if (info.Version == "—" && Is(label, "Version", "版本")) info.Version = value;
             else if (info.Publisher == "—" && Is(label, "Publisher", "发布者")) info.Publisher = value;
             else if (info.Homepage == "—" && Is(label, "Homepage", "主页") && value.StartsWith("http", StringComparison.OrdinalIgnoreCase)) info.Homepage = value;
@@ -283,6 +286,9 @@ public static class DetailService
     };
 
     /// <summary>Publisher per item — app-local, so it shows even on a bare machine (overridden by ARP when installed).</summary>
+    // Company names that read differently in Chinese are stored as string keys.
+    private static string PublisherName(string value) => value.StartsWith("detail.", StringComparison.Ordinal) ? Localizer.T(value) : value;
+
     private static readonly Dictionary<string, string> Publishers = new()
     {
         ["git"] = "The Git Development Community",
@@ -300,7 +306,7 @@ public static class DetailService
         ["flutter"] = "Google LLC",
         ["vcredist"] = "Microsoft Corporation",
         ["windows-terminal"] = "Microsoft Corporation",
-        ["huorong"] = "北京火绒网络科技有限公司",
+        ["huorong"] = "detail.publisher.huorong",
         ["vscode"] = "Microsoft Corporation",
         ["vscode-ext"] = "Microsoft Corporation",
         ["vs2026"] = "Microsoft Corporation",
@@ -325,16 +331,16 @@ public static class DetailService
         ["codex"] = "OpenAI",
         ["visual-studio"] = "Microsoft Corporation",
         ["little-navmap"] = "Alexander Barthel",
-        ["ima-copilot"] = "腾讯科技(深圳)有限公司",
+        ["ima-copilot"] = "detail.publisher.tencent",
         ["de-assist"] = "Eusoft",
-        ["wechat"] = "腾讯科技(深圳)有限公司",
-        ["wecom"] = "腾讯科技(深圳)有限公司",
+        ["wechat"] = "detail.publisher.tencent",
+        ["wecom"] = "detail.publisher.tencent",
         ["feishu"] = "Beijing Feishu Technology Co., Ltd.",
-        ["tencent-meeting"] = "腾讯科技(深圳)有限公司",
+        ["tencent-meeting"] = "detail.publisher.tencent",
         ["obs"] = "OBS Project",
         ["vlc"] = "VideoLAN",
         ["irfanview"] = "Irfan Skiljan",
-        ["netease-music"] = "网易公司",
+        ["netease-music"] = "detail.publisher.netease",
         ["dbgate"] = "Jan Prochazka",
         ["apifox"] = "Apifox Team",
         ["winscp"] = "Martin Prikryl",

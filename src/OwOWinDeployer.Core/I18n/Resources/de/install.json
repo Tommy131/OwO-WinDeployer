@@ -93,12 +93,14 @@
   "install.updateSelected": "Auswahl aktualisieren ({0})",
   "install.updateSelectedTip": "Nur die ausgewählte Software aktualisieren",
   "install.selectNone": "Nichts auswählen",
-  "install.hiddenSearchMatches": "{0} weitere Treffer befinden sich in einer höheren Nutzungsstufe.",
+  "install.hiddenSearchMatches": "Weitere Treffer in einer höheren Nutzungsstufe: {0}",
   "install.peekSearchOnce": "Einmal anzeigen",
   "install.profileHiddenTitle": "Profil enthält ausgeblendete Einträge",
   "install.profileHiddenBody": "Dieses Profil enthält {0} Programm(e) aus einer höheren Nutzungsstufe. Ebenfalls auswählen?",
   "install.retryDetect": "Erneut versuchen",
   "install.startConfirmTitle": "Installation starten",
   "install.startConfirmBody": "Folgende {0} Eintrag/Einträge werden installiert:\n{1}\n\nBereits installierte Programme werden automatisch übersprungen. Fortfahren?",
-  "install.wingetUnavailable": "Installationsstatus ist vorübergehend nicht verfügbar ({0}). Bitte nicht blind neu installieren."
+  "install.wingetUnavailable": "Installationsstatus ist vorübergehend nicht verfügbar ({0}). Bitte nicht blind neu installieren.",
+  "install.pickRoot": "Stammordner für Installationen wählen",
+  "install.listName": "Softwareliste"
 }

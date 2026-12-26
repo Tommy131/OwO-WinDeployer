@@ -205,6 +205,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
+        if (_summary != null) UpdateSummary();
         OnPropertyChanged(nameof(ToggleAllLabel));
         OnPropertyChanged(nameof(ExpandAllLabel));
         // Re-localize live group / process rows (count text, expand label, section divider).
@@ -222,8 +223,9 @@ public sealed class ProcessManagerViewModel : LocalizedObject
         _repoRoot = repoRoot;
     }
 
-    private string _summary = Localizer.T("proc.scanning");
-    public string Summary { get => _summary; private set => Set(ref _summary, value); }
+    // Null until the first scan is in.
+    private string? _summary;
+    public string Summary { get => _summary ?? Localizer.T("proc.scanning"); private set => Set(ref _summary, value); }
     public bool IsEmpty => Groups.Count == 0;
 
     /// <summary>Start the live 2-second refresh (call when the page becomes visible).</summary>
@@ -345,12 +347,17 @@ public sealed class ProcessManagerViewModel : LocalizedObject
         _prevCpu.Clear();
         foreach (var kv in newCpu) _prevCpu[kv.Key] = kv.Value;
 
+        UpdateSummary();
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private void UpdateSummary()
+    {
         var procCount = Groups.Sum(x => x.Processes.Count);
         Summary = _showAll
             ? Localizer.Format("proc.summary.all", Groups.Count(g => !g.IsSystemGroup), Groups.Count(g => g.IsSystemGroup), procCount)
             : (Groups.Count == 0 ? Localizer.T("proc.summary.allEmpty")
                                  : Localizer.Format("proc.summary.lib", Groups.Count, procCount));
-        OnPropertyChanged(nameof(IsEmpty));
     }
 
     /// <summary>In 全部进程 mode, lay groups out Task-Manager style: all user-level groups first, then a

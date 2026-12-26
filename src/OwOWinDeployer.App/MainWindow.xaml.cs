@@ -69,7 +69,19 @@ public partial class MainWindow : Window
         // Keyboard users start on the tour card. Deferred: it becomes visible after this notification.
         vm.Tour.PropertyChanged += (_, _) =>
         {
-            if (vm.Tour.IsActive) Dispatcher.BeginInvoke(() => TourNext.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            vm.Rail.HoldOpen(vm.Tour.IsActive);
+            if (!vm.Tour.IsActive) return;
+            Dispatcher.BeginInvoke(() => TourNext.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            // Also for a step on the page that is selected already, which raises no change of the selection.
+            if (vm.SelectedNav is { } nav) ScrollNavIntoView(nav);
+        };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.SelectedNav) && vm.SelectedNav is { } nav)
+                ScrollNavIntoView(nav);
+            else if (e.PropertyName == nameof(MainViewModel.Current) && vm.Current != null && !ReferenceEquals(vm.Current, vm.Terminal))
+                Dispatcher.BeginInvoke(new Action(() => Page.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First))),
+                    System.Windows.Threading.DispatcherPriority.Loaded);
         };
         PreviewKeyDown += OnSearchKey;
         PreviewKeyDown += OnHistoryKey;
@@ -92,11 +104,38 @@ public partial class MainWindow : Window
         };
     }
 
+    private void ScrollNavIntoView(NavItemViewModel nav)
+    {
+        var group = (DataContext as MainViewModel)?.NavGroups.FirstOrDefault(g => g.Items.Contains(nav));
+        if (group is { IsExpanded: false }) group.IsExpanded = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            foreach (var btn in FindVisualChildren<System.Windows.Controls.Button>(NavGroupsList))
+            {
+                if (ReferenceEquals(btn.DataContext, nav))
+                {
+                    btn.BringIntoView();
+                    break;
+                }
+            }
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T t) yield return t;
+            foreach (var sub in FindVisualChildren<T>(child)) yield return sub;
+        }
+    }
+
     private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key != System.Windows.Input.Key.K || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
-        // Ctrl+K deletes to the end of the line in shells; the search button still works on that page.
-        if (DataContext is not MainViewModel vm || ReferenceEquals(vm.Current, vm.Terminal)) return;
+        if (DataContext is not MainViewModel vm) return;
         (vm.Search.IsOpen ? vm.Search.CloseCommand : vm.Search.OpenCommand).Execute(null);
         e.Handled = true;
     }
@@ -248,7 +287,7 @@ public partial class MainWindow : Window
     private void Remind(PetDesign pet, string words)
     {
         if (DataContext is not MainViewModel vm) return;
-        ToastService.TryShow(pet.Name, words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
+        ToastService.TryShow(PetCare.Shared.DisplayName(pet), words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
     }
 
     private readonly System.Windows.Threading.DispatcherTimer _quotaTimer = new() { Interval = TimeSpan.FromSeconds(15) };
@@ -272,6 +311,7 @@ public partial class MainWindow : Window
             _keyWidget.Reminding += Remind;
             _keyWidget.TypingTestRequested += () => RestoreAndNavigate(vm.GoToTypingTest);
         }
+        _keyWidget.ApplySettings();
         _keyWidget.Show();
     }
 
@@ -436,11 +476,11 @@ public partial class MainWindow : Window
             items.Add(TrayMenuItem.Sep);
         }
 
-        items.Add(TrayMenuItem.Item("打开日志", () => RestoreAndNavigate(vm.GoToLogs)));
-        items.Add(TrayMenuItem.Item("打开设置", () => RestoreAndNavigate(vm.GoToSettings)));
+        items.Add(TrayMenuItem.Item(Localizer.T("shell.tray.logs"), () => RestoreAndNavigate(vm.GoToLogs)));
+        items.Add(TrayMenuItem.Item(Localizer.T("shell.tray.settings"), () => RestoreAndNavigate(vm.GoToSettings)));
         if (vm.Level >= UsageLevel.Standard)
-            items.Add(TrayMenuItem.Item("环境变量设置", OpenSystemEnvVars));
-        items.Add(TrayMenuItem.Item("系统概览", () => RestoreAndNavigate(vm.GoToSystemOverview)));
+            items.Add(TrayMenuItem.Item(Localizer.T("shell.tray.envVars"), OpenSystemEnvVars));
+        items.Add(TrayMenuItem.Item(Localizer.T("shell.tray.overview"), () => RestoreAndNavigate(vm.GoToSystemOverview)));
         return items;
     }
 
@@ -452,14 +492,14 @@ public partial class MainWindow : Window
         var running = cf.MonitorRunning;
         var children = new List<TrayMenuItem>
         {
-            TrayMenuItem.Item("打开 DDNS 管理", () => RestoreAndNavigate(vm.GoToCloudflare)),
+            TrayMenuItem.Item(Localizer.T("shell.tray.ddnsOpen"), () => RestoreAndNavigate(vm.GoToCloudflare)),
             TrayMenuItem.Sep,
-            TrayMenuItem.Disabled("状态：" + cf.TrayStatusLine),
-            TrayMenuItem.Item("启动监听", cf.StartMonitor, enabled: !running),
-            TrayMenuItem.Item("停止监听", cf.StopMonitor, enabled: running),
-            TrayMenuItem.Item("立即检查并更新", cf.RunOnceFromTray),
+            TrayMenuItem.Disabled(Localizer.Format("shell.tray.statusPrefix", cf.TrayStatusLine)),
+            TrayMenuItem.Item(Localizer.T("shell.tray.ddnsStart"), cf.StartMonitor, enabled: !running),
+            TrayMenuItem.Item(Localizer.T("shell.tray.ddnsStop"), cf.StopMonitor, enabled: running),
+            TrayMenuItem.Item(Localizer.T("shell.tray.ddnsCheckNow"), cf.RunOnceFromTray),
         };
-        return TrayMenuItem.Sub("Cloudflare DDNS" + (running ? "（监听中）" : ""), children);
+        return TrayMenuItem.Sub("Cloudflare DDNS" + (running ? Localizer.T("shell.tray.suffixMonitoring") : ""), children);
     }
 
     /// <summary>终端：quick-open the page, start a new session (per shell), or jump back to a live session.</summary>
@@ -467,7 +507,7 @@ public partial class MainWindow : Window
     {
         var children = new List<TrayMenuItem>
         {
-            TrayMenuItem.Item("打开终端页面", () => RestoreAndNavigate(vm.GoToTerminal)),
+            TrayMenuItem.Item(Localizer.T("shell.tray.termOpen"), () => RestoreAndNavigate(vm.GoToTerminal)),
         };
 
         var shells = vm.Terminal.AvailableShells;
@@ -478,7 +518,7 @@ public partial class MainWindow : Window
                 vm.Terminal.NewSessionCommand.Execute(s);
                 RestoreAndNavigate(vm.GoToTerminal);
             })).ToList();
-            children.Add(TrayMenuItem.Sub("新建终端", shellItems));
+            children.Add(TrayMenuItem.Sub(Localizer.T("shell.tray.termNew"), shellItems));
         }
 
         var sessions = vm.Terminal.Sessions;
@@ -497,7 +537,7 @@ public partial class MainWindow : Window
             }
         }
 
-        return TrayMenuItem.Sub("终端", children);
+        return TrayMenuItem.Sub(Localizer.T("shell.tray.terminal"), children);
     }
 
     /// <summary>管理 Web 服务：one submenu per installed server (nginx / Apache / Tomcat / PHP) with its own
@@ -506,7 +546,7 @@ public partial class MainWindow : Window
     {
         var services = vm.InstalledWebServices();
         if (services.Count == 0)
-            return TrayMenuItem.Sub("管理 Web 服务", new[] { TrayMenuItem.Disabled("（未检测到已安装的服务端）") });
+            return TrayMenuItem.Sub(Localizer.T("shell.tray.webServices"), new[] { TrayMenuItem.Disabled(Localizer.T("shell.tray.noServerDetected")) });
 
         var subs = new List<TrayMenuItem>();
         foreach (var s in services)
@@ -519,19 +559,19 @@ public partial class MainWindow : Window
             // Status first (like the FTP menu), then the gated actions.
             var actions = new List<TrayMenuItem>
             {
-                TrayMenuItem.Disabled("状态：" + (known ? st!.Value.Detail : "检测中…")),
+                TrayMenuItem.Disabled(Localizer.Format("shell.tray.statusPrefix", known ? st!.Value.Detail : Localizer.T("shell.tray.checking"))),
                 TrayMenuItem.Sep,
             };
-            if (s.CanStart) actions.Add(TrayMenuItem.Item("启动", () => vm.RunWebServiceAction(captured, SvcAction.Start), enabled: !known || !running));
-            if (s.CanRestart) actions.Add(TrayMenuItem.Item("重启", () => vm.RunWebServiceAction(captured, SvcAction.Restart), enabled: !known || running));
-            if (s.CanStop) actions.Add(TrayMenuItem.Item("停止", () => vm.RunWebServiceAction(captured, SvcAction.Stop), enabled: !known || running));
+            if (s.CanStart) actions.Add(TrayMenuItem.Item(Localizer.T("shell.tray.start"), () => vm.RunWebServiceAction(captured, SvcAction.Start), enabled: !known || !running));
+            if (s.CanRestart) actions.Add(TrayMenuItem.Item(Localizer.T("shell.tray.restart"), () => vm.RunWebServiceAction(captured, SvcAction.Restart), enabled: !known || running));
+            if (s.CanStop) actions.Add(TrayMenuItem.Item(Localizer.T("shell.tray.stop"), () => vm.RunWebServiceAction(captured, SvcAction.Stop), enabled: !known || running));
 
-            var suffix = known ? (running ? "（运行中）" : "（已停止）") : "（检测中…）";
+            var suffix = known ? Localizer.T(running ? "shell.tray.suffixRunning" : "shell.tray.suffixStopped") : Localizer.T("shell.tray.suffixChecking");
             subs.Add(TrayMenuItem.Sub(s.Name + suffix, actions));
         }
         // Refresh the cache so the next open reflects current state (throttled inside).
         _ = vm.RefreshWebServiceStatusAsync();
-        return TrayMenuItem.Sub("管理 Web 服务", subs);
+        return TrayMenuItem.Sub(Localizer.T("shell.tray.webServices"), subs);
     }
 
     /// <summary>管理 FTP 服务：start / restart / stop the self-hosted FTP/FTPS server, gated by run state.</summary>
@@ -541,13 +581,13 @@ public partial class MainWindow : Window
         var running = srv.Running;
         var children = new List<TrayMenuItem>
         {
-            TrayMenuItem.Disabled(running ? "状态：运行中" : "状态：已停止"),
+            TrayMenuItem.Disabled(Localizer.Format("shell.tray.statusPrefix", Localizer.T(running ? "shell.tray.running" : "shell.tray.stopped"))),
             TrayMenuItem.Sep,
-            TrayMenuItem.Item("启动", srv.StartServer, enabled: !running),
-            TrayMenuItem.Item("重启", srv.RestartServer, enabled: running),
-            TrayMenuItem.Item("停止", srv.StopServer, enabled: running),
+            TrayMenuItem.Item(Localizer.T("shell.tray.start"), srv.StartServer, enabled: !running),
+            TrayMenuItem.Item(Localizer.T("shell.tray.restart"), srv.RestartServer, enabled: running),
+            TrayMenuItem.Item(Localizer.T("shell.tray.stop"), srv.StopServer, enabled: running),
         };
-        return TrayMenuItem.Sub("管理 FTP 服务" + (running ? "（运行中）" : "（已停止）"), children);
+        return TrayMenuItem.Sub(Localizer.T("shell.tray.ftpService") + Localizer.T(running ? "shell.tray.suffixRunning" : "shell.tray.suffixStopped"), children);
     }
 
     /// <summary>Open the Windows system-level Environment Variables editor directly.</summary>

@@ -13,6 +13,8 @@ public enum Snack
     Meat, Cricket, Moth, Mealworm, Millet, Carrot, Apple, Broccoli, Corn, Nut, Chicken, Shrimp, Can, CatGrass,
 }
 
+public readonly record struct SnackValue(int Calories, int Fullness);
+
 public static class Snacks
 {
     public const int FewestOnMenu = 3, MostOnMenu = 6;
@@ -20,7 +22,31 @@ public static class Snacks
     public static readonly Snack[] Food = Enum.GetValues<Snack>().Where(s => s != Snack.Water).ToArray();
     /// <summary>For a pet whose file does not say what it eats.</summary>
     public static readonly Snack[] Common = { Snack.Cookie, Snack.Berry, Snack.Greens, Snack.Corn, Snack.Nut };
+
+    /// <summary>Per-snack calories (kcal) and fullness percentage (6–30%).</summary>
+    public static SnackValue Nutrition(Snack snack)
+    {
+        var fullness = snack switch
+        {
+            Snack.CatGrass or Snack.Greens => 6,
+            Snack.Broccoli => 8,
+            Snack.Carrot or Snack.Apple or Snack.Berry => 10,
+            Snack.Seeds or Snack.Millet or Snack.Cookie => 12,
+            Snack.Corn or Snack.Cricket or Snack.Moth => 14,
+            Snack.Mealworm => 16,
+            Snack.Shrimp => 18,
+            Snack.Fish => 22,
+            Snack.Can => 24,
+            Snack.Chicken => 26,
+            Snack.Nut => 28,
+            Snack.Meat => 30,
+            _ => 0,
+        };
+        return new SnackValue(fullness * 10, fullness);
+    }
 }
+
+public sealed record ExchangeResult(bool Ok, int Received, int WastedValue, string? Reason);
 
 /// <summary>How well a pet knows the user. A stage once reached stays, whatever happens within it.</summary>
 public enum BondStage { New, Known, Close, Trusting, Inseparable }
@@ -33,11 +59,11 @@ public enum Taste { Fine, Loved, Disliked }
 public enum Serving { Eaten, Loved, Pushed, Full, Pestered, None }
 
 /// <summary>What is written into the diary. The names are also the topics of <see cref="PetDesign.DiaryTopics"/>.</summary>
-public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing }
+public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp }
 
-/// <param name="Detail">The snack, the stage, the number of days or the keys per minute, depending on the kind.</param>
+/// <param name="Detail">The snack, the stage, the level, the number of days or the keys per minute, depending on the kind.</param>
 /// <param name="At">Local time.</param>
-public sealed record DiaryEntry(DateOnly Day, DiaryKind Kind, string Detail = "", TimeOnly? At = null);
+public sealed record DiaryEntry(DateOnly Day, DiaryKind Kind, string Detail = "", TimeOnly? At = null, int Variant = 0);
 
 /// <summary>What a pet is missing right now.</summary>
 public enum PetNeed { Hungry, Thirsty, Glum }
@@ -59,7 +85,7 @@ public sealed class PetRecord
     public double Watered { get; set; } = 80;
     public double Mood { get; set; } = 70;
     public double Bond { get; set; }
-    /// <summary>How much of the bond grew on <see cref="BondDay"/>; there is a limit for each day.</summary>
+    /// <summary>How much of the bond grew on <see cref="BondDay"/>.</summary>
     public double BondToday { get; set; }
     /// <summary>What it lost on that day, as a positive number.</summary>
     public double LostToday { get; set; }
@@ -71,6 +97,13 @@ public sealed class PetRecord
     public Dictionary<BondCause, DateTime> FeltAt { get; set; } = new();
     /// <summary>The oldest first.</summary>
     public List<BondChange> Bonds { get; set; } = new();
+    /// <summary>Daily net bond sums rolled up when <see cref="Bonds"/> exceeds capacity (yyyy-MM-dd -> net delta).</summary>
+    public Dictionary<string, double> BondDaySums { get; set; } = new();
+    /// <summary>Last eaten snack & consecutive days, for food diary thoughts.</summary>
+    public Snack? LastSnack { get; set; }
+    public DateOnly? LastSnackDay { get; set; }
+    public int SameSnackDays { get; set; }
+    public DateOnly? LastFavDay { get; set; }
     /// <summary>What it is missing and has already written down.</summary>
     public List<PetNeed> Needs { get; set; } = new();
     /// <summary>Its own food. What is not in here yet still has the first supply, see <see cref="PetCare.Left"/>.</summary>
@@ -78,6 +111,8 @@ public sealed class PetRecord
     /// <summary>What the user has found out about its taste.</summary>
     public List<Snack> Tasted { get; set; } = new();
     public List<DiaryEntry> Diary { get; set; } = new();
+    /// <summary>What has happened for the first time. Kept apart from the diary, whose old months move to the archive.</summary>
+    public List<DiaryKind> Firsts { get; set; } = new();
     /// <summary>What a later version wrote. It goes back into the file as it was.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
@@ -98,10 +133,14 @@ public sealed class PetHousehold
     public int Format { get; set; } = 1;
     public int DaysTogether { get; set; }
     public DateOnly? LastDay { get; set; }
+    public DateTime? LastSupplyUtc { get; set; }
+    /// <summary>The later time <see cref="LastSupplyUtc"/> had before the clock went back. Food was given up to here.</summary>
+    public DateTime? SupplyAheadUtc { get; set; }
     public int KeysTowardsSnack { get; set; }
     /// <summary>Keys per minute.</summary>
     public double FastestTyping { get; set; }
     public string? Current { get; set; }
+    public Dictionary<string, string> Names { get; set; } = new();
     public Dictionary<string, PetRecord> Pets { get; set; } = new();
     /// <summary>For the user to read, until it is dismissed.</summary>
     public PetTrouble? Trouble { get; set; }
@@ -128,14 +167,19 @@ public sealed class PetCare
     public const double Meal = 18, Glass = 35;
     /// <summary>Where the mood settles by itself: usually, and while something is missing.</summary>
     public const double UsualMood = 65, WorriedMood = 40;
-    public const int MostSnacks = 99, KeysForSnack = 1500, DailySnacks = 3, FirstSnacks = 4;
-    public const double MostBondADay = 20, MostLossADay = 10;
+    public const int MostSnacks = 20, KeysForSnack = 1500, DailySnacks = 3, FirstSnacks = 4, MaxSupplyDrops = 2;
+    public static readonly TimeSpan SupplyInterval = TimeSpan.FromHours(3);
+    /// <summary>The most that a pet knows of the user on the first day, from what another one told it.</summary>
+    public const double MostFriendBonus = 20;
+    public const double MostLossADay = 10;
+    /// <summary>A clock that is this little behind is only being adjusted.</summary>
+    private static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(5);
     private static TimeSpan Minutes(double m) => TimeSpan.FromMinutes(m);
     /// <summary>What the friendship gains and loses.</summary>
     public static readonly IReadOnlyDictionary<BondCause, BondRule> Rules = new Dictionary<BondCause, BondRule>
     {
         [BondCause.Day] = new(1), [BondCause.Meal] = new(2), [BondCause.Treat] = new(4), [BondCause.Drink] = new(1),
-        [BondCause.Stroke] = new(1.5, Minutes(5)), [BondCause.Greet] = new(0.5, Minutes(10)), [BondCause.Carry] = new(0.5, Minutes(10)), [BondCause.Ride] = new(1, Minutes(10)),
+        [BondCause.Stroke] = new(1.5, Minutes(30)), [BondCause.Greet] = new(0.5, Minutes(30)), [BondCause.Carry] = new(0.5, Minutes(30)), [BondCause.Ride] = new(1, Minutes(30)),
         [BondCause.Poked] = new(-1.5, Minutes(1)), [BondCause.Overpoked] = new(-2), [BondCause.Grabbed] = new(-1.5, Minutes(1)), [BondCause.Overstroked] = new(-0.5, Minutes(1)),
         [BondCause.Sick] = new(-2, Minutes(0.3)), [BondCause.Pestered] = new(-1, Minutes(0.3)),
     };
@@ -143,6 +187,8 @@ public sealed class PetCare
     public const double FastTyping = 300;
     /// <summary>The points at which the next <see cref="BondStage"/> begins.</summary>
     public static readonly double[] Stages = { 0, 30, 100, 250, 500 };
+    /// <summary>The 20 bond level thresholds (5 stages × 4 levels each).</summary>
+    public static readonly double[] Levels = { 0, 6, 13, 21, 30, 45, 62, 80, 100, 130, 165, 205, 250, 300, 360, 425, 500, 600, 720, 860 };
     private const int MostEntries = 400;
     private static readonly TimeSpan RefusalSeries = TimeSpan.FromMinutes(3), SaveEvery = TimeSpan.FromMinutes(1);
     private static readonly int[] DaysToRemember = { 7, 30, 100, 200, 365, 500, 1000 };
@@ -158,6 +204,7 @@ public sealed class PetCare
 
     private readonly string? _file;
     private readonly Random _random;
+    private readonly Dictionary<string, IReadOnlyList<DiaryEntry>> _archiveCache = new();
     private DateTime _savedAt;
     private PetDesign? _pet;
     private readonly Queue<DateTime> _refusals = new();
@@ -175,12 +222,31 @@ public sealed class PetCare
     /// <summary>The friendship of the pet on the desktop changed.</summary>
     public event Action<BondChange>? Bonded;
 
+    /// <summary>The pet on the desktop reached this level. After a big jump only the last one is told.</summary>
+    public event Action<int>? LeveledUp;
+
     public PetHousehold Household { get; private set; }
 
     /// <summary>The file is there but could not be opened yet. Nothing is saved until it could.</summary>
     public bool IsWaiting { get; private set; }
 
     public void DismissTrouble() { Household.Trouble = null; Save(); Changed?.Invoke(); }
+
+    /// <summary>The pet's custom display name if renamed, otherwise its design name.</summary>
+    public string DisplayName(PetDesign design)
+        => Household.Names != null && Household.Names.TryGetValue(design.Id, out var custom) && !string.IsNullOrWhiteSpace(custom)
+            ? custom.Trim()
+            : design.Name;
+
+    /// <summary>Set or clear (when null/whitespace) a custom name for a pet, capped at 24 characters.</summary>
+    public void Rename(string id, string? name, DateTime utc)
+    {
+        Household.Names ??= new();
+        var trimmed = name?.Trim() ?? "";
+        if (trimmed.Length == 0) Household.Names.Remove(id);
+        else Household.Names[id] = trimmed.Length > 24 ? trimmed[..24] : trimmed;
+        Done(utc);
+    }
 
     // ── the pets ─────────────────────────────────────────────────────────────
     public PetRecord Of(string id) => Household.Pets.TryGetValue(id, out var pet) ? pet : Household.Pets[id] = new PetRecord();
@@ -204,6 +270,15 @@ public sealed class PetCare
 
     public static BondStage StageOf(double bond) => (BondStage)(Stages.Count(s => bond >= s) - 1);
     public BondStage Stage(string id) => StageOf(Household.Pets.GetValueOrDefault(id)?.Bond ?? 0);
+
+    public static int LevelOf(double bond) => Math.Clamp(Levels.Count(t => bond >= t), 1, Levels.Length);
+    public int Level(string id) => LevelOf(Household.Pets.GetValueOrDefault(id)?.Bond ?? 0);
+
+    public static double ToNextLevel(double bond)
+    {
+        var lv = LevelOf(bond);
+        return lv >= Levels.Length ? 0 : Math.Max(0, Math.Round(Levels[lv] - bond, 2));
+    }
 
     /// <summary>The way from this stage to the next, 0 … 1.</summary>
     public static double StageShare(double bond)
@@ -229,8 +304,9 @@ public sealed class PetCare
             record.MetOn = today;
             var best = Household.Pets.Where(p => p.Key != pet.Id && p.Value.MetOn != null).OrderByDescending(p => p.Value.Bond).FirstOrDefault();
             Write(record, utc, today, DiaryKind.Met);
-            if (best.Value != null) { Change(record, BondCause.Friend, Math.Min(MostBondADay, best.Value.Bond * 0.1), utc, today, best.Key); friend = best.Key; }
+            if (best.Value != null) { Change(record, BondCause.Friend, Math.Min(MostFriendBonus, best.Value.Bond * 0.1), utc, today, best.Key); friend = best.Key; }
         }
+        CheckSupply(utc);
         Done(utc);
         return friend;
     }
@@ -247,11 +323,12 @@ public sealed class PetCare
         var settled = pet.Fed < Wants || pet.Watered < Wants ? WorriedMood : UsualMood;
         var step = hours * MoodPerHour;
         pet.Mood = pet.Mood > settled ? Math.Max(settled, pet.Mood - step) : Math.Min(settled, pet.Mood + step);
-        if (StartDay(utc, today) | Notice(pet, utc, today) || utc - _savedAt >= SaveEvery) Done(utc);
+        var supplied = Household.LastSupplyUtc;
+        if (StartDay(utc, today) | (CheckSupply(utc) > 0) | Notice(pet, utc, today) || Household.LastSupplyUtc < supplied || utc - _savedAt >= SaveEvery || utc < _savedAt) Done(utc);
     }
 
     /// <summary>Writes down what it is missing, once until that is better again.</summary>
-    private static bool Notice(PetRecord pet, DateTime utc, DateOnly today)
+    private bool Notice(PetRecord pet, DateTime utc, DateOnly today)
     {
         var noticed = false;
         foreach (var (need, value, limit) in new[] { (PetNeed.Hungry, pet.Fed, Wants), (PetNeed.Thirsty, pet.Watered, Wants), (PetNeed.Glum, pet.Mood, Glum) })
@@ -309,10 +386,49 @@ public sealed class PetCare
         }
         if (pet.Fed >= Full) return Refuse(design, pet, Serving.Full, snack, utc, today);
         pet.Pantry[snack] = Left(design.Id, snack) - 1;
-        pet.Fed = Math.Min(100, pet.Fed + Meal);
+        pet.Fed = Math.Min(100, pet.Fed + Snacks.Nutrition(snack).Fullness);
         Cheer(design, pet, taste == Taste.Loved ? 14 : 6);
         Affect(pet, taste == Taste.Loved ? BondCause.Treat : BondCause.Meal, utc, today, snack.ToString());
-        if (taste == Taste.Loved) Learn(pet, snack, utc, today, DiaryKind.Loves); else if (!pet.Tasted.Contains(snack)) pet.Tasted.Add(snack);
+
+        if (pet.LastSnack == snack)
+        {
+            if (pet.LastSnackDay != today)
+            {
+                pet.SameSnackDays = pet.LastSnackDay == today.AddDays(-1) ? pet.SameSnackDays + 1 : 1;
+                pet.LastSnackDay = today;
+            }
+        }
+        else
+        {
+            pet.LastSnack = snack;
+            pet.LastSnackDay = today;
+            pet.SameSnackDays = 1;
+        }
+
+        var newlyLearned = !pet.Tasted.Contains(snack);
+        if (taste == Taste.Loved)
+        {
+            pet.LastFavDay = today;
+            Learn(pet, snack, utc, today, DiaryKind.Loves);
+        }
+        else if (newlyLearned)
+        {
+            pet.Tasted.Add(snack);
+            OnceToday(pet, utc, today, DiaryKind.FirstTry, snack.ToString());
+        }
+
+        if (!newlyLearned)
+            OnceToday(pet, utc, today, DiaryKind.MealGood, snack.ToString());
+
+        if (pet.SameSnackDays >= 3)
+            OnceToday(pet, utc, today, DiaryKind.BoredOfFood, snack.ToString());
+
+        if (taste != Taste.Loved && pet.LastFavDay is { } lastFav && today.DayNumber - lastFav.DayNumber >= 5)
+        {
+            var fav = design.Menu.FirstOrDefault(s => design.TasteOf(s) == Taste.Loved);
+            OnceToday(pet, utc, today, DiaryKind.MissedFav, fav.ToString());
+        }
+
         Done(utc);
         return taste == Taste.Loved ? Serving.Loved : Serving.Eaten;
     }
@@ -361,13 +477,14 @@ public sealed class PetCare
         Done(utc);
     }
 
-    /// <summary>It was annoyed: poked, grabbed or stroked too much.</summary>
+    /// <summary>It was annoyed: poked, grabbed or stroked too much. During the first 3 days together, poking does not reduce bond.</summary>
     public void Annoy(BondCause cause, DateTime utc, DateOnly today)
     {
         if (_pet is not { } design) return;
         var pet = Of(design.Id);
         OnceToday(pet, utc, today, DiaryKind.Annoyed);
-        Upset(design, pet, cause, 7, utc, today);
+        var pokeGrace = cause is BondCause.Poked or BondCause.Overpoked && pet.MetOn is { } met && (today.DayNumber - met.DayNumber) < 3;
+        Upset(design, pet, cause, 7, utc, today, skipBond: pokeGrace);
     }
 
     /// <summary>It was whirled around until it was dizzy. A daredevil and a good friend take the first time as a ride;
@@ -434,6 +551,74 @@ public sealed class PetCare
         return chosen.Snack;
     }
 
+    /// <summary>Deliver 1–3 snacks every 3 hours (up to 2 missed drops accumulated). A clock that was set back starts the
+    /// wait again, and the time that had food already is not paid for a second time once the clock is right.</summary>
+    public int CheckSupply(DateTime utc)
+    {
+        if (_pet is not { } pet) return 0;
+        if (Household.LastSupplyUtc is not { } last)
+        {
+            Household.LastSupplyUtc = utc;
+            return 0;
+        }
+        if (utc < last - ClockSlack)
+        {
+            Household.SupplyAheadUtc = Household.SupplyAheadUtc is { } ahead && ahead > last ? ahead : last;
+            Household.LastSupplyUtc = utc;
+            return 0;
+        }
+        var from = SuppliedUpTo(last, utc);
+        if (utc <= from) return 0;
+        var drops = Math.Min(MaxSupplyDrops, (int)((utc - from).TotalSeconds / SupplyInterval.TotalSeconds));
+        if (drops <= 0) return 0;
+
+        var added = 0;
+        for (var i = 0; i < drops; i++)
+        {
+            var count = _random.Next(1, 4);
+            for (var j = 0; j < count; j++)
+                if (Stock(pet) != null) added++;
+        }
+        Household.LastSupplyUtc = utc;
+        Household.SupplyAheadUtc = null;
+        return added;
+    }
+
+    private DateTime SuppliedUpTo(DateTime last, DateTime utc) => Household.SupplyAheadUtc is { } ahead && utc >= ahead && ahead > last ? ahead : last;
+
+    public TimeSpan NextSupplyIn(DateTime utc)
+    {
+        if (Household.LastSupplyUtc is not { } last || utc < last - ClockSlack) return SupplyInterval;
+        var left = SupplyInterval - (utc - SuppliedUpTo(last, utc));
+        return left < TimeSpan.Zero ? TimeSpan.Zero : left > SupplyInterval ? SupplyInterval : left;
+    }
+
+    public ExchangeResult PreviewExchange(string fromPetId, Snack fromSnack, int giveCount, string toPetId, Snack toSnack)
+    {
+        if (fromSnack == Snack.Water || toSnack == Snack.Water) return new(false, 0, 0, "water");
+        if (fromPetId == toPetId && fromSnack == toSnack) return new(false, 0, 0, "same");
+        // A pet that was never on the desktop keeps its first supply, or every new one would be free food for the others.
+        if (fromPetId != toPetId && Household.Pets.GetValueOrDefault(fromPetId)?.MetOn == null) return new(false, 0, 0, "unmet");
+        if (giveCount <= 0 || Left(fromPetId, fromSnack) < giveCount) return new(false, 0, 0, "notEnough");
+        var giveVal = giveCount * Snacks.Nutrition(fromSnack).Fullness;
+        var recvUnit = Snacks.Nutrition(toSnack).Fullness;
+        var received = giveVal / recvUnit;
+        var wasted = giveVal % recvUnit;
+        if (received <= 0) return new(false, 0, giveVal, "insufficient");
+        if (Left(toPetId, toSnack) + received > MostSnacks) return new(false, received, wasted, "full");
+        return new(true, received, wasted, null);
+    }
+
+    public ExchangeResult Exchange(string fromPetId, Snack fromSnack, int giveCount, string toPetId, Snack toSnack, DateTime utc)
+    {
+        var preview = PreviewExchange(fromPetId, fromSnack, giveCount, toPetId, toSnack);
+        if (!preview.Ok) return preview;
+        Of(fromPetId).Pantry[fromSnack] = Left(fromPetId, fromSnack) - giveCount;
+        Of(toPetId).Pantry[toSnack] = Left(toPetId, toSnack) + preview.Received;
+        Done(utc);
+        return preview;
+    }
+
     // ── what follows from it ─────────────────────────────────────────────────
     /// <summary>An impatient pet has bigger ups and downs.</summary>
     private static void Cheer(PetDesign design, PetRecord pet, double by) => pet.Mood = Math.Min(100, pet.Mood + by / Math.Sqrt(design.Temper.Patience));
@@ -454,12 +639,12 @@ public sealed class PetCare
     }
 
     /// <summary>Something annoying, which spoils the mood as well.</summary>
-    private void Upset(PetDesign design, PetRecord pet, BondCause cause, double mood, DateTime utc, DateOnly today, string detail = "")
+    private void Upset(PetDesign design, PetRecord pet, BondCause cause, double mood, DateTime utc, DateOnly today, string detail = "", bool skipBond = false)
     {
         if (Since(pet, cause, utc) >= Rules[cause].Pause)
         {
             pet.Mood = Math.Max(Least, pet.Mood - mood / Math.Sqrt(design.Temper.Patience));
-            Affect(pet, cause, utc, today, detail);
+            if (!skipBond) Affect(pet, cause, utc, today, detail);
             Notice(pet, utc, today);
         }
         Done(utc);
@@ -471,51 +656,193 @@ public sealed class PetCare
         Change(pet, cause, Rules[cause].By, utc, today, detail);
     }
 
-    /// <summary>Within the limits of the day. Every change is written down with its cause.</summary>
+    /// <summary>Within the daily loss limit and never dropping below the reached level. Every change is written down with its cause.</summary>
     private void Change(PetRecord pet, BondCause cause, double by, DateTime utc, DateOnly today, string detail)
     {
         if (pet.BondDay != today) (pet.BondDay, pet.BondToday, pet.LostToday) = (today, 0, 0);
         var before = StageOf(pet.Bond);
+        var levelBefore = LevelOf(pet.Bond);
         var counts = cause != BondCause.Friend;   // a recommendation leaves the whole first day to the user
-        if (by > 0) by = counts ? Math.Min(by, MostBondADay - pet.BondToday) : by;
-        else by = -Math.Min(-by, Math.Min(MostLossADay - pet.LostToday, pet.Bond - Stages[(int)before]));
+        if (by < 0)
+            by = -Math.Min(-by, Math.Min(MostLossADay - pet.LostToday, pet.Bond - Levels[levelBefore - 1]));
         by = Math.Round(by, 2);
         if (Math.Abs(by) < 0.05) return;
         pet.Bond += by;
         if (by < 0) pet.LostToday -= by; else if (counts) pet.BondToday += by;
         var change = new BondChange(utc.ToLocalTime(), cause, by, detail);
         pet.Bonds.Add(change);
-        if (pet.Bonds.Count > MostEntries) pet.Bonds.RemoveAt(0);
+        while (pet.Bonds.Count > MostEntries)
+        {
+            var oldest = pet.Bonds[0];
+            pet.Bonds.RemoveAt(0);
+            var key = DateOnly.FromDateTime(oldest.At).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            pet.BondDaySums ??= new();
+            pet.BondDaySums[key] = Math.Round(pet.BondDaySums.GetValueOrDefault(key) + oldest.By, 2);
+        }
+        var level = LevelOf(pet.Bond);
+        // A new stage has an entry of its own, which says it all.
         if (StageOf(pet.Bond) is var now && now > before) Write(pet, utc, today, DiaryKind.Bond, now.ToString());
+        else if (level > levelBefore) Write(pet, utc, today, DiaryKind.LevelUp, level.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Bonded?.Invoke(change);
+        if (level > levelBefore) LeveledUp?.Invoke(level);
     }
 
-    private static void Learn(PetRecord pet, Snack snack, DateTime utc, DateOnly today, DiaryKind kind)
+    private void Learn(PetRecord pet, Snack snack, DateTime utc, DateOnly today, DiaryKind kind)
     {
         if (pet.Tasted.Contains(snack)) return;
         pet.Tasted.Add(snack);
         Write(pet, utc, today, kind, snack.ToString());
     }
 
-    private static bool Once(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind)
+    private bool Once(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind)
     {
-        if (pet.Diary.Any(d => d.Kind == kind)) return false;
+        if (pet.Firsts.Contains(kind)) return false;
+        // A save from before this list was kept: the diary and its archive know.
+        var known = pet.Diary.Any(d => d.Kind == kind);
+        var complete = true;
+        if (!known && _file != null && IdOf(pet) is { } id) known = Archived(id, out complete).Any(d => d.Kind == kind);
+        if (known) { pet.Firsts.Add(kind); return false; }
+        // Better a moment later than twice.
+        if (!complete) return false;
+        pet.Firsts.Add(kind);
         Write(pet, utc, today, kind);
         return true;
     }
 
     /// <summary>A diary that says the same thing ten times a day is no fun to read.</summary>
-    private static bool OnceToday(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind, string detail = "")
+    private bool OnceToday(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind, string detail = "")
     {
         if (pet.Diary.Any(d => d.Kind == kind && d.Day == today)) return false;
         Write(pet, utc, today, kind, detail);
         return true;
     }
 
-    private static void Write(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind, string detail = "")
+    private void Write(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind, string detail = "")
     {
-        pet.Diary.Add(new DiaryEntry(today, kind, detail, TimeOnly.FromDateTime(utc.ToLocalTime())));
-        if (pet.Diary.Count > MostEntries) pet.Diary.RemoveAt(1);   // the first meeting stays
+        var variantCount = _pet is { } d ? Math.Max(1, d.DiaryVariantCount(TopicOf(kind, detail))) : 6;
+        var prev = pet.Diary.LastOrDefault(e => e.Kind == kind);
+        int variant;
+        if (variantCount <= 1) variant = 0;
+        else
+        {
+            var pick = _random.Next(variantCount);
+            if (prev != null && pick == (prev.Variant % variantCount + variantCount) % variantCount)
+                pick = (pick + 1 + _random.Next(variantCount - 1)) % variantCount;
+            variant = pick;
+        }
+        pet.Diary.Add(new DiaryEntry(today, kind, detail, TimeOnly.FromDateTime(utc.ToLocalTime()), variant));
+        ArchiveOverflow(pet);
+    }
+
+    private static string TopicOf(DiaryKind kind, string detail) => kind switch
+    {
+        DiaryKind.Loves => "loves",
+        DiaryKind.Dislikes => "dislikes",
+        DiaryKind.FirstTry => "firstTry",
+        DiaryKind.MealGood => "mealGood",
+        DiaryKind.BoredOfFood => "boredOfFood",
+        DiaryKind.MissedFav => "missedFav",
+        DiaryKind.FirstDrink => "firstDrink",
+        DiaryKind.FirstLift => "firstLift",
+        DiaryKind.FirstStroke => "firstStroke",
+        DiaryKind.Bond => "bond" + detail,
+        DiaryKind.LevelUp => "levelUp",
+        _ => kind.ToString().ToLowerInvariant(),
+    };
+
+    /// <summary>All diary entries for a pet across archived months and the active log, oldest first.</summary>
+    public IReadOnlyList<DiaryEntry> AllDiary(string id)
+    {
+        var active = Of(id).Diary;
+        if (_file == null) return active;
+        var archived = Archived(id, out _);
+        return archived.Count == 0 ? active : Merge(archived, active);
+    }
+
+    /// <summary>Both lists, oldest first. What is in both counts once: a crash between writing a month and saving the
+    /// rest leaves the same entries in the two places.</summary>
+    private static List<DiaryEntry> Merge(IReadOnlyList<DiaryEntry> first, IReadOnlyList<DiaryEntry> second)
+    {
+        var there = first.GroupBy(d => d).ToDictionary(g => g.Key, g => g.Count());
+        var all = first.ToList();
+        foreach (var entry in second)
+            if (there.GetValueOrDefault(entry) > 0) there[entry]--;
+            else all.Add(entry);
+        return all.OrderBy(d => d.Day).ThenBy(d => d.At).ToList();
+    }
+
+    private string DiaryArchiveFolder(string id)
+        => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_file!))!, "pet-diary", id);
+
+    private string? IdOf(PetRecord pet) => Household.Pets.FirstOrDefault(p => ReferenceEquals(p.Value, pet)).Key ?? _pet?.Id;
+
+    /// <param name="complete">False while a month cannot be read; what could be read is returned.</param>
+    private IReadOnlyList<DiaryEntry> Archived(string id, out bool complete)
+    {
+        complete = true;
+        if (_archiveCache.TryGetValue(id, out var cached)) return cached;
+        var folder = DiaryArchiveFolder(id);
+        var list = new List<DiaryEntry>();
+        var busy = false;
+        if (Directory.Exists(folder))
+            foreach (var file in Directory.EnumerateFiles(folder, "????-??.json").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var month = ReadMonth(file, 1, out var whole, out var locked);
+                list.AddRange(month);
+                complete &= whole;
+                busy |= locked;
+            }
+        // A busy file is tried again the next time.
+        if (!busy && complete) _archiveCache[id] = list;
+        return list;
+    }
+
+    /// <summary>A month of the archive. A damaged one is copied aside and never counts as whole.</summary>
+    private static List<DiaryEntry> ReadMonth(string file, int tries, out bool whole, out bool locked)
+    {
+        (whole, locked) = (true, false);
+        if (!File.Exists(file)) return new();
+        if (DataFile.ReadText(file, tries) is not { } text) { (whole, locked) = (false, true); return new(); }
+        var unread = new List<UnreadItem>();
+        List<DiaryEntry>? read = null;
+        try { read = DataFile.Parse<List<DiaryEntry>>(text, Json, unread); }
+        catch (JsonException) { }
+        if (read != null && unread.Count == 0) return read;
+        whole = false;
+        DataFile.SetAside(file);
+        return read ?? new();
+    }
+
+    /// <summary>Moves whole old months out of the diary. An entry only leaves it once its month is safely written.</summary>
+    private void ArchiveOverflow(PetRecord pet)
+    {
+        if (pet.Diary.Count <= MostEntries) return;
+        if (_file == null)
+        {
+            pet.Diary.RemoveAt(1);
+            return;
+        }
+        if (IdOf(pet) is not { Length: > 0 } petId) return;
+
+        while (pet.Diary.Count > MostEntries)
+        {
+            var oldestMonth = pet.Diary.Select(d => (d.Day.Year, d.Day.Month)).Min();
+            var newestMonth = pet.Diary.Select(d => (d.Day.Year, d.Day.Month)).Max();
+            if (oldestMonth == newestMonth) break;
+            var batch = pet.Diary.Where(d => d.Day.Year == oldestMonth.Year && d.Day.Month == oldestMonth.Month).ToList();
+            var archiveFile = Path.Combine(DiaryArchiveFolder(petId), $"{oldestMonth.Year:0000}-{oldestMonth.Month:00}.json");
+            var written = false;
+            try
+            {
+                var existing = ReadMonth(archiveFile, 5, out var whole, out _);
+                // What cannot be read must not be replaced; the diary keeps everything until it can.
+                written = whole && DataFile.Write(archiveFile, Merge(existing, batch), Json);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { AuditLog.Warn("没能归档桌宠日记：" + e.Message); }
+            if (!written) break;
+            _archiveCache.Remove(petId);
+            pet.Diary.RemoveAll(d => d.Day.Year == oldestMonth.Year && d.Day.Month == oldestMonth.Month);
+        }
     }
 
     // ── the file ─────────────────────────────────────────────────────────────
@@ -617,7 +944,8 @@ public sealed class PetCare
         var read = DataFile.Parse<PetHousehold>(root, Json, unread) ?? throw new JsonException("empty");
         foreach (var pet in read.Pets.Values)
         {
-            foreach (var snack in pet.Pantry.Keys.ToList()) pet.Pantry[snack] = Math.Clamp(pet.Pantry[snack], 0, MostSnacks);
+            // Keep quantities above the new cap for older saves instead of throwing food away.
+            foreach (var snack in pet.Pantry.Keys.ToList()) pet.Pantry[snack] = Math.Max(0, pet.Pantry[snack]);
             (pet.Fed, pet.Watered, pet.Mood, pet.Bond) = (Sound(pet.Fed), Sound(pet.Watered), Sound(pet.Mood), Math.Max(0, pet.Bond));
             if (known.Count > 0) pet.Diary = pet.Diary.OrderBy(d => d.Day).ThenBy(d => d.At).ToList();
         }

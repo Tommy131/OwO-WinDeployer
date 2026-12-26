@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Net;
@@ -32,7 +33,18 @@ public sealed record LogFile(string Name, string Path, long SizeBytes)
         : SizeBytes >= 1024 ? $"{SizeBytes / 1024.0:0.0} KB" : $"{SizeBytes} B";
 }
 
-public sealed record CertFile(string Name, string Path, string Kind, long SizeBytes);
+public enum CertKind { Certificate, Key, Pfx, Other }
+
+public sealed record CertFile(string Name, string Path, CertKind Kind, long SizeBytes)
+{
+    public string KindText => Kind switch
+    {
+        CertKind.Certificate => Localizer.T("svc.cert.kind.cert"),
+        CertKind.Key => Localizer.T("svc.cert.kind.key"),
+        CertKind.Pfx => "PFX",
+        _ => Localizer.T("svc.cert.kind.other"),
+    };
+}
 
 public sealed record VhostSpec(string ServerName, IReadOnlyList<int> Ports, string Root, bool Ssl, string? CertPath, string? KeyPath);
 
@@ -143,7 +155,7 @@ public static class ServerManager
     {
         try
         {
-            if (!File.Exists(path)) return "（日志文件不存在）";
+            if (!File.Exists(path)) return Localizer.T("svc.log.missing");
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var sr = new StreamReader(fs);
             var q = new Queue<string>(maxLines);
@@ -153,19 +165,19 @@ public static class ServerManager
                 if (q.Count == maxLines) q.Dequeue();
                 q.Enqueue(line);
             }
-            return q.Count == 0 ? "（日志为空）" : string.Join(Environment.NewLine, q);
+            return q.Count == 0 ? Localizer.T("svc.log.empty") : string.Join(Environment.NewLine, q);
         }
-        catch (Exception ex) { return "读取失败：" + ex.Message; }
+        catch (Exception ex) { return Localizer.Format("svc.log.readFailed", ex.Message); }
     }
 
     public static (bool Ok, string Msg) ClearLog(string path)
     {
         try
         {
-            if (!File.Exists(path)) return (false, "文件不存在");
+            if (!File.Exists(path)) return (false, Localizer.T("svc.log.noFile"));
             File.WriteAllText(path, "");
             AuditLog.Action($"服务配置：清空日志 {path}");
-            return (true, "已清空");
+            return (true, Localizer.T("svc.log.cleared"));
         }
         catch (Exception ex) { return (false, ex.Message); }
     }
@@ -182,10 +194,10 @@ public static class ServerManager
                 var ext = Path.GetExtension(f).ToLowerInvariant();
                 var kind = ext switch
                 {
-                    ".crt" or ".cer" or ".pem" => "证书",
-                    ".key" => "私钥",
-                    ".pfx" or ".p12" => "PFX",
-                    _ => "其他",
+                    ".crt" or ".cer" or ".pem" => CertKind.Certificate,
+                    ".key" => CertKind.Key,
+                    ".pfx" or ".p12" => CertKind.Pfx,
+                    _ => CertKind.Other,
                 };
                 list.Add(new CertFile(Path.GetFileName(f), f, kind, new FileInfo(f).Length));
             }
@@ -198,7 +210,7 @@ public static class ServerManager
     public static (bool Ok, string Msg) CreateSelfSigned(ServerInfo s, string host)
     {
         host = host.Trim();
-        if (string.IsNullOrWhiteSpace(host)) return (false, "请填写域名 / 主机名");
+        if (string.IsNullOrWhiteSpace(host)) return (false, Localizer.T("svc.cert.needHost"));
         try
         {
             Directory.CreateDirectory(s.SslDir);
@@ -223,28 +235,28 @@ public static class ServerManager
             File.WriteAllText(crtPath, cert.ExportCertificatePem(), new UTF8Encoding(false));
             File.WriteAllText(keyPath, rsa.ExportPkcs8PrivateKeyPem(), new UTF8Encoding(false));
             AuditLog.Action($"服务配置：生成自签名证书 {host} → {crtPath}");
-            return (true, $"已生成自签名证书：{safe}.crt / {safe}.key（有效期 5 年）");
+            return (true, Localizer.Format("svc.cert.created", safe));
         }
-        catch (Exception ex) { return (false, "生成失败：" + ex.Message); }
+        catch (Exception ex) { return (false, Localizer.Format("svc.cert.createFailed", ex.Message)); }
     }
 
     public static (bool Ok, string Msg) ImportCert(ServerInfo s, string srcPath)
     {
         try
         {
-            if (!File.Exists(srcPath)) return (false, "源文件不存在");
+            if (!File.Exists(srcPath)) return (false, Localizer.T("svc.cert.noSource"));
             Directory.CreateDirectory(s.SslDir);
             var dest = Path.Combine(s.SslDir, Path.GetFileName(srcPath));
             File.Copy(srcPath, dest, overwrite: true);
             AuditLog.Action($"服务配置：导入证书 {dest}");
-            return (true, "已导入：" + Path.GetFileName(dest));
+            return (true, Localizer.Format("svc.cert.importedOne", Path.GetFileName(dest)));
         }
-        catch (Exception ex) { return (false, "导入失败：" + ex.Message); }
+        catch (Exception ex) { return (false, Localizer.Format("svc.cert.importFailed", ex.Message)); }
     }
 
     public static (bool Ok, string Msg) DeleteCert(string path)
     {
-        try { File.Delete(path); AuditLog.Action($"服务配置：删除证书 {path}"); return (true, "已删除"); }
+        try { File.Delete(path); AuditLog.Action($"服务配置：删除证书 {path}"); return (true, Localizer.T("svc.cert.deleted")); }
         catch (Exception ex) { return (false, ex.Message); }
     }
 
@@ -269,11 +281,11 @@ public static class ServerManager
 
     public static (bool Ok, string Msg) CreateVhost(ServerInfo s, VhostSpec spec)
     {
-        if (string.IsNullOrWhiteSpace(spec.ServerName)) return (false, "请填写域名 / server_name");
-        if (string.IsNullOrWhiteSpace(spec.Root)) return (false, "请填写站点根目录");
+        if (string.IsNullOrWhiteSpace(spec.ServerName)) return (false, Localizer.T("svc.vhost.needName"));
+        if (string.IsNullOrWhiteSpace(spec.Root)) return (false, Localizer.T("svc.vhost.needRoot"));
         if (spec.ServerName.IndexOfAny(NameBad) >= 0 || spec.Root.IndexOfAny(PathBad) >= 0
             || (spec.CertPath?.IndexOfAny(PathBad) ?? -1) >= 0 || (spec.KeyPath?.IndexOfAny(PathBad) ?? -1) >= 0)
-            return (false, "域名 / 路径含非法字符（; { } # \" 或换行），已拒绝以防注入");
+            return (false, Localizer.T("svc.vhost.badChars"));
         try
         {
             Directory.CreateDirectory(s.VhostDir);
@@ -282,14 +294,14 @@ public static class ServerManager
             File.WriteAllText(file, body, new UTF8Encoding(false));
             var inc = EnsureInclude(s);
             AuditLog.Action($"服务配置：创建 vhost {spec.ServerName} → {file}");
-            return (true, $"已创建 {Path.GetFileName(file)}{inc}。" + (s.CanReload ? "请「重载」生效。" : "请「重启」生效。"));
+            return (true, Localizer.Format(s.CanReload ? "svc.vhost.createdReload" : "svc.vhost.createdRestart", Path.GetFileName(file), inc));
         }
-        catch (Exception ex) { return (false, "创建失败：" + ex.Message); }
+        catch (Exception ex) { return (false, Localizer.Format("svc.vhost.createFailed", ex.Message)); }
     }
 
     public static (bool Ok, string Msg) DeleteVhost(string path)
     {
-        try { File.Delete(path); AuditLog.Action($"服务配置：删除 vhost {path}"); return (true, "已删除，请重载 / 重启生效"); }
+        try { File.Delete(path); AuditLog.Action($"服务配置：删除 vhost {path}"); return (true, Localizer.T("svc.vhost.deleted")); }
         catch (Exception ex) { return (false, ex.Message); }
     }
 
@@ -307,22 +319,22 @@ public static class ServerManager
                 if (text.Contains(fwd, StringComparison.OrdinalIgnoreCase)) return "";
                 Backup(s.MainConf);
                 File.AppendAllText(s.MainConf, Environment.NewLine + "# OwOWinDeployer vhosts" + Environment.NewLine + incLine + Environment.NewLine);
-                return "（已写入 httpd.conf 的 Include）";
+                return Localizer.T("svc.vhost.includeApache");
             }
             else // nginx
             {
                 if (text.Contains(fwd, StringComparison.OrdinalIgnoreCase)) return "";
                 var idx = text.IndexOf("http", StringComparison.Ordinal);
                 var brace = idx >= 0 ? text.IndexOf('{', idx) : -1;
-                if (brace < 0) return "（请手动在 http 块内加入 include vhosts）";
+                if (brace < 0) return Localizer.T("svc.vhost.includeNginxManual");
                 Backup(s.MainConf);
                 var insert = $"{Environment.NewLine}    include \"{fwd}/*.conf\";{Environment.NewLine}";
                 text = text.Insert(brace + 1, insert);
                 File.WriteAllText(s.MainConf, text, new UTF8Encoding(false));
-                return "（已写入 nginx.conf 的 include）";
+                return Localizer.T("svc.vhost.includeNginx");
             }
         }
-        catch { return "（include 自动写入失败，请手动添加）"; }
+        catch { return Localizer.T("svc.vhost.includeFailed"); }
     }
 
     private static string BuildNginxVhost(VhostSpec v)
@@ -356,7 +368,7 @@ public static class ServerManager
         var addrs = string.Join(" ", v.Ports.Select(p => $"*:{p}"));  // one VirtualHost bound to all ports
         var sb = new StringBuilder();
         sb.AppendLine($"# {v.ServerName} — generated by OwOWinDeployer");
-        sb.AppendLine("# 注意：非默认端口需在 httpd.conf 中确保存在对应的 Listen 指令（此处不自动写入，避免与主配置的 Listen 重复绑定导致启动失败）。");
+        sb.AppendLine("# Note: a non-default port needs a matching Listen line in httpd.conf. It is not added here: a second Listen for the same port stops the server from starting.");
         sb.AppendLine($"<VirtualHost {addrs}>");
         sb.AppendLine($"    ServerName {v.ServerName}");
         sb.AppendLine($"    DocumentRoot \"{root}\"");

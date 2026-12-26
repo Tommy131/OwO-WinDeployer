@@ -16,7 +16,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Button Grid.Column="0" Style="{StaticResource MiniButton}" Command="{Binding BackCommand}" VerticalAlignment="Center">
+      <Button AutomationProperties.Name="{DynamicResource S.common.back}" Grid.Column="0" Style="{StaticResource MiniButton}" Command="{Binding BackCommand}" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE72B;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
           <TextBlock Text="{DynamicResource S.common.back}" VerticalAlignment="Center" />
@@ -116,7 +116,7 @@
               <ItemsControl ItemsSource="{Binding Configs}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Button HorizontalContentAlignment="Left" Margin="0,0,0,3" Cursor="Hand"
+                    <Button AutomationProperties.Name="{Binding Name}" HorizontalContentAlignment="Left" Margin="0,0,0,3" Cursor="Hand"
                             Command="{Binding DataContext.OpenConfigCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}">
                       <Button.Template>
@@ -202,7 +202,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" CornerRadius="{DynamicResource R.5}" Padding="6,1" Background="{DynamicResource AccentBg}" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Kind}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
+                          <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
                         </Border>
                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextPrimary}"
                                    VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />

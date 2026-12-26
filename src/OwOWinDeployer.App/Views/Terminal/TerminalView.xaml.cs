@@ -50,6 +50,8 @@ public partial class TerminalView : UserControl
             // IME composition, so CJK never commits to the surface). Committed text (regular typing or an IME
             // commit) flows through TextChanged; special keys are translated to VT sequences by the surface.
             Surface.FocusRequested += () => Ime.Focus();
+            Surface.LeaveFocusRequested += () => SessionPicker.Focus();
+            BuildSurfaceMenu();
             Ime.GotKeyboardFocus += (_, _) => Surface.InputFocused = true;
             Ime.LostKeyboardFocus += (_, _) => Surface.InputFocused = false;
             Ime.PreviewKeyDown += (_, e) => Surface.HandleKey(e);
@@ -148,6 +150,22 @@ public partial class TerminalView : UserControl
 
     private void OnSessionFocusRequested()
         => Dispatcher.BeginInvoke(new Action(() => Ime.Focus()));
+
+    private void BuildSurfaceMenu()
+    {
+        var menu = new ContextMenu { Style = TryFindResource("ThemedContextMenu") as Style };
+        var copy = new MenuItem { Header = Localizer.T("term.menu.copy"), Style = TryFindResource("ThemedMenuItem") as Style };
+        copy.Click += (_, _) => Surface.CopySelection();
+        var paste = new MenuItem { Header = Localizer.T("term.menu.paste"), Style = TryFindResource("ThemedMenuItem") as Style };
+        paste.Click += (_, _) => Surface.PasteFromClipboard();
+        var all = new MenuItem { Header = Localizer.T("term.menu.selectAll"), Style = TryFindResource("ThemedMenuItem") as Style };
+        all.Click += (_, _) => Surface.SelectAll();
+        menu.Opened += (_, _) => copy.IsEnabled = Surface.HasSelection;
+        menu.Items.Add(copy);
+        menu.Items.Add(paste);
+        menu.Items.Add(all);
+        Surface.ContextMenu = menu;
+    }
 
     /// <summary>The 新建 button: a themed dropdown of the shells detected on this machine.</summary>
     private void OnNewSessionClick(object sender, RoutedEventArgs e)

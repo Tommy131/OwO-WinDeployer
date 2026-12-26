@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Infra;
 
@@ -61,7 +62,7 @@ public static class AuditLog
             var lines = File.ReadAllLines(FilePath);
             return string.Join(Environment.NewLine, lines.Length > maxLines ? lines[^maxLines..] : lines);
         }
-        catch (Exception ex) { return "读取日志失败：" + ex.Message; }
+        catch (Exception ex) { return Localizer.Format("log.viewer.readFailed", ex.Message); }
     }
 
     public static void Clear()

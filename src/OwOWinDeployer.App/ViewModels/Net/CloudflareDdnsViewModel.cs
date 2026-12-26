@@ -13,7 +13,7 @@ public sealed class CfZoneItem
     public CfZoneItem(CfZone z) => Z = z;
     public string Id => Z.Id;
     public string Name => Z.Name;
-    public string Display => Z.Status is "active" or "" ? Z.Name : $"{Z.Name}（{Z.Status}）";
+    public string Display => Z.Status is "active" or "" ? Z.Name : Localizer.Format("common.paren", Z.Name, Z.Status);
     // The themed ComboBox template renders the closed selection box from SelectionBoxItem (no generated
     // SelectionBoxItemTemplate), so it falls back to ToString() — return the domain name, not the type name.
     public override string ToString() => Display;

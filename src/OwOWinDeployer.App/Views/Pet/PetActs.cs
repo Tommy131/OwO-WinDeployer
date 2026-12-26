@@ -178,6 +178,61 @@ public static class PetActs
         };
     }
 
+    // ── between songs ──
+    /// <summary>Small nods while it is still finding out what the new song is like.</summary>
+    private static PetPose Nodding(double beats) => new() { Tilt = 3 * Side(beats), Stretch = -0.04 * Hit(beats), Rise = -1.5 * Hit(beats), Ears = 0.4 };
+
+    /// <summary>The music has paused: it holds still and looks out of the screen, waiting for more.</summary>
+    private static readonly PetPose Waiting = new() { Tilt = 6, Ears = 0.5, Gaze = default(Vector) };
+
+    /// <summary>The pose of a listening session. Its size follows <see cref="MusicScene.Amplitude"/>, so that one thing
+    /// grows out of another: up to <see cref="MusicFlow.Nodding"/> a nod, above it more and more of the dance.</summary>
+    public static PetPose Listening(in MusicScene scene, double playful = 1, bool typing = false)
+    {
+        var rest = scene.Phase switch
+        {
+            MusicPhase.Waiting or MusicPhase.Finished => Waiting,
+            MusicPhase.Listening => new PetPose { Ears = 0.9 },
+            MusicPhase.Calming when scene.Mood is MusicMood.Sad or MusicMood.Tender => new PetPose { Face = PetFace.Sad, Lids = 0.3, Rise = -3, Ears = 0.6 },
+            MusicPhase.Calming when MusicFlow.Hums(scene.Mood) => new PetPose { Face = PetFace.Happy },
+            _ => default,
+        };
+        var share = Math.Clamp(scene.Amplitude / MusicFlow.Nodding, 0, 1);
+        var more = typing ? 0 : Math.Clamp((scene.Amplitude - MusicFlow.Nodding) / (1 - MusicFlow.Nodding), 0, 1);
+        var moving = typing ? Bobbing(scene.Beats) : Nodding(scene.Beats);
+        if (more > 0) moving = Mix(moving, Dancing(scene.Beats, scene.Energy + 0.25 * (playful - 1), scene.Mood), more);
+        if (scene.Phase == MusicPhase.Calming && share > 0) moving = moving with { Floating = Floating.Notes };
+        return Mix(rest, moving, share);
+    }
+
+    /// <summary>Somewhere between two poses. What cannot be halfway changes in the middle.</summary>
+    private static PetPose Mix(in PetPose from, in PetPose to, double share)
+    {
+        if (share <= 0) return from;
+        if (share >= 1) return to;
+        double Value(double a, double b) => a + (b - a) * share;
+        var near = share < 0.5 ? from : to;
+        // A wing that neither pose places stays with whoever shows the pet.
+        Point? Wing(Point? a, Point? b, Point down) => a == null && b == null ? null : Between(a ?? down, b ?? down, share);
+        return near with
+        {
+            Tilt = Value(from.Tilt, to.Tilt), Rise = Value(from.Rise, to.Rise), Stretch = Value(from.Stretch, to.Stretch), Slide = Value(from.Slide, to.Slide),
+            Lids = Value(from.Lids, to.Lids), Tail = Value(from.Tail, to.Tail), Ears = Value(from.Ears, to.Ears), Tear = near.Tear,
+            LeftWing = share < 0.15 ? from.LeftWing : Wing(from.LeftWing, to.LeftWing, LeftDown), RightWing = share < 0.15 ? from.RightWing : Wing(from.RightWing, to.RightWing, RightDown),
+        };
+    }
+
+    /// <summary>Ears up: what is this?</summary>
+    public static readonly PetAct Perk = new(1.2, t => new() { Ears = Plateau(t, 1.2), Stretch = 0.05 * Bell(t, 1.2), Tilt = -7 * Plateau(t, 1.2), Gaze = new Vector(-6, -3) });
+    /// <summary>Which one is it going to be?</summary>
+    public static readonly PetAct Puzzled = new(2.2, t => new() { Tilt = 10 * Plateau(t, 2.2), Lids = 0.3 * Plateau(t, 2.2), Ears = 0.5 * Wave(t) * Plateau(t, 2.2), Gaze = new Vector(7 * Wave(t / 1.1), -4), RightWing = Between(RightDown, new Point(150, 104), Plateau(t, 2.2)) });
+    /// <summary>The closing gestures: a bow, applause, or holding the last moment.</summary>
+    public static readonly PetAct Bow = new(2, t => new() { Face = PetFace.Happy, Rise = -11 * Plateau(t, 2), Stretch = -0.06 * Plateau(t, 2), Lids = 0.9 * Plateau(t, 2), LeftWing = Between(LeftDown, LeftOut, Plateau(t, 2)), RightWing = Between(RightDown, new Point(118, 118), Plateau(t, 2)) });
+    public static readonly PetAct Applaud = new(2.2, t => new() { Face = PetFace.Happy, Rise = 4 * Math.Abs(Wave(t / 0.7)) * Plateau(t, 2.2), LeftWing = Between(LeftDown, new Point(101 - 14 * Math.Abs(Wave(t * 2)), 112), Plateau(t, 2.2)), RightWing = Between(RightDown, new Point(119 + 14 * Math.Abs(Wave(t * 2)), 112), Plateau(t, 2.2)) });
+    public static readonly PetAct Linger = new(2.6, t => new() { Lids = Plateau(t, 2.6), Tilt = 8 * Plateau(t, 2.6), Rise = -2 * Plateau(t, 2.6), LeftWing = Between(LeftDown, new Point(94, 118), Plateau(t, 2.6)), RightWing = Between(RightDown, new Point(126, 118), Plateau(t, 2.6)) });
+
+    public static PetAct Closing(MusicMood mood) => mood switch { MusicMood.Happy or MusicMood.Wild => Applaud, MusicMood.Sad or MusicMood.Tender => Linger, _ => Bow };
+
     /// <summary>The hands are busy typing, but the rest keeps the beat.</summary>
     public static PetPose Bobbing(double beats) => new() { Tilt = 3 * Side(beats), Stretch = -0.03 * Hit(beats), Tail = Side(beats), Ears = Hit(beats) };
 
@@ -357,6 +412,12 @@ public static class PetActs
     {
         Face = t < 1 ? PetFace.Normal : PetFace.Happy, Lids = 0.35, Slide = t < 1 ? 4 * Wave(t * 3) * (1 - t) : 0, Stretch = -0.03 * Plateau(t, 2),
         LeftWing = Between(LeftDown, new Point(92, 126), Plateau(t, 2)), RightWing = Between(RightDown, new Point(126, 124 + 4 * Wave(t * 2.5)), Plateau(t, 2)),
+    });
+
+    /// <summary>A level up: one small hop and a few hearts, over before it gets in the way.</summary>
+    public static readonly PetAct Proud = new(1.6, t => new()
+    {
+        Face = PetFace.Happy, Floating = Floating.Hearts, Rise = 9 * Bell(t, 0.7), Tilt = 4 * Wave(t / 0.8) * Plateau(t, 1.6), Tail = Wave(t / 0.5) * Plateau(t, 1.6), Ears = 0.6 * Bell(t, 1.6),
     });
 
     /// <summary>Leans into the hand. Starts again as long as the stroking goes on.</summary>

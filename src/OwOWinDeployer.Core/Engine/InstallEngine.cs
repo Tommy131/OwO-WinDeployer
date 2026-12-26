@@ -46,7 +46,7 @@ public sealed class InstallEngine
     }
 
     public async Task<RunSummary> ApplyAsync(IEnumerable<PlanItem> plan, EngineContext ctx,
-        bool dryRun, Action<PlanItem>? onStart = null, Action<RunResult>? onDone = null)
+        bool dryRun, Action<PlanItem>? onStart = null, Action<RunResult>? onDone = null, SkipSwitch? skip = null)
     {
         var summary = new RunSummary();
         // Ids that failed (or were skipped because a dependency failed). The plan is dependency-ordered, so by
@@ -96,19 +96,14 @@ public sealed class InstallEngine
             }
 
             var sw = Stopwatch.StartNew();
-            try
-            {
-                var outcome = await inst.RunAsync(pi.Item, ctx);
-                res.Status = outcome.Status;
-                res.Message = outcome.Message;
-            }
-            catch (Exception ex)
-            {
-                res.Status = StepStatus.Failed;
-                res.Message = ex.Message;
-            }
+            var (outcome, skipped) = await ((SkipSwitch.Supports(pi.Item) ? skip : null) ?? new SkipSwitch())
+                .RunAsync(ctx.Ct, ct => inst.RunAsync(pi.Item, ctx.WithCancellation(ct)));
+            res.Status = outcome.Status;
+            res.Message = outcome.Message;
+            res.SkippedByUser = skipped;
             res.Duration = sw.Elapsed;
-            if (res.Status == StepStatus.Failed) failed.Add(pi.Item.Id);
+            // What depends on a skipped item would fail without it.
+            if (res.Status == StepStatus.Failed || skipped) failed.Add(pi.Item.Id);
             Record(res);
         }
         return summary;

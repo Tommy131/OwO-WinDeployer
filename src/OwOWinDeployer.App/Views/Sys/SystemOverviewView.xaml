@@ -84,7 +84,7 @@
           <Border b:Capsule.UpTo="{DynamicResource R.8}" Padding="12,4" HorizontalAlignment="Right" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding HasPower, Converter={StaticResource BoolToVis}}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{DynamicResource S.sysov.power.total}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBlock Text="{Binding PowerTotalLabel}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
               <TextBlock Text="{Binding TotalPowerText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Accent}" />
             </StackPanel>
           </Border>
@@ -178,7 +178,7 @@
                     <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Style="{StaticResource MiniButton}" VerticalAlignment="Center" Margin="0,0,10,0"
+                    <Button AutomationProperties.Name="{DynamicResource S.sysov.eject.tip}" Style="{StaticResource MiniButton}" VerticalAlignment="Center" Margin="0,0,10,0"
                             ToolTip="{DynamicResource S.sysov.eject.tip}" Cursor="Hand"
                             Visibility="{Binding IsRemovable, Converter={StaticResource BoolToVis}}"
                             Command="{Binding DataContext.EjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

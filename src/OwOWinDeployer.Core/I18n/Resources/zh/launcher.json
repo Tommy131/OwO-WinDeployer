@@ -45,5 +45,6 @@
   "launcher.edit.hint.app": "软件、文件或快捷方式的完整路径。",
   "launcher.edit.hint.url": "网址，如 https://github.com（省略 https:// 也可）。",
   "launcher.edit.hint.command": "要执行的命令，例如 npm run dev。会先进入上面的工作目录。",
-  "launcher.empty.title": "还没有项目"
+  "launcher.empty.title": "还没有项目",
+  "launcher.widget.windowTitle": "快速启动"
 }

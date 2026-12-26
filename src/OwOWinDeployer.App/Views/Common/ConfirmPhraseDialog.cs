@@ -79,6 +79,7 @@ public sealed class ConfirmPhraseDialog : Window
             Foreground = Brush("TextPrimary"),
             BorderBrush = Brush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.Format("settings.reset.confirm.typePrompt", requiredPhrase));
         root.Children.Add(_box);
 
         // buttons

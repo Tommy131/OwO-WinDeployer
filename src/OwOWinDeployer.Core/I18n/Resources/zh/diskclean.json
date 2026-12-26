@@ -33,6 +33,7 @@
   "clean.busy.body": "正在清理选中的 {0} 项，内容多时可能需要几分钟。",
   "clean.done": "已释放 {0}（删除 {1} 个文件）。",
   "clean.done.skipped": "有 {0} 处正在使用，已跳过。关闭相关程序后可以再试。",
+  "clean.done.skippedDetail": "已跳过 {0} 处（没有权限 {1} 处，正在使用 {2} 处）。请关闭相关程序或以管理员身份重开后再试。",
   "clean.group.system": "Windows 系统",
   "clean.group.apps": "浏览器与应用",
   "clean.group.dev": "开发工具缓存",
@@ -131,5 +132,6 @@
   "clean.item.hf-models.name": "AI 模型与数据集缓存",
   "clean.item.hf-models.desc": "Hugging Face 和 PyTorch 下载的内容，体积通常很大",
   "clean.empty.title": "先扫描，看看能清理多少",
-  "clean.empty.hint": "扫描只统计大小，不会删除任何东西。"
+  "clean.empty.hint": "扫描只统计大小，不会删除任何东西。",
+  "clean.a11y.projects": "项目产物列表"
 }

@@ -50,6 +50,11 @@ public sealed class VtScreen
 
     public long Version { get; private set; }
 
+    // Rows at the top that "Clear" emptied and that are left out of the picture. The grid itself stays where it is:
+    // the pseudo-console keeps its own copy of the screen and addresses rows by number, so moving them here would
+    // put later output in the wrong place.
+    private int _hidden;
+
     // Standard xterm 16-color palette (0xRRGGBB).
     private static readonly int[] Pal16 =
     {
@@ -75,6 +80,7 @@ public sealed class VtScreen
             _main = Reflow(_main, Cols, Rows, cols, rows);
             _alt = Reflow(_alt, Cols, Rows, cols, rows);
             Cols = cols; Rows = rows;
+            _hidden = Math.Min(_hidden, rows - 1);
             _top = 0; _bottom = rows - 1;
             _cx = Math.Min(_cx, cols - 1);
             _cy = Math.Min(_cy, rows - 1);
@@ -108,9 +114,35 @@ public sealed class VtScreen
             Array.Fill(_main, Blank(-1));
             Array.Fill(_alt, Blank(-1));
             _scrollback.Clear();
-            _cx = _cy = 0; _wrapPending = false;
+            _cx = _cy = 0; _wrapPending = false; _hidden = 0;
             Version++;
         }
+    }
+
+    /// <summary>What the user's "Clear" does: history and everything above the line being typed go, that line moves
+    /// to the top. Nothing is sent to the shell, so a half-typed command stays unexecuted.</summary>
+    public void ClearKeepingInput()
+    {
+        lock (_lock)
+        {
+            _scrollback.Clear();
+            if (!_altActive)   // a full-screen program owns its picture and would not redraw what was taken away
+            {
+                var first = _cy;
+                while (first > 0 && ContinuesLineAbove(first)) first--;
+                Array.Fill(_main, Blank(-1), 0, first * Cols);
+                _hidden = first;
+            }
+            Version++;
+        }
+    }
+
+    // Wrapped input fills the row above to its end; a continued command starts with the shell's continuation prompt.
+    private bool ContinuesLineAbove(int row)
+    {
+        if (_main[row * Cols - 1].Ch != ' ') return true;
+        var start = new string(_main.Skip(row * Cols).Take(Math.Min(Cols, 6)).Select(c => c.Ch).ToArray());
+        return start.StartsWith(">> ") || start.StartsWith("> ") || start.StartsWith("More? ");
     }
 
     /// <summary>Append a system/local line (not from the shell), e.g. an exit notice.</summary>
@@ -353,6 +385,7 @@ public sealed class VtScreen
         // renderer would keep painting the stale lead over the new character.
         ClearWideAt(_cx);
         if (wide) ClearWideAt(_cx + 1);
+        if (ch != ' ' && !_altActive && _cy < _hidden) _hidden = _cy;   // the program paints there again
         Cur[_cy * Cols + _cx] = new VtCell { Ch = ch, Fg = _fg, Bg = _bg, Flags = (byte)(_flags | (wide ? VtCell.Wide : 0)) };
         if (wide)
         {
@@ -415,7 +448,8 @@ public sealed class VtScreen
         var pushHistory = !_altActive && _top == 0 && _bottom == Rows - 1;
         for (var k = 0; k < n; k++)
         {
-            if (pushHistory)
+            if (pushHistory && _hidden > 0) _hidden--;   // the row that leaves is one of the emptied ones
+            else if (pushHistory)
             {
                 var line = new VtCell[Cols];
                 Array.Copy(g, _top * Cols, line, 0, Cols);
@@ -491,7 +525,7 @@ public sealed class VtScreen
     private void EraseDisplay(int mode)
     {
         var g = Cur;
-        if (mode == 2 || mode == 3) { Array.Fill(g, Blank(_bg)); return; }
+        if (mode == 2 || mode == 3) { Array.Fill(g, Blank(_bg)); if (!_altActive) _hidden = 0; return; }
         if (mode == 0) { EraseLine(0); for (var r = _cy + 1; r < Rows; r++) for (var c = 0; c < Cols; c++) g[r * Cols + c] = Blank(_bg); }
         else if (mode == 1) { EraseLine(1); for (var r = 0; r < _cy; r++) for (var c = 0; c < Cols; c++) g[r * Cols + c] = Blank(_bg); }
     }
@@ -501,7 +535,7 @@ public sealed class VtScreen
         _fg = -1; _bg = -1; _flags = 0;
         _top = 0; _bottom = Rows - 1;
         _cx = _cy = 0; _wrapPending = false;
-        _altActive = false; _cursorVisible = true; _autowrap = true;
+        _altActive = false; _cursorVisible = true; _autowrap = true; _hidden = 0;
         Array.Fill(_main, Blank(-1));
         Array.Fill(_alt, Blank(-1));
     }
@@ -521,7 +555,9 @@ public sealed class VtScreen
             var hist = _altActive ? 0 : _scrollback.Count;
             scrollOffset = Math.Max(0, Math.Min(scrollOffset, hist));
             var g = Cur;
-            var startVirtual = hist - scrollOffset;   // index of the first visible line in the [history++grid] space
+            // With rows left out, the picture starts further down and ends in blank rows.
+            var hidden = _altActive ? 0 : Math.Min(_hidden, _cy);
+            var startVirtual = hist - scrollOffset + hidden;   // index of the first visible line in the [history++grid] space
             for (var i = 0; i < rows; i++)
             {
                 var v = startVirtual + i;
@@ -532,7 +568,7 @@ public sealed class VtScreen
                 }
             }
             var showCursor = _cursorVisible && scrollOffset == 0;
-            return new Frame(cells, cols, rows, _cx, _cy, showCursor, hist, Version);
+            return new Frame(cells, cols, rows, _cx, _cy - hidden, showCursor, hist, Version);
         }
     }
 }

@@ -21,6 +21,7 @@ public sealed class FtpUserDialog : Window
     private readonly CheckBox _enabled = new() { Content = Localizer.T("ftp.user.enabled"), Margin = new Thickness(0, 8, 0, 0), IsChecked = true };
     private readonly TextBox _maxConn;
     private readonly FtpPermPanel _perms = new();
+    private readonly FtpMountsEditor _mounts;
 
     public FtpUser? Result { get; private set; }
 
@@ -37,6 +38,7 @@ public sealed class FtpUserDialog : Window
 
         _name = Tb(existing?.Name ?? "");
         _home = Tb(existing?.Home ?? "");
+        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text);
         _maxConn = Tb((existing?.MaxConnections ?? 0).ToString());
         InputFilter.SetMode(_maxConn, "digits");   // per-user connection cap: digits only
 
@@ -83,8 +85,14 @@ public sealed class FtpUserDialog : Window
 
         _enabled.IsChecked = existing?.Enabled ?? true;
         root.Children.Add(_enabled);
+        root.Children.Add(_mounts.Build());
 
         root.Children.Add(Buttons(existing == null ? Localizer.T("common.add") : Localizer.T("common.save")));
+        System.Windows.Automation.AutomationProperties.SetName(_name, Localizer.T("ftp.user.nameLabel"));
+        System.Windows.Automation.AutomationProperties.SetName(_pw, Localizer.T("ftp.user.passwordLabel"));
+        System.Windows.Automation.AutomationProperties.SetName(_group, Localizer.T("ftp.user.groupLabel"));
+        System.Windows.Automation.AutomationProperties.SetName(_home, Localizer.T("ftp.user.homeLabel"));
+        System.Windows.Automation.AutomationProperties.SetName(_maxConn, Localizer.T("ftp.user.capLabel"));
         Content = root;
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
     }
@@ -117,6 +125,7 @@ public sealed class FtpUserDialog : Window
             Permissions = _perms.Get(),
             Enabled = _enabled.IsChecked == true,
             MaxConnections = Math.Max(0, maxConn),
+            Mounts = _mounts.Get(),
         };
         if (pw.Length > 0) (u.PasswordHash, u.PasswordSalt) = FtpPassword.Create(pw);
         else if (_existing != null) { u.PasswordHash = _existing.PasswordHash; u.PasswordSalt = _existing.PasswordSalt; }

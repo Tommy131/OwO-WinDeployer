@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.CompilerServices;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
@@ -57,7 +58,7 @@ public sealed class FtpTransferPlanner
             if (!entry.IsDir)
             {
                 yield return new FtpTransferRequest(FtpTransferDirection.Download, remotePath, localPath,
-                    entry.Size, batchId);
+                    entry.Size, batchId) { SourceModified = entry.Modified };
                 continue;
             }
 
@@ -89,7 +90,7 @@ public sealed class FtpTransferPlanner
         async Task AddAsync(IEnumerable<FtpRemoteEntry> items, string from, string to, int depth)
         {
             // A server that reports a linked directory as a plain one can loop forever.
-            if (depth > MaxRelayDepth) throw new IOException($"The folder tree is too deep: {from}");
+            if (depth > MaxRelayDepth) throw new IOException(Localizer.Format("ftp.error.tooDeep", from));
             foreach (var entry in items)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -98,7 +99,7 @@ public sealed class FtpTransferPlanner
                 var destinationPath = to.TrimEnd('/') + "/" + entry.Name;
                 requests.Add(new FtpTransferRequest(FtpTransferDirection.Relay, sourcePath, destinationPath,
                     entry.IsDir ? 0 : entry.Size, batchId,
-                    entry.IsDir ? FtpTransferEntryKind.Directory : FtpTransferEntryKind.File));
+                    entry.IsDir ? FtpTransferEntryKind.Directory : FtpTransferEntryKind.File) { SourceModified = entry.Modified });
                 if (entry.IsDir)
                     await AddAsync(await ListTreeAsync(session, sourcePath, cancellationToken).ConfigureAwait(false),
                         sourcePath, destinationPath, depth + 1).ConfigureAwait(false);
@@ -118,7 +119,7 @@ public sealed class FtpTransferPlanner
         if (File.Exists(localPath))
         {
             yield return new FtpTransferRequest(FtpTransferDirection.Upload, localPath, remotePath,
-                new FileInfo(localPath).Length, batchId);
+                new FileInfo(localPath).Length, batchId) { SourceModified = File.GetLastWriteTime(localPath) };
             yield break;
         }
 
@@ -137,7 +138,8 @@ public sealed class FtpTransferPlanner
         {
             cancellationToken.ThrowIfCancellationRequested();
             yield return new FtpTransferRequest(FtpTransferDirection.Upload, file,
-                CombineRemote(remotePath, Path.GetFileName(file)), new FileInfo(file).Length, batchId);
+                CombineRemote(remotePath, Path.GetFileName(file)), new FileInfo(file).Length, batchId)
+                { SourceModified = File.GetLastWriteTime(file) };
         }
     }
 
@@ -166,7 +168,7 @@ public sealed class FtpTransferPlanner
             cancellationToken.ThrowIfCancellationRequested();
             yield return new FtpTransferRequest(FtpTransferDirection.Download,
                 CombineRemote(remotePath, entry.Name), Path.Combine(localPath, localName),
-                entry.Size, batchId);
+                entry.Size, batchId) { SourceModified = entry.Modified };
         }
     }
 

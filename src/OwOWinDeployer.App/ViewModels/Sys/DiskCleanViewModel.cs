@@ -28,6 +28,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
     public ICommand SelectNoneProjectsCommand { get; }
     public ICommand OpenFolderCommand { get; }
     public ICommand CancelCommand { get; }
+    public ICommand RelaunchAdminCommand { get; }
 
     private CancellationTokenSource? _scan;
 
@@ -37,7 +38,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
         ShowProjectsCommand = new RelayCommand(_ => IsProjectTab = true);
         ScanCachesCommand = new RelayCommand(_ => _ = ScanCachesAsync(), _ => !IsBusy);
         CleanCachesCommand = new RelayCommand(_ => _ = CleanCachesAsync(), _ => !IsBusy && CacheRows.Any(r => r.IsSelected));
-        SelectSafeCommand = new RelayCommand(_ => { foreach (var r in CacheRows) r.IsSelected = r.IsSafe; });
+        SelectSafeCommand = new RelayCommand(_ => { foreach (var r in CacheRows) r.IsSelected = r.IsSafe && (IsElevated || !r.NeedsAdmin); });
         SelectNoneCachesCommand = new RelayCommand(_ => { foreach (var r in CacheRows) r.IsSelected = false; });
         BrowseCommand = new RelayCommand(_ => Browse(), _ => !IsBusy);
         ScanProjectsCommand = new RelayCommand(_ => _ = ScanProjectsAsync(), _ => !IsBusy);
@@ -54,6 +55,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
                 System.Diagnostics.Process.Start("explorer.exe", $"\"{row.Path}\"");
         });
         CancelCommand = new RelayCommand(_ => _scan?.Cancel());
+        RelaunchAdminCommand = new RelayCommand(_ => App.RelaunchElevated("nav.diskClean"));
 
         var devRoot = SettingsStore.Load().DevRoot is { Length: > 0 } saved ? saved : "%USERPROFILE%/dev";
         devRoot = Environment.ExpandEnvironmentVariables(devRoot).Replace('/', '\\');
@@ -79,6 +81,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
 
     private IEnumerable<CacheRow> CacheRows => Groups.SelectMany(g => g.Rows);
     public bool HasCaches => Groups.Count > 0;
+    public bool HasProjects => Artifacts.Count > 0;
     public bool IsElevated => AppInfo.IsAdministrator;
     public bool ShowAdminHint => !IsElevated;
 
@@ -218,6 +221,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
         }
         var ct = BeginScan();
         Artifacts.Clear();
+        OnPropertyChanged(nameof(HasProjects));
         ProjectNote = Localizer.T("clean.scanning");
         try
         {
@@ -234,7 +238,11 @@ public sealed class DiskCleanViewModel : LocalizedObject
         }
         catch (OperationCanceledException) { ProjectNote = Localizer.T("clean.cancelled"); }
         catch (Exception e) { ProjectNote = Failed(e); }
-        finally { EndScan(); }
+        finally
+        {
+            EndScan();
+            OnPropertyChanged(nameof(HasProjects));
+        }
     }
 
     private string ProjectSelection()
@@ -307,7 +315,10 @@ public sealed class DiskCleanViewModel : LocalizedObject
         AuditLog.Action($"{what}：释放 {Size(result.Freed)}，删除 {result.Deleted} 个文件，跳过 {result.Skipped} 个 · {targets}");
         RefreshDrives();
         var body = Localizer.Format("clean.done", Size(result.Freed), result.Deleted);
-        if (result.Skipped > 0) body += "\n\n" + Localizer.Format("clean.done.skipped", result.Skipped);
+        if (result.Denied > 0 || result.InUse > 0)
+            body += "\n\n" + Localizer.Format("clean.done.skippedDetail", result.Skipped, result.Denied, result.InUse);
+        else if (result.Skipped > 0)
+            body += "\n\n" + Localizer.Format("clean.done.skipped", result.Skipped);
         Dialogs.Show(body, Localizer.T("clean.title"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

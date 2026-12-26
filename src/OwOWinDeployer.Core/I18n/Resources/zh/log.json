@@ -11,5 +11,6 @@
   "log.viewer.openFolder": "打开所在文件夹",
   "log.viewer.titleSuffix": "{0} · 日志",
   "log.empty.title": "还没有记录",
-  "log.empty.hint": "安装、更新或修改设置后，会记录在这里。"
+  "log.empty.hint": "安装、更新或修改设置后，会记录在这里。",
+  "log.viewer.readFailed": "读取日志失败：{0}"
 }

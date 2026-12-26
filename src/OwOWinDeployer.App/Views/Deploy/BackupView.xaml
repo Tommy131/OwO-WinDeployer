@@ -64,6 +64,10 @@
             </Border>
           </common:FillGrid>
           <TextBlock Text="{Binding LastBackupText}" Style="{StaticResource Muted}" Margin="4,16,0,0" />
+          <DockPanel Margin="4,10,0,0" Visibility="{Binding HasPending, Converter={StaticResource BoolToVis}}">
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.backup.pending.restart}" Style="{StaticResource MiniButton}" Command="{Binding RestartCommand}" Margin="8,0,0,0" />
+            <TextBlock Text="{DynamicResource S.backup.pending.waiting}" Foreground="{DynamicResource WarnFg}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
           <WrapPanel Margin="0,10,0,0">
             <Button Content="{DynamicResource S.backup.instructions}" Style="{StaticResource MiniButton}" Command="{Binding InstructionsCommand}" Margin="0,0,8,0" />
             <Button Content="{DynamicResource S.backup.undo}" Style="{StaticResource MiniButton}" Command="{Binding UndoCommand}" Margin="0,0,8,0"
@@ -143,13 +147,13 @@
             <TextBlock Text="{DynamicResource S.backup.where.folder}" FontSize="13" FontWeight="SemiBold" />
             <DockPanel Margin="0,8,0,0">
               <Button DockPanel.Dock="Right" Content="{DynamicResource S.backup.where.browse}" Style="{StaticResource MiniButton}" Command="{Binding BrowseDestinationCommand}" Margin="8,0,0,0" />
-              <TextBox Text="{Binding Destination, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{DynamicResource S.backup.where.folder}" />
+              <TextBox Text="{Binding Destination, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.backup.where.folder}" />
             </DockPanel>
             <TextBlock Text="{DynamicResource S.backup.where.hint}" Style="{StaticResource Muted}" Margin="0,6,0,0" />
             <CheckBox Content="{DynamicResource S.backup.software}" IsChecked="{Binding IncludeSoftware}" Margin="0,16,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
               <CheckBox Content="{DynamicResource S.backup.schedule}" IsChecked="{Binding ScheduleEnabled}" VerticalAlignment="Center" ToolTip="{DynamicResource S.backup.schedule.tip}" />
-              <ComboBox SelectedIndex="{Binding ScheduleFreqIndex}" Width="130" Margin="10,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding ScheduleEnabled}">
+              <ComboBox AutomationProperties.Name="{DynamicResource S.backup.schedule}" SelectedIndex="{Binding ScheduleFreqIndex}" Width="130" Margin="10,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding ScheduleEnabled}">
                 <ComboBoxItem Content="{DynamicResource S.backup.schedule.daily}" />
                 <ComboBoxItem Content="{DynamicResource S.backup.schedule.weekly}" />
                 <ComboBoxItem Content="{DynamicResource S.backup.schedule.onlogon}" />
@@ -235,7 +239,7 @@
           </WrapPanel>
         </StackPanel>
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10,4" Margin="0,10,0,0">
-          <ListBox ItemsSource="{Binding ItemGroups}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
+          <ListBox AutomationProperties.Name="{DynamicResource S.backup.restore.title}" ItemsSource="{Binding ItemGroups}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
             <ListBox.GroupStyle>
               <GroupStyle HeaderTemplate="{StaticResource GroupHeader}" />
@@ -262,12 +266,15 @@
                             Command="{Binding DataContext.LocateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Path}" FontFamily="{DynamicResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                      <TextBlock x:Name="Times" Text="{Binding Times}" Style="{StaticResource Muted}" />
                       <TextBlock x:Name="Note" Text="{Binding Note}" Style="{StaticResource Muted}" />
                     </StackPanel>
                   </DockPanel>
                 </Border>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding Note}" Value=""><Setter TargetName="Note" Property="Visibility" Value="Collapsed" /></DataTrigger>
+                  <DataTrigger Binding="{Binding Times}" Value=""><Setter TargetName="Times" Property="Visibility" Value="Collapsed" /></DataTrigger>
+                  <DataTrigger Binding="{Binding LocalIsNewer}" Value="True"><Setter TargetName="Times" Property="Foreground" Value="{DynamicResource WarnFg}" /></DataTrigger>
                   <DataTrigger Binding="{Binding State}" Value="New">
                     <Setter TargetName="Pill" Property="Background" Value="{DynamicResource OkBg}" />
                     <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource OkFg}" />
@@ -307,6 +314,10 @@
                 Visibility="{Binding IsRestored, Converter={StaticResource BoolToVis}}" />
         <Button Content="{DynamicResource S.backup.done.home}" Style="{StaticResource PrimaryButton}" Command="{Binding HomeCommand}"
                 Visibility="{Binding IsRestored, Converter={StaticResource BoolToVis}}" />
+        <StackPanel Visibility="{Binding IsRestored, Converter={StaticResource BoolToVis}}">
+          <Button Content="{DynamicResource S.backup.pending.restart}" Style="{StaticResource PrimaryButton}" Command="{Binding RestartCommand}" Margin="8,0,0,0"
+                  Visibility="{Binding HasPending, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
       </StackPanel>
     </DockPanel>
   </Grid>

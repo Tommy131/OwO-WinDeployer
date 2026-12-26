@@ -17,7 +17,8 @@ public sealed class CloudflareDdnsMonitor
     public string? CurrentIpv4 { get; private set; }
     public string? CurrentIpv6 { get; private set; }
     public DateTime? LastCheck { get; private set; }
-    public string LastResult { get; private set; } = Localizer.T("cloud.monitor.notRunYet");
+    private string? _lastResult;
+    public string LastResult { get => _lastResult ?? Localizer.T("cloud.monitor.notRunYet"); private set => _lastResult = value; }
 
     /// <summary>Raised after each cycle / state change. Handlers must marshal to the UI thread themselves.</summary>
     public event Action? Changed;
@@ -128,7 +129,7 @@ public sealed class CloudflareDdnsMonitor
 
     private string Finish(string summary)
     {
-        LastResult = $"{summary}（{LastCheck:HH:mm:ss}）";
+        LastResult = Localizer.Format("common.paren", summary, $"{LastCheck:HH:mm:ss}");
         Raise();
         return LastResult;
     }

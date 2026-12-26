@@ -21,7 +21,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.cpu}" IsChecked="{Binding TempCpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <TextBox Grid.Column="1" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
+            <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.cpu}" Grid.Column="1" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
@@ -32,7 +32,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.gpu}" IsChecked="{Binding TempGpu}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <TextBox Grid.Column="1" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
+            <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.gpu}" Grid.Column="1" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
@@ -43,7 +43,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <CheckBox Style="{DynamicResource SettingSwitch}" Grid.Column="0" Content="{DynamicResource S.settings.tempmon.disk}" IsChecked="{Binding TempDisk}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <TextBox Grid.Column="1" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
+            <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.disk}" Grid.Column="1" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" Height="30"
                      VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="4,0" />
             <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{DynamicResource S.settings.tempmon.unit}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
           </Grid>
@@ -56,7 +56,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.tempmon.freq}" FontSize="13"
                        Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" Width="150" Height="32" SelectedIndex="{Binding ReminderIndex}">
+            <ComboBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.freq}" Grid.Column="1" Width="150" Height="32" SelectedIndex="{Binding ReminderIndex}">
               <ComboBoxItem Content="{DynamicResource S.tempmon.freq.30s}" />
               <ComboBoxItem Content="{DynamicResource S.tempmon.freq.1m}" />
               <ComboBoxItem Content="{DynamicResource S.tempmon.freq.2m}" />

@@ -114,5 +114,11 @@
   "clip.pin.join": "加入",
   "clip.pin.badLength": "PIN 为 6 位数字。",
   "clip.peers.none.title": "还没有发现设备",
-  "clip.peers.noActive.title": "还没有共享"
+  "clip.peers.noActive.title": "还没有共享",
+  "clip.peers.portBusy": "无法监听端口 {0}：{1}",
+  "clip.a11y.newText": "要添加的文字",
+  "clip.a11y.history": "剪贴板记录",
+  "clip.a11y.preview": "所选记录的内容",
+  "clip.a11y.peerPort": "对方端口",
+  "clip.a11y.peerIp": "对方 IP 地址"
 }

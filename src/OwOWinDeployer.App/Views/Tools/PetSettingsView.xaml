@@ -77,6 +77,8 @@
     <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
       <StackPanel>
         <TextBlock Text="{DynamicResource S.pets.options.keyboard}" Style="{StaticResource Heading}" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.listenKeys}" IsChecked="{Binding Settings.KeyWidgetListenKeys}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
+        <TextBlock Text="{DynamicResource S.pet.listenKeysDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showSpeed}" IsChecked="{Binding Settings.KeyWidgetShowSpeed}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.showSpeedDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.showKeys}" IsChecked="{Binding Settings.KeyWidgetShowKeys}" IsEnabled="{Binding Settings.ShowKeyWidget}" Margin="0,8,0,0" />

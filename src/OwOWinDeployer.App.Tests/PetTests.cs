@@ -182,6 +182,7 @@ public class PetTests
             File.WriteAllText(Path.Combine(folder, "false-cat.pet.json"), Small.Replace("tiny-pet", "cat"));
             PetLibrary.Reload();
             Assert.Equal(2, PetLibrary.Problems.Count);
+            Assert.Equal(2, PetLibrary.BrokenFiles.Count);
             Assert.Equal("owl", PetLibrary.Pets[0].Design.Id);
             PetLibrary.Remove(PetLibrary.Pets.First(p => p.Design.Id == "tiny-pet"));
             Assert.DoesNotContain(PetLibrary.Pets, p => p.Design.Id == "tiny-pet");

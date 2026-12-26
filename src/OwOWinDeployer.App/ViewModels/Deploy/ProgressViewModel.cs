@@ -14,7 +14,9 @@ public sealed class ProgressViewModel : LocalizedObject
 {
     private readonly Stopwatch _sw = new();
     private ProgressItemViewModel? _currentRow;
-    private string _verb = Localizer.T("verb.install");
+    private string _op = RunOps.Install;
+    private Func<string> _overallText = () => Localizer.T("progress.idle");
+    private TimeSpan? _remaining;
     private int _runTotal, _runDone, _runOk, _runFailed, _runSkipped, _runCanceled;
     private bool _filterFailedOnly;
 
@@ -48,10 +50,16 @@ public sealed class ProgressViewModel : LocalizedObject
                 "已中断" => "interrupted",
                 _ => "skip",
             };
-            var vm = new ProgressItemViewModel(rec.Name, rec.Op, rec.Op) { Id = rec.Id, Kind = kind, Reason = rec.Message ?? "" };
+            var vm = new ProgressItemViewModel(rec.Name, rec.Op, rec.OpCode ?? "", legacyVerb: rec.Op)
+            {
+                Id = rec.Id, Kind = kind, Version = rec.Version,
+            };
+            // Older lines only have the text; that of an interrupted row was always ours.
+            if (rec.ReasonKey == null && kind == "interrupted") vm.SetReason("progress.interruptedReason", null, null);
+            else vm.SetReason(rec.ReasonKey, rec.ReasonArgs, rec.ReasonRaw ?? rec.Message);
             vm.RetryRequested += r => RetryRequested?.Invoke(r);
             var time = string.IsNullOrEmpty(rec.StartedAt) ? "" : $"{rec.StartedAt} → {rec.EndedAt}";
-            var dur = rec.DurationMs > 0 ? ProgressItemViewModel.FormatDuration(TimeSpan.FromMilliseconds(rec.DurationMs)) : "";
+            TimeSpan? dur = rec.DurationMs > 0 ? TimeSpan.FromMilliseconds(rec.DurationMs) : null;
             vm.LoadHistorical(time, dur, rec.Steps);
             Items.Add(vm);
         }
@@ -61,20 +69,31 @@ public sealed class ProgressViewModel : LocalizedObject
     private double _percent;
     public double Percent { get => _percent; set => Set(ref _percent, value); }
 
-    private string _overall = Localizer.T("progress.idle");
-    public string Overall { get => _overall; set => Set(ref _overall, value); }
+    /// <summary>Built when read, so that it follows the language.</summary>
+    public string Overall => _overallText();
+    private void SetOverall(Func<string> text) { _overallText = text; OnPropertyChanged(nameof(Overall)); }
 
     private string _current = "";
     public string Current { get => _current; set => Set(ref _current, value); }
 
-    public string CurrentLabel => Localizer.Format("progress.currentLabel", _verb);
+    public string CurrentLabel => Localizer.Format("progress.currentLabel", RunOps.Label(_op));
 
     private string _liveProgress = "";
     public string LiveProgress { get => _liveProgress; private set => Set(ref _liveProgress, value); }
     public void OnLiveProgress(string msg) => LiveProgress = msg;
 
-    private string _eta = "";
-    public string Eta { get => _eta; set => Set(ref _eta, value); }
+    public string Eta => _remaining is not { } r ? "" : r.TotalMinutes >= 1
+        ? Localizer.Format("progress.etaMin", (int)r.TotalMinutes, r.Seconds)
+        : Localizer.Format("progress.etaSec", r.Seconds);
+    private void SetRemaining(TimeSpan? remaining) { _remaining = remaining; OnPropertyChanged(nameof(Eta)); }
+
+    private bool _canSkip;
+    /// <summary>The running step is one that can be skipped; set by the host around each step of a batch.</summary>
+    public bool CanSkip
+    {
+        get => _canSkip;
+        set { if (Set(ref _canSkip, value)) System.Windows.Input.CommandManager.InvalidateRequerySuggested(); }
+    }
 
     private string _log = "";
     public string Log { get => _log; set { if (Set(ref _log, value)) OnPropertyChanged(nameof(HasLog)); } }
@@ -93,11 +112,11 @@ public sealed class ProgressViewModel : LocalizedObject
 
     public RelayCommand CancelCommand => _cancelCommand ??= new RelayCommand(_ => CancelRequested?.Invoke(), _ => IsRunning);
     private RelayCommand? _cancelCommand;
-    public RelayCommand SkipCurrentCommand => _skipCommand ??= new RelayCommand(_ => SkipCurrentRequested?.Invoke(), _ => IsRunning);
+    public RelayCommand SkipCurrentCommand => _skipCommand ??= new RelayCommand(_ => SkipCurrentRequested?.Invoke(), _ => IsRunning && CanSkip);
     private RelayCommand? _skipCommand;
     public RelayCommand ToggleFailedFilterCommand => _toggleFailedFilter ??= new RelayCommand(_ => FilterFailedOnly = !FilterFailedOnly);
     private RelayCommand? _toggleFailedFilter;
-    public RelayCommand RetryFailedCommand => _retryFailed ??= new RelayCommand(_ => RetryFailedRequested?.Invoke(), _ => HasFailedOrInterrupted && !IsRunning);
+    public RelayCommand RetryFailedCommand => _retryFailed ??= new RelayCommand(_ => RetryFailedRequested?.Invoke(), _ => !IsRunning && Items.Any(i => i.CanRetry));
     private RelayCommand? _retryFailed;
 
     public RelayCommand OpenTotalLogCommand => _openTotal ??= new RelayCommand(_ => RunHistory.Open());
@@ -114,9 +133,9 @@ public sealed class ProgressViewModel : LocalizedObject
     public bool LastRunHadFailures => _runFailed > 0 && !IsRunning;
 
     /// <summary>Add a 排队 row immediately (before the op acquires the run lock). Returns the row.</summary>
-    public ProgressItemViewModel Enqueue(string id, string name, string method, string verb = "")
+    public ProgressItemViewModel Enqueue(string id, string name, string method, string op, string? version = null)
     {
-        var vm = new ProgressItemViewModel(name, method, string.IsNullOrEmpty(verb) ? _verb : verb) { Id = id, Kind = "queued" };
+        var vm = new ProgressItemViewModel(name, method, op) { Id = id, Kind = "queued", Version = version };
         vm.RetryRequested += r => RetryRequested?.Invoke(r);
         Items.Add(vm);
         OnPropertyChanged(nameof(VisibleItems));
@@ -124,16 +143,16 @@ public sealed class ProgressViewModel : LocalizedObject
         return vm;
     }
 
-    public void BeginRun(string verb, int total)
+    public void BeginRun(string op, int total)
     {
-        _verb = verb;
+        _op = op;
         _runTotal = total; _runDone = 0; _runOk = 0; _runFailed = 0; _runSkipped = 0; _runCanceled = 0;
         IsRunning = true;
         Report = null;
-        Percent = 0; Current = ""; Eta = ""; LiveProgress = "";
-        Overall = Localizer.Format("progress.progressN", 0, total);
+        Percent = 0; Current = ""; SetRemaining(null); LiveProgress = "";
+        SetOverall(() => Localizer.Format("progress.progressN", _runDone, _runTotal));
         if (Items.Count > total) Append("");
-        Append($"── {DateTime.Now:HH:mm:ss} {verb} ──");
+        Append($"── {DateTime.Now:HH:mm:ss} {RunOps.Label(op)} ──");
         _sw.Restart();
         OnPropertyChanged(nameof(CurrentLabel));
         OnPropertyChanged(nameof(LastRunHadFailures));
@@ -146,7 +165,7 @@ public sealed class ProgressViewModel : LocalizedObject
         row.Kind = "running"; row.MarkStarted();
         Current = row.Name;
         LiveProgress = "";
-        Append($"→ {_verb} {row.Name} …");
+        Append($"→ {row.Verb} {row.Name} …");
         RaiseCounts();
     }
 
@@ -159,6 +178,7 @@ public sealed class ProgressViewModel : LocalizedObject
 
     public void Done(ProgressItemViewModel row, StepStatus status, string? message)
     {
+        var given = message;
         message = WingetErrors.Explain(message);
         row.Kind = status switch
         {
@@ -166,9 +186,9 @@ public sealed class ProgressViewModel : LocalizedObject
             StepStatus.Failed => "failed",
             _ => "skip",
         };
-        row.Reason = status == StepStatus.Failed ? (message ?? "") : "";
+        SetReason(row, status, given);
         row.MarkEnded();
-        PersistRecord(row, row.Kind, message, string.IsNullOrEmpty(row.Verb) ? _verb : row.Verb);
+        PersistRecord(row, row.Kind, message);
 
         if (message != "already installed")
         {
@@ -177,22 +197,22 @@ public sealed class ProgressViewModel : LocalizedObject
             else if (status == StepStatus.Skipped) { _runSkipped++; Append($"↷ {row.Name}" + (string.IsNullOrEmpty(message) ? "" : $" — {message}")); }
             else { _runOk++; Append(string.IsNullOrEmpty(message) ? $"✓ {row.Name}" : $"✓ {row.Name} — {message}"); }
             Percent = _runTotal == 0 ? 100 : Math.Round(_runDone * 100.0 / _runTotal);
-            Eta = EstimateEta();
+            SetRemaining(EstimateRemaining());
         }
-        Overall = Localizer.Format("progress.progressN", _runDone, _runTotal);
+        OnPropertyChanged(nameof(Overall));
         OnPropertyChanged(nameof(VisibleItems));
         RaiseCounts();
     }
 
-    /// <summary>Mark an unstarted queued row as canceled (not failed).</summary>
-    public void MarkCanceled(ProgressItemViewModel row)
+    /// <summary>Mark an unstarted queued row as canceled (not failed). <paramref name="inRun"/> is false for a row
+    /// whose run never began, so that the counts of another run stay as they are.</summary>
+    public void MarkCanceled(ProgressItemViewModel row, bool inRun = true)
     {
         row.Kind = "canceled";
-        row.Reason = "";
+        row.SetReason(null, null, null);
         row.MarkEnded();
-        _runDone++;
-        _runCanceled++;
-        PersistRecord(row, "canceled", Localizer.T("progress.kind.canceled"), string.IsNullOrEmpty(row.Verb) ? _verb : row.Verb);
+        if (inRun) { _runDone++; _runCanceled++; }
+        PersistRecord(row, "canceled", Localizer.T("progress.kind.canceled"));
         Append($"○ {row.Name} — {Localizer.T("progress.kind.canceled")}");
         OnPropertyChanged(nameof(VisibleItems));
         RaiseCounts();
@@ -204,30 +224,31 @@ public sealed class ProgressViewModel : LocalizedObject
         foreach (var row in Items.Where(r => r.Kind is "running" or "queued").ToList())
         {
             row.Kind = "interrupted";
-            row.Reason = Localizer.T("progress.interruptedReason");
+            row.SetReason("progress.interruptedReason", null, null);
             row.MarkEnded();
-            PersistRecord(row, "interrupted", row.Reason, string.IsNullOrEmpty(row.Verb) ? _verb : row.Verb);
+            PersistRecord(row, "interrupted", row.Reason);
         }
         RaiseCounts();
     }
 
     /// <summary>Add an already-running row for a QUICK (non-queued) op — independent of the active run,
     /// so process-level start/stop/restart never wait behind a long install/update.</summary>
-    public ProgressItemViewModel AddRunningRow(string id, string name, string method, string verb)
+    public ProgressItemViewModel AddRunningRow(string id, string name, string method, string op)
     {
-        var vm = new ProgressItemViewModel(name, method, verb) { Id = id, Kind = "running" };
+        var vm = new ProgressItemViewModel(name, method, op) { Id = id, Kind = "running" };
         vm.RetryRequested += r => RetryRequested?.Invoke(r);
         vm.MarkStarted();
         Items.Add(vm);
-        Append($"→ {verb} {name} …");
+        Append($"→ {vm.Verb} {name} …");
         OnPropertyChanged(nameof(VisibleItems));
         RaiseCounts();
         return vm;
     }
 
     /// <summary>Finish a quick-op row independently of the active run.</summary>
-    public void FinishRow(ProgressItemViewModel row, StepStatus status, string? message, string verb)
+    public void FinishRow(ProgressItemViewModel row, StepStatus status, string? message)
     {
+        var given = message;
         message = WingetErrors.Explain(message);
         row.Kind = status switch
         {
@@ -235,9 +256,9 @@ public sealed class ProgressViewModel : LocalizedObject
             StepStatus.Failed => "failed",
             _ => "skip",
         };
-        row.Reason = status == StepStatus.Failed ? (message ?? "") : "";
+        SetReason(row, status, given);
         row.MarkEnded();
-        PersistRecord(row, row.Kind, message, verb);
+        PersistRecord(row, row.Kind, message);
         if (status == StepStatus.Failed) Append($"✗ {row.Name}: {message}");
         else Append(string.IsNullOrEmpty(message) ? $"✓ {row.Name}" : $"✓ {row.Name} — {message}");
         OnPropertyChanged(nameof(VisibleItems));
@@ -247,17 +268,16 @@ public sealed class ProgressViewModel : LocalizedObject
     public void EndRun()
     {
         IsRunning = false;
+        CanSkip = false;
         _currentRow = null;
-        Current = ""; Eta = ""; LiveProgress = "";
+        Current = ""; SetRemaining(null); LiveProgress = "";
         Percent = _runCanceled > 0 || _runSkipped > 0 || _runFailed > 0
             ? (_runTotal == 0 ? 100 : Math.Min(100, Math.Round(_runDone * 100.0 / _runTotal)))
             : 100;
-        if (_runFailed > 0)
-            Overall = Localizer.Format("progress.doneSummaryFailed", _runOk, _runFailed, _runSkipped + _runCanceled);
-        else if (_runSkipped + _runCanceled > 0)
-            Overall = Localizer.Format("progress.doneSummarySkipped", _runOk, _runSkipped + _runCanceled);
-        else
-            Overall = Localizer.Format("progress.doneSummary", _runOk, _runFailed);
+        SetOverall(() =>
+            _runFailed > 0 ? Localizer.Format("progress.doneSummaryFailed", _runOk, _runFailed, _runSkipped + _runCanceled)
+            : _runSkipped + _runCanceled > 0 ? Localizer.Format("progress.doneSummarySkipped", _runOk, _runSkipped + _runCanceled)
+            : Localizer.Format("progress.doneSummary", _runOk, _runFailed));
         Append(Localizer.T("progress.logEnd"));
         OnPropertyChanged(nameof(LastRunHadFailures));
         RaiseCounts();
@@ -285,20 +305,32 @@ public sealed class ProgressViewModel : LocalizedObject
         Items.Clear();
         _currentRow = null;
         Log = "";
-        Percent = 0; Overall = Localizer.T("progress.preparing"); Current = ""; Eta = "";
+        Percent = 0; SetOverall(() => Localizer.T("progress.idle")); Current = ""; SetRemaining(null);
         Report = null;
         RunHistory.Clear();
         RaiseCounts();
     }
 
-    private void PersistRecord(ProgressItemViewModel row, string kind, string? message, string verb)
+    private static void SetReason(ProgressItemViewModel row, StepStatus status, string? message)
+    {
+        if (status != StepStatus.Failed) { row.SetReason(null, null, null); return; }
+        var (key, args) = ReasonText.Find(message);
+        row.SetReason(key, args, message);
+    }
+
+    private void PersistRecord(ProgressItemViewModel row, string kind, string? message)
     {
         try
         {
             RunHistory.Append(new RunRecord
             {
                 Time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                Op = verb,
+                Op = row.Verb,
+                OpCode = RunOps.IsKnown(row.Op) ? row.Op : null,
+                Version = row.Version,
+                ReasonKey = row.ReasonKey,
+                ReasonArgs = row.ReasonArgs,
+                ReasonRaw = row.ReasonRaw,
                 Id = row.Id,
                 Name = row.Name,
                 Status = kind switch
@@ -319,15 +351,9 @@ public sealed class ProgressViewModel : LocalizedObject
         catch { /* logging must not break the run */ }
     }
 
-    private string EstimateEta()
-    {
-        if (_runDone == 0 || _runDone >= _runTotal) return "";
-        var per = _sw.Elapsed.TotalSeconds / _runDone;
-        var remain = TimeSpan.FromSeconds(per * (_runTotal - _runDone));
-        return remain.TotalMinutes >= 1
-            ? Localizer.Format("progress.etaMin", (int)remain.TotalMinutes, remain.Seconds)
-            : Localizer.Format("progress.etaSec", remain.Seconds);
-    }
+    private TimeSpan? EstimateRemaining()
+        => _runDone == 0 || _runDone >= _runTotal ? null
+            : TimeSpan.FromSeconds(_sw.Elapsed.TotalSeconds / _runDone * (_runTotal - _runDone));
 
     private void Append(string line) => Log += line + Environment.NewLine;
 
@@ -341,11 +367,10 @@ public sealed class ProgressViewModel : LocalizedObject
         OnPropertyChanged(nameof(VisibleItems));
     }
 
-    /// <summary>On language switch, re-localize the idle overall line; CurrentLabel and per-row status pills
-    /// are computed and refresh via the blanket notify.</summary>
+    /// <summary>The page's own lines are computed and refresh via the blanket notify; the rows are told one by one.</summary>
     protected override void OnCultureChanged()
     {
-        if (!IsRunning) Overall = Localizer.T("progress.preparing");
+        foreach (var row in Items) row.RaiseAllPropertiesChanged();
         base.OnCultureChanged();
     }
 }

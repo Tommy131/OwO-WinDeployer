@@ -28,11 +28,18 @@ public sealed class TerminalSurface : FrameworkElement
     private bool _caretOn = true;
     private int _caretTick;
     private readonly DispatcherTimer _timer;
+    private (int Col, int Row)? _selStart, _selEnd;
+    private bool _selecting;
+    private VtScreen.Frame? _lastFrame;
 
     /// <summary>VT input bytes to forward to the PTY (keystrokes, paste, control codes).</summary>
     public event Action<string>? Send;
     /// <summary>Raised when the pixel size maps to a new (cols, rows) cell grid.</summary>
     public event Action<int, int>? ViewportChanged;
+    /// <summary>Raised when the user presses Ctrl+Shift+Esc to move keyboard focus out of the terminal.</summary>
+    public event Action? LeaveFocusRequested;
+
+    public bool HasSelection => _selStart.HasValue && _selEnd.HasValue && _selStart.Value != _selEnd.Value;
 
     public TerminalSurface()
     {
@@ -199,6 +206,20 @@ public sealed class TerminalSurface : FrameworkElement
             dc.DrawRectangle(new SolidColorBrush(CursorColor) { Opacity = 0.6 }, null, new Rect(cx, cy, cw, _ch));
         }
 
+        _lastFrame = frame;
+        if (HasSelection)
+        {
+            var ((sc, sr), (ec, er)) = NormalizeSelection(_selStart!.Value, _selEnd!.Value);
+            var selBrush = new SolidColorBrush(ResColor("Accent", Color.FromRgb(0x4D, 0x9D, 0xFF))) { Opacity = 0.35 };
+            for (var r = Math.Max(0, sr); r <= Math.Min(rows - 1, er); r++)
+            {
+                var c0 = r == sr ? sc : 0;
+                var c1 = r == er ? ec : cols - 1;
+                if (c1 >= c0)
+                    dc.DrawRectangle(selBrush, null, new Rect(c0 * _cw, r * _ch, (c1 - c0 + 1) * _cw, _ch));
+            }
+        }
+
         dc.Pop();
     }
 
@@ -252,8 +273,127 @@ public sealed class TerminalSurface : FrameworkElement
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         FocusRequested?.Invoke();
-        e.Handled = true;   // nothing further up may take the focus back
+        if (e.ChangedButton == MouseButton.Left && _lastFrame is { } frame)
+        {
+            var pt = e.GetPosition(this);
+            var cell = PointToCell(pt, frame.Cols, frame.Rows);
+            if (e.ClickCount == 2)
+            {
+                SelectWord(frame, cell.Col, cell.Row);
+                _selecting = false;
+            }
+            else
+            {
+                _selStart = _selEnd = cell;
+                _selecting = true;
+                CaptureMouse();
+            }
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.ChangedButton == MouseButton.Right)
+        {
+            // Let ContextMenu open on right-click.
+            base.OnMouseDown(e);
+            return;
+        }
+        else
+        {
+            e.Handled = true;
+        }
         base.OnMouseDown(e);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (_selecting && _lastFrame is { } frame)
+        {
+            var cell = PointToCell(e.GetPosition(this), frame.Cols, frame.Rows);
+            if (_selEnd != cell)
+            {
+                _selEnd = cell;
+                InvalidateVisual();
+            }
+            e.Handled = true;
+        }
+        base.OnMouseMove(e);
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        if (_selecting)
+        {
+            _selecting = false;
+            ReleaseMouseCapture();
+            e.Handled = true;
+        }
+        base.OnMouseUp(e);
+    }
+
+    private (int Col, int Row) PointToCell(Point p, int cols, int rows)
+    {
+        var col = Math.Clamp((int)((p.X - Inset) / _cw), 0, Math.Max(0, cols - 1));
+        var row = Math.Clamp((int)((p.Y - Inset) / _ch), 0, Math.Max(0, rows - 1));
+        return (col, row);
+    }
+
+    private static ((int Col, int Row) Start, (int Col, int Row) End) NormalizeSelection((int Col, int Row) a, (int Col, int Row) b)
+        => a.Row < b.Row || (a.Row == b.Row && a.Col <= b.Col) ? (a, b) : (b, a);
+
+    private void SelectWord(VtScreen.Frame frame, int col, int row)
+    {
+        static bool IsWord(char ch) => char.IsLetterOrDigit(ch) || ch is '_' or '-' or '.' or '/';
+        var baseIdx = row * frame.Cols;
+        if (baseIdx + col >= frame.Cells.Length) return;
+        if (!IsWord(frame.Cells[baseIdx + col].Ch)) { _selStart = _selEnd = (col, row); return; }
+        var l = col; while (l > 0 && IsWord(frame.Cells[baseIdx + l - 1].Ch)) l--;
+        var r = col; while (r + 1 < frame.Cols && IsWord(frame.Cells[baseIdx + r + 1].Ch)) r++;
+        _selStart = (l, row);
+        _selEnd = (r, row);
+    }
+
+    public void SelectAll()
+    {
+        if (_lastFrame is not { } frame) return;
+        _selStart = (0, 0);
+        _selEnd = (Math.Max(0, frame.Cols - 1), Math.Max(0, frame.Rows - 1));
+        InvalidateVisual();
+    }
+
+    public void ClearSelection()
+    {
+        if (!HasSelection && !_selStart.HasValue) return;
+        _selStart = _selEnd = null;
+        InvalidateVisual();
+    }
+
+    public string GetSelectedText()
+    {
+        if (!HasSelection || _lastFrame is not { } frame) return "";
+        var ((sc, sr), (ec, er)) = NormalizeSelection(_selStart!.Value, _selEnd!.Value);
+        var sb = new System.Text.StringBuilder();
+        for (var r = Math.Max(0, sr); r <= Math.Min(frame.Rows - 1, er); r++)
+        {
+            var c0 = r == sr ? sc : 0;
+            var c1 = r == er ? ec : frame.Cols - 1;
+            var line = new System.Text.StringBuilder();
+            for (var c = Math.Max(0, c0); c <= Math.Min(frame.Cols - 1, c1); c++)
+            {
+                var cell = frame.Cells[r * frame.Cols + c];
+                if ((cell.Flags & VtCell.WideCont) != 0) continue;
+                line.Append(cell.Ch == '\0' ? ' ' : cell.Ch);
+            }
+            if (r > sr) sb.AppendLine();
+            sb.Append(line.ToString().TrimEnd());
+        }
+        return sb.ToString();
+    }
+
+    public void CopySelection()
+    {
+        var text = GetSelectedText();
+        if (string.IsNullOrEmpty(text)) return;
+        try { Clipboard.SetText(text); } catch { /* clipboard busy */ }
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
@@ -291,8 +431,12 @@ public sealed class TerminalSurface : FrameworkElement
 
         if (ctrl && !alt)
         {
-            if (e.Key == Key.V) { Paste(); e.Handled = true; return true; }
-            if (e.Key == Key.C && shift) { e.Handled = false; return false; }   // leave Ctrl+Shift+C for future copy
+            // Leave Ctrl+K to the global search shortcut and Ctrl+Shift+Esc to exit the terminal.
+            if (e.Key == Key.K) { e.Handled = false; return false; }
+            if (e.Key == Key.Escape && shift) { LeaveFocusRequested?.Invoke(); e.Handled = true; return true; }
+            if (e.Key == Key.V) { PasteFromClipboard(); e.Handled = true; return true; }
+            if (e.Key == Key.C && shift) { CopySelection(); e.Handled = true; return true; }
+            if (e.Key == Key.C && HasSelection) { CopySelection(); ClearSelection(); e.Handled = true; return true; }
             if (e.Key >= Key.A && e.Key <= Key.Z) { Send?.Invoke(((char)(e.Key - Key.A + 1)).ToString()); e.Handled = true; return true; }
         }
 
@@ -318,15 +462,25 @@ public sealed class TerminalSurface : FrameworkElement
         return false;
     }
 
+    public void PasteFromClipboard() => Paste();
+
     private void Paste()
     {
         try
         {
-            if (Clipboard.ContainsText())
+            if (!Clipboard.ContainsText()) return;
+            var raw = Clipboard.GetText();
+            var lines = raw.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            if (lines.Length > 1)
             {
-                var t = Clipboard.GetText().Replace("\r\n", "\r").Replace('\n', '\r');
-                Send?.Invoke(t);
+                var body = OwOWinDeployer.Core.I18n.Localizer.Format("term.pasteMultiLineBody", lines.Length);
+                if (!Dialogs.ConfirmDanger(body,
+                        OwOWinDeployer.Core.I18n.Localizer.T("term.pasteMultiLineTitle"),
+                        OwOWinDeployer.Core.I18n.Localizer.T("term.menu.paste")))
+                    return;
             }
+            var t = raw.Replace("\r\n", "\r").Replace('\n', '\r');
+            Send?.Invoke(t);
         }
         catch { /* clipboard busy */ }
     }

@@ -127,7 +127,7 @@
            flush against the right border (nav tabs keep their gap via the ScrollViewer's right Padding). -->
       <DockPanel Style="{StaticResource RailColumn}">
         <DockPanel DockPanel.Dock="Top" Margin="4,0,8,12">
-          <Button Style="{StaticResource RailButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding Rail.ToggleCommand}">
+          <Button AutomationProperties.Name="{DynamicResource S.shell.rail.toggle}" Style="{StaticResource RailButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding Rail.ToggleCommand}">
             <TextBlock Text="&#xE700;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
           </Button>
           <TextBlock Text="{Binding AppName}" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" Style="{StaticResource RailText}"
@@ -166,8 +166,8 @@
           </StackPanel>
         </Button>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
-          <ItemsControl ItemsSource="{Binding NavGroups}">
+        <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
+          <ItemsControl x:Name="NavGroupsList" ItemsSource="{Binding NavGroups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <!-- one group -->
@@ -216,7 +216,7 @@
     <!-- Caption buttons; the classic look has those of Windows -->
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{DynamicResource Shell.Caption}">
       <Button Style="{StaticResource CaptionButton}" Tag="&#xE921;" Click="Minimize_Click" AutomationProperties.Name="{DynamicResource S.shell.caption.minimize}" />
-      <Button x:Name="MaximizeButton" Click="Maximize_Click">
+      <Button AutomationProperties.Name="{DynamicResource S.shell.caption.maximize}" x:Name="MaximizeButton" Click="Maximize_Click">
         <Button.Style>
           <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
             <Setter Property="Tag" Value="&#xE922;" />

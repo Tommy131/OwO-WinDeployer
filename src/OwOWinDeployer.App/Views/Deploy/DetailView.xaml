@@ -26,8 +26,37 @@
       <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{Binding Name}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" />
-          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
-            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
+          <!-- The order of the lists: updatable, running, installed, type. -->
+          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentBg}" ToolTip="{Binding UpdateHint}"
+                  Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+          </Border>
+          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentBg}"
+                  Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+          </Border>
+          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource PageBg}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter Property="Background" Value="{DynamicResource OkBg}" /></DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                  <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Border>
+          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
+            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
           </Border>
         </StackPanel>
         <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
@@ -38,13 +67,13 @@
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,16,-24,0" Padding="0,0,24,0">
      <StackPanel>
       <Border Style="{StaticResource Card}" Padding="18">
-       <StackPanel>
+       <StackPanel Grid.IsSharedSizeScope="True">
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.version}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.version}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Orientation="Horizontal"
                       Visibility="{Binding CanChooseVersion, Converter={StaticResource BoolToVis}}">
-            <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" Width="180"
+            <ComboBox AutomationProperties.Name="{DynamicResource S.detail.field.version}" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" Width="180"
                       ToolTip="{DynamicResource S.detail.version.tip}" />
             <TextBlock Text="{Binding InstalledNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                        VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -53,18 +82,18 @@
                      Visibility="{Binding CannotChooseVersion, Converter={StaticResource BoolToVis}}" />
         </Grid>
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.size}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.size}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" Text="{Binding Size}" FontSize="13" />
         </Grid>
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.installDate}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.installDate}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" Text="{Binding InstallDate}" FontSize="13" />
         </Grid>
         <Grid Margin="0,0,0,12" Visibility="{Binding HasInstallLocation, Converter={StaticResource BoolToVis}}">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.installLocation}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.installLocation}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Orientation="Horizontal">
             <TextBlock Text="{Binding InstallLocation}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center" MaxWidth="300" ToolTip="{Binding InstallLocation}" />
@@ -72,23 +101,23 @@
           </StackPanel>
         </Grid>
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.publisher}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.publisher}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" Text="{Binding Publisher}" FontSize="13" TextTrimming="CharacterEllipsis" />
         </Grid>
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.source}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.source}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" Text="{Binding Source}" FontSize="13" />
         </Grid>
         <Grid Margin="0,0,0,12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.id}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.id}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" Text="{Binding PackageId}" FontSize="13" FontFamily="{DynamicResource MonoFont}" TextTrimming="CharacterEllipsis" />
         </Grid>
         <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.homepage}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.homepage}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
           <TextBlock Grid.Column="1" FontSize="13" TextTrimming="CharacterEllipsis">
             <TextBlock.ContextMenu>
               <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -114,7 +143,7 @@
 
           <StackPanel Margin="0,0,0,12" Visibility="{Binding CanSetPath, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.detail.installPath}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-            <TextBox Text="{Binding InstallPath, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
+            <TextBox AutomationProperties.Name="{DynamicResource S.detail.installPath}" Text="{Binding InstallPath, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
             <TextBlock Text="{Binding PathHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
@@ -126,21 +155,35 @@
             <Button Content="{DynamicResource S.detail.restart}" Style="{StaticResource InfoButton}" Command="{Binding RestartCommand}" ToolTip="{DynamicResource S.detail.restart.tip}" />
           </StackPanel>
 
-          <!-- 管理：前往官网下载 / 安装 / 检查更新（蓝）/ 降级（橙）/ 卸载（红） · 随版本选择器联动 -->
+          <!-- 管理：一个主按钮 + 更多菜单（降级 / 卸载） -->
           <StackPanel Orientation="Horizontal">
             <Button Content="{DynamicResource S.detail.manualDownload}" Style="{StaticResource PrimaryButton}" Command="{Binding OpenHomepageCommand}" Margin="0,0,8,0"
                     Visibility="{Binding ShowManualDownload, Converter={StaticResource BoolToVis}}"
                     ToolTip="{DynamicResource S.detail.manualDownload.tip}" />
             <Button Content="{DynamicResource S.detail.install}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}" Margin="0,0,8,0"
                     Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.detail.install.tip}" />
-            <Button Content="{DynamicResource S.detail.update}" Style="{StaticResource InfoButton}" Command="{Binding UpdateCommand}" Margin="0,0,8,0"
+            <Button Content="{DynamicResource S.detail.update}" Style="{StaticResource PrimaryButton}" Command="{Binding UpdateCommand}" Margin="0,0,8,0"
                     Visibility="{Binding ShowUpdate, Converter={StaticResource BoolToVis}}"
                     ToolTip="{DynamicResource S.detail.update.tip}" />
-            <Button Content="{DynamicResource S.detail.downgrade}" Style="{StaticResource WarnButton}" Command="{Binding DowngradeCommand}" Margin="0,0,8,0"
-                    Visibility="{Binding ShowDowngrade, Converter={StaticResource BoolToVis}}"
-                    ToolTip="{DynamicResource S.detail.downgrade.tip}" />
-            <Button Content="{DynamicResource S.detail.uninstall}" Style="{StaticResource DangerButton}" Command="{Binding UninstallCommand}"
-                    Visibility="{Binding CanUninstall, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.detail.uninstall.tip}" />
+            <Button Style="{StaticResource MiniButton}" Padding="10,0" Click="MoreMenu_Click"
+                    Visibility="{Binding HasMoreActions, Converter={StaticResource BoolToVis}}"
+                    ToolTip="{DynamicResource S.detail.moreActions}" AutomationProperties.Name="{DynamicResource S.detail.moreActions}">
+              <Button.ContextMenu>
+                <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                  <MenuItem Header="{DynamicResource S.detail.downgrade}" Style="{StaticResource ThemedMenuItem}"
+                            Command="{Binding DowngradeCommand}"
+                            Visibility="{Binding ShowDowngrade, Converter={StaticResource BoolToVis}}">
+                    <MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource WarnFg}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="{DynamicResource S.detail.uninstall}" Style="{StaticResource ThemedMenuItem}"
+                            Command="{Binding UninstallCommand}"
+                            Visibility="{Binding CanUninstall, Converter={StaticResource BoolToVis}}">
+                    <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                  </MenuItem>
+                </ContextMenu>
+              </Button.ContextMenu>
+              <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="13" />
+            </Button>
           </StackPanel>
 
           <!-- 开发环境：手动配置环境变量（PATH / JAVA_HOME 等） -->

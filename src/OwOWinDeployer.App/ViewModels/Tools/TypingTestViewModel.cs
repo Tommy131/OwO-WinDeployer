@@ -22,7 +22,11 @@ public sealed class TypingTestViewModel : LocalizedObject
 
     public TypingTestViewModel()
     {
-        _language = TypingTexts.Languages.Contains(Localizer.Current) ? Localizer.Current : "en";
+        var saved = SettingsStore.Load();
+        _language = saved.TypingLanguage is { } lang && TypingTexts.Languages.Contains(lang)
+            ? lang
+            : TypingTexts.Languages.Contains(Localizer.Current) ? Localizer.Current : "en";
+        _limit = saved.TypingDuration is { } dur ? Math.Clamp(dur, 0, Seconds.Length - 1) : 1;
         _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _tick.Tick += (_, _) => { if (_test.Expire(DateTime.UtcNow)) End(); RaiseScore(); };
         RestartCommand = new RelayCommand(_ => Restart());
@@ -35,11 +39,31 @@ public sealed class TypingTestViewModel : LocalizedObject
     public int LanguageIndex
     {
         get => _language switch { "zh" => 0, "en" => 1, _ => 2 };
-        set { var language = value switch { 0 => "zh", 1 => "en", _ => "de" }; if (Set(ref _language, language)) Restart(); }
+        set
+        {
+            var language = value switch { 0 => "zh", 1 => "en", _ => "de" };
+            if (!Set(ref _language, language)) return;
+            var s = SettingsStore.Load();
+            s.TypingLanguage = language;
+            SettingsStore.Save(s);
+            Restart();
+        }
     }
 
     private int _limit = 1;
-    public int LimitIndex { get => _limit; set { if (value >= 0 && Set(ref _limit, value)) Restart(); } }
+    public int LimitIndex
+    {
+        get => _limit;
+        set
+        {
+            var clamped = Math.Clamp(value, 0, Seconds.Length - 1);
+            if (!Set(ref _limit, clamped)) return;
+            var s = SettingsStore.Load();
+            s.TypingDuration = clamped;
+            SettingsStore.Save(s);
+            Restart();
+        }
+    }
 
     private string _input = "";
     /// <summary>The text box. While an input method is composing, the view holds the text back.</summary>
@@ -64,7 +88,16 @@ public sealed class TypingTestViewModel : LocalizedObject
     public string UnitText => Unit(_language);
     public string AccuracyText => $"{_test.Accuracy * 100:0}%";
     public string BestText => Best is { } best ? $"{best:0}" : "–";
-    private double? Best => SettingsStore.Load().TypingBest.TryGetValue(_language, out var best) ? best : null;
+    private string BestKey => $"{_language}:{Seconds[_limit]}";
+    private double? Best
+    {
+        get
+        {
+            var map = SettingsStore.Load().TypingBest;
+            if (map.TryGetValue(BestKey, out var best)) return best;
+            return _limit == 1 && map.TryGetValue(_language, out var legacy) ? legacy : null;
+        }
+    }
 
     private string _result = "";
     public string Result { get => _result; private set => Set(ref _result, value); }
@@ -109,7 +142,7 @@ public sealed class TypingTestViewModel : LocalizedObject
         if (speed > (Best ?? 0))
         {
             var s = SettingsStore.Load();
-            s.TypingBest[_language] = Math.Round(speed, 1);
+            s.TypingBest[BestKey] = Math.Round(speed, 1);
             SettingsStore.Save(s);
         }
         var text = $"{speed:0} {UnitText}";

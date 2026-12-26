@@ -1,4 +1,4 @@
-# Verifies the i18n translation dictionaries are consistent:
+﻿# Verifies the i18n translation dictionaries are consistent:
 #  - en / zh / de have IDENTICAL key sets (no missing translations)
 #  - no key is defined twice across an area's files within one language (last-writer-wins hazard)
 #  - placeholder index sets ({0}{1}…) match across the three languages for each key
@@ -51,6 +51,13 @@ $ceS = [System.Collections.Generic.HashSet[string]]::new([string[]]$catEn)
 foreach ($id in $catDe) { if (-not $ceS.Contains($id)) { Write-Host "catalog de id not in en: $id" -ForegroundColor Red; $problems++ } }
 foreach ($id in $catEn) { if ($catDe -notcontains $id) { Write-Host "catalog en id not in de: $id" -ForegroundColor Red; $problems++ } }
 Write-Host ("catalog i18n: en=$($catEn.Count) de=$($catDe.Count)")
+
+# Catalog name sidecars must cover the same ids.
+$nameEn = (Get-Content (Join-Path $root 'catalog/i18n/names-en.json') -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties.Name
+$nameDe = (Get-Content (Join-Path $root 'catalog/i18n/names-de.json') -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties.Name
+$neS = [System.Collections.Generic.HashSet[string]]::new([string[]]$nameEn)
+foreach ($id in $nameDe) { if (-not $neS.Contains($id)) { Write-Host "catalog names-de id not in names-en: $id" -ForegroundColor Red; $problems++ } }
+foreach ($id in $nameEn) { if ($nameDe -notcontains $id) { Write-Host "catalog names-en id not in names-de: $id" -ForegroundColor Red; $problems++ } }
 
 if ($problems -eq 0) { Write-Host "i18n OK: all checks passed." -ForegroundColor Green; exit 0 }
 else { Write-Host "i18n: $problems problem(s) found." -ForegroundColor Red; exit 1 }

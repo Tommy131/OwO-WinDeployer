@@ -28,6 +28,7 @@ public sealed class InputDialog : Window
             Text = initial, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6),
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_box, prompt);
         if (!string.IsNullOrEmpty(placeholder) && string.IsNullOrEmpty(initial))
             _box.Tag = placeholder;
         root.Children.Add(_box);

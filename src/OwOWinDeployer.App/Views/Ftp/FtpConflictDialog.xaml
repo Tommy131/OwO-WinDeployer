@@ -1,0 +1,43 @@
+<Window x:Class="OwOWinDeployer.App.Views.Ftp.FtpConflictDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource S.ftp.conflict.title}" Width="660" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}">
+  <StackPanel Margin="24,20">
+    <TextBlock x:Name="Body" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextPrimary}" />
+    <ListBox x:Name="Rows" MaxHeight="280" Margin="0,12,0,0" HorizontalContentAlignment="Stretch"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource CardBg}"
+             BorderBrush="{DynamicResource BorderSoft}" AutomationProperties.Name="{DynamicResource S.ftp.conflict.title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Grid Margin="4,5">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
+              <TextBlock Text="{Binding SourceText}" TextWrapping="Wrap" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" />
+              <TextBlock Text="{Binding TargetText}" TextWrapping="Wrap" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" />
+            </StackPanel>
+            <ComboBox Grid.Column="1" MinWidth="170" Margin="10,0,0,0" VerticalAlignment="Center"
+                      ItemsSource="{Binding Choices}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                      SelectedValue="{Binding Choice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Path}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel x:Name="All" Margin="0,10,0,0">
+      <TextBlock Text="{DynamicResource S.ftp.conflict.forAll}" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" />
+      <Button Content="{DynamicResource S.ftp.conflict.overwrite}" Tag="Overwrite" Click="OnAll" Margin="4,3,0,3" />
+      <Button Content="{DynamicResource S.ftp.conflict.older}" Tag="OverwriteOlder" Click="OnAll" Margin="4,3,0,3" />
+      <Button Content="{DynamicResource S.ftp.conflict.skip}" Tag="Skip" Click="OnAll" Margin="4,3,0,3" />
+      <Button Content="{DynamicResource S.ftp.conflict.keepBoth}" Tag="KeepBoth" Click="OnAll" Margin="4,3,0,3" />
+    </WrapPanel>
+    <WrapPanel x:Name="Actions" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="{DynamicResource S.common.cancel}" IsCancel="True" MinWidth="84" />
+      <!-- every row starts as "keep both", so Enter never destroys a file -->
+      <Button Content="{DynamicResource S.ftp.conflict.continue}" IsDefault="True" Click="OnContinue" MinWidth="84" Margin="8,0,0,0" />
+    </WrapPanel>
+  </StackPanel>
+</Window>

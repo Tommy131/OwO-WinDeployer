@@ -148,6 +148,7 @@ public static class LocalResourceCatalog
             !className.Equals("Mouse", StringComparison.OrdinalIgnoreCase) &&
             !className.Equals("HIDClass", StringComparison.OrdinalIgnoreCase)) return false;
         var text = description + " " + friendly;
+        // MATCHED: device names as Windows gives them.
         return text.Contains("Keyboard", StringComparison.OrdinalIgnoreCase) ||
                text.Contains("Mouse", StringComparison.OrdinalIgnoreCase) ||
                text.Contains("键盘", StringComparison.Ordinal) ||

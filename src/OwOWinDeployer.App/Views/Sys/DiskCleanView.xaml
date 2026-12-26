@@ -62,16 +62,33 @@
 
     <!-- ① Caches and leftovers -->
     <DockPanel Grid.Row="3" Visibility="{Binding IsCacheTab, Converter={StaticResource BoolToVis}}">
-      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-        <Button Content="{DynamicResource S.clean.scan}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" Command="{Binding ScanCachesCommand}" />
-        <Button Content="{DynamicResource S.clean.selectSafe}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectSafeCommand}" />
-        <Button Content="{DynamicResource S.clean.selectNone}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectNoneCachesCommand}" />
-        <Button Content="{DynamicResource S.clean.clean}" Style="{StaticResource WarnButton}" Margin="0,0,14,4" Command="{Binding CleanCachesCommand}" />
-        <TextBlock Text="{Binding CacheNote}" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
-      </WrapPanel>
-      <TextBlock DockPanel.Dock="Top" Text="{DynamicResource S.clean.adminHint}" FontSize="12" Margin="0,0,0,8"
-                 Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap"
-                 Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}" />
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Button DockPanel.Dock="Right" Content="{DynamicResource S.clean.clean}" Style="{StaticResource DangerButton}" Margin="24,0,0,4" Command="{Binding CleanCachesCommand}" />
+        <WrapPanel>
+          <Button Content="{DynamicResource S.clean.scan}" Margin="0,0,8,4" Command="{Binding ScanCachesCommand}">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasCaches}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource MiniBg}" />
+                    <Setter Property="Foreground" Value="{DynamicResource MiniFg}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MiniEdge}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
+          <Button Content="{DynamicResource S.clean.selectSafe}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectSafeCommand}" />
+          <Button Content="{DynamicResource S.clean.selectNone}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectNoneCachesCommand}" />
+          <TextBlock Text="{Binding CacheNote}" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+        </WrapPanel>
+      </DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}">
+        <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.relaunchAdmin}" Style="{StaticResource MiniButton}"
+                Margin="12,0,0,0" VerticalAlignment="Center" Command="{Binding RelaunchAdminCommand}" />
+        <TextBlock Text="{DynamicResource S.clean.adminHint}" FontSize="12" Foreground="{DynamicResource WarnFg}"
+                   TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
 
       <Grid>
       <common:EmptyState Glyph="&#xE74D;" Title="{DynamicResource S.clean.empty.title}" Hint="{DynamicResource S.clean.empty.hint}" Visibility="{Binding Groups.Count, Converter={StaticResource ZeroToVis}}" />
@@ -108,8 +125,11 @@
                               <Border Style="{StaticResource Badge}" Background="{DynamicResource FailBg}" Visibility="{Binding IsPersonal, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding SafetyText}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
                               </Border>
-                              <Border Style="{StaticResource Badge}" Background="{DynamicResource AccentBg}" Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
+                              <Border Style="{StaticResource Badge}" Background="{DynamicResource PageBg}" Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                  <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,3,0" />
+                                  <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
+                                </StackPanel>
                               </Border>
                             </StackPanel>
                             <TextBlock Text="{Binding Description}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
@@ -136,16 +156,18 @@
         <TextBox Text="{Binding ScanRoot, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToolField}"
                  AutomationProperties.Name="{DynamicResource S.clean.project.pick}" />
       </DockPanel>
-      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-        <Button Content="{DynamicResource S.clean.project.idle30}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectIdleCommand}" CommandParameter="30" />
-        <Button Content="{DynamicResource S.clean.project.idle90}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectIdleCommand}" CommandParameter="90" />
-        <Button Content="{DynamicResource S.clean.selectNone}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectNoneProjectsCommand}" />
-        <Button Content="{DynamicResource S.clean.clean}" Style="{StaticResource WarnButton}" Margin="0,0,14,4" Command="{Binding CleanProjectsCommand}" />
-        <TextBlock Text="{Binding ProjectNote}" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
-      </WrapPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Button DockPanel.Dock="Right" Content="{DynamicResource S.clean.clean}" Style="{StaticResource DangerButton}" Margin="24,0,0,4" Command="{Binding CleanProjectsCommand}" />
+        <WrapPanel>
+          <Button Content="{DynamicResource S.clean.project.idle30}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectIdleCommand}" CommandParameter="30" />
+          <Button Content="{DynamicResource S.clean.project.idle90}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectIdleCommand}" CommandParameter="90" />
+          <Button Content="{DynamicResource S.clean.selectNone}" Style="{StaticResource MiniButton}" Margin="0,0,8,4" Command="{Binding SelectNoneProjectsCommand}" />
+          <TextBlock Text="{Binding ProjectNote}" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite" />
+        </WrapPanel>
+      </DockPanel>
 
       <!-- A ListBox virtualizes, and a whole drive can turn up hundreds of folders. -->
-      <ListBox ItemsSource="{Binding Artifacts}" Background="Transparent" BorderThickness="0" Padding="0"
+      <ListBox AutomationProperties.Name="{DynamicResource S.clean.a11y.projects}" ItemsSource="{Binding Artifacts}" Background="Transparent" BorderThickness="0" Padding="0"
                HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                VirtualizingPanel.ScrollUnit="Pixel">
         <ListBox.ItemContainerStyle>

@@ -11,5 +11,6 @@
   "log.viewer.openFolder": "Enthaltenden Ordner öffnen",
   "log.viewer.titleSuffix": "{0} · Protokoll",
   "log.empty.title": "Noch keine Einträge",
-  "log.empty.hint": "Installationen, Updates und geänderte Einstellungen werden hier festgehalten."
+  "log.empty.hint": "Installationen, Updates und geänderte Einstellungen werden hier festgehalten.",
+  "log.viewer.readFailed": "Protokoll konnte nicht gelesen werden: {0}"
 }

@@ -1,6 +1,7 @@
 {
   "typing.title": "打字测速",
   "typing.subtitle": "照着输入，从第一个字开始计时。",
+  "typing.snackHint": "完成一次测速会给当前桌宠增加 1 份零食（最好成绩按语言与时长分别记录）。",
   "typing.language": "测试语言",
   "typing.duration": "时长",
   "typing.time": "剩余时间",

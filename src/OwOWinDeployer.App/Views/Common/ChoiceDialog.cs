@@ -41,6 +41,7 @@ public sealed class ChoiceDialog : Window
             Foreground = Brush("TextPrimary"),
             BorderBrush = Brush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_list, title);
         foreach (var o in options) _list.Items.Add(new ListBoxItem { Content = o, Foreground = Brush("TextPrimary"), Padding = new Thickness(6, 4, 6, 4) });
         _list.SelectedIndex = recommended >= 0 && recommended < options.Count ? recommended : 0;
         _list.MouseDoubleClick += (_, _) => { if (_list.SelectedIndex >= 0) DialogResult = true; };

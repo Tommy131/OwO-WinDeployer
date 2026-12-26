@@ -33,6 +33,7 @@ public sealed class TerminalSessionEditDialog : Window
         // ── name / remark ───────────────────────────────────────────────
         root.Children.Add(Label(Localizer.T("termdlg.edit.nameLabel")));
         _name = new TextBox { Text = name, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(8, 6, 8, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(_name, Localizer.T("termdlg.edit.nameLabel"));
         root.Children.Add(_name);
 
         // ── color swatches ──────────────────────────────────────────────

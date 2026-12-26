@@ -28,6 +28,8 @@ public sealed class RunResult
     public StepStatus Status { get; set; }
     public string? Message { get; set; }
     public TimeSpan Duration { get; set; }
+    /// <summary>The user skipped this item while it was running; the batch went on.</summary>
+    public bool SkippedByUser { get; set; }
 }
 
 public sealed class RunSummary

@@ -16,7 +16,8 @@
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
       <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}"
-              ToolTip="{DynamicResource S.proc.refresh.tip}" />
+              ToolTip="{DynamicResource S.proc.refresh.tip}"
+              AutomationProperties.Name="{DynamicResource S.proc.refresh.tip}" />
       <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource InfoButton}" Command="{Binding ToggleAllCommand}" Margin="8,0,0,0"
               ToolTip="{DynamicResource S.proc.toggle.tip}" />
       <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="8,0,0,0"
@@ -97,14 +98,24 @@
                                  Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                   </Border>
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="{DynamicResource S.proc.restart}" Style="{StaticResource InfoButton}"
                             Visibility="{Binding IsCatalog, Converter={StaticResource BoolToVis}}"
                             Command="{Binding DataContext.RestartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.proc.endAll}" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
-                            Command="{Binding DataContext.EndAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
+                    <Button Style="{StaticResource MiniButton}" Margin="8,0,0,0" Padding="8,0" Click="GroupMenu_Click"
+                            ToolTip="{DynamicResource S.proc.endAll}" AutomationProperties.Name="{DynamicResource S.proc.endAll}">
+                      <Button.ContextMenu>
+                        <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                          <MenuItem Header="{DynamicResource S.proc.endAll}" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding DataContext.EndAllCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding}">
+                            <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                          </MenuItem>
+                        </ContextMenu>
+                      </Button.ContextMenu>
+                      <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="13" />
+                    </Button>
                   </StackPanel>
                 </Grid>
 
@@ -116,12 +127,12 @@
                       <ColumnDefinition Width="86" />
                       <ColumnDefinition Width="74" />
                       <ColumnDefinition Width="92" />
-                      <ColumnDefinition Width="64" />
+                      <ColumnDefinition Width="Auto" MinWidth="40" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{DynamicResource S.proc.col.proc}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="1" Text="PID" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="2" Text="CPU" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
-                    <TextBlock Grid.Column="3" Text="{DynamicResource S.proc.col.mem}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" />
+                    <TextBlock Grid.Column="1" Text="PID" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="2" Text="CPU" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="3" Text="{DynamicResource S.proc.col.mem}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Right" Margin="0,0,10,0" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding Processes}">
                     <ItemsControl.ItemTemplate>
@@ -135,7 +146,7 @@
                             <ColumnDefinition Width="86" />
                             <ColumnDefinition Width="74" />
                             <ColumnDefinition Width="92" />
-                            <ColumnDefinition Width="64" />
+                            <ColumnDefinition Width="Auto" MinWidth="40" />
                           </Grid.ColumnDefinitions>
                           <Grid.ContextMenu>
                             <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -157,12 +168,32 @@
                             </ContextMenu>
                           </Grid.ContextMenu>
                           <TextBlock Grid.Column="0" Text="{Binding Name}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="1" Text="{Binding Pid}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="2" Text="{Binding CpuText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="3" Text="{Binding MemText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                          <Button Grid.Column="4" Content="{DynamicResource S.proc.row.endBtn}" Style="{StaticResource DangerButton}"
+                          <TextBlock Grid.Column="1" Text="{Binding Pid}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                     HorizontalAlignment="Right" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular" />
+                          <TextBlock Grid.Column="2" Text="{Binding CpuText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                     HorizontalAlignment="Right" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular" />
+                          <TextBlock Grid.Column="3" Text="{Binding MemText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                     HorizontalAlignment="Right" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular" />
+                          <Button Grid.Column="4" Width="28" Height="28" Padding="0" Cursor="Hand"
                                   Command="{Binding DataContext.EndProcessCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                  CommandParameter="{Binding}" />
+                                  CommandParameter="{Binding}"
+                                  ToolTip="{DynamicResource S.proc.row.endBtn}" AutomationProperties.Name="{DynamicResource S.proc.row.endBtn}">
+                            <Button.Template>
+                              <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                                  <TextBlock x:Name="Ic" Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="12"
+                                             Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                  <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FailBg}" />
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FailEdge}" />
+                                    <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource FailFg}" />
+                                  </Trigger>
+                                </ControlTemplate.Triggers>
+                              </ControlTemplate>
+                            </Button.Template>
+                          </Button>
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

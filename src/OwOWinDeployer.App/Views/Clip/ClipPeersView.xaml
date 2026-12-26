@@ -38,7 +38,7 @@
           <TextBlock Text="{Binding LocalAddresses}" FontSize="12" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
             <TextBlock Text="{DynamicResource S.clip.peers.nicLabel}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox ItemsSource="{Binding Nics}" SelectedItem="{Binding SelectedNic}" DisplayMemberPath="Label" MinWidth="220" MaxWidth="340" />
+            <ComboBox AutomationProperties.Name="{DynamicResource S.clip.peers.nicLabel}" ItemsSource="{Binding Nics}" SelectedItem="{Binding SelectedNic}" DisplayMemberPath="Label" MinWidth="220" MaxWidth="340" />
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -90,8 +90,8 @@
             <DockPanel Margin="12,0,12,8">
               <Button DockPanel.Dock="Right" Content="{DynamicResource S.clip.peers.manualConnect}" Style="{StaticResource InfoButton}"
                       Margin="6,0,0,0" Command="{Binding ConnectManualCommand}" />
-              <TextBox DockPanel.Dock="Right" Width="56" Text="{Binding ManualPort}" Padding="6,5" Margin="6,0,0,0" VerticalContentAlignment="Center" />
-              <TextBox Text="{Binding ManualIp, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center"
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.a11y.peerPort}" DockPanel.Dock="Right" Width="56" Text="{Binding ManualPort}" Padding="6,5" Margin="6,0,0,0" VerticalContentAlignment="Center" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.a11y.peerIp}" Text="{Binding ManualIp, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center"
                        Tag="{DynamicResource S.clip.peers.manualPlaceholder}" />
             </DockPanel>
           </StackPanel>
@@ -182,7 +182,7 @@
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.clip.peers.clearLog}" Style="{StaticResource MiniButton}" Command="{Binding ClearLogCommand}" />
           <TextBlock Text="{DynamicResource S.clip.peers.log}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         </DockPanel>
-        <TextBox x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
+        <TextBox AutomationProperties.Name="{DynamicResource S.clip.peers.log}" x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
                  FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  TextWrapping="NoWrap" Margin="6,0,2,6" />

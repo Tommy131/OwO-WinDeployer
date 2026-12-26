@@ -33,6 +33,7 @@
   "clean.busy.body": "Die {0} ausgewählten Einträge werden bereinigt; große Ordner können einige Minuten dauern.",
   "clean.done": "{0} freigegeben ({1} Dateien gelöscht).",
   "clean.done.skipped": "{0} übersprungen, da in Benutzung. Programme schließen und erneut versuchen.",
+  "clean.done.skippedDetail": "{0} Element(e) übersprungen ({1} ohne Berechtigung, {2} in Benutzung). Programme schließen oder als Administrator neu starten.",
   "clean.group.system": "Windows",
   "clean.group.apps": "Browser und Apps",
   "clean.group.dev": "Caches der Entwicklerwerkzeuge",
@@ -131,5 +132,6 @@
   "clean.item.hf-models.name": "Cache für KI-Modelle und Datensätze",
   "clean.item.hf-models.desc": "Downloads von Hugging Face und PyTorch, meist groß",
   "clean.empty.title": "Erst scannen, dann sehen, was bereinigt werden kann",
-  "clean.empty.hint": "Beim Scannen werden nur Größen ermittelt, nichts wird gelöscht."
+  "clean.empty.hint": "Beim Scannen werden nur Größen ermittelt, nichts wird gelöscht.",
+  "clean.a11y.projects": "Build-Ausgaben der Projekte"
 }

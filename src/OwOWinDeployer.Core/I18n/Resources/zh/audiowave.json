@@ -7,5 +7,6 @@
   "audiowave.switchSource": "切换音频源（有多个应用正在播放）",
   "audiowave.prev": "上一首",
   "audiowave.playPause": "播放 / 暂停",
-  "audiowave.next": "下一首"
+  "audiowave.next": "下一首",
+  "audiowave.windowTitle": "音频波形"
 }

@@ -525,17 +525,25 @@ public sealed class SettingsViewModel : LocalizedObject
             if (_s.ShowKeyWidget == value) return;
             if (value && !_s.KeyWidgetNoticeAccepted)
             {
-                if (!Confirm("pet.notice", MessageBoxImage.Information)) { OnPropertyChanged(); return; }
+                var picked = Dialogs.Choose(Localizer.T("pet.notice"), Localizer.T("pets.title"), MessageBoxImage.Information,
+                    new DialogChoice(Localizer.T("pet.notice.allow"), IsDefault: true),
+                    new DialogChoice(Localizer.T("pet.notice.petOnly")),
+                    new DialogChoice(Localizer.T("common.cancel"), IsCancel: true));
+                if (picked is not (0 or 1)) { OnPropertyChanged(); return; }
+                _s.KeyWidgetListenKeys = picked == 0;
                 _s.KeyWidgetNoticeAccepted = true;
             }
             _s.ShowKeyWidget = value;
             SettingsStore.Save(_s);
             OnPropertyChanged();
-            AuditLog.Action($"键盘状态组件：{(value ? "开启" : "关闭")}");
+            OnPropertyChanged(nameof(KeyWidgetListenKeys));
+            AuditLog.Action($"桌宠：{(value ? "开启" : "关闭")}");
             ShowKeyWidgetChanged?.Invoke(value);
             OnPropertyChanged(nameof(IsPetHidden));
         }
     }
+
+    public bool KeyWidgetListenKeys { get => _s.KeyWidgetListenKeys; set => SetKeyWidget(() => _s.KeyWidgetListenKeys = value); }
 
     public bool KeyWidgetShowPet { get => _s.KeyWidgetShowPet; set { SetKeyWidget(() => _s.KeyWidgetShowPet = value); OnPropertyChanged(nameof(IsPetHidden)); } }
     public string KeyWidgetPet { get => _s.KeyWidgetPet; set => SetKeyWidget(() => _s.KeyWidgetPet = value); }

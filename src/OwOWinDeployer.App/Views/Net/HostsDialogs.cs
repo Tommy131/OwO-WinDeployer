@@ -49,24 +49,28 @@ internal sealed class HostsEntryWindow : Window
 
         root.Children.Add(Label("hosts.dlg.field.group"));
         _group = new ComboBox { Margin = new Thickness(0, 4, 0, 12), Height = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(_group, Localizer.T("hosts.dlg.field.group"));
         foreach (var g in _groups) _group.Items.Add(new ComboBoxItem { Content = g.Name, Tag = g.Id });
         SelectGroup(groupId);
         root.Children.Add(_group);
 
         root.Children.Add(Label("hosts.dlg.field.address"));
         _address = Box(existing?.Address ?? "");
+        System.Windows.Automation.AutomationProperties.SetName(_address, Localizer.T("hosts.dlg.field.address"));
         root.Children.Add(_address);
         _addressError = ErrorLine();
         root.Children.Add(_addressError);
 
         root.Children.Add(Label("hosts.dlg.field.host"));
         _host = Box(existing?.Host ?? "");
+        System.Windows.Automation.AutomationProperties.SetName(_host, Localizer.T("hosts.dlg.field.host"));
         root.Children.Add(_host);
         _hostError = ErrorLine();
         root.Children.Add(_hostError);
 
         root.Children.Add(Label("hosts.dlg.field.note"));
         _note = Box(existing?.Note ?? "");
+        System.Windows.Automation.AutomationProperties.SetName(_note, Localizer.T("hosts.dlg.field.note"));
         root.Children.Add(_note);
         _noteError = ErrorLine();
         root.Children.Add(_noteError);
@@ -195,6 +199,7 @@ internal sealed class HostsGroupWindow : Window
             Text = current ?? "", FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
             Background = AppBrush("CardBg"), Foreground = AppBrush("TextPrimary"), BorderBrush = AppBrush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.T("hosts.dlg.group.prompt"));
         root.Children.Add(_box);
         _error = new TextBlock
         {
@@ -294,6 +299,7 @@ internal sealed class HostsBackupWindow : Window
         else
         {
             _list = new ListBox { BorderThickness = new Thickness(0) };
+            System.Windows.Automation.AutomationProperties.SetName(_list, Localizer.T("hosts.backup.title"));
             foreach (var b in backups)
                 _list.Items.Add(new ListBoxItem
                 {

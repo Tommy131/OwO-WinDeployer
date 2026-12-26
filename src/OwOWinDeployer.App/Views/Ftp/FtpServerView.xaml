@@ -19,8 +19,19 @@
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{DynamicResource S.ftp.server.statusLabel}" FontSize="14" Foreground="{DynamicResource TextSecondary}" />
-            <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold">
+            <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{DynamicResource TextTertiary}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Running}" Value="True">
+                      <Setter Property="Fill" Value="{DynamicResource OkFg}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
@@ -35,7 +46,8 @@
             <TextBlock Text="{Binding UptimeText}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" VerticalAlignment="Center" />
             <TextBlock Text="{Binding ConnCountText}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
-          <TextBlock Text="{Binding EndpointText}" FontSize="12" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding EndpointText}" FontSize="12" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap"
+                     Visibility="{Binding Running, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="{DynamicResource S.ftp.server.start}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" Command="{Binding StartCommand}" Visibility="{Binding Running, Converter={StaticResource InverseBoolToVis}}" />
@@ -57,7 +69,7 @@
       <Grid>
         <common:EmptyState IsCompact="True" Glyph="&#xE839;" Title="{DynamicResource S.ftp.server.noConnections.title}" Hint="{DynamicResource S.ftp.server.noConnections}"
                            Margin="0,36,0,0" Visibility="{Binding NoConnections, Converter={StaticResource BoolToVis}}" />
-        <DataGrid ItemsSource="{Binding Connections}" AutoGenerateColumns="False" IsReadOnly="True"
+        <DataGrid AutomationProperties.Name="{DynamicResource S.ftp.server.connections}" ItemsSource="{Binding Connections}" AutoGenerateColumns="False" IsReadOnly="True"
                   HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
                   Background="Transparent" Margin="6">
           <DataGrid.Columns>
@@ -83,7 +95,7 @@
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.ftp.server.clearLog}" Style="{StaticResource MiniButton}" Command="{Binding ClearLogCommand}" />
           <TextBlock Text="{DynamicResource S.ftp.server.log}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         </DockPanel>
-        <TextBox x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
+        <TextBox AutomationProperties.Name="{DynamicResource S.ftp.server.log}" x:Name="LogBox" Grid.Row="1" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
                  FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource Fs.11h}" BorderThickness="0" Background="Transparent"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  TextWrapping="NoWrap" Margin="6,0,2,6" />

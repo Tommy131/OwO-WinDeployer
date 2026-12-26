@@ -93,10 +93,20 @@ public partial class InstallCenterView : UserControl
             });
     }
 
+    private void FilterPopup_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            FilterButton.IsChecked = false;
+            FilterButton.Focus();
+            e.Handled = true;
+        }
+    }
+
     private void SetPath_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not InstallCenterViewModel vm) return;
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "选择安装根目录" };
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = OwOWinDeployer.Core.I18n.Localizer.T("install.pickRoot") };
         if (dlg.ShowDialog() == true) vm.SetPathForSelected(dlg.FolderName);
     }
 }

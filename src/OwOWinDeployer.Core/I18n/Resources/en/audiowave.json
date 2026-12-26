@@ -7,5 +7,6 @@
   "audiowave.switchSource": "Switch audio source (multiple apps are playing)",
   "audiowave.prev": "Previous track",
   "audiowave.playPause": "Play / Pause",
-  "audiowave.next": "Next track"
+  "audiowave.next": "Next track",
+  "audiowave.windowTitle": "Audio waveform"
 }

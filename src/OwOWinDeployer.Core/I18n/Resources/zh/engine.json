@@ -214,5 +214,6 @@
   "engine.winget.withCode": "{0}（代码 {1}）",
   "engine.winget.service": "需要的系统服务正忙或不可用，稍后再试",
   "engine.winget.sourceBroken": "winget 软件源的数据已损坏，要重置软件源",
-  "engine.winget.present": "已经装过这个软件"
+  "engine.winget.present": "已经装过这个软件",
+  "engine.skippedByUser": "已跳过这一项"
 }

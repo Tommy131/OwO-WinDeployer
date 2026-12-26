@@ -38,6 +38,7 @@ public sealed class LogViewerDialog : Window
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderSoft"),
             Padding = new Thickness(8),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_text, title);
         Grid.SetRow(_text, 1);
         root.Children.Add(_text);
 

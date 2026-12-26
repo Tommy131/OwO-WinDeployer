@@ -29,16 +29,32 @@ public static class CatalogLoader
     {
         if (lang == "zh") return;
         var path = Path.Combine(catalogDir, "i18n", lang + ".json");
-        if (!File.Exists(path)) return;
-        try
+        if (File.Exists(path))
         {
-            var map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path), Json);
-            if (map == null) return;
-            foreach (var it in cat.Items)
-                if (map.TryGetValue(it.Id, out var s) && !string.IsNullOrWhiteSpace(s))
-                    it.LocalizedSummary[lang] = s;
+            try
+            {
+                var map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path), Json);
+                if (map != null)
+                    foreach (var it in cat.Items)
+                        if (map.TryGetValue(it.Id, out var s) && !string.IsNullOrWhiteSpace(s))
+                            it.LocalizedSummary[lang] = s;
+            }
+            catch { /* leave items on the zh summary */ }
         }
-        catch { /* leave items on the zh summary */ }
+
+        var namesPath = Path.Combine(catalogDir, "i18n", $"names-{lang}.json");
+        if (File.Exists(namesPath))
+        {
+            try
+            {
+                var map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(namesPath), Json);
+                if (map != null)
+                    foreach (var it in cat.Items)
+                        if (map.TryGetValue(it.Id, out var n) && !string.IsNullOrWhiteSpace(n))
+                            it.LocalizedName[lang] = n;
+            }
+            catch { /* leave items on the zh name */ }
+        }
     }
 
     public static Profile LoadProfile(string catalogDir, string name)

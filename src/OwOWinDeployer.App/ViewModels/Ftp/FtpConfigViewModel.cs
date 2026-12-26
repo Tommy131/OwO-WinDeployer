@@ -141,6 +141,7 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private string _anonymousHome; public string AnonymousHome { get => _anonymousHome; set { if (Set(ref _anonymousHome, value)) Touch(); } }
     private bool _anonAllowUpload; public bool AnonAllowUpload { get => _anonAllowUpload; set { if (Set(ref _anonAllowUpload, value)) Touch(); } }
 
+    private bool _dirty;
     private string _note = Localizer.T("ftp.config.defaultNote");
     public string Note { get => _note; set => Set(ref _note, value); }
 
@@ -160,7 +161,7 @@ public sealed class FtpConfigViewModel : LocalizedObject
     public string AnonHomeError { get => _anonHomeError; private set { if (Set(ref _anonHomeError, value)) OnPropertyChanged(nameof(HasAnonHomeError)); } }
     public bool HasAnonHomeError => _anonHomeError.Length > 0;
 
-    private void Touch() { if (Note.Length > 0 && !Note.StartsWith("●")) Note = Localizer.T("ftp.config.dirtyNote"); }
+    private void Touch() { _dirty = true; Note = Localizer.T("ftp.config.dirtyNote"); }
 
     public RelayCommand SaveCommand { get; }
     public RelayCommand BrowseCertCommand { get; }
@@ -230,6 +231,7 @@ public sealed class FtpConfigViewModel : LocalizedObject
         }
         Snapshot();
         FtpConfigStore.Save(_cfg);
+        _dirty = false;
         AuditLog.Action($"FTP 配置已保存 · 端口 {_cfg.Port} · TLS {_cfg.TlsMode} · 用户 {_cfg.Users.Count} · 分组 {_cfg.Groups.Count}");
         Note = Localizer.Format("ftp.config.saved", FtpConfigStore.FilePath);
     }
@@ -341,6 +343,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
+        Note = _dirty ? Localizer.T("ftp.config.dirtyNote") : Localizer.T("ftp.config.defaultNote");
+        if (HasPortError || HasImplicitPortError || HasPassiveError || HasAnonHomeError) Validate();
         foreach (var u in Users) u.RaiseAllPropertiesChanged();
         foreach (var g in Groups) g.RaiseAllPropertiesChanged();
     }

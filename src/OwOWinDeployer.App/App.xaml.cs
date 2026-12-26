@@ -82,6 +82,9 @@ public partial class App : Application
         // user, migrate while nothing has the old files open, then close so they reopen against the new path.
         if (AppPaths.HasLegacyToMigrate() && !TryMigrateDataLocation()) { Shutdown(); return; }
 
+        // A restore of the app's own data waits for this moment: nothing has read the files yet.
+        var restored = PendingRestore.ApplyAtStart(AppPaths.DataRoot);
+
         // Set a stable AppUserModelID first, so tray balloons (shown as toasts on Win10/11) are attributed to
         // "OwO! Win Deployer" rather than an auto-generated "NotifyIconGeneratedAumid_…" id.
         AppUserModel.Configure();
@@ -94,6 +97,7 @@ public partial class App : Application
         var lang = settings.Language ?? Lang.FromCulture(CultureInfo.CurrentUICulture);
         if (settings.Language is null) { settings.Language = lang; SettingsStore.Save(settings); }
         Localizer.SetLanguage(lang);
+        DisplayCulture.Follow();
         LocalizationManager.Apply();
 
         ThemeManager.Apply(ThemeManager.Parse(settings.Theme), Skin.Parse(settings.UiStyle));
@@ -113,6 +117,8 @@ public partial class App : Application
         StartActivationListener();
         MainWindow = new MainWindow();
         MainWindow.Show();
+        if (restored is { Ok: false })
+            Dialogs.Show(Localizer.Format("backup.pending.failed", restored.Problem), Localizer.T("backup.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private TrayIcon? _agentTray;
@@ -122,6 +128,7 @@ public partial class App : Application
     {
         var settings = SettingsStore.Load();
         Localizer.SetLanguage(settings.Language ?? Lang.FromCulture(CultureInfo.CurrentUICulture));
+        DisplayCulture.Follow();
         LocalizationManager.Apply();
         ThemeManager.Apply(ThemeManager.Parse(settings.Theme), Skin.Parse(settings.UiStyle));
 
@@ -186,9 +193,10 @@ public partial class App : Application
             var vars = new Dictionary<string, string>(cat.PathVars, StringComparer.OrdinalIgnoreCase);
             if (SettingsStore.Load().DevRoot is { Length: > 0 } devRoot) vars["DevRoot"] = devRoot;
             var pr = new PathResolver(vars);
-            var tokens = PathTokens.ForMachine(pr);
+            var tokens = PathTokens.ForMachine(pr, AppPaths.DataRoot);
             var settings = BackupSettings.Load(BackupViewModel.SettingsFile);
             var sources = BackupRunner.Scan(RecipeList.Load(catalogDir), settings.Custom, tokens);
+            sources.InsertRange(0, AppData.Scan(AppPaths.DataRoot));
             var report = BackupRunner.RunAsync(settings, sources, tokens, cat, pr, includeSecrets: false, automatic: true)
                 .GetAwaiter().GetResult();
             W($"backup done: {report.Manifest.Files.Count} files, {report.Skipped.Count} skipped, {report.File}");
@@ -250,8 +258,9 @@ public partial class App : Application
 
     /// <summary>Start an elevated copy and exit this one. The new process waits until this instance releases
         /// the single-instance mutex; shutting down first made the elevated copy see a live instance and quit.</summary>
-    public static void RelaunchElevated()
+    public static void RelaunchElevated(string? pageKey = null)
     {
+        if (!string.IsNullOrEmpty(pageKey)) SettingsStore.SetLastPage(pageKey);
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)) return;
         var app = Current as App;

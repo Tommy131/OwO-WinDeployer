@@ -61,6 +61,7 @@ public sealed class CloudflareRecordDialog : Window
 
         // 类型
         _type = new ComboBox { Height = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(_type, Localizer.T("cloud.record.typeLabel"));
         foreach (var t in new[] { "A", "AAAA", "CNAME", "TXT" })
             _type.Items.Add(new ComboBoxItem { Content = t });
         _type.SelectedIndex = 0;
@@ -68,10 +69,12 @@ public sealed class CloudflareRecordDialog : Window
 
         // 名称
         _name = Input();
+        System.Windows.Automation.AutomationProperties.SetName(_name, Localizer.Format("cloud.record.nameLabel", zoneName));
         root.Children.Add(Labeled(Localizer.Format("cloud.record.nameLabel", zoneName), _name));
 
         // 内容 + 填入本机 IP
         _content = Input();
+        System.Windows.Automation.AutomationProperties.SetName(_content, Localizer.T("cloud.record.contentLabel"));
         var ipRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         ipRow.Children.Add(MiniBtn(Localizer.T("cloud.record.fillIpv4"), () => _ = FillIpAsync(ipv6: false)));
         ipRow.Children.Add(MiniBtn(Localizer.T("cloud.record.fillIpv6"), () => _ = FillIpAsync(ipv6: true), leftMargin: 8));
@@ -82,6 +85,7 @@ public sealed class CloudflareRecordDialog : Window
 
         // TTL
         _ttl = new ComboBox { Height = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(_ttl, Localizer.T("cloud.record.ttlLabel"));
         foreach (var (label, seconds) in TtlChoices())
             _ttl.Items.Add(new ComboBoxItem { Content = label, Tag = seconds.ToString() });
         _ttl.SelectedIndex = 0;

@@ -54,7 +54,8 @@ internal static class WingetProgress
 
     private static double Bytes(string val, string unit)
     {
-        if (!double.TryParse(val, out var v)) return 0;
+        // winget writes a point, whatever the language of the app is.
+        if (!double.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return 0;
         return unit.ToUpperInvariant() switch { "GB" => v * 1024 * 1024 * 1024, "MB" => v * 1024 * 1024, "KB" => v * 1024, _ => v };
     }
     private static string Mb(double b) => b >= 1024.0 * 1024 * 1024 ? $"{b / 1024 / 1024 / 1024:0.0} GB" : $"{b / 1024 / 1024:0.0} MB";

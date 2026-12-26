@@ -126,6 +126,7 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="ToolTip" Value="{DynamicResource S.common.refresh}" />
         <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
         <Setter Property="Content" Value="&#xE72C;" />
         <Setter Property="ContentTemplate">
           <Setter.Value>
@@ -146,7 +147,7 @@
       <!-- How full a disk or the memory is. Tag="True" when little is left. -->
       <Style x:Key="FullnessBar" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
         <Setter Property="Maximum" Value="100" />
-        <Setter Property="Background" Value="{DynamicResource PageBg}" />
+        <Setter Property="Background" Value="{DynamicResource TrackBg}" />
         <Setter Property="Foreground" Value="{DynamicResource Accent}" />
         <Setter Property="BorderThickness" Value="0" />
         <Style.Triggers>

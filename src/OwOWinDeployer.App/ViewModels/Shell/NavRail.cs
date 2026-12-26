@@ -10,7 +10,7 @@ public sealed class NavRail : ObservableObject
     public const double AutoCollapseBelow = 920;
 
     private readonly Action<bool> _save;
-    private bool _preferCollapsed, _narrow;
+    private bool _preferCollapsed, _narrow, _held;
 
     public NavRail(bool preferCollapsed, Action<bool> save)
     {
@@ -43,6 +43,14 @@ public sealed class NavRail : ObservableObject
         var narrow = width < AutoCollapseBelow;
         if (narrow == _narrow) return;
         _narrow = narrow;
-        IsCollapsed = narrow || _preferCollapsed;
+        IsCollapsed = !_held && (narrow || _preferCollapsed);
+    }
+
+    /// <summary>Open for as long as something points into it (the tour), then back to how it was. Not remembered.</summary>
+    public void HoldOpen(bool hold)
+    {
+        if (hold == _held) return;
+        _held = hold;
+        IsCollapsed = !hold && (_narrow || _preferCollapsed);
     }
 }

@@ -25,7 +25,7 @@ public sealed class FtpLoginException(string message, Exception? inner = null) :
 
 /// <summary>One logged-in connection for browsing and changing files, whatever the protocol. Failures reported by
 /// the server or the network are <see cref="System.IO.IOException"/>s.</summary>
-public interface IFtpRemoteClient : IFtpTransferSession, IFtpDirectorySession, IFtpRelaySession
+public interface IFtpRemoteClient : IFtpResumableSession, IFtpDirectorySession, IFtpRelaySession
 {
     event Action<string>? Log;
 

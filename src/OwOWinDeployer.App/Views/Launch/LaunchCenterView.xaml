@@ -49,7 +49,7 @@
                   </Grid.ColumnDefinitions>
 
                   <!-- Done checkbox -->
-                  <CheckBox Grid.Column="0" IsChecked="{Binding Done, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
+                  <CheckBox AutomationProperties.Name="{DynamicResource S.launcher.done.tip}" Grid.Column="0" IsChecked="{Binding Done, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                             ToolTip="{DynamicResource S.launcher.done.tip}" />
 
                   <!-- Real app icon when available, else the kind glyph -->
@@ -76,9 +76,12 @@
                           </Style>
                         </TextBlock.Style>
                       </TextBlock>
-                      <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                      <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center"
                               Visibility="{Binding RunAsAdmin, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,3,0" />
+                          <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
+                        </StackPanel>
                       </Border>
                     </StackPanel>
                     <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
@@ -90,10 +93,10 @@
                     <Button Content="{DynamicResource S.launcher.open}" Style="{StaticResource InfoButton}" MinWidth="56"
                             Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
-                    <Button Content="▲" Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.moveUp}"
+                    <Button AutomationProperties.Name="{DynamicResource S.launcher.moveUp}" Content="▲" Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.moveUp}"
                             Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
-                    <Button Content="▼" Style="{StaticResource MiniButton}" Margin="4,0,0,0" ToolTip="{DynamicResource S.launcher.moveDown}"
+                    <Button AutomationProperties.Name="{DynamicResource S.launcher.moveDown}" Content="▼" Style="{StaticResource MiniButton}" Margin="4,0,0,0" ToolTip="{DynamicResource S.launcher.moveDown}"
                             Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
                     <Button Content="{DynamicResource S.launcher.edit}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"

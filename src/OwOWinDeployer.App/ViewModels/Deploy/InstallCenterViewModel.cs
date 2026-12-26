@@ -17,15 +17,16 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
 {
     private UsageLevel _level = UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic;
 
-    /// <summary>False for categories above the current usage level. Those are never ticked by 全选 or a
-    /// profile, so nothing hidden gets installed.</summary>
-    public bool CategoryVisible(string key) => _level >= UsageLevels.OfCategory(key);
+    /// <summary>Whether the category has anything listed at the current usage level.</summary>
+    public bool CategoryVisible(string key) => Groups.Any(g => g.Key == key && g.Items.Any(i => !i.Hidden));
 
-    /// <summary>重算分类可见性，并取消隐藏分类的勾选。</summary>
+    /// <summary>Lists what the level shows and preselects for it. What is hidden stays unticked, unless the user
+    /// ticked it while it was hidden (see <see cref="TickChoice"/>); other choices wait for the level to return.</summary>
     public void SetLevel(UsageLevel level)
     {
         if (_level == level) return;
         _level = level;
+        ApplyLevel();
         RebuildCategoryFilters();
         ApplyFilter();
         CommandManager.InvalidateRequerySuggested();
@@ -33,6 +34,54 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
 
     private Catalog? _catalog;
     private string _catalogDir = "";
+    private bool _bulk;   // one save for a change to many ticks
+
+    private void ApplyLevel()
+    {
+        foreach (var g in Groups)
+        {
+            foreach (var i in g.Items)
+            {
+                i.Hidden = !UsageLevels.Shows(_level, i.Model);
+                ApplyTick(i);
+            }
+            g.RaiseCount();
+        }
+        RefreshCounts();
+    }
+
+    /// <summary>The remembered choice, else the catalog's default for software that is listed and not installed.</summary>
+    private static void ApplyTick(AppItemViewModel i)
+        => i.SetTick(SettingsStore.Load().SoftwareTicks.TryGetValue(i.Id, out var choice)
+            ? (i.Hidden ? choice == TickChoice.OnEvenHidden : choice != TickChoice.Off)
+            : i.Model.Default && !i.Hidden && !i.IsInstalled);
+
+    private void Remember(AppItemViewModel i)
+    {
+        SettingsStore.Load().SoftwareTicks[i.Id] = !i.IsSelected ? TickChoice.Off : i.Hidden ? TickChoice.OnEvenHidden : TickChoice.On;
+        if (!_bulk) SaveTicks();
+    }
+
+    private static void SaveTicks()
+    {
+        try { SettingsStore.Save(SettingsStore.Load()); }
+        catch (Exception ex) { AuditLog.App($"保存勾选失败：{ex.Message}"); }
+    }
+
+    private void Bulk(Action change)
+    {
+        _bulk = true;
+        try { change(); }
+        finally { _bulk = false; SaveTicks(); }
+    }
+
+    /// <summary>After an install or uninstall the tick goes away and does not come back by itself.</summary>
+    public void Settle(string id)
+    {
+        SettingsStore.Load().SoftwareTicks[id] = TickChoice.Off;
+        SaveTicks();
+        Groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Id == id)?.SetTick(false);
+    }
 
     public ObservableCollection<CategoryGroupViewModel> Groups { get; } = new();
     public ObservableCollection<string> Profiles { get; } = new();
@@ -314,6 +363,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                 var vm = new AppItemViewModel(item);
                 vm.LoadIcon(repoRoot);
                 vm.SelectionChanged += () => OnSelectionChanged(g);
+                vm.UserToggled += () => Remember(vm);
+                vm.InstalledChanged += () => ApplyTick(vm);
                 g.Items.Add(vm);
             }
             Groups.Add(g);
@@ -325,6 +376,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             foreach (var f in Directory.GetFiles(pdir, "*.json"))
                 Profiles.Add(Path.GetFileNameWithoutExtension(f));
 
+        ApplyLevel();
         RebuildCategoryFilters();
         ApplyFilter();   // 按使用场景隐藏分组（RefreshCounts 在内部已调用）
     }
@@ -457,42 +509,36 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     private void Snapshot()
         => _snapshot = Groups.SelectMany(g => g.Items).ToDictionary(i => i.Id, i => i.IsSelected);
 
+    /// <summary>Ticks or unticks many at once. What is hidden is never ticked.</summary>
+    private void SetTicks(Func<AppItemViewModel, bool> wanted)
+    {
+        Bulk(() =>
+        {
+            foreach (var i in Groups.SelectMany(g => g.Items)) i.IsSelected = !i.Hidden && wanted(i);
+        });
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     private void SetAll(bool value)
     {
         Snapshot();
-        foreach (var g in Groups)
-        {
-            var catVisible = CategoryVisible(g.Key);
-            foreach (var i in g.Items) i.IsSelected = value && catVisible;
-            g.RaiseCount();
-        }
-        RefreshCounts();
-        CommandManager.InvalidateRequerySuggested();
+        SetTicks(_ => value);
     }
 
     private void Invert()
     {
         Snapshot();
-        foreach (var g in Groups)
-        {
-            var catVisible = CategoryVisible(g.Key);
-            foreach (var i in g.Items) i.IsSelected = catVisible && !i.IsSelected;
-            g.RaiseCount();
-        }
-        RefreshCounts();
-        CommandManager.InvalidateRequerySuggested();
+        SetTicks(i => !i.IsSelected);
     }
 
     private void Restore()
     {
         if (_snapshot == null) return;
-        foreach (var g in Groups)
+        Bulk(() =>
         {
-            foreach (var i in g.Items)
+            foreach (var i in Groups.SelectMany(g => g.Items))
                 if (_snapshot.TryGetValue(i.Id, out var v)) i.IsSelected = v;
-            g.RaiseCount();
-        }
-        RefreshCounts();
+        });
     }
 
     private void ApplyFilter()
@@ -501,7 +547,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         var hiddenMatches = 0;
         foreach (var g in Groups)
         {
-            var catVisible = CategoryVisible(g.Key);
             var any = false;
             foreach (var i in g.Items)
             {
@@ -516,13 +561,13 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                     || i.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
                     || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
 
-                if (!catVisible && q.Length > 0 && stateOk && textOk)
+                if (i.Hidden && q.Length > 0 && stateOk && textOk)
                     hiddenMatches++;
 
-                i.IsVisible = stateOk && textOk;
+                i.IsVisible = stateOk && textOk && (!i.Hidden || (_peekHiddenSearch && q.Length > 0));
                 any |= i.IsVisible;
             }
-            g.IsVisible = (catVisible || (_peekHiddenSearch && q.Length > 0)) && CategoryFilterOn(g.Key) && any;
+            g.IsVisible = CategoryFilterOn(g.Key) && any;
         }
         HiddenSearchMatchCount = hiddenMatches;
         RebuildRows();
@@ -540,10 +585,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             var ids = Selection.Resolve(_catalog, profile, null, false, null)
                 .Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var hiddenInProfile = Groups
-                .Where(g => !CategoryVisible(g.Key))
-                .SelectMany(g => g.Items)
-                .Count(i => ids.Contains(i.Id));
+            var hiddenInProfile = Groups.SelectMany(g => g.Items).Count(i => i.Hidden && ids.Contains(i.Id));
 
             var includeHidden = false;
             if (hiddenInProfile > 0)
@@ -555,13 +597,11 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                     System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
             }
 
-            foreach (var g in Groups)
+            Bulk(() =>
             {
-                var catVisible = CategoryVisible(g.Key);
-                foreach (var i in g.Items) i.IsSelected = (catVisible || includeHidden) && ids.Contains(i.Id);
-                g.RaiseCount();
-            }
-            RefreshCounts();
+                foreach (var i in Groups.SelectMany(g => g.Items))
+                    i.IsSelected = (!i.Hidden || includeHidden) && ids.Contains(i.Id);
+            });
         }
         catch (Exception ex)
         {

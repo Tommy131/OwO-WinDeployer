@@ -27,5 +27,6 @@
   "logo.after": "New icon",
   "logo.title": "We have a new icon",
   "logo.body": "It is still the owl you know, and now it is a toolbox itself: the handle on its head, the beak as the latch. This is the same app, with all your features, settings and data.",
-  "logo.pinned": "The taskbar or desktop may still show the old icon. Pin the app again to update it."
+  "logo.pinned": "The taskbar or desktop may still show the old icon. Pin the app again to update it.",
+  "welcome.about": "Set up a new Windows PC in one go: install your software and development tools and bring your settings along. Later on, use it to check, clean and maintain the computer."
 }

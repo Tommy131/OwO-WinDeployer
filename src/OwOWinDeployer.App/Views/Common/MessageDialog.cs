@@ -146,6 +146,7 @@ internal sealed class MessageDialogWindow : Window
             var b = new Button { Content = choice.Caption, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsDefault = choice.IsDefault, IsCancel = choice.IsCancel };
             var styleKey = choice.IsDanger ? "DangerButton" : choice.IsDefault && (!choice.IsCancel || choices.Count == 1) ? "PrimaryButton" : "MiniButton";
             if (Application.Current.TryFindResource(styleKey) is Style st) b.Style = st;
+            if (choice.IsDanger) PaintDanger(b, choice.Caption, Brush("FailFg"), Brush("OnFail"));
             var picked = i;
             b.Click += (_, _) => { Picked = picked; DialogResult = true; };
             // Otherwise the focus stays on the window and a screen reader or the space bar finds nothing.
@@ -159,6 +160,16 @@ internal sealed class MessageDialogWindow : Window
 
         Content = root;
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
+    }
+
+    /// <summary>Fills the button with the danger colour. The words get their colour themselves: the app-wide TextBlock
+    /// style would otherwise paint a plain string in the colour of body text.</summary>
+    internal static void PaintDanger(Button button, string caption, Brush fill, Brush text)
+    {
+        button.Background = button.BorderBrush = fill;
+        button.Foreground = text;
+        button.Content = new TextBlock { Text = caption, Foreground = text };
+        System.Windows.Automation.AutomationProperties.SetName(button, caption);
     }
 
     // Segoe MDL2 Assets glyph code-point + theme brush key per icon (0 = no icon column).

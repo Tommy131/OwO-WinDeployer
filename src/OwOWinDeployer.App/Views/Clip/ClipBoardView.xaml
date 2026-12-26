@@ -17,7 +17,7 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <TextBox Grid.Column="0" Text="{Binding NewText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+        <TextBox AutomationProperties.Name="{DynamicResource S.clip.a11y.newText}" Grid.Column="0" Text="{Binding NewText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
                  Padding="8,6" Tag="{DynamicResource S.clip.board.addPlaceholder}" />
         <Button Grid.Column="1" Content="{DynamicResource S.clip.board.add}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Command="{Binding AddCommand}" />
         <TextBlock Grid.Column="2" Text="{Binding CountText}" VerticalAlignment="Center" Margin="14,0,8,0"
@@ -39,7 +39,7 @@
 
       <!-- entries -->
       <Border Grid.Column="0" Style="{StaticResource Card}" Padding="2" Margin="0,0,6,0">
-        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" Background="Transparent"
+        <ListBox AutomationProperties.Name="{DynamicResource S.clip.a11y.history}" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" Background="Transparent"
                  BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="4">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
@@ -108,7 +108,7 @@
           </TextBlock>
 
           <!-- text preview -->
-          <TextBox Text="{Binding Selected.PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+          <TextBox AutomationProperties.Name="{DynamicResource S.clip.a11y.preview}" Text="{Binding Selected.PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                    BorderThickness="0" Background="Transparent" FontSize="13"
                    VerticalScrollBarVisibility="Auto"
                    Visibility="{Binding Selected.IsText, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}" />

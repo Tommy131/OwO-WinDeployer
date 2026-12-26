@@ -24,5 +24,6 @@
   "remote.needSource": "Choose a file or folder to transfer first.",
   "remote.done": "Remote transfer finished",
   "remote.fail": "Remote transfer failed",
-  "remote.error": "Error: {0}"
+  "remote.error": "Error: {0}",
+  "remote.output": "Output"
 }

@@ -69,8 +69,9 @@ public sealed class StartupViewModel : LocalizedObject
         if (Items.Count > 0) UpdateSummary();
     }
 
-    private string _summary = Localizer.T("startup.summary.idle");
-    public string Summary { get => _summary; private set => Set(ref _summary, value); }
+    // Null until the first scan.
+    private string? _summary;
+    public string Summary { get => _summary ?? Localizer.T("startup.summary.idle"); private set => Set(ref _summary, value); }
 
     public void Refresh() => _ = RefreshAsync();
 

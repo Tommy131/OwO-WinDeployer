@@ -16,16 +16,16 @@
     </Grid.ColumnDefinitions>
 
     <StackPanel Grid.Column="0">
-      <ComboBox x:Name="LeftPick" SelectionChanged="OnPick" />
+      <ComboBox AutomationProperties.Name="{DynamicResource S.backup.instructions.pickLeft}" x:Name="LeftPick" SelectionChanged="OnPick" />
       <TextBlock x:Name="LeftInfo" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,6" TextTrimming="CharacterEllipsis" />
     </StackPanel>
     <StackPanel Grid.Column="2">
-      <ComboBox x:Name="RightPick" SelectionChanged="OnPick" />
+      <ComboBox AutomationProperties.Name="{DynamicResource S.backup.instructions.pickRight}" x:Name="RightPick" SelectionChanged="OnPick" />
       <TextBlock x:Name="RightInfo" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,6" TextTrimming="CharacterEllipsis" />
     </StackPanel>
 
-    <TextBox x:Name="LeftText" Grid.Row="1" Grid.Column="0" Style="{StaticResource MonoAreaRO}" />
-    <TextBox x:Name="RightText" Grid.Row="1" Grid.Column="2" Style="{StaticResource MonoAreaRO}" />
+    <TextBox AutomationProperties.Name="{DynamicResource S.backup.instructions.textLeft}" x:Name="LeftText" Grid.Row="1" Grid.Column="0" Style="{StaticResource MonoAreaRO}" />
+    <TextBox AutomationProperties.Name="{DynamicResource S.backup.instructions.textRight}" x:Name="RightText" Grid.Row="1" Grid.Column="2" Style="{StaticResource MonoAreaRO}" />
 
     <WrapPanel Grid.Row="2" Grid.Column="0" Margin="0,10,0,0">
       <Button x:Name="LeftOpen" Content="{DynamicResource S.backup.openInNotepad}" Style="{StaticResource MiniButton}" Click="OnOpenLeft" Margin="0,0,8,0" />

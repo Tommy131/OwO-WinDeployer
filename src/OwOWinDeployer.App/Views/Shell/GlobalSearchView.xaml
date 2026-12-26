@@ -29,9 +29,16 @@
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="16,8">
           <TextBlock Text="{DynamicResource S.shell.search.keys}" FontSize="12" Foreground="{DynamicResource TextTertiary}" />
         </Border>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="16,8"
+                Visibility="{Binding HasMore, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.shell.search.showOnce}" Style="{StaticResource MiniButton}" Command="{Binding ShowMoreCommand}" />
+            <TextBlock Text="{Binding MoreText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
         <Grid>
           <TextBlock Text="{DynamicResource S.shell.search.none}" FontSize="13" Margin="16,24" HorizontalAlignment="Center"
-                     Foreground="{DynamicResource TextSecondary}" Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
+                     Foreground="{DynamicResource TextSecondary}" Visibility="{Binding HasNothing, Converter={StaticResource BoolToVis}}" />
           <ListBox x:Name="List" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
                    Padding="8,0,8,8" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    AutomationProperties.Name="{DynamicResource S.shell.search.results}">

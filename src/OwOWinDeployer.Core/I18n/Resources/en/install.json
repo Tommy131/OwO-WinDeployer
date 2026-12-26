@@ -93,12 +93,14 @@
   "install.updateSelected": "Update selected ({0})",
   "install.updateSelectedTip": "Update only the selected software",
   "install.selectNone": "Select none",
-  "install.hiddenSearchMatches": "{0} more matching item(s) are in a higher usage level.",
+  "install.hiddenSearchMatches": "More matches in a higher usage level: {0}",
   "install.peekSearchOnce": "Show once",
   "install.profileHiddenTitle": "Profile includes hidden items",
   "install.profileHiddenBody": "This profile includes {0} app(s) from a higher usage level. Check them too?",
   "install.retryDetect": "Retry",
   "install.startConfirmTitle": "Start install",
   "install.startConfirmBody": "The following {0} item(s) will be installed:\n{1}\n\nAlready-installed items are skipped automatically. Continue?",
-  "install.wingetUnavailable": "Install status is temporarily unavailable ({0}). Avoid reinstalling apps blindly."
+  "install.wingetUnavailable": "Install status is temporarily unavailable ({0}). Avoid reinstalling apps blindly.",
+  "install.pickRoot": "Choose the root folder for installations",
+  "install.listName": "Software list"
 }

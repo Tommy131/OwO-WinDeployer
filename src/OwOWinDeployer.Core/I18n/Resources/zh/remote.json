@@ -24,5 +24,6 @@
   "remote.needSource": "请先选择要传输的文件或文件夹。",
   "remote.done": "远程传输完成",
   "remote.fail": "远程传输失败",
-  "remote.error": "错误：{0}"
+  "remote.error": "错误：{0}",
+  "remote.output": "输出"
 }

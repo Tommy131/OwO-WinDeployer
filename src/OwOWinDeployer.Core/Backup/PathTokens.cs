@@ -13,7 +13,10 @@ public sealed class PathTokens
             .OrderByDescending(m => m.Item2.Length)
             .ToList();
 
-    public static PathTokens ForMachine(PathResolver resolver)
+    /// <summary>This app's own data folder, wherever this installation keeps it.</summary>
+    public const string AppData = "%OWODATA%";
+
+    public static PathTokens ForMachine(PathResolver resolver, string? appData = null)
     {
         static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
         var map = new List<(string, string)>
@@ -24,6 +27,7 @@ public sealed class PathTokens
             ("%DOCUMENTS%", Folder(Environment.SpecialFolder.MyDocuments)),   // follows OneDrive redirection
             ("%USERPROFILE%", Folder(Environment.SpecialFolder.UserProfile)),
         };
+        if (appData is not null) map.Add((AppData, appData));
         foreach (var name in new[] { "DevRoot", "ToolsDir" })
         {
             var dir = resolver.Resolve("${" + name + "}");
@@ -31,6 +35,9 @@ public sealed class PathTokens
         }
         return new PathTokens(map);
     }
+
+    public bool InAppData(string fullPath)
+        => Tokenize(Path.GetFullPath(fullPath)).StartsWith(AppData, StringComparison.Ordinal);
 
     public string Tokenize(string fullPath)
     {

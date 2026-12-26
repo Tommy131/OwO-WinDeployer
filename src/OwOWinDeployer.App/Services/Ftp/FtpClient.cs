@@ -60,7 +60,7 @@ public sealed class FtpClient : IFtpRemoteClient
         {
             var auth = await SendAsync("AUTH TLS", ct);
             if (auth.Code is 234 or 334) await UpgradeTlsAsync(ct);
-            else throw new IOException("服务器不支持 AUTH TLS：" + auth.Text);
+            else throw new IOException(Localizer.Format("ftp.error.tlsUnsupported", auth.Text));
         }
 
         if (_secure)
@@ -76,12 +76,12 @@ public sealed class FtpClient : IFtpRemoteClient
             var p = await SendAsync("PASS " + pass, ct, mask: true);
             Expect(p, 230);
         }
-        else if (u.Code != 230) throw new IOException("登录失败：" + u.Text);
+        else if (u.Code != 230) throw new FtpLoginException(Localizer.Format("ftp.client.loginRefused", u.Text));
 
         await SendAsync("TYPE I", ct);
         var pwd = await SendAsync("PWD", ct);
         CurrentDir = ParsePwd(pwd.Text) ?? "/";
-        Log?.Invoke($"已连接 {host}:{port} · {(_secure ? "TLS 加密" : "明文")} · 目录 {CurrentDir}");
+        Log?.Invoke($"Connected {host}:{port} · {(_secure ? "TLS" : "plain")} · {CurrentDir}");
     }
 
     private async Task UpgradeTlsAsync(CancellationToken ct)
@@ -157,7 +157,7 @@ public sealed class FtpClient : IFtpRemoteClient
         // LIST fallback
         var conn2 = await ConnectDataAsync(ct);
         var lr = await SendAsync("LIST" + (path.Length > 0 ? " " + path : ""), ct);
-        if (lr.Code is not (150 or 125)) { conn2.Dispose(); throw new IOException("LIST 失败：" + lr.Text); }
+        if (lr.Code is not (150 or 125)) { conn2.Dispose(); throw new IOException(Localizer.Format("ftp.error.list", lr.Text)); }
         var data2 = await SecureDataAsync(conn2, ct);
         var raw = await ReadAllAsync(data2, ct);
         await CloseDataGracefullyAsync(data2, conn2);
@@ -196,29 +196,65 @@ public sealed class FtpClient : IFtpRemoteClient
     }
 
     // ── transfers ──────────────────────────────────────────────────────────────
-    public Task DownloadAsync(string remoteName, string localPath, IProgress<long>? progress, CancellationToken ct)
+    public async Task<FtpFileStamp?> GetStampAsync(string remotePath, CancellationToken ct)
+        => await GetFileSizeAsync(remotePath, ct) is { } size && await GetModifiedTimeAsync(remotePath, ct) is { } modified
+            ? new FtpFileStamp(size, modified) : null;
+
+    public Task<bool> ResumeDownloadAsync(string remoteName, string localPath, long offset, IProgress<long>? progress, CancellationToken ct)
         => RetrieveAsync(remoteName, async data =>
+        {
+            await using var fs = new FileStream(localPath, FileMode.Open, FileAccess.Write, FileShare.None);
+            fs.SetLength(offset);
+            fs.Position = offset;
+            await PumpAsync(data, fs, progress, ct);
+        }, ct, offset);
+
+    public async Task<bool> ResumeUploadAsync(string localPath, string remoteName, long offset, IProgress<long>? progress, CancellationToken ct)
+    {
+        await using var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (offset < fs.Length)
+        {
+            fs.Position = offset;
+            if (!await StoreAsync(remoteName, data => PumpAsync(fs, data, progress, ct), ct, append: true)) return false;
+        }
+        await SetModifiedTimeAsync(remoteName, File.GetLastWriteTimeUtc(localPath), ct);
+        return true;
+    }
+
+    public async Task DownloadAsync(string remoteName, string localPath, IProgress<long>? progress, CancellationToken ct)
+    {
+        await RetrieveAsync(remoteName, async data =>
         {
             await using var fs = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.None);
             await PumpAsync(data, fs, progress, ct);
         }, ct);
+        var mtime = await GetModifiedTimeAsync(remoteName, ct);
+        if (mtime.HasValue)
+        {
+            try { File.SetLastWriteTimeUtc(localPath, mtime.Value); } catch { /* best effort */ }
+        }
+    }
 
     /// <summary>Stream a remote file into <paramref name="output"/>, which stays open. Returns only after the
     /// server confirmed the transfer, so a connection cut short is an error and not a short file.</summary>
     public Task DownloadToAsync(string remoteName, Stream output, IProgress<long>? progress, CancellationToken ct)
         => RetrieveAsync(remoteName, data => PumpAsync(data, output, progress, ct), ct);
 
-    private async Task RetrieveAsync(string remoteName, Func<Stream, Task> consume, CancellationToken ct)
+    /// <summary>False only when <paramref name="offset"/> is not zero and the server refuses to start there.</summary>
+    private async Task<bool> RetrieveAsync(string remoteName, Func<Stream, Task> consume, CancellationToken ct, long offset = 0)
     {
         var conn = await ConnectDataAsync(ct);
         try
         {
+            if (offset > 0 && (await SendAsync($"REST {offset}", ct)).Code != 350) { conn.Dispose(); return false; }
             var r = await SendAsync("RETR " + remoteName, ct);
-            if (r.Code is not (150 or 125)) throw new IOException("下载失败：" + r.Text);
+            if (r.Code == 554 && offset > 0) { conn.Dispose(); return false; }
+            if (r.Code is not (150 or 125)) throw new IOException(Localizer.Format("ftp.error.download", r.Text));
             var data = await SecureDataAsync(conn, ct);
             await consume(data);
             await CloseDataGracefullyAsync(data, conn);
             Expect(await ReadResponseAsync(ct), 226);
+            return true;
         }
         catch { conn.Dispose(); throw; }
     }
@@ -238,14 +274,14 @@ public sealed class FtpClient : IFtpRemoteClient
 
         var rest = await SendAsync($"REST {offset}", ct);
         if (rest.Code != 350)
-            throw new FtpRangeNotSupportedException($"REST failed with {rest.Code}: {rest.Text}");
+            throw new FtpRangeNotSupportedException(Localizer.Format("ftp.error.range", rest.Code, rest.Text));
 
         var conn = await ConnectDataAsync(ct);
         try
         {
             var response = await SendAsync("RETR " + remoteName, ct);
             if (response.Code is not (150 or 125))
-                throw new FtpRangeNotSupportedException($"Range RETR failed with {response.Code}: {response.Text}");
+                throw new FtpRangeNotSupportedException(Localizer.Format("ftp.error.range", response.Code, response.Text));
 
             var data = await SecureDataAsync(conn, ct);
             await using (var output = new FileStream(localPath, FileMode.OpenOrCreate, FileAccess.Write,
@@ -263,12 +299,44 @@ public sealed class FtpClient : IFtpRemoteClient
         }
     }
 
-    public Task UploadAsync(string localPath, string remoteName, IProgress<long>? progress, CancellationToken ct)
-        => StoreAsync(remoteName, async data =>
+    public async Task UploadAsync(string localPath, string remoteName, IProgress<long>? progress, CancellationToken ct)
+    {
+        await StoreAsync(remoteName, async data =>
         {
             await using var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             await PumpAsync(fs, data, progress, ct);
         }, ct);
+        try
+        {
+            var mtime = File.GetLastWriteTimeUtc(localPath);
+            await SetModifiedTimeAsync(remoteName, mtime, ct);
+        }
+        catch { /* best effort */ }
+    }
+
+    /// <summary>Query the server's UTC modification time for <paramref name="remotePath"/> via MDTM.</summary>
+    public async Task<DateTime?> GetModifiedTimeAsync(string remotePath, CancellationToken ct)
+    {
+        try
+        {
+            var r = await SendAsync("MDTM " + remotePath, ct);
+            if (r.Code == 213 && DateTime.TryParseExact(r.Text.Trim(), "yyyyMMddHHmmss",
+                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var dt))
+                return dt;
+        }
+        catch { /* server may not support MDTM */ }
+        return null;
+    }
+
+    /// <summary>Ask the server to set <paramref name="remotePath"/>'s UTC modification time via MFMT.</summary>
+    public async Task SetModifiedTimeAsync(string remotePath, DateTime utcTime, CancellationToken ct)
+    {
+        try
+        {
+            await SendAsync($"MFMT {utcTime.ToUniversalTime():yyyyMMddHHmmss} {remotePath}", ct);
+        }
+        catch { /* server may not support MFMT */ }
+    }
 
     /// <summary>Store everything read from <paramref name="input"/> as a remote file.</summary>
     public Task UploadFromAsync(Stream input, string remoteName, IProgress<long>? progress, CancellationToken ct)
@@ -293,13 +361,15 @@ public sealed class FtpClient : IFtpRemoteClient
         return (await ListPathAsync(parent, ct)).Any(e => !e.IsDir && e.Name == name);
     }
 
-    private async Task StoreAsync(string remoteName, Func<Stream, Task> produce, CancellationToken ct)
+    /// <summary>False only when appending and the server refuses to.</summary>
+    private async Task<bool> StoreAsync(string remoteName, Func<Stream, Task> produce, CancellationToken ct, bool append = false)
     {
         var conn = await ConnectDataAsync(ct);
         try
         {
-            var r = await SendAsync("STOR " + remoteName, ct);
-            if (r.Code is not (150 or 125)) throw new IOException("上传失败：" + r.Text);
+            var r = await SendAsync((append ? "APPE " : "STOR ") + remoteName, ct);
+            if (append && r.Code is >= 500 and < 600) { conn.Dispose(); return false; }
+            if (r.Code is not (150 or 125)) throw new IOException(Localizer.Format("ftp.error.upload", r.Text));
             var data = await SecureDataAsync(conn, ct);
             await produce(data);
             // Signal EOF gracefully so the server reads a clean end (TLS close_notify / TCP FIN), not a reset.
@@ -307,6 +377,7 @@ public sealed class FtpClient : IFtpRemoteClient
             // Read the server's 226 BEFORE tearing down the data socket, so the close never races the read.
             Expect(await ReadResponseAsync(ct), 226);
             Close(data, conn);
+            return true;
         }
         catch { conn.Dispose(); throw; }
     }
@@ -463,7 +534,7 @@ public sealed class FtpClient : IFtpRemoteClient
         {
             var wanted = (int)Math.Min(buf.Length, remaining);
             var read = await from.ReadAsync(buf.AsMemory(0, wanted), ct);
-            if (read == 0) throw new EndOfStreamException($"Range ended with {remaining} bytes remaining.");
+            if (read == 0) throw new EndOfStreamException(Localizer.Format("ftp.error.rangeEnded", remaining));
             await to.WriteAsync(buf.AsMemory(0, read), ct);
             remaining -= read;
             progress?.Report(read);
@@ -552,9 +623,9 @@ public sealed class FtpClient : IFtpRemoteClient
         Expect(p, 227);
         var lp = p.Text.IndexOf('(');
         var rp = p.Text.IndexOf(')');
-        if (lp < 0 || rp < lp) throw new IOException("PASV 响应无法解析：" + p.Text);
+        if (lp < 0 || rp < lp) throw new IOException(Localizer.Format("ftp.error.pasv", p.Text));
         var nums = p.Text.Substring(lp + 1, rp - lp - 1).Split(',');
-        if (nums.Length != 6) throw new IOException("PASV 响应无法解析：" + p.Text);
+        if (nums.Length != 6) throw new IOException(Localizer.Format("ftp.error.pasv", p.Text));
         var ip = new IPAddress(new[] { byte.Parse(nums[0]), byte.Parse(nums[1]), byte.Parse(nums[2]), byte.Parse(nums[3]) });
         var port = int.Parse(nums[4]) * 256 + int.Parse(nums[5]);
         return (ip, port);
@@ -653,14 +724,14 @@ public sealed class FtpClient : IFtpRemoteClient
 
     private async Task<(int Code, string Text)> ReadResponseAsync(CancellationToken ct)
     {
-        var first = await ReadLineAsync(ct) ?? throw new IOException("连接已关闭");
+        var first = await ReadLineAsync(ct) ?? throw new IOException(Localizer.T("ftp.error.closed"));
         var code = first.Length >= 3 && int.TryParse(first[..3], out var c) ? c : 0;
         var text = first.Length > 4 ? first[4..] : "";
         if (first.Length >= 4 && first[3] == '-')
         {
             while (true)
             {
-                var l = await ReadLineAsync(ct) ?? throw new IOException("连接已关闭");
+                var l = await ReadLineAsync(ct) ?? throw new IOException(Localizer.T("ftp.error.closed"));
                 if (l.Length >= 4 && int.TryParse(l[..3], out var cc) && cc == code && l[3] == ' ') { text += "\n" + l[4..]; break; }
                 text += "\n" + l;
             }
@@ -696,7 +767,10 @@ public sealed class FtpClient : IFtpRemoteClient
 
     private static void Expect((int Code, string Text) r, int ok)
     {
-        if (r.Code != ok && !(ok == 230 && r.Code == 202)) throw new IOException($"服务器返回 {r.Code}：{r.Text}");
+        if (r.Code == ok || (ok == 230 && r.Code == 202)) return;
+        if (ok == 230 && r.Code == 530)
+            throw new FtpLoginException(Localizer.Format("ftp.client.loginRefused", r.Text));
+        throw new IOException(Localizer.Format("ftp.error.server", r.Code, r.Text));
     }
 
     public async Task QuitAsync(CancellationToken ct)

@@ -14,6 +14,9 @@ public sealed record PetEntry(PetDesign Design, string? File)
     public bool IsBuiltIn => File == null;
 }
 
+/// <summary>A custom pet file that failed to load, preserved so the user can see and fix it.</summary>
+public sealed record BrokenPet(string FileName, string FullPath, string Reason);
+
 /// <summary>The built-in pets and the ones in the user's pet folder.</summary>
 public static class PetLibrary
 {
@@ -34,6 +37,7 @@ public static class PetLibrary
 
     private static IReadOnlyList<PetEntry>? _pets;
     private static IReadOnlyList<string> _problems = Array.Empty<string>();
+    private static IReadOnlyList<BrokenPet> _broken = Array.Empty<BrokenPet>();
     private static FileSystemWatcher? _watcher;
 
     /// <summary>A pet was added, removed or edited. Raised on the thread that called <see cref="Watch"/>.</summary>
@@ -43,6 +47,8 @@ public static class PetLibrary
     public static IReadOnlyList<PetEntry> Pets { get { if (_pets == null) Read(); return _pets!; } }
     /// <summary>Files in the folder that cannot be used, and why.</summary>
     public static IReadOnlyList<string> Problems { get { _ = Pets; return _problems; } }
+    /// <summary>Structured details of broken custom pet files.</summary>
+    public static IReadOnlyList<BrokenPet> BrokenFiles { get { _ = Pets; return _broken; } }
 
     /// <summary>The chosen pet, or the owl when it is gone or broken.</summary>
     public static PetDesign Get(string? id) => (Pets.FirstOrDefault(p => p.Design.Id == id) ?? BuiltIn.Value[0]).Design;
@@ -53,6 +59,7 @@ public static class PetLibrary
     {
         var pets = new List<PetEntry>(BuiltIn.Value);
         var problems = new List<string>();
+        var broken = new List<BrokenPet>();
         if (Directory.Exists(Folder))
             foreach (var file in Directory.EnumerateFiles(Folder, "*" + Extension).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
@@ -64,9 +71,14 @@ public static class PetLibrary
                     if (pets.Any(p => p.Design.Id == design.Id)) throw new PetDesignException("sameId", design.Id);
                     pets.Add(new PetEntry(design, file));
                 }
-                catch (Exception e) when (e is PetDesignException or IOException or UnauthorizedAccessException) { problems.Add($"{Path.GetFileName(file)}: {e.Message}"); }
+                catch (Exception e) when (e is PetDesignException or IOException or UnauthorizedAccessException)
+                {
+                    var name = Path.GetFileName(file);
+                    problems.Add($"{name}: {e.Message}");
+                    broken.Add(new BrokenPet(name, file, e.Message));
+                }
             }
-        (_pets, _problems) = (pets, problems);
+        (_pets, _problems, _broken) = (pets, problems, broken);
     }
 
     /// <summary>Notice files being edited, so that an author sees every save at once. Call from the UI thread.</summary>

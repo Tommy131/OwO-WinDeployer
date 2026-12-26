@@ -117,8 +117,12 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private bool _devicesLoaded;
     private int _refreshGeneration;
 
-    private string _note = Localizer.T("gnomerdp.note");
-    public string Note { get => _note; private set => Set(ref _note, value); }
+    // The hint about the profile being edited is kept as a way to say it, so that it follows the language; the outcome
+    // of an action stays as it was reported.
+    private Func<string>? _hint = () => Localizer.T("gnomerdp.note");
+    private string _note = "";
+    public string Note { get => _hint?.Invoke() ?? _note; private set { _hint = null; Set(ref _note, value); } }
+    private void Hint(Func<string> say) { _hint = say; OnPropertyChanged(nameof(Note)); }
     private bool _busy;
     public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) Requery(); } }
 
@@ -172,7 +176,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         FullScreen = true; DesktopWidth = 1920; DesktopHeight = 1080;
         ReplaceDeviceSelection([], [], dynamicDrives: false);
         PasswordCleared?.Invoke();
-        Note = Localizer.T("gnomerdp.note.new");
+        Hint(() => Localizer.T("gnomerdp.note.new"));
         Requery();
     }
 
@@ -183,7 +187,8 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         DesktopWidth = profile.DesktopWidth; DesktopHeight = profile.DesktopHeight;
         ReplaceDeviceSelection(profile.SharedDrives, profile.SharedUsbDevices, profile.ShareDynamicDrives);
         PasswordCleared?.Invoke();
-        Note = Localizer.Format("gnomerdp.note.loaded", profile.Name);
+        var loaded = profile.Name;
+        Hint(() => Localizer.Format("gnomerdp.note.loaded", loaded));
     }
 
     private GnomeRemoteProfile? BuildProfile()

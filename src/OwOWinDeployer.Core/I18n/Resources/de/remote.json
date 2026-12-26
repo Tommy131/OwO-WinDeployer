@@ -24,5 +24,6 @@
   "remote.needSource": "Bitte zuerst eine Datei oder einen Ordner zum Übertragen wählen.",
   "remote.done": "Remote-Übertragung abgeschlossen",
   "remote.fail": "Remote-Übertragung fehlgeschlagen",
-  "remote.error": "Fehler: {0}"
+  "remote.error": "Fehler: {0}",
+  "remote.output": "Ausgabe"
 }

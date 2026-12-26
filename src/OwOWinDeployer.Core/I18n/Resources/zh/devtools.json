@@ -89,7 +89,12 @@
   "svc.vhost.delete.confirm": "确定删除站点配置？\n{0}\n\n（删除后请重载 / 重启服务生效）",
   "svc.vhost.delete.title": "删除站点",
   "term.empty": "没有打开的终端 · 点击「﹢ 新建」开启一个会话",
-  "term.hint": "Ctrl+V 粘贴，Shift+PgUp / PgDn 翻看历史。外观特效在“设置 → 外观”里。",
+  "term.hint": "拖动选中，Ctrl+C / Ctrl+Shift+C 复制，Ctrl+V 粘贴，Shift+PgUp/PgDn 翻历史，Ctrl+Shift+Esc 离开终端，Ctrl+K 全局搜索。",
+  "term.menu.copy": "复制",
+  "term.menu.paste": "粘贴",
+  "term.menu.selectAll": "全选",
+  "term.pasteMultiLineTitle": "粘贴多行内容",
+  "term.pasteMultiLineBody": "剪贴板里有 {0} 行内容，粘贴后可能立即逐行执行。确定粘贴吗？",
   "term.menu.none": "未检测到可用的终端",
   "term.new.tip": "新建终端会话（选择 CLI）",
   "term.picker.tip": "选择终端会话",
@@ -185,5 +190,9 @@
   "svc.list.empty.title": "没有找到 Web 服务",
   "wsl.step1": "点“一键启用”，按提示允许管理员授权",
   "wsl.step2": "重启电脑",
-  "wsl.step3": "回到这里，选择发行版安装"
+  "wsl.step3": "回到这里，选择发行版安装",
+  "wsl.run.done": "完成",
+  "wsl.run.exitCode": "wsl 退出码 {0}",
+  "advtools.a11y.output": "运行输出",
+  "term.a11y.input": "终端输入"
 }

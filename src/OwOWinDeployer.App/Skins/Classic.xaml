@@ -39,6 +39,17 @@
   <Visibility x:Key="Shell.Caption">Collapsed</Visibility>
   <sys:Boolean x:Key="Shell.Motion">False</sys:Boolean>
 
+  <!-- Keyboard focus: a solid accent ring so focus is visible in both light and dark themes -->
+  <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border Margin="-2" CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource Accent}" SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Selectors: the boxes of Windows. SettingSwitch and SegmentRadio are the same boxes here. -->
   <Style TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
@@ -174,7 +185,7 @@
         </ToggleButton.Template>
       </ToggleButton>
       <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
-                        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                         TextElement.Foreground="{DynamicResource TextPrimary}"
                         Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" />
       <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"

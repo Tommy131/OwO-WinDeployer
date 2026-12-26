@@ -16,6 +16,15 @@ public sealed class CatalogItem
     public string Name { get; set; } = "";
     public string? Summary { get; set; }
 
+    /// <summary>Localized display names by language code (en/de), loaded from catalog/i18n/names-&lt;lang&gt;.json.
+    /// zh uses <see cref="Name"/>. Not persisted to catalog.json.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Dictionary<string, string> LocalizedName { get; } = new();
+
+    /// <summary>Display name in the given language: the localized override if present, else <see cref="Name"/>.</summary>
+    public string NameFor(string lang)
+        => lang != "zh" && LocalizedName.TryGetValue(lang, out var n) && !string.IsNullOrWhiteSpace(n) ? n : Name;
+
     /// <summary>Localized summaries by language code (en/de), loaded from catalog/i18n/&lt;lang&gt;.json.
     /// zh is the canonical <see cref="Summary"/>. Not persisted to catalog.json.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -31,6 +40,9 @@ public sealed class CatalogItem
 
     /// <summary>Pre-checked by default (forced tier). Optional items are false.</summary>
     public bool Default { get; set; }
+
+    /// <summary>An everyday tool: shown at every usage level, although its category appears only at a higher one.</summary>
+    public bool Everyday { get; set; }
 
     /// <summary>Pinned version (portable packages). Null = latest.</summary>
     public string? Version { get; set; }

@@ -41,6 +41,7 @@ public sealed class ClipPinDialog : Window
             TextAlignment = TextAlignment.Center, FontFamily = new FontFamily("Consolas"),
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.T("clip.pin.title"));
         InputFilter.SetMode(_box, "digits");   // PIN is digits only
         root.Children.Add(_box);
 

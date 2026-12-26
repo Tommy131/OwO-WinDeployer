@@ -14,6 +14,7 @@ public sealed class FtpGroupDialog : Window
     private readonly TextBox _home;
     private readonly TextBox _desc;
     private readonly FtpPermPanel _perms = new();
+    private readonly FtpMountsEditor _mounts;
 
     public FtpGroup? Result { get; private set; }
 
@@ -30,6 +31,7 @@ public sealed class FtpGroupDialog : Window
         _name = FtpUserDialog.Tb(existing?.Name ?? "");
         _home = FtpUserDialog.Tb(existing?.Home ?? "");
         _desc = FtpUserDialog.Tb(existing?.Description ?? "");
+        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text);
 
         var root = new StackPanel { Margin = new Thickness(20) };
         root.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.group.nameLabel")));
@@ -48,6 +50,7 @@ public sealed class FtpGroupDialog : Window
 
         root.Children.Add(_perms.Build());
         _perms.Set(existing?.Permissions ?? FtpPerm.ReadOnly);
+        root.Children.Add(_mounts.Build());
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         var ok = new Button { Content = existing == null ? Localizer.T("common.add") : Localizer.T("common.save"), MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
@@ -75,6 +78,7 @@ public sealed class FtpGroupDialog : Window
             Home = _home.Text.Trim().Length == 0 ? null : _home.Text.Trim(),
             Description = _desc.Text.Trim().Length == 0 ? null : _desc.Text.Trim(),
             Permissions = _perms.Get(),
+            Mounts = _mounts.Get(),
         };
         DialogResult = true;
     }

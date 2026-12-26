@@ -214,5 +214,6 @@
   "engine.winget.withCode": "{0} (code {1})",
   "engine.winget.service": "A required service is busy or unavailable; try again later",
   "engine.winget.sourceBroken": "winget's source data is damaged; the source has to be reset",
-  "engine.winget.present": "It is already installed"
+  "engine.winget.present": "It is already installed",
+  "engine.skippedByUser": "Skipped by you"
 }

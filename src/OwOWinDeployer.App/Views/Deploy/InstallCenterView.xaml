@@ -36,7 +36,7 @@
       <WrapPanel Grid.Row="1" Margin="0,12,8,0">
         <!-- 搜索框（带水印 + 清除按钮） -->
         <Grid Width="200" Height="32" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.searchTip}">
-          <TextBox VerticalContentAlignment="Center" Padding="8,0,26,0"
+          <TextBox AutomationProperties.Name="{DynamicResource S.install.searchWatermark}" VerticalContentAlignment="Center" Padding="8,0,26,0"
                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
           <TextBlock Text="{DynamicResource S.install.searchWatermark}" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0"
                      VerticalAlignment="Center" IsHitTestVisible="False">
@@ -50,7 +50,7 @@
             </TextBlock.Style>
           </TextBlock>
           <!-- 清除按钮：有搜索词时出现在输入框右侧 -->
-          <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+          <Button AutomationProperties.Name="{DynamicResource S.install.searchClear}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
                   Width="20" Height="20" Cursor="Hand"
                   Visibility="{Binding HasSearchText, Converter={StaticResource BoolToVis}}"
                   Command="{Binding ClearSearchCommand}" ToolTip="{DynamicResource S.install.searchClear}">
@@ -72,7 +72,7 @@
         </Grid>
 
         <!-- What to tick; the presets are added when the menu opens -->
-        <Button x:Name="QuickSelect" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.quickSelectTip}">
+        <Button AutomationProperties.Name="{DynamicResource S.install.quickSelect}" x:Name="QuickSelect" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.quickSelectTip}">
           <Button.ContextMenu>
           <ContextMenu Style="{StaticResource ThemedContextMenu}">
             <MenuItem Header="{DynamicResource S.install.selectAll}" Style="{StaticResource ThemedMenuItem}" Command="{Binding SelectAllCommand}">
@@ -108,7 +108,7 @@
         </Button>
 
         <!-- What to show -->
-        <ToggleButton x:Name="FilterButton" Height="32" Padding="12,0" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.filterTip}">
+        <ToggleButton AutomationProperties.Name="{Binding FilterLabel}" x:Name="FilterButton" Height="32" Padding="12,0" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.filterTip}">
           <ToggleButton.Style>
             <Style TargetType="ToggleButton" BasedOn="{StaticResource MiniToggle}">
               <Style.Triggers>
@@ -131,8 +131,8 @@
             <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
           </StackPanel>
         </ToggleButton>
-        <Popup PlacementTarget="{Binding ElementName=FilterButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
-               IsOpen="{Binding IsChecked, ElementName=FilterButton}">
+        <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=FilterButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               IsOpen="{Binding IsChecked, ElementName=FilterButton}" PreviewKeyDown="FilterPopup_PreviewKeyDown">
           <Border Style="{StaticResource PopupCard}" Padding="14,12" MinWidth="250">
             <StackPanel>
               <DockPanel Margin="0,0,0,8">
@@ -164,7 +164,7 @@
         </Popup>
 
         <!-- What to update -->
-        <Button Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.updateMenuTip}">
+        <Button AutomationProperties.Name="{Binding UpdateMenuLabel}" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="0,0,8,6" Click="Menu_Click" ToolTip="{DynamicResource S.install.updateMenuTip}">
           <Button.ContextMenu>
           <ContextMenu Style="{StaticResource ThemedContextMenu}">
             <MenuItem Header="{Binding UpdateAllLabel}" Style="{StaticResource ThemedMenuItem}" Command="{Binding UpdateAllUpdatableCommand}"
@@ -255,7 +255,7 @@
 
     <!-- Category headings and software, one row each. Only the rows on screen are built: building every item on
          each visit froze the page for more than a second. -->
-    <ListBox x:Name="List" Grid.Row="1" BorderThickness="0" Background="Transparent"
+    <ListBox AutomationProperties.Name="{DynamicResource S.install.listName}" x:Name="List" Grid.Row="1" BorderThickness="0" Background="Transparent"
              Visibility="{Binding IsReady, Converter={StaticResource BoolToVis}}"
              SizeChanged="List_SizeChanged" ScrollViewer.ScrollChanged="List_ScrollChanged"
              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

@@ -8,10 +8,19 @@ public enum FtpConflictChoice
     Overwrite,
     Skip,
     KeepBoth,
+    /// <summary>Overwrite when the existing file is known to be older than the source, otherwise skip.</summary>
+    OverwriteOlder,
 }
 
 /// <summary>One existing name in a destination folder.</summary>
-public readonly record struct FtpExistingName(string Name, bool IsDir);
+public readonly record struct FtpExistingName(string Name, bool IsDir, long Size = 0, DateTime? Modified = null);
+
+/// <summary>A planned file whose destination exists, with size and time of what is there.</summary>
+public sealed record FtpConflict(FtpTransferRequest Request, long Size, DateTime? Modified)
+{
+    // Listings give whole seconds, and FAT drives only every other one.
+    public bool TargetIsOlder => Request.SourceModified - Modified > TimeSpan.FromSeconds(2);
+}
 
 /// <summary>Finds planned files whose destination already exists, before anything is transferred, and applies the
 /// user's answer to the plan. Lists each destination folder at most once.</summary>
@@ -23,7 +32,7 @@ public sealed class FtpConflicts
     private readonly Dictionary<string, Folder?> _folders;
     private readonly StringComparer _names;
 
-    private sealed record Folder(HashSet<string> Files, HashSet<string> Dirs);
+    private sealed record Folder(Dictionary<string, FtpExistingName> Files, HashSet<string> Dirs);
 
     /// <param name="root">The existing folder everything is written into.</param>
     /// <param name="local">Windows path rules (backslash, case-insensitive) instead of server rules.</param>
@@ -36,29 +45,33 @@ public sealed class FtpConflicts
         _list = list;
     }
 
-    public async Task<IReadOnlyList<FtpTransferRequest>> FindAsync(IEnumerable<FtpTransferRequest> plan)
+    public async Task<IReadOnlyList<FtpConflict>> FindAsync(IEnumerable<FtpTransferRequest> plan)
     {
-        var found = new List<FtpTransferRequest>();
+        var found = new List<FtpConflict>();
         foreach (var request in plan)
         {
             if (request.Kind != FtpTransferEntryKind.File) continue;
             var (parent, name) = Split(request.DestinationPath);
-            if (await FolderAsync(parent).ConfigureAwait(false) is { } folder && folder.Files.Contains(name))
-                found.Add(request);
+            if (await FolderAsync(parent).ConfigureAwait(false) is { } folder && folder.Files.TryGetValue(name, out var there))
+                found.Add(new FtpConflict(request, there.Size, there.Modified));
         }
         return found;
     }
 
+    /// <param name="choices">One answer for each of <paramref name="conflicts"/>, in the same order.</param>
     public IReadOnlyList<FtpTransferRequest> Apply(
-        IReadOnlyList<FtpTransferRequest> plan, IReadOnlyList<FtpTransferRequest> conflicts, FtpConflictChoice choice)
+        IReadOnlyList<FtpTransferRequest> plan, IReadOnlyList<FtpConflict> conflicts, IReadOnlyList<FtpConflictChoice> choices)
     {
-        if (choice == FtpConflictChoice.Cancel) return Array.Empty<FtpTransferRequest>();
-        var hit = new HashSet<FtpTransferRequest>(conflicts, ReferenceEqualityComparer.Instance);
+        if (choices.Contains(FtpConflictChoice.Cancel)) return Array.Empty<FtpTransferRequest>();
+        var hit = new Dictionary<FtpTransferRequest, FtpConflictChoice>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < conflicts.Count; i++)
+            hit[conflicts[i].Request] = choices[i] != FtpConflictChoice.OverwriteOlder ? choices[i]
+                : conflicts[i].TargetIsOlder ? FtpConflictChoice.Overwrite : FtpConflictChoice.Skip;
         var taken = new HashSet<string>(plan.Select(x => x.DestinationPath), _names);
         var result = new List<FtpTransferRequest>(plan.Count);
         foreach (var request in plan)
         {
-            if (!hit.Contains(request)) result.Add(request);
+            if (!hit.TryGetValue(request, out var choice)) result.Add(request);
             else if (choice == FtpConflictChoice.Overwrite) result.Add(request with { Conflict = FtpConflictPolicy.Overwrite });
             else if (choice == FtpConflictChoice.KeepBoth) result.Add(request with { DestinationPath = FreeName(request.DestinationPath, taken) });
         }
@@ -75,7 +88,7 @@ public sealed class FtpConflicts
         for (var i = 2; ; i++)
         {
             var candidate = $"{stem} ({i}){extension}";
-            if (files.Files.Contains(candidate) || files.Dirs.Contains(candidate)) continue;
+            if (files.Files.ContainsKey(candidate) || files.Dirs.Contains(candidate)) continue;
             var full = path[..^name.Length] + candidate;
             if (taken.Add(full)) return full;
         }
@@ -95,7 +108,9 @@ public sealed class FtpConflicts
         if (exists)
         {
             var names = await _list(path.Length == 0 ? "/" : path).ConfigureAwait(false);
-            folder = new Folder(names.Where(x => !x.IsDir).Select(x => x.Name).ToHashSet(_names),
+            var files = new Dictionary<string, FtpExistingName>(_names);
+            foreach (var file in names.Where(x => !x.IsDir)) files[file.Name] = file;
+            folder = new Folder(files,
                 names.Where(x => x.IsDir).Select(x => x.Name).ToHashSet(_names));
         }
         return _folders[path] = folder;

@@ -178,6 +178,7 @@
   "sysov.cpu.loadDash": "Auslastung —",
   "sysov.cpu.loadTemp": "Auslastung {0}%{1}",
   "sysov.cpu.needAdminTemp": "  ·  Administratorrechte zum Lesen der Temperatur erforderlich",
+  "sysov.cpu.noTemp": "  ·  CPU-Temperatur wird nicht überwacht",
   "sysov.disk.free": "{0} frei / {1}",
   "sysov.disk.low": "Wenig Speicher",
   "sysov.disks.title": "Speicherplatz",
@@ -230,6 +231,7 @@
   "sysov.power.note.noSensorUser": "Keine Leistungsdaten. Versuchen Sie es als Administrator.",
   "sysov.power.note.reading": "Leistungssensoren werden gelesen …",
   "sysov.power.total": "Gesamtleistung",
+  "sysov.power.measured": "Gemessene Leistung",
   "sysov.power.unavailable": "Nicht verfügbar",
   "sysov.powerTip.adaptive": "Etwa {0}% der Spitzenleistung (Referenzgrenze ~{1} W, spitzenadaptiv)",
   "sysov.powerTip.exact": "Etwa {0}% der Leistungsgrenze (Grenze {1} W, von nvidia-smi)",
@@ -338,5 +340,6 @@
   "sysov.subtitle": "Hardware und System auf einen Blick, alle 2 Sekunden aktualisiert.",
   "sysov.title": "Systemübersicht",
   "sysov.uptime.days": "Läuft seit {0} Tag(en) {1} Stunde(n)",
-  "sysov.uptime.hours": "Läuft seit {0} Stunde(n)"
+  "sysov.uptime.hours": "Läuft seit {0} Stunde(n)",
+  "env.a11y.variables": "Umgebungsvariablen"
 }

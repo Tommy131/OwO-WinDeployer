@@ -95,5 +95,7 @@
   "gnomerdp.usbip.cmd.serial": "Serial devices also need the current user in the dialout group, then a new login:",
   "gnomerdp.usbip.cmd.detach": "Give the device back to Windows when finished:",
   "gnomerdp.empty.title": "No sites yet",
-  "gnomerdp.empty.hint": "Fill in the connection on the right and save it to see it here."
+  "gnomerdp.empty.hint": "Fill in the connection on the right and save it to see it here.",
+  "gnomerdp.a11y.width": "Width in pixels",
+  "gnomerdp.a11y.height": "Height in pixels"
 }

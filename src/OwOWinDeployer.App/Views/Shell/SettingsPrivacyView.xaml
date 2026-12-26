@@ -7,7 +7,7 @@
         <TextBlock Text="{DynamicResource S.settings.redact.title}" FontSize="14" FontWeight="SemiBold" />
         <TextBlock Text="{DynamicResource S.settings.redact.desc}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,10" />
-        <TextBox Text="{Binding RedactKeywords, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.redact.title}" Text="{Binding RedactKeywords, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                  Height="68" VerticalContentAlignment="Top" Padding="8,6" />
       </StackPanel>
     </Border>

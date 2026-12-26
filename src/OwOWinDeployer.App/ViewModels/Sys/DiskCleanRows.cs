@@ -40,15 +40,15 @@ public sealed class CacheRow : CleanRow
     public CacheSafety Safety { get; }
 
     public CacheRow(CacheItem item, long bytes)
-        : this(item.Id, item.Group, item.Safety, bytes) => Item = item;
+        : this(item.Id, item.Group, item.Safety, bytes, item.NeedsAdmin) => Item = item;
 
-    public CacheRow(string id, CacheGroup group, CacheSafety safety, long bytes)
+    public CacheRow(string id, CacheGroup group, CacheSafety safety, long bytes, bool needsAdmin = false)
     {
         Id = id;
         Group = group;
         Safety = safety;
         Bytes = bytes;
-        IsSelected = safety == CacheSafety.Safe;
+        IsSelected = safety == CacheSafety.Safe && (AppInfo.IsAdministrator || !needsAdmin);
     }
 
     public string Name => Localizer.T($"clean.item.{Id}.name");

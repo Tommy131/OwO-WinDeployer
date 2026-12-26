@@ -7,11 +7,13 @@ The catalog holds 357 programs in 15 categories.
 1. Tick what you want, or apply a preset from "Quick select".
 2. Press "Install" and follow speed, time left and per-item results on the Progress page.
 
+What you tick and untick is remembered, also after a restart, and the programs are listed before anything starts. While installing you can "Skip this one" or cancel everything; "Retry" repeats a failed operation as it was.
+
 Installed programs are skipped, so running again is safe. Right-click a program to install, uninstall, launch, update or view its log. The icons on the right switch between **tiles** and **list**.
 
 The three menus above the list:
 
-- **Quick select**: select all, invert, restore the previous selection, apply a profile, save the selection as a profile, set an install path for the selected programs.
+- **Quick select**: select all, select none, invert, restore the previous selection, apply a profile, save the selection as a profile, set an install path for the selected programs.
 - **Filter**: show only installed or not installed programs, or only some groups. While a filter is on, the button is coloured and says what it filters; "Reset" shows everything again. It does not change what is ticked.
 - **Update**: update everything that has a new version, or only the selected programs; you can also hide the "Update" badges.
 

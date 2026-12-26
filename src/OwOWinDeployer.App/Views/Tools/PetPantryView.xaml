@@ -69,15 +69,21 @@
                   <Ellipse Width="70" Height="10" VerticalAlignment="Bottom" Margin="0,0,0,3" Fill="{DynamicResource TextPrimary}" Opacity="0.12" />
                   <pet:SnackPicture x:Name="Food" Kind="{Binding Snack}" Height="82" VerticalAlignment="Bottom" Margin="0,0,0,7" RenderTransformOrigin="0.5,1" />
                 </Grid>
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource MiniButton}" MinHeight="34" Margin="18,10,18,0" Command="{Binding DataContext.FeedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
-                        Visibility="{Binding DataContext.CanFeed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
-                  <TextBlock Text="{Binding DataContext.FeedText, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                </Button>
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,10,18,0">
+                  <Button Style="{StaticResource MiniButton}" MinHeight="34" HorizontalAlignment="Stretch" Command="{Binding DataContext.FeedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
+                          Visibility="{Binding DataContext.CanFeed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding DataContext.FeedText, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                  </Button>
+                  <TextBlock Text="{Binding FeedFeedback}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="2,4,2,0"
+                             Visibility="{Binding HasFeedFeedback, Converter={StaticResource BoolToVis}}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
                 <StackPanel Margin="18,12,18,0">
                   <DockPanel>
                     <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.10}" Background="{DynamicResource AccentBg}" Padding="9,2" VerticalAlignment="Top"><TextBlock Text="{Binding CountText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" /></Border>
                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0" />
                   </DockPanel>
+                  <TextBlock Text="{Binding NutritionText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"
+                             Visibility="{Binding IsWater, Converter={StaticResource InverseBoolToVis}}" />
                   <TextBlock Text="{Binding About}" Style="{StaticResource Explain}" />
                   <StackPanel x:Name="Known" Orientation="Horizontal" Margin="0,6,0,0">
                     <TextBlock x:Name="Mark" Text="{Binding Taste.Mark}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
@@ -93,7 +99,10 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Text="{DynamicResource S.pets.pantry.intro}" Style="{StaticResource Explain}" Margin="18,0" />
+        <DockPanel Margin="18,2,18,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" MinHeight="30" Content="{DynamicResource S.pets.exchange.open}" Command="{Binding ExchangeCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
+          <TextBlock Text="{DynamicResource S.pets.pantry.intro}" Style="{StaticResource Explain}" Margin="0" VerticalAlignment="Center" />
+        </DockPanel>
       </StackPanel>
     </Border>
 
@@ -104,6 +113,7 @@
             <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBg}" HorizontalAlignment="Left"><TextBlock Text="&#xE787;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
             <TextBlock Text="{DynamicResource S.pets.pantry.earnDaily}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,0" />
             <TextBlock Text="{Binding DailyText}" Style="{StaticResource Explain}" />
+            <TextBlock Text="{Binding SupplyCountdownText}" FontSize="12" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Margin="0,8,0,0" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Panel}" Padding="18,16" Margin="0,0,12,12">

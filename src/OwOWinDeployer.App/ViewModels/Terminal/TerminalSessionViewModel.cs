@@ -40,8 +40,7 @@ public sealed class TerminalSessionViewModel : ObservableObject, IDisposable
         _colorHex = colorHex;
         ClearCommand = new RelayCommand(_ =>
         {
-            Screen.Clear();
-            if (IsRunning) _pty?.Write("\r");
+            Screen.ClearKeepingInput();   // never send anything: a "\r" would run what is half typed
             FocusRequested?.Invoke();
         });
         RestartCommand = new RelayCommand(_ =>

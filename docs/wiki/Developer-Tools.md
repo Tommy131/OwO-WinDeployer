@@ -5,6 +5,10 @@ Apart from the toolbox pages, these appear at the "Development & operations" lev
 ## Terminal
 ConPTY pseudo-console for PowerShell / cmd / WSL / ssh / vim, with tabs and named sessions.
 
+- Drag to select, double-click for a word. Ctrl+Shift+C copies; Ctrl+C copies while something is selected and interrupts otherwise. Pasting several lines asks first.
+- “Clear” only clears the picture and never runs a half-typed command. Ctrl+Shift+Esc leaves the terminal, Ctrl+K opens the search.
+- The hacker colours, CRT and code rain are off by default; turn them on in the settings.
+
 ## FTP server and client
 A built-in FTP/FTPS server (users and permission groups, self-signed certificate generated for you). The client speaks SFTP, FTPS and FTP and connects to several servers at once, with drag and drop, batch transfers and server-to-server copy, also between different protocols.
 
@@ -13,6 +17,9 @@ A built-in FTP/FTPS server (users and permission groups, self-signed certificate
 - SFTP logs in with a password or a private key file. The first connection shows the fingerprint of the host key: compare it with the one from the server's administrator before you trust it. You are asked again if it changes.
 - FTPS pins the certificate fingerprint on first connect and asks when it changes.
 - When a folder is transferred, linked folders and special files inside it are skipped and noted in the protocol log. Open the link to transfer its content. Deleting a link never touches what it points to.
+- Files of 1 MB and more can be continued after a cancel or a lost connection: transfer the same file again. If the source has changed, it starts over.
+- When a file already exists, you see the size and time of both and decide for each: overwrite, skip, keep both, or only replace older ones.
+- Besides the home folder, the server can mount more folders. Example: the home is `D:\Share` and `E:\Movies` is mounted as `movies`; after login both are visible. Each mount can be read-only.
 - The built-in server offers FTP/FTPS only. To let others reach this computer over SFTP, enable the OpenSSH server of Windows.
 
 ## Clipboard sync

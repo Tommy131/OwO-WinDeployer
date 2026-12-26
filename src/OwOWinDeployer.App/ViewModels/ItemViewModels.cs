@@ -140,10 +140,10 @@ public sealed class AppItemViewModel : LocalizedObject
     }
 
     public string Id => Model.Id;
-    public string Name => Model.Name;
+    public string Name => Model.NameFor(Localizer.Current);
     public string Summary => Model.SummaryFor(Localizer.Current) ?? "";
     public string Method => Model.Install.Method;
-    public string Badge => Model.Name.Length > 0 ? Model.Name[..1].ToUpperInvariant() : "?";
+    public string Badge => Name.Length > 0 ? Name[..1].ToUpperInvariant() : "?";
     public Brush ChipBackground { get; }
     public Brush ChipForeground { get; }
 
@@ -203,11 +203,28 @@ public sealed class AppItemViewModel : LocalizedObject
     }
 
     private bool _isSelected;
+    /// <summary>Setting it is the user's choice and is remembered; the app's own defaults use <see cref="SetTick"/>.</summary>
     public bool IsSelected
     {
         get => _isSelected;
-        set { if (Set(ref _isSelected, value)) SelectionChanged?.Invoke(); }
+        set
+        {
+            if (!Set(ref _isSelected, value)) return;
+            SelectionChanged?.Invoke();
+            UserToggled?.Invoke();
+        }
     }
+
+    public void SetTick(bool on)
+    {
+        if (Set(ref _isSelected, on, nameof(IsSelected))) SelectionChanged?.Invoke();
+    }
+
+    /// <summary>Above the usage level: not listed, and ticked only when the user asked for it.</summary>
+    public bool Hidden { get; set; }
+
+    public event Action? UserToggled;
+    public event Action? InstalledChanged;
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
@@ -227,6 +244,7 @@ public sealed class AppItemViewModel : LocalizedObject
                 OnPropertyChanged(nameof(NotInstalled));
                 OnPropertyChanged(nameof(CanUpdate));
                 OnPropertyChanged(nameof(CanUninstall));
+                InstalledChanged?.Invoke();
             }
         }
     }
@@ -320,7 +338,7 @@ public sealed class CategoryGroupViewModel : LocalizedObject
     }
 
     public int SelectedCount => Items.Count(i => i.IsSelected);
-    public string CountText => Localizer.Format("install.countSelected", SelectedCount, Items.Count);
+    public string CountText => Localizer.Format("install.countSelected", SelectedCount, Items.Count(i => !i.Hidden || i.IsSelected));
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
@@ -344,35 +362,47 @@ public sealed class ProgressItemViewModel : LocalizedObject
     public string Id { get; set; } = "";
     public string Name { get; }
     public string Method { get; }
-    public string Verb { get; set; } = "";
+    /// <summary>The operation code (<see cref="RunOps"/>), empty for rows of an earlier version's history.</summary>
+    public string Op { get; }
+    private readonly string _legacyVerb;
+    /// <summary>The word for the operation, in the current language where the code is known.</summary>
+    public string Verb => RunOps.IsKnown(Op) ? RunOps.Label(Op) : _legacyVerb;
+    public string? Version { get; set; }
     public System.Collections.ObjectModel.ObservableCollection<string> Details { get; } = new();
     public RelayCommand ToggleDetailsCommand { get; }
     public RelayCommand RetryCommand { get; }
     public event Action<ProgressItemViewModel>? RetryRequested;
 
-    public ProgressItemViewModel(string name, string method, string verb = "")
+    public ProgressItemViewModel(string name, string method, string op = "", string legacyVerb = "")
     {
         Name = name;
         Method = method;
-        Verb = verb;
+        Op = op;
+        _legacyVerb = legacyVerb;
         ToggleDetailsCommand = new RelayCommand(_ => IsDetailsOpen = !IsDetailsOpen);
         RetryCommand = new RelayCommand(_ => RetryRequested?.Invoke(this), _ => CanRetry);
     }
 
-    private string _reason = "";
-    public string Reason
+    public string? ReasonKey { get; private set; }
+    public string[]? ReasonArgs { get; private set; }
+    public string? ReasonRaw { get; private set; }
+
+    public void SetReason(string? key, string[]? args, string? raw)
     {
-        get => _reason;
-        set
-        {
-            if (Set(ref _reason, value))
-            {
-                OnPropertyChanged(nameof(HasReason));
-            }
-        }
+        (ReasonKey, ReasonArgs, ReasonRaw) = (key, args, raw);
+        OnPropertyChanged(nameof(Reason));
+        OnPropertyChanged(nameof(HasReason));
     }
-    public bool HasReason => _reason.Length > 0 && _kind is "failed" or "interrupted";
-    public bool CanRetry => _kind is "failed" or "interrupted" && !string.IsNullOrEmpty(Id);
+
+    public string Reason => ReasonKey != null ? Localizer.Format(ReasonKey, ReasonArgs ?? Array.Empty<string>())
+        : OwOWinDeployer.Core.Engine.WingetErrors.Explain(ReasonRaw);
+    public bool HasReason => Reason.Length > 0 && _kind is "failed" or "interrupted";
+
+    /// <summary>Only what is known can be repeated: an unknown operation must not turn into an install, and a
+    /// downgrade needs its version.</summary>
+    public bool CanRetry => _kind is "failed" or "interrupted" && !string.IsNullOrEmpty(Id) && RunOps.IsKnown(Op)
+                            && (Op != RunOps.Downgrade || !string.IsNullOrEmpty(Version));
+    public bool HasStatusGlyph => StatusGlyph.Length > 0;
 
     /// <summary>queued | running | ok | failed | skip | canceled | interrupted — drives the row pill colour
     /// via DataTrigger AND the localized <see cref="Status"/> pill text.</summary>
@@ -388,6 +418,7 @@ public sealed class ProgressItemViewModel : LocalizedObject
                 OnPropertyChanged(nameof(HasReason));
                 OnPropertyChanged(nameof(CanRetry));
                 OnPropertyChanged(nameof(StatusGlyph));
+                OnPropertyChanged(nameof(HasStatusGlyph));
             }
         }
     }
@@ -419,7 +450,9 @@ public sealed class ProgressItemViewModel : LocalizedObject
     public void MarkStarted() { StartTime = DateTime.Now; Raise(); }
     public void MarkEnded() { EndTime = DateTime.Now; Raise(); }
 
-    private string? _timeOverride, _durationOverride;
+    private string? _timeOverride;
+    private bool _historical;
+    private TimeSpan? _historicalDuration;
 
     public string TimeText
     {
@@ -436,7 +469,7 @@ public sealed class ProgressItemViewModel : LocalizedObject
     {
         get
         {
-            if (_durationOverride != null) return _durationOverride;
+            if (_historical) return _historicalDuration is { } d ? FormatDuration(d) : "";
             if (StartTime == null || EndTime == null) return "";
             return FormatDuration(EndTime.Value - StartTime.Value);
         }
@@ -448,10 +481,11 @@ public sealed class ProgressItemViewModel : LocalizedObject
             : Localizer.Format("progress.dur.sec", d.TotalSeconds);
 
     /// <summary>Populate a row from a persisted history record (no live timing).</summary>
-    public void LoadHistorical(string timeText, string durationText, IEnumerable<string> steps)
+    public void LoadHistorical(string timeText, TimeSpan? duration, IEnumerable<string> steps)
     {
         _timeOverride = timeText;
-        _durationOverride = durationText;
+        _historical = true;
+        _historicalDuration = duration;
         foreach (var s in steps) Details.Add(s);
         OnPropertyChanged(nameof(TimeText));
         OnPropertyChanged(nameof(DurationText));
@@ -486,6 +520,9 @@ public sealed class ProgressItemViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(Verb));
+        OnPropertyChanged(nameof(Reason));
+        OnPropertyChanged(nameof(HasReason));
         OnPropertyChanged(nameof(TimeText));
         OnPropertyChanged(nameof(DurationText));
     }

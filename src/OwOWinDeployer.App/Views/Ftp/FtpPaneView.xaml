@@ -67,7 +67,7 @@
           <Button DockPanel.Dock="Right" Style="{StaticResource Bare}" Padding="10,8" Margin="0,0,4,0"
                   Command="{Binding ConnectCommand}" ToolTip="{DynamicResource S.ftp.client.newConnection}"
                   AutomationProperties.Name="{DynamicResource S.ftp.client.newConnection}"><TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
-          <ListBox ItemsSource="{Binding Workspace.Places}" SelectedItem="{Binding Pane}" ItemContainerStyle="{StaticResource PlaceTab}"
+          <ListBox AutomationProperties.Name="{DynamicResource S.ftp.client.openPlaces}" ItemsSource="{Binding Workspace.Places}" SelectedItem="{Binding Pane}" ItemContainerStyle="{StaticResource PlaceTab}"
                    Background="Transparent" BorderThickness="0" Padding="2,0" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>

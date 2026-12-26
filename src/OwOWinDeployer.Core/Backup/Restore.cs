@@ -32,6 +32,10 @@ public sealed class RestoreItem
     /// <summary>Runs on its own if written here (the Startup folder): shown, and off by default.</summary>
     public bool Autorun { get; set; }
     public bool Selected { get; set; }
+    /// <summary>When the backup's copy was last changed, else when the backup was made (UTC).</summary>
+    public DateTime? BackupTime { get; set; }
+    public DateTime? LocalTime { get; set; }
+    public bool LocalIsNewer => Status == RestoreStatus.Changed && LocalTime > BackupTime;
     internal byte[]? Content { get; set; }
     public bool CanRestore => Status is RestoreStatus.New or RestoreStatus.Changed;
 }
@@ -63,7 +67,9 @@ public static class Restore
             var (target, status) = Locate(file.Path, file.Source, manifest, recipes, tokens, relocations, file.Keys);
             var item = new RestoreItem { Source = file.Source, StoredPath = file.Path, File = file, Target = target, Status = status };
             items.Add(item);
-            if (status != RestoreStatus.New) continue;
+            item.BackupTime = file.Modified ?? manifest.CreatedAt.ToUniversalTime();
+            if (status == RestoreStatus.New && tokens.InAppData(target!)) item.Status = RestoreStatus.Blocked;
+            if (item.Status != RestoreStatus.New) continue;
 
             var entry = zip.GetEntry(file.Entry);
             if (entry is null || entry.Length > BackupWriter.MaxFileSize) { item.Status = RestoreStatus.Blocked; continue; }
@@ -82,7 +88,8 @@ public static class Restore
             var target = tokens.Expand(link.Target);
             var item = new RestoreItem { Source = link.Source, StoredPath = link.Path, Link = link, Target = path, LinkTarget = target, Status = status };
             items.Add(item);
-            if (status != RestoreStatus.New) continue;
+            if (status == RestoreStatus.New && tokens.InAppData(path!)) item.Status = RestoreStatus.Blocked;
+            if (item.Status != RestoreStatus.New) continue;
 
             var existing = new DirectoryInfo(path!);
             if (target is null || target.Contains('"') || target.Contains('%')) item.Status = RestoreStatus.Blocked;
@@ -147,6 +154,7 @@ public static class Restore
         {
             var exists = System.IO.File.Exists(target);
             var local = exists ? Content.ReadAll(target) : null;
+            if (exists) item.LocalTime = System.IO.File.GetLastWriteTimeUtc(target);
             var content = stored;
 
             if (item.File!.Keys is { } keys)
@@ -191,23 +199,8 @@ public static class Restore
         var failed = new List<(string, string)>();
         if (chosen.Count == 0) return new RestoreReport(0, 0, failed, new(), null);
 
-        var log = new UndoLog();
-        Directory.CreateDirectory(undoDir);
-        var undoFile = Path.Combine(undoDir, $"undo-{DateTime.Now:yyyyMMdd-HHmmss-fff}.zip");
-        using (var zip = new ZipArchive(System.IO.File.Create(undoFile), ZipArchiveMode.Create))
-        {
-            foreach (var item in chosen.Where(i => i.File is not null))
-            {
-                if (!System.IO.File.Exists(item.Target)) { log.Created.Add(item.Target!); continue; }
-                var name = $"files/{log.Overwritten.Count + 1:D5}";
-                using var stream = zip.CreateEntry(name).Open();
-                stream.Write(Content.ReadAll(item.Target!));
-                log.Overwritten[name] = item.Target!;
-            }
-            log.CreatedLinks.AddRange(chosen.Where(i => i.Link is not null).Select(i => i.Target!));
-            using var entry = zip.CreateEntry(UndoName).Open();
-            JsonSerializer.Serialize(entry, log, BackupWriter.Json);
-        }
+        var undoFile = NewUndoFile(undoDir);
+        WriteUndo(undoFile, null, chosen.Where(i => i.File is not null).Select(i => i.Target!), chosen.Where(i => i.Link is not null).Select(i => i.Target!));
 
         var written = 0;
         var needSecrets = new List<string>();
@@ -234,13 +227,70 @@ public static class Restore
         return new RestoreReport(written, links, failed, needSecrets, undoFile);
     }
 
+    public static string NewUndoFile(string undoDir) => Path.Combine(undoDir, $"undo-{DateTime.Now:yyyyMMdd-HHmmss-fff}.zip");
+
+    /// <summary>Saves what <paramref name="targets"/> hold now, so that <see cref="Undo"/> can put it back; a target that
+    /// does not exist will be removed by it. <paramref name="mergeFrom"/> is an earlier undo file to carry on: what it
+    /// has of a target is older and wins.</summary>
+    public static void WriteUndo(string undoFile, string? mergeFrom, IEnumerable<string> targets, IEnumerable<string>? links = null)
+    {
+        var log = new UndoLog();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var partial = undoFile + ".partial";
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(undoFile))!);
+        using (var zip = new ZipArchive(System.IO.File.Create(partial), ZipArchiveMode.Create))
+        {
+            void Keep(string target, byte[] content)
+            {
+                var name = $"files/{log.Overwritten.Count + 1:D5}";
+                using var stream = zip.CreateEntry(name).Open();
+                stream.Write(content);
+                log.Overwritten[name] = target;
+            }
+
+            if (mergeFrom is not null && System.IO.File.Exists(mergeFrom))
+            {
+                using var earlier = ZipFile.OpenRead(mergeFrom);
+                var old = ReadLog(earlier);
+                foreach (var (name, target) in old.Overwritten)
+                    if (seen.Add(target)) Keep(target, ReadEntry(earlier, name));
+                log.Created.AddRange(old.Created.Where(seen.Add));
+                log.CreatedLinks.AddRange(old.CreatedLinks);
+            }
+
+            foreach (var target in targets.Where(seen.Add))
+            {
+                if (!System.IO.File.Exists(target)) log.Created.Add(target);
+                else Keep(target, Content.ReadAll(target));
+            }
+            if (links is not null) log.CreatedLinks.AddRange(links);
+            using var entry = zip.CreateEntry(UndoName).Open();
+            JsonSerializer.Serialize(entry, log, BackupWriter.Json);
+        }
+        System.IO.File.Move(partial, undoFile, true);
+    }
+
+    private static UndoLog ReadLog(ZipArchive zip)
+    {
+        using var stream = (zip.GetEntry(UndoName) ?? throw new InvalidDataException("not an undo file")).Open();
+        return JsonSerializer.Deserialize<UndoLog>(stream, BackupWriter.Json) ?? throw new InvalidDataException("empty undo file");
+    }
+
+    private static byte[] ReadEntry(ZipArchive zip, string name)
+    {
+        using var stream = (zip.GetEntry(name) ?? throw new InvalidDataException("incomplete undo file")).Open();
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
     /// <summary>Puts back what <see cref="Apply"/> overwrote and removes what it created.</summary>
-    public static List<(string Path, string Reason)> Undo(string undoFile)
+    /// <param name="defer">Gets each file first (content null: to be removed) and returns true to take it over.</param>
+    public static List<(string Path, string Reason)> Undo(string undoFile, Func<string, byte[]?, bool>? defer = null)
     {
         var failed = new List<(string, string)>();
         using var zip = ZipFile.OpenRead(undoFile);
-        UndoLog log;
-        using (var stream = zip.GetEntry(UndoName)!.Open()) log = JsonSerializer.Deserialize<UndoLog>(stream, BackupWriter.Json)!;
+        var log = ReadLog(zip);
 
         void Try(string path, Action action)
         {
@@ -251,14 +301,12 @@ public static class Restore
         foreach (var link in log.CreatedLinks)
             Try(link, () => { if (new DirectoryInfo(link).LinkTarget is not null) Directory.Delete(link); });
         foreach (var path in log.Created)
-            Try(path, () => System.IO.File.Delete(path));
+            Try(path, () => { if (defer?.Invoke(path, null) != true) System.IO.File.Delete(path); });
         foreach (var (name, target) in log.Overwritten)
             Try(target, () =>
             {
-                using var stream = zip.GetEntry(name)!.Open();
-                using var memory = new MemoryStream();
-                stream.CopyTo(memory);
-                Write(target, memory.ToArray());
+                var content = ReadEntry(zip, name);
+                if (defer?.Invoke(target, content) != true) Write(target, content);
             });
         return failed;
     }

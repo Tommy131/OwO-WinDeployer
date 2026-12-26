@@ -80,7 +80,7 @@ public sealed class SftpIntegrationTests
     }
 
     [SftpFact]
-    public async Task OverwriteReplacesTheFileAndCancelLeavesNothingBehind()
+    public async Task OverwriteReplacesTheFileAndACanceledUploadIsContinued()
     {
         using var site = new SftpSite();
         Fill(Path.Combine(site.Home, "kept.bin"), 10);
@@ -95,12 +95,32 @@ public sealed class SftpIntegrationTests
             var overwrite = request with { Conflict = FtpConflictPolicy.Overwrite };
             using var cancel = new CancellationTokenSource();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => executor.ExecuteAsync(overwrite, new Inline(_ => cancel.Cancel()), cancel.Token));
-            Assert.Equal(10, new FileInfo(Assert.Single(Directory.GetFiles(site.Home))).Length);
+            Assert.Equal(10, new FileInfo(Path.Combine(site.Home, "kept.bin")).Length);
+            var partial = Assert.Single(Directory.GetFiles(site.Home, ".kept.bin.owo-upload-*"));
+            Assert.InRange(new FileInfo(partial).Length, 1, 49_999_999);
 
             long reported = 0;
             await executor.ExecuteAsync(overwrite, new Inline(x => reported = x), None);
             Assert.Equal(Hash(local), Hash(Assert.Single(Directory.GetFiles(site.Home))));
             Assert.Equal(50_000_000, reported);
+        }
+        finally { File.Delete(local); }
+    }
+
+    [SftpFact]
+    public async Task APartialDownloadIsContinued()
+    {
+        using var site = new SftpSite();
+        Fill(Path.Combine(site.Home, "f.bin"), 200_000);
+        var local = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(local, File.ReadAllBytes(Path.Combine(site.Home, "f.bin"))[..70_000]);
+            using var client = await ConnectAsync(site);
+            long received = 0;
+            Assert.True(await ((IFtpResumableSession)client).ResumeDownloadAsync("/f.bin", local, 70_000, new Inline(x => received += x), None));
+            Assert.Equal(130_000, received);
+            Assert.Equal(Hash(Path.Combine(site.Home, "f.bin")), Hash(local));
         }
         finally { File.Delete(local); }
     }

@@ -120,7 +120,7 @@ public static class Wsl
         try
         {
             var r = await Proc.RunAsync("wsl", args, ct: ct, env: Utf8Env);
-            return r.Ok ? (true, "完成") : (false, $"wsl 退出码 {r.ExitCode}");
+            return r.Ok ? (true, Localizer.T("wsl.run.done")) : (false, Localizer.Format("wsl.run.exitCode", r.ExitCode));
         }
         catch (Exception ex) { return (false, ex.Message); }
     }

@@ -78,6 +78,51 @@ public class SkinTests
             Assert.True(Contrast(Of(front, dark), Of(back, dark)) >= atLeast, $"{front} on {back}, dark={dark}: {Contrast(Of(front, dark), Of(back, dark)):0.00}");
     }
 
+    /// <summary>Every colour the classic look writes text in, on what it lies on; then what marks a control (3:1).</summary>
+    public static TheoryData<string, string, double> ClassicPairs
+    {
+        get
+        {
+            var pairs = new TheoryData<string, string, double>();
+            foreach (var text in new[] { "TextPrimary", "TextSecondary", "TextTertiary" })
+                foreach (var back in new[] { "CardBg", "PageBg", "NavBg", "StatusBg" })
+                    pairs.Add(text, back, 4.5);
+            foreach (var (text, back) in new[]
+                     {
+                         ("TextPrimary", "AccentBg"), ("TextPrimary", "HeadBg"), ("PrimaryFg", "PrimaryBg"), ("TileFg", "TileBg"), ("MiniFg", "MiniBg"),
+                         ("Accent", "CardBg"), ("Accent", "PageBg"), ("Accent", "AccentBg"), ("Accent", "NavBg"),
+                         ("OkFg", "OkBg"), ("OkFg", "CardBg"), ("OkFg", "PageBg"), ("WarnFg", "WarnBg"), ("WarnFg", "CardBg"), ("WarnFg", "PageBg"),
+                         ("FailFg", "FailBg"), ("FailFg", "CardBg"), ("FailFg", "PageBg"), ("CautionFg", "CardBg"), ("CautionFg", "PageBg"),
+                         ("PaperSoft", "PaperBg"), ("PaperInk", "PaperBg"), ("Rose", "CardBg"), ("Rose", "PageBg"), ("OnFail", "FailFg"),
+                     })
+                pairs.Add(text, back, 4.5);
+            foreach (var mark in new[] { "PrimaryEdge", "OkFill", "CautionFill", "FailFill", "FieldEdge" })
+                foreach (var back in new[] { "CardBg", "PageBg" })
+                    pairs.Add(mark, back, 3);
+            return pairs;
+        }
+    }
+
+    /// <summary>Values of the classic look that fall short and stay until the owner decides (roadmap #65):
+    /// the outline of fields, which shows where one is. The ratios are the measured ones, so that a change is noticed.</summary>
+    private static readonly (string Front, string Back, double Light, double Dark)[] ClassicExceptions =
+    {
+        ("FieldEdge", "CardBg", 1.46, 1.61),
+        ("FieldEdge", "PageBg", 1.34, 1.87),
+    };
+
+    [Theory, MemberData(nameof(ClassicPairs))]
+    public void Classic_IsReadable(string front, string back, double atLeast)
+    {
+        var exception = ClassicExceptions.FirstOrDefault(e => e.Front == front && e.Back == back);
+        foreach (var dark in new[] { false, true })
+        {
+            var ratio = Contrast(OfClassic(front, dark), OfClassic(back, dark));
+            if (exception.Front != null) Assert.Equal(dark ? exception.Dark : exception.Light, ratio, 2);
+            else Assert.True(ratio >= atLeast, $"Classic {front} on {back}, dark={dark}: {ratio:0.00}");
+        }
+    }
+
     /// <summary>Text on the page itself lies on the ambient light, and in the rail on glass over it.</summary>
     [Fact]
     public void Clear_IsReadable_OnTheAmbientLight()
@@ -100,12 +145,68 @@ public class SkinTests
         }
     }
 
+    /// <summary>The filled danger button of a dialog, at rest, under the pointer and pressed. Both templates lay a wash
+    /// over the fill: the classic one in the text colour of the page, the clear one in the button's own text colour.</summary>
+    [Fact]
+    public void DangerButton_IsReadable_InEveryState()
+    {
+        foreach (var style in new[] { UiStyle.Classic, UiStyle.Clear })
+            foreach (var dark in new[] { false, true })
+            {
+                Color Get(string key) => style == UiStyle.Clear ? Of(key, dark) : OfClassic(key, dark);
+                var washes = Regex.Matches(Regex.Match(Source(style), @"x:Key=""T\.MiniButton"".*?</ControlTemplate>", RegexOptions.Singleline).Value,
+                    style == UiStyle.Clear ? @"TargetProperty=""Opacity"" To=""([\d.]+)""" : @"Property=""Opacity"" Value=""([\d.]+)""")
+                    .Select(m => double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+                Assert.Contains(washes, w => w > 0);
+                foreach (var wash in washes.Prepend(0))
+                {
+                    var layer = style == UiStyle.Clear ? Get("OnFail") : Get("TextPrimary");
+                    var fill = Over(Color.FromArgb((byte)Math.Round(wash * 255), layer.R, layer.G, layer.B), Get("FailFg"));
+                    Assert.True(Contrast(Get("OnFail"), fill) >= 4.5, $"{style}, dark={dark}, wash {wash}: {Contrast(Get("OnFail"), fill):0.00}");
+                }
+            }
+    }
+
+    /// <summary>Without the selector a ComboBox with a DisplayMemberPath shows its items as "[key, value]".</summary>
+    [Fact]
+    public void ClosedComboBox_HonoursDisplayMemberPath()
+    {
+        foreach (var style in new[] { UiStyle.Classic, UiStyle.Clear })
+            Assert.Contains(@"ContentTemplateSelector=""{TemplateBinding ItemTemplateSelector}""",
+                Regex.Match(Source(style), @"<ContentPresenter[^>]*Content=""\{TemplateBinding SelectionBoxItem\}""[^>]*>").Value);
+    }
+
+    /// <summary>A name that the app does not define, asked of the app, is silently not applied; a page's own styles are not there.</summary>
+    [Fact]
+    public void ResourcesLookedUpInCode_AreDefined()
+    {
+        var files = Directory.EnumerateFiles(AppDir, "*.*", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]")).ToList();
+        var defined = files.Where(f => f.EndsWith("App.xaml") || f.EndsWith("Classic.xaml")).SelectMany(f => Keys(File.ReadAllText(f))).Concat(Skin.Classic.Select(c => c.Key)).ToHashSet();
+        foreach (var file in files.Where(f => f.EndsWith(".cs")))
+            foreach (Match use in Regex.Matches(File.ReadAllText(file), @"Application\.Current\??\.TryFindResource\(""([\w.]+)""\)"))
+                Assert.True(defined.Contains(use.Groups[1].Value), $"{Path.GetFileName(file)}: {use.Groups[1].Value}");
+    }
+
+    [Fact]
+    public void DangerButton_ColoursItsOwnWords() => Sta.Run(() =>
+    {
+        var button = new System.Windows.Controls.Button();
+        Views.Common.MessageDialogWindow.PaintDanger(button, "Delete", Brushes.DarkRed, Brushes.Yellow);
+        var words = Assert.IsType<System.Windows.Controls.TextBlock>(button.Content);
+        Assert.Equal(("Delete", (Brush)Brushes.Yellow), (words.Text, words.Foreground));
+    });
+
     [Theory, InlineData(null, UiStyle.Classic), InlineData("classic", UiStyle.Classic), InlineData("clear", UiStyle.Clear), InlineData("other", UiStyle.Classic)]
     public void UnknownLook_IsClassic(string? key, UiStyle expected) => Assert.Equal(expected, Skin.Parse(key));
 
     private static Color Of(string key, bool dark)
     {
         var (_, light, darkHex) = Skin.Clear.Single(c => c.Key == key);
+        return (Color)ColorConverter.ConvertFromString(dark ? darkHex : light);
+    }
+    private static Color OfClassic(string key, bool dark)
+    {
+        var (_, light, darkHex) = Skin.Classic.Single(c => c.Key == key);
         return (Color)ColorConverter.ConvertFromString(dark ? darkHex : light);
     }
     private static Color Over(Color top, Color under)

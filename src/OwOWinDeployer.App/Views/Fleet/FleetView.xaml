@@ -57,19 +57,19 @@
 
       <!-- three numbers; each shows just those computers -->
       <UniformGrid Grid.Row="1" Columns="3" Margin="0,14,-10,0" Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
-        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterOnline, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Online">
+        <ToggleButton AutomationProperties.Name="{DynamicResource S.fleet.stat.online}" Style="{StaticResource Stat}" IsChecked="{Binding FilterOnline, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Online">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="{Binding OnlineCount}" FontSize="20" FontWeight="SemiBold" />
             <TextBlock Text="{DynamicResource S.fleet.stat.online}" Style="{StaticResource StatLabel}" />
           </StackPanel>
         </ToggleButton>
-        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterRunning, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Running">
+        <ToggleButton AutomationProperties.Name="{DynamicResource S.fleet.stat.running}" Style="{StaticResource Stat}" IsChecked="{Binding FilterRunning, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Running">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="{Binding RunningCount}" FontSize="20" FontWeight="SemiBold" />
             <TextBlock Text="{DynamicResource S.fleet.stat.running}" Style="{StaticResource StatLabel}" />
           </StackPanel>
         </ToggleButton>
-        <ToggleButton Style="{StaticResource Stat}" IsChecked="{Binding FilterAttention, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Attention">
+        <ToggleButton AutomationProperties.Name="{DynamicResource S.fleet.stat.attention}" Style="{StaticResource Stat}" IsChecked="{Binding FilterAttention, Mode=OneWay}" Command="{Binding FilterCommand}" CommandParameter="Attention">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="0,2,8,0"
                        Visibility="{Binding AnyAttention, Converter={StaticResource BoolToVis}}" />
@@ -278,13 +278,13 @@
                 <Button Content="{Binding DeployText}" Command="{Binding DeployCommand}" Style="{StaticResource PrimaryButton}" Height="34" IsEnabled="{Binding CanDeploy}" />
               </StackPanel>
               <WrapPanel VerticalAlignment="Center">
-                <Button x:Name="ListButton" Style="{StaticResource MiniButton}" Height="34" Margin="0,0,8,0" Command="{Binding OpenPanelCommand}" CommandParameter="Software">
+                <Button AutomationProperties.Name="{Binding CountText}" x:Name="ListButton" Style="{StaticResource MiniButton}" Height="34" Margin="0,0,8,0" Command="{Binding OpenPanelCommand}" CommandParameter="Software">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding CountText}" />
                     <TextBlock Text="&#xE70D;" Style="{StaticResource Chevron}" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource MiniButton}" Height="34" Command="{Binding OpenPanelCommand}" CommandParameter="Location">
+                <Button AutomationProperties.Name="{Binding LocationText}" Style="{StaticResource MiniButton}" Height="34" Command="{Binding OpenPanelCommand}" CommandParameter="Location">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="0,0,6,0"
                                ToolTip="{DynamicResource S.fleet.root.openNote}" Visibility="{Binding LocationIsOpen, Converter={StaticResource BoolToVis}}" />

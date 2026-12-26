@@ -18,8 +18,8 @@ public abstract class FtpPaneViewModel : LocalizedObject
     public abstract string Details { get; }
 
     /// <summary>One-line outcome or error, shown at the bottom of the page.</summary>
-    public event Action<string>? Reported;
-    protected void Report(string text) => Reported?.Invoke(text);
+    public event Action<string, bool>? Reported;
+    protected void Report(string text, bool failed = false) => Reported?.Invoke(text, failed);
 
     public ObservableCollection<FtpRowVm> Entries { get; } = new();
     public ObservableCollection<FtpCrumb> Crumbs { get; } = new();
@@ -73,7 +73,7 @@ public abstract class FtpPaneViewModel : LocalizedObject
         catch (Exception ex)
         {
             PathText = Directory;
-            Report(Localizer.Format("ftp.client.listFailed", ex.Message));
+            Report(Localizer.Format("ftp.client.listFailed", ex.Message), failed: true);
         }
         finally { Busy = false; }
     }
@@ -111,7 +111,7 @@ public abstract class FtpPaneViewModel : LocalizedObject
             AuditLog.Action($"FTP 页面删除 {done} 项 · {Title}");
             Report(Localizer.Format("ftp.client.deleted", done));
         }
-        catch (Exception ex) { Report(Localizer.Format("ftp.client.deleteFailed", done, ex.Message)); }
+        catch (Exception ex) { Report(Localizer.Format("ftp.client.deleteFailed", done, ex.Message), failed: true); }
         finally { Busy = false; }
         await RefreshAsync();
     }
@@ -121,7 +121,7 @@ public abstract class FtpPaneViewModel : LocalizedObject
         if (Busy) return;
         Busy = true;
         try { await change(); Report(done); }
-        catch (Exception ex) { Report(Localizer.Format(failedKey, ex.Message)); }
+        catch (Exception ex) { Report(Localizer.Format(failedKey, ex.Message), failed: true); }
         finally { Busy = false; }
         await RefreshAsync();
     }
@@ -136,7 +136,7 @@ public abstract class FtpPaneViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         ShowCrumbs();
-        foreach (var row in Entries) row.RaiseAllPropertiesChanged();
+        foreach (var row in Entries.ToList()) row.RaiseAllPropertiesChanged();
     }
 }
 

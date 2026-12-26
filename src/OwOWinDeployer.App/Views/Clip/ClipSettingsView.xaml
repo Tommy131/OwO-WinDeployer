@@ -10,15 +10,15 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,14,0">
               <TextBlock Text="{DynamicResource S.clip.settings.deviceName}" Style="{StaticResource FieldLabel}" />
-              <TextBox Text="{Binding DeviceName}" Style="{StaticResource ToolField}" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.deviceName}" Text="{Binding DeviceName}" Style="{StaticResource ToolField}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0,0,14,0">
               <TextBlock Text="{DynamicResource S.clip.settings.port}" Style="{StaticResource FieldLabel}" />
-              <TextBox Text="{Binding PortText}" Style="{StaticResource ToolField}" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.port}" Text="{Binding PortText}" Style="{StaticResource ToolField}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Margin="0">
               <TextBlock Text="{DynamicResource S.clip.settings.discoveryPort}" Style="{StaticResource FieldLabel}" />
-              <TextBox Text="{Binding DiscoveryPortText}" Style="{StaticResource ToolField}" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.discoveryPort}" Text="{Binding DiscoveryPortText}" Style="{StaticResource ToolField}" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -39,11 +39,11 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,14,0">
               <TextBlock Text="{DynamicResource S.clip.settings.historyLimit}" Style="{StaticResource FieldLabel}" />
-              <TextBox Text="{Binding HistoryLimitText}" Style="{StaticResource ToolField}" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.historyLimit}" Text="{Binding HistoryLimitText}" Style="{StaticResource ToolField}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0">
               <TextBlock Text="{DynamicResource S.clip.settings.maxImageMb}" Style="{StaticResource FieldLabel}" />
-              <TextBox Text="{Binding MaxImageMbText}" Style="{StaticResource ToolField}" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.maxImageMb}" Text="{Binding MaxImageMbText}" Style="{StaticResource ToolField}" />
             </StackPanel>
           </Grid>
           <TextBlock Text="{Binding CapInfo}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" TextWrapping="Wrap" />

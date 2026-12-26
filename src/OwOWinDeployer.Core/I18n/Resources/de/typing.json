@@ -1,6 +1,7 @@
 {
   "typing.title": "Tipptest",
   "typing.subtitle": "Text abtippen; die Zeit läuft ab der ersten Taste.",
+  "typing.snackHint": "Jeder abgeschlossene Test bringt dem aktiven Tier 1 Snack (Bestwert je Sprache und Dauer).",
   "typing.language": "Testsprache",
   "typing.duration": "Dauer",
   "typing.time": "Restzeit",

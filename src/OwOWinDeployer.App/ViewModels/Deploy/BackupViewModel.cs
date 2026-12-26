@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using Microsoft.Win32;
+using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.Core;
 using OwOWinDeployer.Core.Backup;
 using OwOWinDeployer.Core.Config;
@@ -20,7 +21,8 @@ public enum BackupScreen { Home, Pick, Where, Done, Archives, Preview, Restored 
 public sealed class BackupViewModel : LocalizedObject
 {
     public static string SettingsFile => Path.Combine(SettingsStore.Folder, "backup.json");
-    private static string UndoFolder => Path.Combine(SettingsStore.Folder, "restore-undo");
+    private static string DataFolder => SettingsStore.Folder;
+    private static string UndoFolder => PendingRestore.UndoFolder(DataFolder);
 
     private Catalog? _catalog;
     private PathResolver _resolver = new(new Dictionary<string, string>());
@@ -60,6 +62,7 @@ public sealed class BackupViewModel : LocalizedObject
     public RelayCommand UndoCommand { get; }
     public RelayCommand InstructionsCommand { get; }
     public RelayCommand LegacyCommand { get; }
+    public RelayCommand RestartCommand { get; }
 
     public BackupViewModel()
     {
@@ -93,7 +96,8 @@ public sealed class BackupViewModel : LocalizedObject
         BrowseArchiveCommand = new RelayCommand(async _ => await BrowseArchiveAsync(), Idle);
         LocateCommand = new RelayCommand(async p => await LocateAsync((RestoreRow)p!), Idle);
         StartRestoreCommand = new RelayCommand(async _ => await RunRestoreAsync(), _ => !IsBusy && Items.Any(i => i.IsChecked));
-        UndoCommand = new RelayCommand(async _ => await UndoAsync(), _ => !IsBusy && LastUndo is not null);
+        UndoCommand = new RelayCommand(async _ => await UndoAsync(), _ => !IsBusy && CanUndo);
+        RestartCommand = new RelayCommand(_ => (Application.Current.MainWindow as MainWindow)?.RestartToApply(), Idle);
         InstructionsCommand = new RelayCommand(_ => new AgentInstructionsWindow { Owner = Application.Current.MainWindow }.ShowDialog());
         LegacyCommand = new RelayCommand(async _ => await ApplyLegacyAsync(), Idle);
         _ = LoadScheduleStateAsync();
@@ -105,9 +109,10 @@ public sealed class BackupViewModel : LocalizedObject
         _resolver = resolver;
         _repoRoot = repoRoot;
         _catalogDir = catalogDir;
-        _tokens = PathTokens.ForMachine(resolver);
+        _tokens = PathTokens.ForMachine(resolver, DataFolder);
         _recipes = RecipeList.Load(catalogDir);
         _settings = BackupSettings.Load(SettingsFile);
+        RefreshUndo();
         OnPropertyChanged(string.Empty);
     }
 
@@ -210,7 +215,7 @@ public sealed class BackupViewModel : LocalizedObject
         _includeSecrets = false;
         OnPropertyChanged(nameof(IncludeSecrets));
         Screen = BackupScreen.Pick;
-        Fill(await Task.Run(() => BackupRunner.Scan(_recipes, _settings.Custom, _tokens)));
+        Fill(await Task.Run(() => AppData.Scan(DataFolder).Concat(BackupRunner.Scan(_recipes, _settings.Custom, _tokens)).ToList()));
     });
 
     private void Fill(IReadOnlyList<Collected> found)
@@ -222,7 +227,7 @@ public sealed class BackupViewModel : LocalizedObject
             var row = new BackupPickRow
             {
                 Found = f,
-                Group = Localizer.T("backup.group." + (f.Recipe?.Group ?? "custom")),
+                Group = AppData.IsApp(f.Source) ? "OwO! Win Deployer" : Localizer.T("backup.group." + (f.Recipe?.Group ?? "custom")),
                 IncludeSecrets = IncludeSecrets,
                 Changed = () => { CommandManager.InvalidateRequerySuggested(); OnPropertyChanged(nameof(ConfirmText)); },
             };
@@ -394,12 +399,20 @@ public sealed class BackupViewModel : LocalizedObject
         SaveSettings();
         Notes.Clear();
         var sources = Picks.Where(p => p.IsChecked).Select(p => p.Found).ToList();
+        // The pets are saved now and then: what happened just now goes into the backup too.
+        if (sources.Any(s => s.Source == AppData.Pets)) PetCare.Shared.Save();
         var report = await BackupRunner.RunAsync(_settings, sources, _tokens, _catalog, _resolver, IncludeSecrets, automatic: false);
         _resultFile = report.File;
         ResultText = Localizer.Format("backup.done.summary", report.Manifest.Files.Count, report.Manifest.Software.Count, report.File);
         if (report.Redacted > 0) Notes.Add(Localizer.Format("backup.done.redacted", report.Redacted));
         foreach (var (path, reason) in report.Skipped)
-            Notes.Add(Localizer.Format("backup.done.skipped", path, reason == "tooLarge" ? Localizer.T("backup.tooLarge") : reason));
+            Notes.Add(Localizer.Format("backup.done.skipped", path, reason switch
+            {
+                "tooLarge" => Localizer.T("backup.tooLarge"),
+                "unreadable" => Localizer.T("backup.unreadable"),
+                "appData" => Localizer.T("backup.appData"),
+                _ => reason,
+            }));
         AuditLog.Action($"备份配置：{report.Manifest.Files.Count} 个文件 → {report.File}" + (IncludeSecrets ? "（含密钥）" : ""));
         Screen = BackupScreen.Done;
     });
@@ -503,8 +516,23 @@ public sealed class BackupViewModel : LocalizedObject
         if (file != _archive) _moved.Clear();
         _archive = file;
         _manifest = await Task.Run(() => BackupWriter.ReadManifest(file));
-        var plan = await Task.Run(() => Restore.Plan(file, _recipes, _tokens, _moved));
+        var plan = await Task.Run(() => Restore.Plan(file, _recipes, _tokens, _moved).Where(i => !AppData.IsApp(i.Source)).ToList());
+        var own = await Task.Run(() => AppRestore.Plan(file, DataFolder));
         Items.Clear();
+        foreach (var group in own)
+            Items.Add(new RestoreRow
+            {
+                Name = "OwO! Win Deployer",
+                App = group,
+                WithoutSecrets = !_manifest.IncludesSecrets,
+                Changed = () => CommandManager.InvalidateRequerySuggested(),
+                Item = new RestoreItem
+                {
+                    Source = group.Group, StoredPath = "", Target = DataFolder, Status = group.Status,
+                    Selected = group.Status is RestoreStatus.New or RestoreStatus.Changed,
+                    BackupTime = group.BackupTime, LocalTime = group.LocalTime,
+                },
+            });
         foreach (var item in plan.OrderBy(i => i.Status == RestoreStatus.Same))
             Items.Add(new RestoreRow { Item = item, Name = SourceName(item.Source), Changed = () => CommandManager.InvalidateRequerySuggested() });
         InstallExtensions = _manifest.Extensions.Count > 0;
@@ -557,24 +585,54 @@ public sealed class BackupViewModel : LocalizedObject
     }
 
     private string? _lastUndo;
-    private string? LastUndo => _lastUndo ??= Directory.Exists(UndoFolder)
-        ? new DirectoryInfo(UndoFolder).GetFiles("undo-*.zip").OrderByDescending(f => f.Name).FirstOrDefault()?.FullName
-        : null;
-    public bool CanUndo => LastUndo is not null;
+    private bool _restorePending, _anyPending;
+
+    /// <summary>Something of the app's own data waits for a restart.</summary>
+    public bool HasPending => _anyPending;
+    public bool CanUndo => _restorePending || _lastUndo is not null;
+
+    private void RefreshUndo()
+    {
+        var (_, consumes, restores) = PendingRestore.Info(DataFolder);
+        (_restorePending, _anyPending) = (restores, PendingRestore.Exists(DataFolder));
+        _lastUndo = Directory.Exists(UndoFolder)
+            ? new DirectoryInfo(UndoFolder).GetFiles("undo-*.zip").Where(f => !consumes.Contains(f.Name)).OrderByDescending(f => f.Name).FirstOrDefault()?.FullName
+            : null;
+        OnPropertyChanged(nameof(HasPending));
+        OnPropertyChanged(nameof(CanUndo));
+        CommandManager.InvalidateRequerySuggested();
+    }
 
     private Task RunRestoreAsync()
     {
         var chosen = Items.Where(i => i.IsChecked).ToList();
+        var own = chosen.Where(i => i.App is not null).Select(i => i.App!).ToList();
+        var keepPetSave = false;
+        if (AppRestore.PetConflict(own.FirstOrDefault(g => g.Group == AppData.Pets), DataFolder) is { } pets)
+        {
+            var answer = Dialogs.Choose(Localizer.Format("backup.pets.conflict", Describe(pets.Local), Describe(pets.Backup)),
+                Localizer.T("backup.pets.conflict.title"), MessageBoxImage.Question,
+                new DialogChoice(Localizer.T("backup.pets.keep"), IsDefault: true),
+                new DialogChoice(Localizer.T("backup.pets.use"), IsDanger: true),
+                new DialogChoice(Localizer.T("common.cancel"), IsCancel: true));
+            if (answer is not (0 or 1)) return Task.CompletedTask;
+            keepPetSave = answer == 0;
+        }
         var overwrite = chosen.Count(i => i.Item.Status == RestoreStatus.Changed);
         if (!Dialogs.ConfirmDanger(Localizer.Format("backup.restore.confirm", chosen.Count, overwrite), Localizer.T("backup.restore.title"), Localizer.T("backup.restore.start"))) return Task.CompletedTask;
 
         return BusyAsync(async () =>
         {
             Notes.Clear();
-            var plan = Items.Select(i => i.Item).ToList();
+            var plan = Items.Where(i => i.App is null).Select(i => i.Item).ToList();
             var report = await Task.Run(() => Restore.Apply(plan, UndoFolder));
-            _lastUndo = report.UndoFile;
-            OnPropertyChanged(nameof(CanUndo));
+            var waiting = await Task.Run(() => AppRestore.ToStage(own, DataFolder, keepPetSave, AppRestore.OtherComputer(_manifest)));
+            if (waiting.Count > 0)
+            {
+                PendingRestore.Stage(DataFolder, waiting, link: report.UndoFile is { } undo ? Path.GetFileName(undo) : null);
+                Notes.Add(Localizer.Format("backup.restored.pending", waiting.Count(w => w.Content is not null)));
+            }
+            RefreshUndo();
             foreach (var path in report.NeedSecrets) Notes.Add(Localizer.Format("backup.restored.secrets", path));
             foreach (var (path, reason) in report.Failed) Notes.Add(Localizer.Format("backup.restored.failed", path, reason));
 
@@ -614,19 +672,45 @@ public sealed class BackupViewModel : LocalizedObject
         ProfileSaved?.Invoke(name);
     }
 
+    private static string Describe(PetSaveSummary save)
+    {
+        var pets = save.Days < 0 ? Localizer.T("backup.unreadable")
+            : Localizer.Format("backup.pets.summary", string.Join(", ", save.Pets.Select(p => $"{p.Name} Lv.{p.Level}")), save.Days);
+        return $"{pets} · {save.Saved.ToLocalTime():g}";
+    }
+
     private Task UndoAsync()
     {
-        var file = LastUndo;
-        if (file is null || !Dialogs.ConfirmDanger(Localizer.T("backup.undo.confirm"), Localizer.T("backup.undo"), Localizer.T("common.undo"))) return Task.CompletedTask;
+        var waiting = PendingRestore.Info(DataFolder);
+        var file = _lastUndo;
+        if (!CanUndo || !Dialogs.ConfirmDanger(Localizer.T(waiting.Restores ? "backup.undo.pending" : "backup.undo.confirm"),
+            Localizer.T("backup.undo"), Localizer.T("common.undo"))) return Task.CompletedTask;
         return BusyAsync(async () =>
         {
-            var failed = await Task.Run(() => Restore.Undo(file));
-            if (failed.Count == 0) File.Delete(file);
-            _lastUndo = null;
-            OnPropertyChanged(nameof(CanUndo));
+            var failed = new List<(string Path, string Reason)>();
+            var later = new List<PendingFile>();
+            // Before the restart nothing of the app's own has changed: it only stops waiting.
+            if (waiting.Restores) PendingRestore.Discard(DataFolder);
+            foreach (var undo in waiting.Restores ? waiting.Links.Select(l => Path.Combine(UndoFolder, Path.GetFileName(l))).Where(File.Exists) : new[] { file! })
+            {
+                var deferred = new List<PendingFile>();
+                var problems = await Task.Run(() => Restore.Undo(undo, (path, content) =>
+                {
+                    if (!_tokens.InAppData(path)) return false;
+                    deferred.Add(new PendingFile(Path.GetRelativePath(DataFolder, path), content, Exact: true));
+                    return true;
+                }));
+                failed.AddRange(problems);
+                // The app's own files go back at the next start; the undo file stays until then.
+                if (deferred.Count > 0) PendingRestore.Stage(DataFolder, deferred, consume: Path.GetFileName(undo));
+                else if (problems.Count == 0) File.Delete(undo);
+                later.AddRange(deferred);
+            }
+            RefreshUndo();
             AuditLog.Action("撤销了上一次配置恢复");
-            Dialogs.Show(failed.Count == 0 ? Localizer.T("backup.undo.done") : string.Join("\n", failed.Select(f => $"{f.Path}: {f.Reason}")),
-                Localizer.T("backup.undo"), MessageBoxButton.OK, failed.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            var message = failed.Count > 0 ? string.Join("\n", failed.Select(f => $"{f.Path}: {f.Reason}"))
+                : Localizer.T(later.Count > 0 ? "backup.undo.restart" : "backup.undo.done");
+            Dialogs.Show(message, Localizer.T("backup.undo"), MessageBoxButton.OK, failed.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         });
     }
 

@@ -80,7 +80,7 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         foreach (var f in findings)
         {
             var tag = f.Level switch { HealthLevel.Error => "✗", HealthLevel.Warn => "!", _ => "✓" };
-            Append($"{tag} {f.Title} — {f.Detail.Replace("\n", "；")}");
+            Append($"{tag} {f.Title} — {f.Detail.Replace("\n", Localizer.T("common.listSep"))}");
             if (f.Fix != null) Append($"    → {f.Fix}");
         }
         Append(Localizer.Format("advtools.doctor.done", findings.Count(f => f.Level == HealthLevel.Error), findings.Count(f => f.Level == HealthLevel.Warn)));

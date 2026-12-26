@@ -5,10 +5,12 @@ public readonly record struct Measure(long Bytes, int Files)
     public static Measure operator +(Measure a, Measure b) => new(a.Bytes + b.Bytes, a.Files + b.Files);
 }
 
-public readonly record struct DeleteResult(long Freed, int Deleted, int Skipped)
+public readonly record struct DeleteResult(long Freed, int Deleted, int Skipped, int Denied = 0, int InUse = 0)
 {
+    public DeleteResult(long Freed, int Deleted, int Skipped) : this(Freed, Deleted, Skipped, 0, 0) { }
+
     public static DeleteResult operator +(DeleteResult a, DeleteResult b)
-        => new(a.Freed + b.Freed, a.Deleted + b.Deleted, a.Skipped + b.Skipped);
+        => new(a.Freed + b.Freed, a.Deleted + b.Deleted, a.Skipped + b.Skipped, a.Denied + b.Denied, a.InUse + b.InUse);
 }
 
 /// <summary>Which files of a cache folder count. <paramref name="CutoffUtc"/>: files created or written after it
@@ -123,7 +125,8 @@ public static class SafeFs
             if ((dir.Attributes & FileAttributes.ReadOnly) != 0) dir.Attributes &= ~FileAttributes.ReadOnly;
             dir.Delete(recursive: false);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { total += new DeleteResult(0, 0, 1); }
+        catch (UnauthorizedAccessException) { total += new DeleteResult(0, 0, 1, Denied: 1, InUse: 0); }
+        catch (IOException) { total += new DeleteResult(0, 0, 1, Denied: 0, InUse: 1); }
         return total;
     }
 
@@ -136,7 +139,8 @@ public static class SafeFs
             file.Delete();
             return new(size, 1, 0);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(0, 0, 1); }
+        catch (UnauthorizedAccessException) { return new(0, 0, 1, Denied: 1, InUse: 0); }
+        catch (IOException) { return new(0, 0, 1, Denied: 0, InUse: 1); }
     }
 
     private static bool Excluded(FileFilter filter, string name)

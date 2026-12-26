@@ -4,11 +4,14 @@ namespace OwOWinDeployer.Core.Backup;
 public sealed class BackupManifest
 {
     public const int CurrentSchema = 1;
+    /// <summary>Version of the app's own data inside a backup. A newer one is not restored.</summary>
+    public const int CurrentAppFormat = 1;
 
     public int Schema { get; set; } = CurrentSchema;
     public string Machine { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     public bool IncludesSecrets { get; set; }
+    public int AppFormat { get; set; }
     public List<BackupFile> Files { get; set; } = new();
     public List<BackupLink> Links { get; set; } = new();
     public List<ExtensionList> Extensions { get; set; } = new();
@@ -29,6 +32,8 @@ public sealed class BackupFile
     public string Source { get; set; } = "";
     public long Size { get; set; }
     public bool Redacted { get; set; }
+    /// <summary>When the file had last been changed (UTC). Not in backups of earlier versions.</summary>
+    public DateTime? Modified { get; set; }
     /// <summary>Set when the entry holds only these top-level keys of the JSON file at <see cref="Path"/>.</summary>
     public List<string>? Keys { get; set; }
 }

@@ -9,7 +9,7 @@ namespace OwOWinDeployer.App.ViewModels.Net;
 public sealed class PerfTestViewModel : NetToolViewModel
 {
     private const int HistoryLen = 30;
-    private readonly System.Windows.Threading.Dispatcher _disp = Application.Current.Dispatcher;
+    private readonly System.Windows.Threading.Dispatcher _disp = Application.Current?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher;
     private readonly PerfTester _tester = new();
 
     private readonly List<double> _sendPkt = new();

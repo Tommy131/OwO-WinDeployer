@@ -37,5 +37,10 @@
   "common.replace": "Replace",
   "common.continue": "Continue",
   "common.allow": "Allow",
-  "common.allowAnyway": "Allow anyway"
+  "common.allowAnyway": "Allow anyway",
+  "common.relaunchAdmin": "Relaunch as administrator",
+  "common.labelled": "{0}: {1}",
+  "common.paren": "{0} ({1})",
+  "common.listSep": "; ",
+  "common.nameSep": ", "
 }

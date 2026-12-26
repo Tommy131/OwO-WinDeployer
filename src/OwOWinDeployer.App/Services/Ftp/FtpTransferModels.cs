@@ -1,4 +1,5 @@
 using System.IO;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
@@ -43,6 +44,10 @@ public sealed record FtpTransferRequest(
     /// <summary>The connected server on either side; <see cref="Guid.Empty"/> is this computer.</summary>
     public Guid SourceServer { get; init; }
     public Guid DestinationServer { get; init; }
+    /// <summary>When the source file was last changed, where that is known; shown when the destination exists.</summary>
+    public DateTime? SourceModified { get; init; }
+    /// <summary>Whether what arrived of a broken transfer is kept, to continue from there next time.</summary>
+    public bool Resumable { get; init; } = true;
     /// <summary>Name of the destination server for display.</summary>
     public string DestinationName { get; init; } = "";
 }
@@ -168,6 +173,21 @@ public interface IFtpTransferSession : IFtpRemoteFiles
     Task UploadAsync(string localPath, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken);
 }
 
+/// <summary>What has to be unchanged for a partial copy of a file to still be its beginning.</summary>
+public sealed record FtpFileStamp(long Size, DateTime ModifiedUtc);
+
+/// <summary>A session that can continue a file where an earlier transfer stopped.</summary>
+public interface IFtpResumableSession : IFtpTransferSession
+{
+    /// <summary>Null when the server does not tell size and time, so nothing can be continued.</summary>
+    Task<FtpFileStamp?> GetStampAsync(string remotePath, CancellationToken cancellationToken);
+    Task<long?> GetFileSizeAsync(string remotePath, CancellationToken cancellationToken);
+    /// <summary>Continue <paramref name="localPath"/> from <paramref name="offset"/>. False: the server cannot.</summary>
+    Task<bool> ResumeDownloadAsync(string remotePath, string localPath, long offset, IProgress<long>? progress, CancellationToken cancellationToken);
+    /// <summary>Continue <paramref name="remotePath"/>, which holds the first <paramref name="offset"/> bytes. False: the server cannot.</summary>
+    Task<bool> ResumeUploadAsync(string localPath, string remotePath, long offset, IProgress<long>? progress, CancellationToken cancellationToken);
+}
+
 public interface IFtpDirectorySessionFactory
 {
     Task<IFtpDirectorySession> ConnectAsync(FtpConnectionSnapshot connection, CancellationToken cancellationToken);
@@ -201,7 +221,7 @@ public enum FtpConflictPolicy
 public sealed class FtpDestinationExistsException : IOException
 {
     public FtpDestinationExistsException(string remotePath)
-        : base($"The destination file already exists: {remotePath}") => RemotePath = remotePath;
+        : base(Localizer.Format("ftp.error.exists", remotePath)) => RemotePath = remotePath;
 
     public string RemotePath { get; }
 }
@@ -214,7 +234,7 @@ public sealed class FtpRangeNotSupportedException : IOException
 public sealed class FtpUploadCleanupException : IOException
 {
     public FtpUploadCleanupException(string remotePath, Exception innerException)
-        : base($"The upload did not finish, and the partial remote file could not be removed: {remotePath}", innerException)
+        : base(Localizer.Format("ftp.error.cleanup", remotePath), innerException)
         => RemotePath = remotePath;
 
     public string RemotePath { get; }

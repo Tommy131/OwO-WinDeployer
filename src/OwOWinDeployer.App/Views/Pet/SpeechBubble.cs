@@ -37,6 +37,8 @@ public sealed class SpeechBubble : StackPanel
         if (words.Length == 0) return;
         _words.Text = words;
         Visibility = Visibility.Visible;
+        _words.InvalidateMeasure();
+        InvalidateMeasure();
         Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var x = Math.Clamp(head.X - DesiredSize.Width / 2, 0, Math.Max(0, width - DesiredSize.Width));
         Canvas.SetLeft(this, x);

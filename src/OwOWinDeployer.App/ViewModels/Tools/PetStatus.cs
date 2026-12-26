@@ -27,17 +27,25 @@ public sealed record DiaryNote(string Text, Snack? Snack = null, string Symbol =
     public bool HasSymbol => Symbol.Length > 0;
 }
 
-/// <summary>One day in the diary.</summary>
-/// <param name="Thought">What goes through its head right now; only on the page of today.</param>
-public sealed record DiaryPage(DateOnly Day, DiaryNote? Thought, IReadOnlyList<DiaryNote> Notes)
+/// <summary>One day (or one paginated sheet of a day) in the diary.</summary>
+/// <param name="Thought">What goes through its head right now; only on the first sheet of today.</param>
+public sealed record DiaryPage(DateOnly Day, DiaryNote? Thought, IReadOnlyList<DiaryNote> Notes, int Part = 0)
 {
-    public string Date => Day.ToString("M", System.Globalization.CultureInfo.GetCultureInfo(Localizer.Current));
+    public string Date
+    {
+        get
+        {
+            var date = Day.ToString("M", System.Globalization.CultureInfo.GetCultureInfo(Localizer.Current));
+            if (Part <= 1) return date;
+            return Localizer.Format("pets.diary.datePart", date, Part);
+        }
+    }
     public string Weekday => Day.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo(Localizer.Current));
     public bool HasThought => Thought != null;
-    public bool Says(DiaryPage other) => Day == other.Day && Thought == other.Thought && Notes.SequenceEqual(other.Notes);
+    public bool Says(DiaryPage other) => Day == other.Day && Part == other.Part && Thought == other.Thought && Notes.SequenceEqual(other.Notes);
 }
 
-/// <summary>The diary of a pet, a page for each day, written by the pet itself.</summary>
+/// <summary>The diary of a pet, paginated to fit the page height, written by the pet itself.</summary>
 public sealed class PetJournal : ObservableObject
 {
     private IReadOnlyList<DiaryPage> _pages = Array.Empty<DiaryPage>();
@@ -57,6 +65,21 @@ public sealed class PetJournal : ObservableObject
     public string PlaceText => Localizer.Format("pets.journal.page", Number, Count);
     public string PlaceShort => $"{Number} / {Count}";
     public bool IsOpen => _pages.Count > 0;
+    public IReadOnlyList<DateOnly> AvailableDays => _pages.Select(p => p.Day).Distinct().OrderBy(d => d).ToList();
+
+    public void JumpToDay(DateOnly day)
+    {
+        for (var i = 0; i < _pages.Count; i++)
+        {
+            if (_pages[i].Day == day)
+            {
+                if (i == _at) return;
+                _at = i;
+                Raise(page: true);
+                return;
+            }
+        }
+    }
 
     private void Turn(int by)
     {
@@ -70,10 +93,31 @@ public sealed class PetJournal : ObservableObject
     public void Write(IReadOnlyList<DiaryPage> pages)
     {
         if (pages.Count == _pages.Count && pages.Zip(_pages).All(p => p.First.Says(p.Second))) return;
-        var atEnd = _at >= _pages.Count - 1;
+        var atEnd = _pages.Count == 0 || _at >= _pages.Count - 1;
         var before = Page;
         _pages = pages;
-        _at = atEnd ? Math.Max(0, pages.Count - 1) : Math.Min(_at, Math.Max(0, pages.Count - 1));
+        if (atEnd)
+        {
+            _at = Math.Max(0, pages.Count - 1);
+        }
+        else if (before != null)
+        {
+            var exact = -1;
+            var sameDay = -1;
+            for (var i = 0; i < pages.Count; i++)
+            {
+                if (pages[i].Day == before.Day)
+                {
+                    if (sameDay < 0) sameDay = i;
+                    if (pages[i].Part == before.Part) { exact = i; break; }
+                }
+            }
+            _at = exact >= 0 ? exact : sameDay >= 0 ? sameDay : Math.Min(_at, Math.Max(0, pages.Count - 1));
+        }
+        else
+        {
+            _at = 0;
+        }
         Raise(page: before == null || Page == null || !Page.Says(before));
     }
 
@@ -97,7 +141,7 @@ public sealed class PetStatus : ObservableObject
     }
 
     public PetDesign Design { get; }
-    public string Name => Design.Name;
+    public string Name => _care.DisplayName(Design);
     /// <summary>The picture for food in general.</summary>
     public Snack Food => Design.Menu[0];
     public string Habit => Design.Habit;
@@ -138,20 +182,40 @@ public sealed class PetStatus : ObservableObject
         FedText = Word("fed", fed, PetCare.Wants, 75, PetCare.Full);
         WateredText = Word("watered", watered, PetCare.Wants, 75, PetCare.Full);
         MoodText = Word("mood", mood, PetCare.Glum, 72);
-        FedTip = Tip("fed", fed, PetCare.Meal);
+        var mealPortion = Snacks.Nutrition(Food).Fullness is > 0 and var f ? f : PetCare.Meal;
+        FedTip = Tip("fed", fed, mealPortion);
         WateredTip = Tip("watered", watered, PetCare.Glass);
         MoodTip = Localizer.Format("pets.tip.mood", Localizer.T("pets.mood"), Mood, PetCare.UsualMood) + "\n" + Localizer.T(fed < PetCare.Wants || watered < PetCare.Wants ? "pets.tip.moodMissing" : "pets.tip.moodBetter");
         Occasion = fed < PetCare.Wants && fed <= watered ? "hungry" : watered < PetCare.Wants ? "thirsty" : "hello";
 
         var stage = PetCare.StageOf(record.Bond);
-        BondText = NameOf(stage);
+        var level = PetCare.LevelOf(record.Bond);
+        var toNext = PetCare.ToNextLevel(record.Bond);
+        BondText = $"Lv.{level} · {NameOf(stage)}";
         BondHint = Localizer.T($"pets.bond.{stage.ToString().ToLowerInvariant()}.hint");
         BondShare = Math.Round(100 * PetCare.StageShare(record.Bond));
-        BondNext = stage == BondStage.Inseparable ? Localizer.T("pets.bond.top") : Localizer.Format("pets.bond.next", NameOf(stage + 1));
+        BondNext = level >= PetCare.Levels.Length
+            ? Localizer.T("pets.bond.top")
+            : $"{Localizer.T("pets.bond.room")}: {toNext:0.##}";
         var steps = Enum.GetValues<BondStage>().Select(s => new BondStep(NameOf(s), s <= stage, s == BondStage.Inseparable)).ToList();
         if (!steps.SequenceEqual(BondSteps)) { BondSteps = steps; OnPropertyChanged(nameof(BondSteps)); }
         var tastes = Design.Menu.Select(s => new PetTasteNote(s, record.Tasted.Contains(s) ? Design.TasteOf(s) : null)).ToList();
         if (!tastes.SequenceEqual(Tastes)) { Tastes = tastes; OnPropertyChanged(nameof(Tastes)); }
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(JournalTitle));
+        Journal.Write(Pages(record, fed, watered, mood));
+    }
+
+    private double _pageHeight = double.PositiveInfinity;
+    private Func<DiaryNote, double>? _measureNote;
+
+    /// <summary>Configure fixed-height layout pagination; reflows immediately when font/size/language changes.</summary>
+    public void SetPagination(double pageHeight, Func<DiaryNote, double> measureNote)
+    {
+        _pageHeight = pageHeight;
+        _measureNote = measureNote;
+        var record = _care.Household.Pets.GetValueOrDefault(Design.Id) ?? new PetRecord();
+        var (fed, watered, mood) = _care.Feelings(Design.Id, DateTime.UtcNow);
         Journal.Write(Pages(record, fed, watered, mood));
     }
 
@@ -159,10 +223,52 @@ public sealed class PetStatus : ObservableObject
     {
         if (record.MetOn == null) return Array.Empty<DiaryPage>();
         var today = DateOnly.FromDateTime(DateTime.Now);
-        var thought = record.RestingSince != null ? "Resting" : fed < PetCare.Wants && fed <= watered ? "Hungry" : watered < PetCare.Wants ? "Thirsty" : mood < 45 ? "Glum" : mood >= 72 ? "Happy" : "Fine";
-        var pages = record.Diary.Where(d => d.Day < today).GroupBy(d => d.Day).OrderBy(g => g.Key).Select(g => new DiaryPage(g.Key, null, g.Select(Note).ToList())).ToList();
-        pages.Add(new DiaryPage(today, new DiaryNote(Design.Diary("thought" + thought), thought switch { "Hungry" => Design.Menu[0], "Thirsty" => Snack.Water, _ => null },
-            thought switch { "Resting" => "☾", "Glum" => "☁", "Happy" => "♥", "Fine" => "☀", _ => "" }), record.Diary.Where(d => d.Day >= today).Select(Note).ToList()));
+        var thoughtKey = record.RestingSince != null ? "Resting" : fed < PetCare.Wants && fed <= watered ? "Hungry" : watered < PetCare.Wants ? "Thirsty" : mood < 45 ? "Glum" : mood >= 72 ? "Happy" : "Fine";
+        var todayThought = new DiaryNote(Design.Diary("thought" + thoughtKey), thoughtKey switch { "Hungry" => Design.Menu[0], "Thirsty" => Snack.Water, _ => null },
+            thoughtKey switch { "Resting" => "☾", "Glum" => "☁", "Happy" => "♥", "Fine" => "☀", _ => "" });
+
+        var allEntries = _care.AllDiary(Design.Id);
+        var pastDays = allEntries.Where(d => d.Day < today).GroupBy(d => d.Day).OrderBy(g => g.Key)
+            .Select(g => (Day: g.Key, Thought: (DiaryNote?)null, Notes: (IReadOnlyList<DiaryNote>)g.Select(Note).ToList()))
+            .ToList();
+        var todayNotes = allEntries.Where(d => d.Day >= today).Select(Note).ToList();
+        var rawDays = pastDays.Append((Day: today, Thought: (DiaryNote?)todayThought, Notes: (IReadOnlyList<DiaryNote>)todayNotes)).ToList();
+
+        if (double.IsInfinity(_pageHeight) || _measureNote == null || _pageHeight <= 0)
+            return rawDays.Select(d => new DiaryPage(d.Day, d.Thought, d.Notes)).ToList();
+
+        var pages = new List<DiaryPage>();
+        foreach (var (day, thought, notes) in rawDays)
+        {
+            if (notes.Count == 0)
+            {
+                pages.Add(new DiaryPage(day, thought, Array.Empty<DiaryNote>()));
+                continue;
+            }
+            var chunks = new List<(DiaryNote? Thought, List<DiaryNote> Notes)>();
+            var used = thought != null ? _measureNote(thought) + 30 : 0;
+            var currentThought = thought;
+            var chunk = new List<DiaryNote>();
+            foreach (var note in notes)
+            {
+                var h = _measureNote(note);
+                if ((chunk.Count > 0 || currentThought != null) && used + h > _pageHeight && chunk.Count > 0)
+                {
+                    chunks.Add((currentThought, chunk));
+                    currentThought = null;
+                    chunk = new List<DiaryNote>();
+                    used = 0;
+                }
+                chunk.Add(note);
+                used += h;
+            }
+            if (chunk.Count > 0 || currentThought != null) chunks.Add((currentThought, chunk));
+            if (chunks.Count == 1)
+                pages.Add(new DiaryPage(day, chunks[0].Thought, chunks[0].Notes, Part: 0));
+            else
+                for (var i = 0; i < chunks.Count; i++)
+                    pages.Add(new DiaryPage(day, chunks[i].Thought, chunks[i].Notes, Part: i + 1));
+        }
         return pages;
     }
 
@@ -180,21 +286,31 @@ public sealed class PetStatus : ObservableObject
         switch (entry.Kind)
         {
             case DiaryKind.Loves or DiaryKind.Dislikes when Enum.TryParse<Snack>(entry.Detail, out var snack):
-                return new(Design.Diary(entry.Kind == DiaryKind.Loves ? "loves" : "dislikes", SnackNames.Of(snack)), snack);
-            case DiaryKind.FirstDrink: return new(Design.Diary("firstDrink"), Snack.Water);
-            case DiaryKind.Bond when Enum.TryParse<BondStage>(entry.Detail, out var stage) && stage > BondStage.New: return new(Design.Diary("bond" + stage), Symbol: "♥");
-            case DiaryKind.Days: return new(Design.Diary("days", entry.Detail), Symbol: "★");
-            case DiaryKind.FirstLift: return new(Design.Diary("firstLift"), Symbol: "!");
-            case DiaryKind.FirstStroke: return new(Design.Diary("firstStroke"), Symbol: "♥");
-            case DiaryKind.Hungry: return new(Design.Diary("hungry"), Food);
-            case DiaryKind.Thirsty: return new(Design.Diary("thirsty"), Snack.Water);
-            case DiaryKind.Glum: return new(Design.Diary("glum"), Symbol: "☁");
-            case DiaryKind.Annoyed: return new(Design.Diary("annoyed"), Symbol: "✖");
-            case DiaryKind.Stuffed: return new(Design.Diary("stuffed"), Food);
-            case DiaryKind.Dizzy: return new(Design.Diary("dizzy"), Symbol: "★");
-            case DiaryKind.Ride: return new(Design.Diary("ride"), Symbol: "♪");
-            case DiaryKind.Typing: return new(Design.Diary("typing", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var keys) ? Speed(keys) : ""), Symbol: "⚡");
-            default: return new(Design.Diary("met"), Symbol: "✿");
+                return new(Design.Diary(entry.Kind == DiaryKind.Loves ? "loves" : "dislikes", SnackNames.Of(snack), entry.Variant), snack);
+            case DiaryKind.FirstTry or DiaryKind.MealGood or DiaryKind.BoredOfFood or DiaryKind.MissedFav when Enum.TryParse<Snack>(entry.Detail, out var food):
+                var foodTopic = entry.Kind switch
+                {
+                    DiaryKind.FirstTry => "firstTry",
+                    DiaryKind.MealGood => "mealGood",
+                    DiaryKind.BoredOfFood => "boredOfFood",
+                    _ => "missedFav",
+                };
+                return new(Design.Diary(foodTopic, SnackNames.Of(food), entry.Variant), food);
+            case DiaryKind.FirstDrink: return new(Design.Diary("firstDrink", "", entry.Variant), Snack.Water);
+            case DiaryKind.Bond when Enum.TryParse<BondStage>(entry.Detail, out var stage) && stage > BondStage.New: return new(Design.Diary("bond" + stage, "", entry.Variant), Symbol: "♥");
+            case DiaryKind.LevelUp: return new(Design.Diary("levelUp", entry.Detail, entry.Variant), Symbol: "▲");
+            case DiaryKind.Days: return new(Design.Diary("days", entry.Detail, entry.Variant), Symbol: "★");
+            case DiaryKind.FirstLift: return new(Design.Diary("firstLift", "", entry.Variant), Symbol: "!");
+            case DiaryKind.FirstStroke: return new(Design.Diary("firstStroke", "", entry.Variant), Symbol: "♥");
+            case DiaryKind.Hungry: return new(Design.Diary("hungry", "", entry.Variant), Food);
+            case DiaryKind.Thirsty: return new(Design.Diary("thirsty", "", entry.Variant), Snack.Water);
+            case DiaryKind.Glum: return new(Design.Diary("glum", "", entry.Variant), Symbol: "☁");
+            case DiaryKind.Annoyed: return new(Design.Diary("annoyed", "", entry.Variant), Symbol: "✖");
+            case DiaryKind.Stuffed: return new(Design.Diary("stuffed", "", entry.Variant), Food);
+            case DiaryKind.Dizzy: return new(Design.Diary("dizzy", "", entry.Variant), Symbol: "★");
+            case DiaryKind.Ride: return new(Design.Diary("ride", "", entry.Variant), Symbol: "♪");
+            case DiaryKind.Typing: return new(Design.Diary("typing", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var keys) ? Speed(keys) : "", entry.Variant), Symbol: "⚡");
+            default: return new(Design.Diary("met", "", entry.Variant), Symbol: "✿");
         }
     }
 
@@ -230,7 +346,26 @@ public sealed class PantryShelf : ObservableObject
     private int _count;
     public int Count { get => _count; private set { if (!Set(ref _count, value)) return; OnPropertyChanged(nameof(CountText)); OnPropertyChanged(nameof(IsEmpty)); } }
     public bool IsEmpty => !IsWater && Count == 0;
-    public string CountText => IsWater ? Localizer.T("pets.pantry.always") : $"× {Count}";
+    public string CountText => IsWater ? Localizer.T("pets.pantry.always") : $"{Count} / {PetCare.MostSnacks}";
+    public string NutritionText
+    {
+        get
+        {
+            if (IsWater) return "";
+            var n = Snacks.Nutrition(Snack);
+            return $"{n.Calories} kcal · +{n.Fullness}%";
+        }
+    }
+    private string _feedFeedback = "";
+    public string FeedFeedback
+    {
+        get => _feedFeedback;
+        private set { if (Set(ref _feedFeedback, value)) OnPropertyChanged(nameof(HasFeedFeedback)); }
+    }
+    public bool HasFeedFeedback => _feedFeedback.Length > 0;
+    public void SetFeedback(string text) => FeedFeedback = text;
+    public void ClearFeedback() => FeedFeedback = "";
+
     private PetTasteNote? _taste;
     /// <summary>What is known of its taste; nothing for water.</summary>
     public PetTasteNote? Taste { get => _taste; private set => Set(ref _taste, value); }

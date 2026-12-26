@@ -108,7 +108,7 @@ public static class Inventory
         return sb.ToString();
     }
 
-    private static string Mb(long kb) => kb > 0 ? (kb / 1024.0).ToString("0.0") : "";
+    private static string Mb(long kb) => kb > 0 ? (kb / 1024.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "";   // a comma would split the CSV column
     private static string Csv(string? s) => s is null ? "" : "\"" + s.Replace("\"", "\"\"") + "\"";
     private static string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
 }

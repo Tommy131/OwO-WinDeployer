@@ -85,6 +85,14 @@ public sealed class RemoteDeployDialog : Window
         AddRow(form, r++, "remote.dir", _dir);
         _cmd = MakeBox("owowindeployer apply --silent");
         AddRow(form, r++, "remote.command", _cmd);
+        System.Windows.Automation.AutomationProperties.SetName(_method, Localizer.T("remote.method"));
+        System.Windows.Automation.AutomationProperties.SetName(_source, Localizer.T("remote.source"));
+        System.Windows.Automation.AutomationProperties.SetName(_host, Localizer.T("remote.host"));
+        System.Windows.Automation.AutomationProperties.SetName(_port, Localizer.T("remote.port"));
+        System.Windows.Automation.AutomationProperties.SetName(_user, Localizer.T("remote.user"));
+        System.Windows.Automation.AutomationProperties.SetName(_pass, Localizer.T("remote.password"));
+        System.Windows.Automation.AutomationProperties.SetName(_dir, Localizer.T("remote.dir"));
+        System.Windows.Automation.AutomationProperties.SetName(_cmd, Localizer.T("remote.command"));
         root.Children.Add(At(form, 1));
 
         _test = MakeButton("remote.test", "MiniButton");
@@ -106,6 +114,7 @@ public sealed class RemoteDeployDialog : Window
             FontFamily = new FontFamily("Consolas"), FontSize = 12,
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
         };
+        System.Windows.Automation.AutomationProperties.SetName(_output, Localizer.T("remote.output"));
         root.Children.Add(At(_output, 3));
 
         Content = root;

@@ -133,7 +133,7 @@
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Margin="3" Cursor="Hand" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                  <Button Margin="3" Cursor="Hand" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                     <Button.Template>
                       <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{DynamicResource PageBg}" CornerRadius="{DynamicResource R.8}" Padding="4,6">

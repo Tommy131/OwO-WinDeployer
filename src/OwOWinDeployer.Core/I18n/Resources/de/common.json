@@ -37,5 +37,10 @@
   "common.replace": "Ersetzen",
   "common.continue": "Fortfahren",
   "common.allow": "Zulassen",
-  "common.allowAnyway": "Trotzdem zulassen"
+  "common.allowAnyway": "Trotzdem zulassen",
+  "common.relaunchAdmin": "Als Administrator neu starten",
+  "common.labelled": "{0}: {1}",
+  "common.paren": "{0} ({1})",
+  "common.listSep": "; ",
+  "common.nameSep": ", "
 }

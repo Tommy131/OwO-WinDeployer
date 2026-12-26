@@ -175,4 +175,37 @@ public class TypingAndQuotaTests
         Assert.DoesNotContain("secret", stored);
         Assert.NotEqual("", stored);
     }
+
+    [Fact]
+    public void ViewModel_RemembersLanguageDuration_AndBestPerDuration()
+    {
+        var s = OwOWinDeployer.App.Services.Infra.SettingsStore.Load();
+        var prevLang = s.TypingLanguage;
+        var prevDur = s.TypingDuration;
+        var prevBest = new Dictionary<string, double>(s.TypingBest);
+        try
+        {
+            s.TypingBest["de:30"] = 88;
+            s.TypingBest["de:120"] = 72;
+            s.TypingLanguage = "de";
+            s.TypingDuration = 0;
+            OwOWinDeployer.App.Services.Infra.SettingsStore.Save(s);
+
+            var vm = new TypingTestViewModel();
+            Assert.Equal(2, vm.LanguageIndex);
+            Assert.Equal(0, vm.LimitIndex);
+            Assert.Equal("88", vm.BestText);
+
+            vm.LimitIndex = 2;
+            Assert.Equal("72", vm.BestText);
+            Assert.Equal(2, OwOWinDeployer.App.Services.Infra.SettingsStore.Load().TypingDuration);
+        }
+        finally
+        {
+            s.TypingLanguage = prevLang;
+            s.TypingDuration = prevDur;
+            s.TypingBest = prevBest;
+            OwOWinDeployer.App.Services.Infra.SettingsStore.Save(s);
+        }
+    }
 }

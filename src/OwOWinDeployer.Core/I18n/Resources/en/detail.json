@@ -47,5 +47,9 @@
   "detail.update": "Check / Update",
   "detail.update.tip": "Update to the latest version",
   "detail.version.latest": "Latest",
-  "detail.version.tip": "Choose the version to install (latest by default)"
+  "detail.version.tip": "Choose the version to install (latest by default)",
+  "detail.moreActions": "More actions",
+  "detail.publisher.huorong": "Beijing Huorong Network Technology Co., Ltd.",
+  "detail.publisher.tencent": "Tencent Technology (Shenzhen) Co., Ltd.",
+  "detail.publisher.netease": "NetEase, Inc."
 }

@@ -54,7 +54,7 @@
               <TextBlock Text="{DynamicResource S.progress.tile.queued}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
-          <Button Margin="6,0,0,0" Padding="8" Cursor="Hand" Command="{Binding ToggleFailedFilterCommand}"
+          <Button AutomationProperties.Name="{DynamicResource S.progress.tile.failed}" AutomationProperties.HelpText="{Binding FailedCount}" Margin="6,0,0,0" Padding="8" Cursor="Hand" Command="{Binding ToggleFailedFilterCommand}"
                   ToolTip="{DynamicResource S.progress.filterFailedTip}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
@@ -140,7 +140,7 @@
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="{Binding StatusGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}"
                                      VerticalAlignment="Center" Margin="0,0,3,0"
-                                     Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}"
+                                     Visibility="{Binding HasStatusGlyph, Converter={StaticResource BoolToVis}}"
                                      Foreground="{Binding ElementName=PillText, Path=Foreground}" />
                           <TextBlock x:Name="PillText" Text="{Binding Status}" FontSize="{DynamicResource Fs.11}"
                                      Foreground="{DynamicResource TextSecondary}" />

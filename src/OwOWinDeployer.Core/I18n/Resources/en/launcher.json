@@ -45,5 +45,6 @@
   "launcher.edit.hint.app": "Full path of an app, file or shortcut.",
   "launcher.edit.hint.url": "A web address, e.g. https://github.com (the https:// may be omitted).",
   "launcher.edit.hint.command": "The command to run, e.g. npm run dev. It starts in the working folder above.",
-  "launcher.empty.title": "Nothing here yet"
+  "launcher.empty.title": "Nothing here yet",
+  "launcher.widget.windowTitle": "Quick launch"
 }

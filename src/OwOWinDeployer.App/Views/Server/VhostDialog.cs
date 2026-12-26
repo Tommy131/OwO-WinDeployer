@@ -32,6 +32,9 @@ public sealed class VhostDialog : Window
         _port = Tb("80");
         OwOWinDeployer.App.Behaviors.InputFilter.SetMode(_port, "portlist");   // digits + separators only
 
+        foreach (var (field, key) in new (Control, string)[] { (_name, "ftp.vhost.nameLabel"), (_port, "ftp.vhost.portLabel"), (_root, "ftp.vhost.docRootLabel"), (_cert, "ftp.vhost.certLabel"), (_key, "ftp.vhost.keyLabel") })
+            System.Windows.Automation.AutomationProperties.SetName(field, Localizer.T(key));
+
         var root = new StackPanel { Margin = new Thickness(20) };
         root.Children.Add(Label(Localizer.T("ftp.vhost.nameLabel")));
         root.Children.Add(_name);
@@ -60,8 +63,8 @@ public sealed class VhostDialog : Window
         var certs = ServerManager.ListCerts(server);
         foreach (var c in certs)
         {
-            if (c.Kind is "证书" or "PFX" or "其他") _cert.Items.Add(c.Path);
-            if (c.Kind is "私钥" or "其他") _key.Items.Add(c.Path);
+            if (c.Kind is CertKind.Certificate or CertKind.Pfx or CertKind.Other) _cert.Items.Add(c.Path);
+            if (c.Kind is CertKind.Key or CertKind.Other) _key.Items.Add(c.Path);
         }
         if (_cert.Items.Count > 0) _cert.SelectedIndex = 0;
         if (_key.Items.Count > 0) _key.SelectedIndex = 0;

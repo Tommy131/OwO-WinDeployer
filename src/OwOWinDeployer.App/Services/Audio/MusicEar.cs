@@ -13,6 +13,7 @@ public sealed class MusicEar
 
     private readonly MusicSense _sense = new();
     private readonly AudioCaptureService _capture;
+    private readonly PlayerWatch _player = new();
     private readonly object _gate = new();
     private Timer? _timer;
     private int _quietLooks;
@@ -66,6 +67,18 @@ public sealed class MusicEar
         }
         finally { Volatile.Write(ref _reading, 0); }
     }
+    /// <summary>What the player does, while listening; no name of what it plays is read for this.</summary>
+    public PlayerSignal? Player => _wanted ? _player.Now : null;
+
+    /// <summary>The player moved on: what was judged or taught for the last song does not fit this one.</summary>
+    public void NewSong()
+    {
+        (_onlyNow, _song) = (null, null);
+        _sense.StartOver();
+        // Only reads a name where it would be read anyway.
+        if (SongMoods.Count > 0 || Clock - _askedAt < AskedFor) _ = ReadSongAsync();
+    }
+
     public Hearing Last => _sense.Last;
     public Feeling LastFeeling => _sense.LastFeeling;
 
@@ -87,6 +100,7 @@ public sealed class MusicEar
         if (!Monitor.TryEnter(_gate, _wanted ? 0 : Timeout.Infinite)) return;
         try
         {
+            if (_wanted) _player.Refresh(); else _player.Stop();
             _quietLooks = _wanted && Sounds() ? 0 : _quietLooks + 1;
             var capture = _wanted && (_quietLooks == 0 || _capturing && _quietLooks < QuietLooksToStop);
             if (capture && (SongMoods.Count > 0 || Clock - _askedAt < AskedFor)) _ = ReadSongAsync();

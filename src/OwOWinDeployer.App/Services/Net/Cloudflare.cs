@@ -195,7 +195,7 @@ public sealed class CloudflareClient
                     }
                 if (!string.IsNullOrWhiteSpace(part)) msgs.Add(part!);
             }
-            error = msgs.Count > 0 ? string.Join("；", msgs) : Localizer.T("cloud.api.callFailed");
+            error = msgs.Count > 0 ? string.Join(Localizer.T("common.listSep"), msgs) : Localizer.T("cloud.api.callFailed");
         }
         else error = Localizer.T("cloud.api.callFailedNoBody");
         return false;

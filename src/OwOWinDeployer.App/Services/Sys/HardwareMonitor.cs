@@ -2,7 +2,10 @@ using LibreHardwareMonitor.Hardware;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
-public sealed record PowerReading(string Name, double Watts, string Kind);
+/// <summary>The kind of device a reading comes from, in the order the rows are shown.</summary>
+public enum PowerKind { Cpu, Gpu, Disk, Memory, Other }
+
+public sealed record PowerReading(string Name, double Watts, PowerKind Kind);
 
 /// <summary>A live hardware sample: CPU/GPU load + temperature, memory use, and per-device power draw.</summary>
 public sealed class HwSample
@@ -87,11 +90,11 @@ public static class HardwareMonitor
     {
         var kind = hw.HardwareType switch
         {
-            HardwareType.Cpu => "CPU",
-            HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel => "GPU",
-            HardwareType.Storage => "硬盘",
-            HardwareType.Memory => "内存",
-            _ => "其他",
+            HardwareType.Cpu => PowerKind.Cpu,
+            HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel => PowerKind.Gpu,
+            HardwareType.Storage => PowerKind.Disk,
+            HardwareType.Memory => PowerKind.Memory,
+            _ => PowerKind.Other,
         };
 
         foreach (var sensor in hw.Sensors)
@@ -111,13 +114,13 @@ public static class HardwareMonitor
                     break;
                 // GPU core temperature — works without admin (vendor APIs). Prefer a discrete card (NVIDIA/AMD)
                 // over an Intel iGPU when both are present.
-                case SensorType.Temperature when kind == "GPU" && sensor.Name.Contains("Core")
+                case SensorType.Temperature when kind == PowerKind.Gpu && sensor.Name.Contains("Core")
                                                  && (s.GpuTemp == null || (IsDiscreteGpu(hw) && !s.GpuDiscrete)):
                     s.GpuTemp = val;
                     s.GpuName = Short(hw.Name);
                     s.GpuDiscrete = IsDiscreteGpu(hw);
                     break;
-                case SensorType.Load when kind == "GPU" && sensor.Name.Contains("GPU Core")
+                case SensorType.Load when kind == PowerKind.Gpu && sensor.Name.Contains("GPU Core")
                                           && (s.GpuLoad == null || IsDiscreteGpu(hw)):
                     s.GpuLoad = val;
                     s.GpuName ??= Short(hw.Name);

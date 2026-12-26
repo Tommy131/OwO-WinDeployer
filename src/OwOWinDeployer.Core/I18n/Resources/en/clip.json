@@ -114,5 +114,11 @@
   "clip.pin.join": "Join",
   "clip.pin.badLength": "The PIN is 6 digits.",
   "clip.peers.none.title": "No devices found",
-  "clip.peers.noActive.title": "Nothing shared yet"
+  "clip.peers.noActive.title": "Nothing shared yet",
+  "clip.peers.portBusy": "Could not listen on port {0}: {1}",
+  "clip.a11y.newText": "Text to add",
+  "clip.a11y.history": "Clipboard history",
+  "clip.a11y.preview": "Content of the selected entry",
+  "clip.a11y.peerPort": "Port of the other computer",
+  "clip.a11y.peerIp": "IP address of the other computer"
 }

@@ -100,5 +100,7 @@
   "install.retryDetect": "重试",
   "install.startConfirmTitle": "开始安装",
   "install.startConfirmBody": "将要安装以下 {0} 项：\n{1}\n\n已安装的会自动跳过。继续吗？",
-  "install.wingetUnavailable": "暂时查不到部分软件的安装状态（{0}）。请勿据此重复安装。"
+  "install.wingetUnavailable": "暂时查不到部分软件的安装状态（{0}）。请勿据此重复安装。",
+  "install.pickRoot": "选择安装根目录",
+  "install.listName": "软件列表"
 }

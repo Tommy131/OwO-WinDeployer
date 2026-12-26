@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
@@ -12,8 +13,14 @@ public sealed class FtpConnectionInfo
     public int Id { get; init; }
     public string Remote { get; init; } = "";
     public DateTime ConnectedAt { get; init; } = DateTime.Now;
-    public volatile string User = "(未登录)";
-    public volatile string Activity = "已连接";
+    private volatile string? _user;
+    public string User { get => _user ?? Localizer.T("ftp.server.notLoggedIn"); set => _user = value; }
+
+    // Kept as a question rather than as text, so the monitor follows a change of language.
+    private volatile Func<string> _activity = () => Localizer.T("ftp.server.activity.connected");
+    public string Activity => _activity();
+    internal void Doing(string command) => _activity = () => command;
+    internal void Doing(string key, string argument) => _activity = () => Localizer.Format(key, argument);
     public long BytesUp;     // received from client (uploads)
     public long BytesDown;   // sent to client (downloads)
 }
@@ -32,14 +39,17 @@ public sealed class FtpServer : IDisposable
     private sealed class AuthFailState
     {
         public int Count;
+        public DateTime LastUtc;
         public DateTime BlockedUntilUtc;
     }
 
     private const int MaxAuthFailures = 5;
     private static readonly TimeSpan AuthBlockDuration = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan AuthFailureMemory = TimeSpan.FromMinutes(10);
+    private const int MaxAuthSources = 4096;
 
     private readonly ConcurrentDictionary<int, FtpConnectionInfo> _sessions = new();
-    private readonly ConcurrentDictionary<string, AuthFailState> _authFailures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AuthFailState> _authFailures = new(StringComparer.OrdinalIgnoreCase);   // also the lock
     private int _idSeq;
     private int _passiveCursor;
     private readonly object _passiveLock = new();
@@ -66,7 +76,7 @@ public sealed class FtpServer : IDisposable
         if (cfg.TlsEnabled)
         {
             try { Certificate = FtpCertificate.Resolve(cfg); }
-            catch (Exception ex) { throw new InvalidOperationException("加载/生成 SSL 证书失败：" + ex.Message, ex); }
+            catch (Exception ex) { throw new InvalidOperationException(Localizer.Format("ftp.server.error.certificate", ex.Message), ex); }
         }
 
         var bindIp = ParseBindAddress(cfg.ListenAddress);
@@ -80,7 +90,7 @@ public sealed class FtpServer : IDisposable
         catch (Exception ex)
         {
             _control = null;
-            throw new InvalidOperationException($"无法监听控制端口 {cfg.Port}：{ex.Message}", ex);
+            throw new InvalidOperationException(Localizer.Format("ftp.server.error.controlPort", cfg.Port, ex.Message), ex);
         }
         _ = AcceptLoopAsync(_control, implicitTls: false, token);
 
@@ -91,16 +101,16 @@ public sealed class FtpServer : IDisposable
             catch (Exception ex)
             {
                 StopListeners();
-                throw new InvalidOperationException($"无法监听隐式 TLS 端口 {cfg.ImplicitPort}：{ex.Message}", ex);
+                throw new InvalidOperationException(Localizer.Format("ftp.server.error.implicitPort", cfg.ImplicitPort, ex.Message), ex);
             }
             _ = AcceptLoopAsync(_implicit, implicitTls: true, token);
         }
 
         Running = true;
         StartedAt = DateTime.Now;
-        Log(0, $"服务端已启动 · 控制端口 {cfg.Port}" +
-               (cfg.TlsEnabled ? $" · TLS {(cfg.ImplicitTls ? $"隐式 {cfg.ImplicitPort}" : "显式 AUTH TLS")}" : " · 明文") +
-               $" · 被动端口 {cfg.PassiveMin}-{cfg.PassiveMax}");
+        var security = !cfg.TlsEnabled ? Localizer.T("ftp.server.endpointPlain")
+            : cfg.ImplicitTls ? Localizer.Format("ftp.server.endpointImplicit", cfg.ImplicitPort) : Localizer.T("ftp.server.endpointExplicit");
+        Log(0, Localizer.Format("ftp.log.started", cfg.Port, security, cfg.PassiveMin, cfg.PassiveMax));
     }
 
     public void Stop()
@@ -109,13 +119,13 @@ public sealed class FtpServer : IDisposable
         Running = false;
         try { _cts?.Cancel(); } catch { }
         StopListeners();
-        foreach (var c in _sessions.Values) c.Activity = "服务端停止，断开";
+        foreach (var c in _sessions.Values) c.Doing("ftp.server.activity.stopped", "");
         _sessions.Clear();
         ConnectionsChanged?.Invoke();
         Certificate?.Dispose();
         Certificate = null;
         StartedAt = null;
-        Log(0, "服务端已停止");
+        Log(0, Localizer.T("ftp.log.stopped"));
     }
 
     private void StopListeners()
@@ -149,23 +159,23 @@ public sealed class FtpServer : IDisposable
         if (IsIpBlocked(remoteIp))
         {
             await RejectAsync(client, "421 Too many failed login attempts. Try again later.\r\n");
-            Log(0, $"拒绝 {remoteText}：登录失败次数过多，暂时封禁");
+            Log(0, Localizer.Format("ftp.log.refusedBlocked", remoteText));
             return;
         }
 
         // Total-connection cap: refuse politely and close.
         if (Config.MaxConnections > 0 && _sessions.Count >= Config.MaxConnections)
         {
-            await RejectAsync(client, "421 服务器连接数已达上限，请稍后再试。\r\n");
-            Log(0, $"拒绝 {remoteText}：达到总连接上限 {Config.MaxConnections}");
+            await RejectAsync(client, "421 Too many connections. Try again later.\r\n");
+            Log(0, Localizer.Format("ftp.log.refusedTotal", remoteText, Config.MaxConnections));
             return;
         }
         // Per-IP cap.
         if (Config.MaxConnectionsPerIp > 0 && remote != null &&
             _sessions.Values.Count(s => s.Remote.StartsWith(remote.Address.ToString() + ":", StringComparison.Ordinal)) >= Config.MaxConnectionsPerIp)
         {
-            await RejectAsync(client, "421 同一 IP 的连接数已达上限。\r\n");
-            Log(0, $"拒绝 {remoteText}：达到单 IP 上限 {Config.MaxConnectionsPerIp}");
+            await RejectAsync(client, "421 Too many connections from this IP.\r\n");
+            Log(0, Localizer.Format("ftp.log.refusedPerIp", remoteText, Config.MaxConnectionsPerIp));
             return;
         }
 
@@ -173,16 +183,16 @@ public sealed class FtpServer : IDisposable
         var info = new FtpConnectionInfo { Id = id, Remote = remoteText };
         _sessions[id] = info;
         ConnectionsChanged?.Invoke();
-        Log(id, $"连接来自 {remoteText}" + (implicitTls ? "（隐式 TLS）" : ""));
+        Log(id, Localizer.Format(implicitTls ? "ftp.log.connectedImplicit" : "ftp.log.connected", remoteText));
 
         var session = new FtpSession(this, id, client, info, implicitTls);
         try { await session.RunAsync(token); }
-        catch (Exception ex) { Log(id, "会话异常：" + ex.Message); }
+        catch (Exception ex) { Log(id, Localizer.Format("ftp.log.sessionError", ex.Message)); }
         finally
         {
             _sessions.TryRemove(id, out _);
             ConnectionsChanged?.Invoke();
-            Log(id, "连接关闭");
+            Log(id, Localizer.T("ftp.log.closed"));
             try { client.Dispose(); } catch { }
         }
     }
@@ -204,43 +214,48 @@ public sealed class FtpServer : IDisposable
     internal int CountForUser(string user) =>
         _sessions.Values.Count(s => string.Equals(s.User, user, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Replaced by tests; failures are forgotten after a while.</summary>
+    internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+    internal int TrackedAuthSources { get { lock (_authFailures) return _authFailures.Count; } }
+
+    private static bool Expired(AuthFailState state, DateTime now)
+        => state.BlockedUntilUtc != DateTime.MinValue ? state.BlockedUntilUtc <= now : now - state.LastUtc >= AuthFailureMemory;
+
     internal bool IsIpBlocked(string ip)
     {
-        if (string.IsNullOrEmpty(ip)) return false;
-        if (!_authFailures.TryGetValue(ip, out var st)) return false;
-        lock (st)
-        {
-            if (st.BlockedUntilUtc > DateTime.UtcNow) return true;
-            if (st.BlockedUntilUtc != DateTime.MinValue)
-            {
-                st.Count = 0;
-                st.BlockedUntilUtc = DateTime.MinValue;
-            }
-            return false;
-        }
+        lock (_authFailures)
+            return _authFailures.TryGetValue(ip, out var state) && state.BlockedUntilUtc > UtcNow();
     }
 
     internal (int Failures, bool Blocked) RecordAuthFailure(string ip)
     {
         if (string.IsNullOrEmpty(ip)) return (1, false);
-        var st = _authFailures.GetOrAdd(ip, _ => new AuthFailState());
-        lock (st)
+        lock (_authFailures)
         {
-            if (st.BlockedUntilUtc != DateTime.MinValue && st.BlockedUntilUtc <= DateTime.UtcNow)
+            var now = UtcNow();
+            if (!_authFailures.TryGetValue(ip, out var state) || Expired(state, now))
             {
-                st.Count = 0;
-                st.BlockedUntilUtc = DateTime.MinValue;
+                if (_authFailures.Count >= MaxAuthSources) MakeRoom(now);
+                _authFailures[ip] = state = new AuthFailState();
             }
-            st.Count++;
-            var blocked = st.Count >= MaxAuthFailures;
-            if (blocked) st.BlockedUntilUtc = DateTime.UtcNow + AuthBlockDuration;
-            return (st.Count, blocked);
+            state.LastUtc = now;
+            var blocked = ++state.Count >= MaxAuthFailures;
+            if (blocked) state.BlockedUntilUtc = now + AuthBlockDuration;
+            return (state.Count, blocked);
         }
+    }
+
+    // Drops what has expired, then the oldest quarter, so that a flood of addresses does not sort on every attempt.
+    private void MakeRoom(DateTime now)
+    {
+        foreach (var ip in _authFailures.Where(x => Expired(x.Value, now)).Select(x => x.Key).ToList()) _authFailures.Remove(ip);
+        if (_authFailures.Count < MaxAuthSources) return;
+        foreach (var ip in _authFailures.OrderBy(x => x.Value.LastUtc).Take(MaxAuthSources / 4).Select(x => x.Key).ToList()) _authFailures.Remove(ip);
     }
 
     internal void ClearAuthFailures(string ip)
     {
-        if (!string.IsNullOrEmpty(ip)) _authFailures.TryRemove(ip, out _);
+        lock (_authFailures) _authFailures.Remove(ip);
     }
 
     internal void Log(int connId, string text)
@@ -267,7 +282,7 @@ public sealed class FtpServer : IDisposable
                 catch (SocketException) { /* in use — try next */ }
             }
         }
-        throw new IOException($"被动端口范围 {Config.PassiveMin}-{Config.PassiveMax} 内没有可用端口。");
+        throw new IOException(Localizer.Format("ftp.server.error.noPassivePort", Config.PassiveMin, Config.PassiveMax));
     }
 
     private static IPAddress ParseBindAddress(string addr)

@@ -20,6 +20,8 @@ public sealed record SearchEntry(SearchKind Kind, string Title, string Detail, s
     public bool? Installed { get; init; }
     /// <summary>What a shortcut does, when that differs from picking it in the search.</summary>
     public Action? Shortcut { get; init; }
+    /// <summary>For software above the usage level: the level that lists it. Offered only on request.</summary>
+    public UsageLevel? HiddenAt { get; init; }
 
     /// <summary>A page that exists or software that is there.</summary>
     public bool CanBeShortcut => Key.Length > 0 && (Kind != SearchKind.App || Installed == true);
@@ -56,11 +58,38 @@ public static class SearchRanking
         {
             var at = Find(entry.Title, word);
             var score = at == 0 ? 0 : at > 0 && !char.IsLetterOrDigit(entry.Title[at - 1]) ? 1 : at > 0 ? 2
-                : Find(entry.Keywords, word) >= 0 ? 4 : Find(entry.Detail, word) >= 0 ? 6 : -1;
+                : Find(entry.Keywords, word) >= 0 ? 4 : Find(entry.Detail, word) >= 0 ? 6
+                : word.Length >= 3 && (FuzzyFind(entry.Title, word) || FuzzyFind(entry.Keywords, word)) ? 8 : -1;
             if (score < 0) return -1;
             total += score;
         }
         return total;
+    }
+
+    private static bool FuzzyFind(string text, string word)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        foreach (var token in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var t = token.Trim(',', '.', ':', ';', '(', ')', '·', '-', '/');
+            if (Math.Abs(t.Length - word.Length) <= 1 && EditDistanceAtMostOne(t, word)) return true;
+        }
+        return false;
+    }
+
+    private static bool EditDistanceAtMostOne(string a, string b)
+    {
+        if (a.Length < b.Length) (a, b) = (b, a);
+        var diff = a.Length - b.Length;
+        if (diff > 1) return false;
+        int i = 0, j = 0, edits = 0;
+        while (i < a.Length && j < b.Length)
+        {
+            if (char.ToLowerInvariant(a[i]) == char.ToLowerInvariant(b[j])) { i++; j++; continue; }
+            if (++edits > 1) return false;
+            if (diff == 1) i++; else { i++; j++; }
+        }
+        return edits + (a.Length - i) + (b.Length - j) <= 1;
     }
 
     private static int Find(string text, string word) => CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, word, Loose);
@@ -79,7 +108,29 @@ public sealed class GlobalSearchViewModel : LocalizedObject
         _collect = collect;
         OpenCommand = new RelayCommand(_ => Open());
         CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RunCommand = new RelayCommand(p => Run(p as SearchEntry ?? Selected));
+        RunCommand = new RelayCommand(p =>
+        {
+            // Enter on an empty list shows what there is at a higher level.
+            if ((p as SearchEntry ?? Selected) is { } entry) Run(entry);
+            else ShowMore();
+        });
+        ShowMoreCommand = new RelayCommand(_ => ShowMore());
+    }
+
+    public RelayCommand ShowMoreCommand { get; }
+    private bool _showHidden;
+    private int _moreCount;
+    private UsageLevel _moreLevel;
+    public bool HasMore => _moreCount > 0;
+    public string MoreText => Localizer.Format("shell.search.more", _moreCount, Localizer.T($"usage.{UsageLevels.Key(_moreLevel)}.name"));
+    /// <summary>Nothing to list and nothing further to offer.</summary>
+    public bool HasNothing => HasNoResults && !HasMore;
+
+    private void ShowMore()
+    {
+        if (!HasMore) return;
+        _showHidden = true;
+        Update();
     }
 
     public RelayCommand OpenCommand { get; }
@@ -90,7 +141,7 @@ public sealed class GlobalSearchViewModel : LocalizedObject
     public bool IsOpen { get => _isOpen; private set => Set(ref _isOpen, value); }
 
     private string _query = "";
-    public string Query { get => _query; set { if (Set(ref _query, value)) Update(); } }
+    public string Query { get => _query; set { if (Set(ref _query, value)) { _showHidden = false; Update(); } } }
 
     private IReadOnlyList<SearchEntry> _results = Array.Empty<SearchEntry>();
     public IReadOnlyList<SearchEntry> Results { get => _results; private set => Set(ref _results, value); }
@@ -103,6 +154,7 @@ public sealed class GlobalSearchViewModel : LocalizedObject
     {
         _entries = _collect().ToList();
         _query = "";
+        _showHidden = false;
         OnPropertyChanged(nameof(Query));
         Update();
         IsOpen = true;
@@ -117,9 +169,17 @@ public sealed class GlobalSearchViewModel : LocalizedObject
 
     private void Update()
     {
-        Results = SearchRanking.Rank(_entries, _query, MaxResults);
+        var hidden = _showHidden || _query.Trim().Length == 0
+            ? new List<SearchEntry>()
+            : SearchRanking.Rank(_entries.Where(e => e.HiddenAt != null), _query, int.MaxValue);
+        _moreCount = hidden.Count;
+        _moreLevel = hidden.Count == 0 ? default : hidden.Max(e => e.HiddenAt!.Value);
+        Results = SearchRanking.Rank(_entries.Where(e => _showHidden || e.HiddenAt == null), _query, MaxResults);
         Selected = _results.FirstOrDefault();
         OnPropertyChanged(nameof(HasNoResults));
+        OnPropertyChanged(nameof(HasNothing));
+        OnPropertyChanged(nameof(HasMore));
+        OnPropertyChanged(nameof(MoreText));
     }
 
     private void Run(SearchEntry? entry)

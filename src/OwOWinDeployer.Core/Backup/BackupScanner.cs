@@ -9,6 +9,9 @@ public sealed class Collected
     public required string Name { get; init; }
     public Recipe? Recipe { get; init; }
     public CustomEntry? Custom { get; init; }
+    /// <summary>For the app's own data: turns a file into what goes into the backup (path, bytes, include secrets).
+    /// Null means it cannot be made safe and is left out.</summary>
+    public Func<string, byte[], bool, byte[]?>? Transform { get; init; }
     public List<FoundFile> Files { get; } = new();
     public List<FoundLink> Links { get; } = new();
     /// <summary>JSON files that have at least one of the recipe's keys.</summary>

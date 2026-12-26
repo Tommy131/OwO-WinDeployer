@@ -27,8 +27,11 @@ public sealed class MaintenanceViewModel : LocalizedObject
     public RelayCommand RunRepairCommand { get; }
     public RelayCommand CheckCommand { get; }
     public RelayCommand RefreshEventsCommand { get; }
+    public RelayCommand RelaunchAdminCommand { get; }
     /// <summary>Set by the shell, which owns navigation.</summary>
     public RelayCommand? OpenDiskCleanCommand { get; set; }
+
+    public bool ShowAdminHint => !AppInfo.IsAdministrator;
 
     public MaintenanceViewModel()
     {
@@ -36,6 +39,7 @@ public sealed class MaintenanceViewModel : LocalizedObject
         RunRepairCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) RunRepair(r); });
         CheckCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) Start(r, checkOnly: true); });
         RefreshEventsCommand = new RelayCommand(_ => _ = LoadEventsAsync(), _ => !IsLoadingEvents);
+        RelaunchAdminCommand = new RelayCommand(_ => App.RelaunchElevated("nav.maintenance"));
     }
 
     // ── Repair ────────────────────────────────────────────────────────────
@@ -52,10 +56,13 @@ public sealed class MaintenanceViewModel : LocalizedObject
         if (!ok) Dialogs.Show(msg, r.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private bool _hasLoadedEvents;
+
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
         foreach (var r in Repairs) r.RaiseAllPropertiesChanged();
+        if (!_hasLoadedEvents) EventNote = Localizer.T("maint.event.note");
     }
 
     // ── Event log ─────────────────────────────────────────────────────────
@@ -73,6 +80,7 @@ public sealed class MaintenanceViewModel : LocalizedObject
         Events.Clear();
         foreach (var e in rows) Events.Add(e);
         IsLoadingEvents = false;
+        _hasLoadedEvents = true;
         var crashes = rows.Count(r => r.IsCrash);
         EventNote = rows.Count == 0
             ? Localizer.T("maint.event.none")

@@ -68,11 +68,21 @@
             <DockPanel Margin="0,0,0,8">
               <StackPanel>
                 <TextBlock Text="{Binding JournalTitle}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" TextTrimming="CharacterEllipsis" />
-                <TextBlock FontFamily="{DynamicResource HandFont}" FontSize="24" Foreground="{DynamicResource PaperInk}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Journal.Page.Date, Mode=OneWay}" /></TextBlock>
+                <Button HorizontalAlignment="Left" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0,2" Click="OnPickDate"
+                        FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{DynamicResource S.pets.bond.pickDate}" AutomationProperties.Name="{DynamicResource S.pets.bond.pickDate}">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <TextBlock FontFamily="{DynamicResource HandFont}" FontSize="24" Foreground="{DynamicResource PaperInk}" TextWrapping="Wrap"><Run Text="{Binding Journal.Page.Date, Mode=OneWay}" /></TextBlock>
+                        <TextBlock Text="&#xE787;" FontFamily="{DynamicResource IconFont}" FontSize="13" Foreground="{DynamicResource PaperSoft}" VerticalAlignment="Center" Margin="8,4,0,0" />
+                      </StackPanel>
+                    </ControlTemplate>
+                  </Button.Template>
+                </Button>
                 <TextBlock Text="{Binding Journal.Page.Weekday}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" />
               </StackPanel>
             </DockPanel>
-            <Border Grid.Row="1" MinHeight="360">
+            <Border x:Name="Paper" Grid.Row="1" Height="390" ClipToBounds="True">
               <Border.Background>
                 <DrawingBrush TileMode="Tile" Viewport="0,0,30,30" ViewportUnits="Absolute" Viewbox="0,0,30,30" ViewboxUnits="Absolute" Stretch="None">
                   <DrawingBrush.Drawing>

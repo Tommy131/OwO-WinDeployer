@@ -11,5 +11,6 @@
   "log.viewer.openFolder": "Open containing folder",
   "log.viewer.titleSuffix": "{0} · Log",
   "log.empty.title": "No entries yet",
-  "log.empty.hint": "Installs, updates and changed settings are recorded here."
+  "log.empty.hint": "Installs, updates and changed settings are recorded here.",
+  "log.viewer.readFailed": "Could not read the log: {0}"
 }

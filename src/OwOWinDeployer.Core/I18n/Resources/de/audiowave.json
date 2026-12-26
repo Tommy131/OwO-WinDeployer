@@ -7,5 +7,6 @@
   "audiowave.switchSource": "Audioquelle wechseln (mehrere Apps spielen)",
   "audiowave.prev": "Vorheriger Titel",
   "audiowave.playPause": "Wiedergabe / Pause",
-  "audiowave.next": "Nächster Titel"
+  "audiowave.next": "Nächster Titel",
+  "audiowave.windowTitle": "Audio-Wellenform"
 }

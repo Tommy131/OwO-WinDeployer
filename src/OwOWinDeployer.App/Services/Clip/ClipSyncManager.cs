@@ -81,7 +81,7 @@ public sealed class ClipSyncManager : IDisposable
         catch (Exception ex)
         {
             _listener = null;
-            throw new InvalidOperationException($"无法监听端口 {_config.Port}：{ex.Message}", ex);
+            throw new InvalidOperationException(Localizer.Format("clip.peers.portBusy", _config.Port, ex.Message), ex);
         }
         _ = AcceptLoopAsync(_listener, ct);
 

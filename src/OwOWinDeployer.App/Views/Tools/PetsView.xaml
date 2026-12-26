@@ -67,6 +67,7 @@
               <Grid Height="52">
                 <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="4,4,0,0"><Run Text="{Binding PlaceText, Mode=OneWay}" /><LineBreak /><Run Text="{Binding Picked.Note, Mode=OneWay}" /></TextBlock>
                 <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Top">
+                  <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Margin="0,0,6,0" Content="{DynamicResource S.pets.rename}" Command="{Binding RenameCommand}" CommandParameter="{Binding Picked}" />
                   <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Content="{DynamicResource S.pets.copy}" ToolTip="{DynamicResource S.pets.copyTip}" Command="{Binding CopyCommand}" CommandParameter="{Binding Picked}" />
                   <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Margin="6,0,0,0" Content="{DynamicResource S.pets.remove}" Command="{Binding RemoveCommand}" CommandParameter="{Binding Picked}" Visibility="{Binding Picked.CanRemove, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
@@ -99,6 +100,25 @@
               <TextBlock Text="{DynamicResource S.pets.stage.hint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
             </StackPanel>
           </Grid>
+        </Border>
+
+        <!-- broken custom pet files shown clearly instead of silently disappearing -->
+        <Border Background="{DynamicResource FailBg}" CornerRadius="{DynamicResource R.10}" Padding="14,10" Margin="0,12,0,0" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" MinHeight="28" Content="{DynamicResource S.pets.folder}" Command="{Binding FolderCommand}" VerticalAlignment="Top" Margin="12,0,0,0" />
+            <StackPanel>
+              <TextBlock Text="{DynamicResource S.pets.problems}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource FailFg}" />
+              <ItemsControl ItemsSource="{Binding BrokenFiles}" Focusable="False" Margin="0,4,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource FailFg}" TextWrapping="Wrap" Margin="0,2,0,0">
+                      <Run Text="{Binding FileName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Reason, Mode=OneWay}" />
+                    </TextBlock>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DockPanel>
         </Border>
 
         <!-- how it is, and what it writes; one below the other in a narrow window -->

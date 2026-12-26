@@ -118,7 +118,7 @@ public static class Updater
     private static StepOutcome Interpret(ProcResult r)
     {
         if (r.Ok) return StepOutcome.Done(Updated);
-        // winget will not switch installer types (say MSI to EXE) in place. Also MATCHED against its stdout.
+        // winget will not switch installer types (say MSI to EXE) in place. MATCHED: its stdout in Chinese and English.
         if (r.StdOut.Contains("安装技术", StringComparison.Ordinal) || r.StdOut.Contains("install technology", StringComparison.OrdinalIgnoreCase))
             return StepOutcome.Fail(Localizer.T("engine.update.differentInstaller"));
         // MATCHED: winget's own stdout (EN + zh-CN localized). These literals are compared against external

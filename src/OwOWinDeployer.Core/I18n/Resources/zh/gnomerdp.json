@@ -95,5 +95,7 @@
   "gnomerdp.usbip.cmd.serial": "串口类设备还需要把当前用户加入 dialout，然后重新登录：",
   "gnomerdp.usbip.cmd.detach": "用完后把设备还给 Windows：",
   "gnomerdp.empty.title": "还没有站点",
-  "gnomerdp.empty.hint": "在右侧填好连接信息，点“保存”就会出现在这里。"
+  "gnomerdp.empty.hint": "在右侧填好连接信息，点“保存”就会出现在这里。",
+  "gnomerdp.a11y.width": "窗口宽度（像素）",
+  "gnomerdp.a11y.height": "窗口高度（像素）"
 }

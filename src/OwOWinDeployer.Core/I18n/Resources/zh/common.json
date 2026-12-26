@@ -37,5 +37,10 @@
   "common.replace": "替换",
   "common.continue": "继续",
   "common.allow": "允许",
-  "common.allowAnyway": "仍然允许"
+  "common.allowAnyway": "仍然允许",
+  "common.relaunchAdmin": "以管理员身份重新打开",
+  "common.labelled": "{0}：{1}",
+  "common.paren": "{0}（{1}）",
+  "common.listSep": "；",
+  "common.nameSep": "、"
 }

@@ -144,7 +144,7 @@ public sealed class FtpRelayIntegrationTests
         a.Write("site/new.txt", 20);
         a.Write("site/same.txt", 30);
         b.Write("site/same.txt", 5);
-        var workspace = new FtpClientViewModel { AskConflict = names => { Assert.Equal("/site/same.txt", Assert.Single(names)); return FtpConflictChoice.KeepBoth; } };
+        var workspace = new FtpClientViewModel { AskConflict = found => { Assert.Equal("/site/same.txt", Assert.Single(found).Request.DestinationPath); return [FtpConflictChoice.KeepBoth]; } };
         try
         {
             foreach (var site in new[] { a, b })

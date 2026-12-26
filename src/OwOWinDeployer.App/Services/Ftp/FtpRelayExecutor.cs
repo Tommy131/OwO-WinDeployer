@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Pipelines;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
@@ -55,10 +56,10 @@ public sealed class FtpRelayExecutor : IFtpTransferExecutor
             var copied = await CopyAsync(source, request.SourcePath, destination, temporaryPath, progress,
                 cancellationToken).ConfigureAwait(false);
             if (request.Size > 0 && copied != request.Size)
-                throw new IOException($"Copied size mismatch: expected {request.Size}, got {copied}.");
+                throw new IOException(Localizer.Format("ftp.error.sizeCopied", request.Size, copied));
             var stored = await destination.GetFileSizeAsync(temporaryPath, cancellationToken).ConfigureAwait(false);
             if (stored != null && stored != copied)
-                throw new IOException($"Stored size mismatch: sent {copied}, destination has {stored}.");
+                throw new IOException(Localizer.Format("ftp.error.sizeStored", copied, stored));
             await FtpRemotePublisher.PublishAsync(destination, temporaryPath, request.DestinationPath, request.Conflict,
                 cancellationToken).ConfigureAwait(false);
         }
@@ -136,6 +137,6 @@ public sealed class FtpRelayExecutor : IFtpTransferExecutor
     private static void RejectUnsafePath(string path)
     {
         if (path.IndexOfAny(['\\', '\r', '\n', '\0']) >= 0 || path.Split('/').Any(x => x is ".." or "."))
-            throw new IOException($"Unsafe remote name: {path}");
+            throw new IOException(Localizer.Format("ftp.error.unsafeName", path));
     }
 }

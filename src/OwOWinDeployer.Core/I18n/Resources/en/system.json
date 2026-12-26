@@ -178,6 +178,7 @@
   "sysov.cpu.loadDash": "Load —",
   "sysov.cpu.loadTemp": "Load {0}%{1}",
   "sysov.cpu.needAdminTemp": "  ·  administrator rights needed to read temperature",
+  "sysov.cpu.noTemp": "  ·  CPU temperature not monitored",
   "sysov.disk.free": "{0} free / {1}",
   "sysov.disk.low": "Low space",
   "sysov.disks.title": "Disk Space",
@@ -230,6 +231,7 @@
   "sysov.power.note.noSensorUser": "No power data. Try running as administrator.",
   "sysov.power.note.reading": "Reading power sensors …",
   "sysov.power.total": "Total Power",
+  "sysov.power.measured": "Measured Power",
   "sysov.power.unavailable": "Unavailable",
   "sysov.powerTip.adaptive": "About {0}% of peak power (reference cap ~{1} W, peak-adaptive)",
   "sysov.powerTip.exact": "About {0}% of the power cap (cap {1} W, from nvidia-smi)",
@@ -338,5 +340,6 @@
   "sysov.subtitle": "Hardware and system at a glance, updated every 2 seconds.",
   "sysov.title": "System Overview",
   "sysov.uptime.days": "Up {0} day(s) {1} hour(s)",
-  "sysov.uptime.hours": "Up {0} hour(s)"
+  "sysov.uptime.hours": "Up {0} hour(s)",
+  "env.a11y.variables": "Environment variables"
 }

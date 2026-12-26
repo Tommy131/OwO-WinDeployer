@@ -117,10 +117,12 @@ public sealed class AppSettings
     public bool AudioWidgetClickThrough { get; set; }
 
     // ── 键盘状态桌面组件（锁定键指示 + 打字宠物）───────────────
-    /// <summary>显示键盘状态组件。默认关闭；只在组件可见且未暂停时监听键盘，按键不保存、不记日志、不联网。</summary>
+    /// <summary>在桌面显示「桌宠」及其状态。默认关闭；仅在启用按键监听且组件可见、未暂停时读取键盘，按键不保存、不记日志、不联网。</summary>
     public bool ShowKeyWidget { get; set; }
     /// <summary>用户已确认过「会监听键盘」的说明。</summary>
     public bool KeyWidgetNoticeAccepted { get; set; }
+    /// <summary>是否开启全局按键感应（让桌宠跟着打字并显示锁定键）；关闭时桌宠仍可正常使用。</summary>
+    public bool KeyWidgetListenKeys { get; set; } = true;
     public bool KeyWidgetShowPet { get; set; } = true;
     /// <summary>桌宠的 id：内置的 owl / budgie / budgie-blue / hamster / cat，或宠物文件夹里的。找不到时用猫头鹰。</summary>
     public string KeyWidgetPet { get; set; } = "owl";
@@ -146,8 +148,12 @@ public sealed class AppSettings
     public bool QuotaWatchNotify { get; set; } = true;
     /// <summary>在组件上显示实时打字速度。</summary>
     public bool KeyWidgetShowSpeed { get; set; } = true;
-    /// <summary>打字测速的最好成绩（语言 → 字/分 或 WPM）。</summary>
+    /// <summary>打字测速的最好成绩（"语言:时长秒" 或旧版 "语言" → 字/分 或 WPM）。</summary>
     public Dictionary<string, double> TypingBest { get; set; } = new();
+    /// <summary>上次选择的打字测速语言（zh | en | de）。</summary>
+    public string? TypingLanguage { get; set; }
+    /// <summary>上次选择的打字测速时长索引（0=30s, 1=60s, 2=120s）。</summary>
+    public int? TypingDuration { get; set; }
     /// <summary>空闲时桌宠会离开键盘出去玩（飞走、在任务栏上散步、探头）。全屏时不会。</summary>
     public bool KeyWidgetTrips { get; set; } = true;
     /// <summary>在组件上显示按下的键。默认关闭：密码也会显示出来。</summary>
@@ -202,7 +208,15 @@ public sealed class AppSettings
     /// <summary>Custom install locations chosen per item (id → path), so a portable/git/winget app
     /// installed outside its default location is still found after a restart.</summary>
     public Dictionary<string, string> InstallPaths { get; set; } = new();
+
+    /// <summary>What the user ticked or unticked in the install center (id → choice). Software without an entry
+    /// follows the catalog's default.</summary>
+    public Dictionary<string, TickChoice> SoftwareTicks { get; set; } = new();
 }
+
+/// <summary><see cref="OnEvenHidden"/> was ticked while its category was above the usage level, so it counts there
+/// too; a plain <see cref="On"/> only counts while the software is listed.</summary>
+public enum TickChoice { Off, On, OnEvenHidden }
 
 /// <summary>Persists GUI settings to %LOCALAPPDATA%/OwOWinDeployer/settings.json.</summary>
 public static class SettingsStore

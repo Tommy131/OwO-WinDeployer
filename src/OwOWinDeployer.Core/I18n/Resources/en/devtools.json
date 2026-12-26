@@ -89,7 +89,12 @@
   "svc.vhost.delete.confirm": "Delete this site configuration?\n{0}\n\n(After deleting, reload / restart the service to apply.)",
   "svc.vhost.delete.title": "Delete site",
   "term.empty": "No open terminal · click “﹢ New” to start a session",
-  "term.hint": "Ctrl+V pastes, Shift+PgUp / PgDn scrolls back. Effects are under Settings → Appearance.",
+  "term.hint": "Drag to select, Ctrl+C / Ctrl+Shift+C copies, Ctrl+V pastes, Shift+PgUp/PgDn scrolls back, Ctrl+Shift+Esc leaves terminal, Ctrl+K searches.",
+  "term.menu.copy": "Copy",
+  "term.menu.paste": "Paste",
+  "term.menu.selectAll": "Select all",
+  "term.pasteMultiLineTitle": "Paste multiple lines",
+  "term.pasteMultiLineBody": "The clipboard contains {0} lines, which may execute immediately line by line. Paste anyway?",
   "term.menu.none": "No available terminal detected",
   "term.new.tip": "New terminal session (pick a CLI)",
   "term.picker.tip": "Choose a terminal session",
@@ -185,5 +190,9 @@
   "svc.list.empty.title": "No web servers found",
   "wsl.step1": "Click “Enable now” and approve the administrator prompt",
   "wsl.step2": "Restart the computer",
-  "wsl.step3": "Come back here and choose a distribution to install"
+  "wsl.step3": "Come back here and choose a distribution to install",
+  "wsl.run.done": "Done",
+  "wsl.run.exitCode": "wsl exited with code {0}",
+  "advtools.a11y.output": "Output",
+  "term.a11y.input": "Terminal input"
 }

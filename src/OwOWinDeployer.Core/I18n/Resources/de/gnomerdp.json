@@ -95,5 +95,7 @@
   "gnomerdp.usbip.cmd.serial": "Serielle Geräte benötigen zusätzlich die Gruppe dialout und eine neue Anmeldung:",
   "gnomerdp.usbip.cmd.detach": "Danach das Gerät an Windows zurückgeben:",
   "gnomerdp.empty.title": "Noch keine Ziele",
-  "gnomerdp.empty.hint": "Verbindung rechts ausfüllen und speichern, dann erscheint sie hier."
+  "gnomerdp.empty.hint": "Verbindung rechts ausfüllen und speichern, dann erscheint sie hier.",
+  "gnomerdp.a11y.width": "Breite in Pixeln",
+  "gnomerdp.a11y.height": "Höhe in Pixeln"
 }

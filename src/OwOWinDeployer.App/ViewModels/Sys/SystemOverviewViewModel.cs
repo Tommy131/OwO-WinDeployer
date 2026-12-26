@@ -63,18 +63,16 @@ public sealed class PhysDiskRowViewModel
 
 public sealed class PowerRowViewModel
 {
-    /// <summary>Internal device-kind identifier (matches the hardware monitor's grouping key, e.g. "CPU",
-    /// "GPU", "硬盘"). Used for layout/scaling logic — not shown directly.</summary>
-    public string Kind { get; init; } = "";
+    /// <summary>Used for layout/scaling logic — not shown directly.</summary>
+    public PowerKind Kind { get; init; }
 
-    /// <summary>Localized badge label for <see cref="Kind"/>. CPU / GPU stay as their acronyms; the
-    /// hardware monitor's Chinese category keys map to translated labels.</summary>
+    /// <summary>Badge label for <see cref="Kind"/>. CPU / GPU stay as their acronyms.</summary>
     public string KindLabel => Kind switch
     {
-        "硬盘" => Localizer.T("sysov.power.kind.disk"),
-        "内存" => Localizer.T("sysov.power.kind.memory"),
-        "其他" => Localizer.T("sysov.power.kind.other"),
-        _ => Kind,
+        PowerKind.Disk => Localizer.T("sysov.power.kind.disk"),
+        PowerKind.Memory => Localizer.T("sysov.power.kind.memory"),
+        PowerKind.Other => Localizer.T("sysov.power.kind.other"),
+        _ => Kind.ToString().ToUpperInvariant(),
     };
 
     public string Name { get; init; } = "";
@@ -101,7 +99,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     private DispatcherTimer? _timer;
     private bool _sampling;
     private static readonly bool Elevated = IsElevated();
-    private readonly Dictionary<string, double> _powerCeiling = new();   // per-kind TDP ceiling (peak-hold)
+    private readonly Dictionary<PowerKind, double> _powerCeiling = new();   // per-kind TDP ceiling (peak-hold)
 
     public SystemOverviewViewModel()
     {
@@ -193,7 +191,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     /// <summary>True when NOT elevated — surfaces the "以管理员身份运行" button (CPU 温度/功耗 需管理员).</summary>
     public bool ShowAdminHint => !Elevated;
 
-    private static void RelaunchAsAdmin() => App.RelaunchElevated();
+    private static void RelaunchAsAdmin() => App.RelaunchElevated("nav.systemOverview");
 
     private bool _isLoading;
     public bool IsLoading { get => _isLoading; set { if (Set(ref _isLoading, value)) OnPropertyChanged(nameof(IsReady)); } }
@@ -221,8 +219,9 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     public bool HasGpu { get => _hasGpu; set => Set(ref _hasGpu, value); }
 
     // Live telemetry
-    private string _cpuLive = Localizer.T("sysov.cpu.loadDash"), _ramLive = "—";
-    public string CpuLive { get => _cpuLive; set => Set(ref _cpuLive, value); }
+    private string? _cpuLive;   // null until a reading is in
+    private string _ramLive = "—";
+    public string CpuLive { get => _cpuLive ?? Localizer.T("sysov.cpu.loadDash"); set => Set(ref _cpuLive, value); }
     /// <summary>Memory breakdown line, e.g. "已用 17.4 GB · 可用 14.5 GB · 共 31.9 GB".</summary>
     public string RamLive { get => _ramLive; set => Set(ref _ramLive, value); }
 
@@ -245,8 +244,11 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     public bool HasPower { get => _hasPower; set { if (Set(ref _hasPower, value)) OnPropertyChanged(nameof(NoPower)); } }
     public bool NoPower => !_hasPower;
 
-    private string _powerNote = Localizer.T("sysov.power.note.reading");
-    public string PowerNote { get => _powerNote; set => Set(ref _powerNote, value); }
+    private bool _hasCpuPower;
+    public string PowerTotalLabel => Localizer.T(_hasCpuPower ? "sysov.power.total" : "sysov.power.measured");
+
+    private string? _powerNote;
+    public string PowerNote { get => _powerNote ?? Localizer.T("sysov.power.note.reading"); set => Set(ref _powerNote, value); }
 
     private string _inventoryNote = "";
     public string InventoryNote { get => _inventoryNote; set => Set(ref _inventoryNote, value); }
@@ -285,7 +287,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         if (hw.CpuLoad is double load)
         {
             var tempPart = hw.CpuTemp is double tc && tc > 0 ? $"  ·  {tc:0} °C"
-                         : Elevated ? "" : Localizer.T("sysov.cpu.needAdminTemp");
+                         : Elevated ? Localizer.T("sysov.cpu.noTemp") : Localizer.T("sysov.cpu.needAdminTemp");
             CpuLive = Localizer.Format("sysov.cpu.loadTemp", load.ToString("0"), tempPart);
         }
 
@@ -302,11 +304,10 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         if (hw.MemUsedGb is double used && hw.MemAvailGb is double avail && used + avail > 0)
             SetMemory(used, used + avail);
 
-        // Power — one curated row per device kind (CPU / GPU / 硬盘 / 内存 / 其他)
+        // Power — one curated row per device kind (CPU, GPU, disks, memory, other)
         Powers.Clear();
         double sum = 0;
-        var order = new[] { "CPU", "GPU", "硬盘", "内存", "其他" };
-        foreach (var grp in hw.Powers.GroupBy(p => p.Kind).OrderBy(g => Array.IndexOf(order, g.Key) is var i && i >= 0 ? i : 99))
+        foreach (var grp in hw.Powers.GroupBy(p => p.Kind).OrderBy(g => g.Key))
         {
             // prefer the package/total reading; otherwise the largest draw in that group
             var primary = grp.FirstOrDefault(p => p.Name.Contains("Package") || p.Name.Contains("Total"))
@@ -346,7 +347,9 @@ public sealed class SystemOverviewViewModel : LocalizedObject
             foreach (var p in scaled) Powers.Add(p);
 
             TotalPowerText = $"{sum:0.0} W";
-            var hasCpuPower = Powers.Any(p => p.Kind == "CPU");
+            var hasCpuPower = Powers.Any(p => p.Kind == PowerKind.Cpu);
+            if (_hasCpuPower != hasCpuPower) { _hasCpuPower = hasCpuPower; OnPropertyChanged(nameof(PowerTotalLabel)); }
+            else OnPropertyChanged(nameof(PowerTotalLabel));
             PowerNote = (!hasCpuPower && !Elevated)
                 ? Localizer.T("sysov.power.note.noCpu")
                 : Localizer.T("sysov.power.note.estimate");
@@ -366,16 +369,16 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     /// uses the NVIDIA board power limit from nvidia-smi when available (exact). Everything else uses peak-hold:
     /// seeded with a LOW per-kind floor and grown to the highest wattage actually seen, so it converges to the
     /// device's realized max draw (PPT) instead of being pinned by an over-high nominal guess.</summary>
-    private (double Ceiling, bool Exact) PowerCeiling(string kind, double watts, double? gpuLimitW)
+    private (double Ceiling, bool Exact) PowerCeiling(PowerKind kind, double watts, double? gpuLimitW)
     {
         // Exact: NVIDIA GPU board power limit (TGP). The card can momentarily draw slightly above it, so the
         // caller clamps the bar to 100%.
-        if (kind == "GPU" && gpuLimitW is double gl && gl > 1)
+        if (kind == PowerKind.Gpu && gpuLimitW is double gl && gl > 1)
             return (gl, true);
 
         // Floor = a typical lower-bound max for that device kind (desktop CPU TDP ≈ 65 W), so a lightly-loaded
         // device doesn't read as a full bar before a real peak is observed; it then grows to the realized peak.
-        var floor = kind switch { "CPU" => 65.0, "GPU" => 120.0, "硬盘" => 6.0, "内存" => 10.0, _ => 25.0 };
+        var floor = kind switch { PowerKind.Cpu => 65.0, PowerKind.Gpu => 120.0, PowerKind.Disk => 6.0, PowerKind.Memory => 10.0, _ => 25.0 };
         var c = _powerCeiling.TryGetValue(kind, out var v) ? v : floor;
         c = Math.Max(c, Math.Max(floor, watts));   // never below the floor; grow to realized peak
         _powerCeiling[kind] = c;

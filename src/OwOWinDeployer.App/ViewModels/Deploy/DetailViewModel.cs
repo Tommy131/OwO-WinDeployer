@@ -48,6 +48,8 @@ public sealed class DetailViewModel : LocalizedObject
     {
         Item = item;
         _resolver = resolver;
+        // Weak: the item outlives this page. The update check can finish while the page is open.
+        System.ComponentModel.PropertyChangedEventManager.AddHandler(item, OnUpdateFound, nameof(item.ShowUpdateBadge));
         BackCommand = new RelayCommand(_ => back());
         OpenHomepageCommand = new RelayCommand(_ => OpenHomepage());
         CopyHomepageCommand = new RelayCommand(_ => CopyHomepage(), _ => HasHomepage);
@@ -104,6 +106,12 @@ public sealed class DetailViewModel : LocalizedObject
         if (item.IsInstalled) _ = CheckRunningAsync();
     }
 
+    private void OnUpdateFound(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(ShowUpdateBadge));
+        OnPropertyChanged(nameof(UpdateHint));
+    }
+
     private static string Latest => Localizer.T("detail.version.latest");
     private readonly string _defaultPath;
 
@@ -116,6 +124,9 @@ public sealed class DetailViewModel : LocalizedObject
     public string Name => Item.Name;
     public string Summary => Item.Summary;
     public bool IsInstalled => Item.IsInstalled;
+    public string Method => Item.Method;
+    public bool ShowUpdateBadge => Item.ShowUpdateBadge;
+    public string UpdateHint => Item.UpdateHint;
     public string StatusText => Item.IsInstalled
         ? Localizer.T("detail.status.installed")
         : Localizer.T("detail.status.notInstalled");
@@ -134,6 +145,7 @@ public sealed class DetailViewModel : LocalizedObject
                                  && _version != "—" && CompareVersions(_selectedVersion, _version) < 0;
     public bool ShowUpdate => Item.CanUpdate && !ShowDowngrade;
     public bool CanUninstall => Item.IsInstalled && Item.Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
+    public bool HasMoreActions => ShowDowngrade || CanUninstall;
     public bool CanLaunch => Item.IsInstalled;
     public bool CanStop => Item.IsInstalled && _isRunningProc;   // hide 结束进程 when not running
     public bool CanRestart => Item.IsInstalled;
@@ -192,6 +204,7 @@ public sealed class DetailViewModel : LocalizedObject
         OnPropertyChanged(nameof(ShowInstall));
         OnPropertyChanged(nameof(ShowUpdate));
         OnPropertyChanged(nameof(ShowDowngrade));
+        OnPropertyChanged(nameof(HasMoreActions));
         CommandManager.InvalidateRequerySuggested();
     }
 

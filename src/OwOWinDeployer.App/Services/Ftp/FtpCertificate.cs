@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Ftp;
 
@@ -19,7 +20,7 @@ public static class FtpCertificate
         if (!string.IsNullOrWhiteSpace(path))
         {
             if (!File.Exists(path))
-                throw new FileNotFoundException($"Certificate file not found: {path}", path);
+                throw new FileNotFoundException(Localizer.Format("ftp.server.error.certMissing", path), path);
 
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext is ".pfx" or ".p12")
@@ -28,7 +29,7 @@ public static class FtpCertificate
             // PEM certificate (+ optional separate PEM key)
             var keyPath = cfg.KeyPath?.Trim();
             if (!string.IsNullOrWhiteSpace(keyPath) && !File.Exists(keyPath))
-                throw new FileNotFoundException($"Private key file not found: {keyPath}", keyPath);
+                throw new FileNotFoundException(Localizer.Format("ftp.server.error.keyMissing", keyPath), keyPath);
 
             var loaded = !string.IsNullOrWhiteSpace(keyPath)
                 ? X509Certificate2.CreateFromPemFile(path, keyPath)

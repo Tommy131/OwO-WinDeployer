@@ -12,7 +12,7 @@ public interface ITreatTaker
     bool CanTake { get; }
     /// <summary>The user holds this near the pet; null when no longer.</summary>
     void Offer(Snack? snack);
-    void Serve(Snack snack);
+    Serving Serve(Snack snack);
     /// <summary>Let go of it here, in screen pixels. Too far from the pet it goes back to the pantry.</summary>
     void ServeAt(Snack snack, Point pointer);
 }

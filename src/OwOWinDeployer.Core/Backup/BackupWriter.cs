@@ -38,6 +38,7 @@ public static class BackupWriter
             Custom = request.Custom,
             Extensions = request.Extensions,
             Software = request.Software,
+            AppFormat = request.Sources.Any(s => s.Transform is not null) ? BackupManifest.CurrentAppFormat : 0,
         };
         var skipped = new List<(string, string)>();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(zipFile))!);
@@ -50,7 +51,7 @@ public static class BackupWriter
             {
                 var name = $"files/{manifest.Files.Count + 1:D5}";
                 using (var stream = zip.CreateEntry(name).Open()) stream.Write(content);
-                manifest.Files.Add(new BackupFile { Entry = name, Path = tokens.Tokenize(path), Source = source, Size = content.Length, Redacted = redacted, Keys = keys });
+                manifest.Files.Add(new BackupFile { Entry = name, Path = tokens.Tokenize(path), Source = source, Size = content.Length, Redacted = redacted, Keys = keys, Modified = ModifiedUtc(path) });
             }
 
             foreach (var source in request.Sources)
@@ -59,11 +60,19 @@ public static class BackupWriter
                 {
                     if (!written.Add(file.Path)) continue;
                     if (file.Size > MaxFileSize) { skipped.Add((file.Path, "tooLarge")); continue; }
+                    // The app's data goes in through its own groups only, which take the secrets out.
+                    if (source.Transform is null && tokens.InAppData(file.Path)) { skipped.Add((file.Path, "appData")); continue; }
                     try
                     {
                         var bytes = Content.ReadAll(file.Path);
                         // The user's own picks go as they are: a masked file would be useless when restored.
-                        var masked = request.IncludeSecrets || source.Custom is not null ? null : Content.Redact(file.Path, bytes);
+                        byte[]? masked;
+                        if (source.Transform is { } transform)
+                        {
+                            if (transform(file.Path, bytes, request.IncludeSecrets) is not { } made) { skipped.Add((file.Path, "unreadable")); continue; }
+                            masked = made.AsSpan().SequenceEqual(bytes) ? null : made;
+                        }
+                        else masked = request.IncludeSecrets || source.Custom is not null ? null : Content.Redact(file.Path, bytes);
                         Add(source.Source, file.Path, masked ?? bytes, masked is not null, null);
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { skipped.Add((file.Path, e.Message)); }
@@ -87,6 +96,12 @@ public static class BackupWriter
 
         File.Move(partial, zipFile, true);
         return new BackupReport(zipFile, manifest, skipped);
+    }
+
+    private static DateTime? ModifiedUtc(string path)
+    {
+        try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     public static BackupManifest ReadManifest(string zipFile)

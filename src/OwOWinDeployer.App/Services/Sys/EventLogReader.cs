@@ -5,6 +5,7 @@ namespace OwOWinDeployer.App.Services.Sys;
 
 public sealed record EventRow(string Time, string Level, int Id, string Source, string Message)
 {
+    // MATCHED: the level name as Windows gives it, in English or Chinese.
     public bool IsCritical => Level.StartsWith("Crit", StringComparison.OrdinalIgnoreCase) || Level.Contains("严重");
     /// <summary>Unexpected-shutdown / BSOD / app-crash heuristics, scoped by source so unrelated providers that
     /// also use ID 1000/1001 (BITS, etc.) aren't mislabeled as crashes:

@@ -89,7 +89,12 @@
   "svc.vhost.delete.confirm": "Diese Site-Konfiguration löschen?\n{0}\n\n(Nach dem Löschen den Dienst neu laden / neu starten, damit es wirksam wird.)",
   "svc.vhost.delete.title": "Site löschen",
   "term.empty": "Kein offenes Terminal · klicken Sie auf „﹢ Neu“, um eine Sitzung zu starten",
-  "term.hint": "Strg+V fügt ein, Umschalt+Bild auf/ab blättert zurück. Effekte unter Einstellungen → Darstellung.",
+  "term.hint": "Ziehen zum Markieren, Strg+C / Strg+Umschalt+C kopiert, Strg+V fügt ein, Umschalt+Bild auf/ab blättert, Strg+Umschalt+Esc verlässt das Terminal, Strg+K sucht.",
+  "term.menu.copy": "Kopieren",
+  "term.menu.paste": "Einfügen",
+  "term.menu.selectAll": "Alles auswählen",
+  "term.pasteMultiLineTitle": "Mehrere Zeilen einfügen",
+  "term.pasteMultiLineBody": "Die Zwischenablage enthält {0} Zeilen, die sofort zeilenweise ausgeführt werden könnten. Trotzdem einfügen?",
   "term.menu.none": "Kein verfügbares Terminal erkannt",
   "term.new.tip": "Neue Terminalsitzung (eine CLI wählen)",
   "term.picker.tip": "Terminalsitzung wählen",
@@ -185,5 +190,9 @@
   "svc.list.empty.title": "Keine Webserver gefunden",
   "wsl.step1": "Auf „Jetzt aktivieren“ klicken und die Administratoranfrage bestätigen",
   "wsl.step2": "Computer neu starten",
-  "wsl.step3": "Hierher zurückkehren und eine Distribution installieren"
+  "wsl.step3": "Hierher zurückkehren und eine Distribution installieren",
+  "wsl.run.done": "Fertig",
+  "wsl.run.exitCode": "wsl wurde mit Code {0} beendet",
+  "advtools.a11y.output": "Ausgabe",
+  "term.a11y.input": "Terminaleingabe"
 }

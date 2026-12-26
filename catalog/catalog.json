@@ -298,7 +298,7 @@
       "detect": { "arp": "v2rayN" } },
 
     { "id": "snipaste", "name": "Snipaste", "summary": "截图 / 贴图工具", "icon": "assets/icons/snipaste.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.snipaste.com",
       "install": { "method": "winget", "id": "liule.Snipaste" },
       "detect": { "arp": "Snipaste" } },
@@ -328,7 +328,7 @@
       "detect": { "cmd": "ngrok" } },
 
     { "id": "7zip", "name": "7-Zip", "summary": "压缩 / 解压工具", "icon": "assets/icons/7zip.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.7-zip.org",
       "install": { "method": "winget", "id": "7zip.7zip" },
       "detect": { "arp": "7-Zip" } },
@@ -420,7 +420,7 @@
       "detect": { "arp": "Everything" } },
 
     { "id": "sharex", "name": "ShareX", "summary": "截图 / 录屏 / 文件分享", "icon": "assets/icons/sharex.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://getsharex.com/",
       "install": { "method": "winget", "id": "ShareX.ShareX" },
       "detect": { "arp": "ShareX" } },
@@ -573,25 +573,25 @@
       "detect": { "arp": "迅雷" } },
 
     { "id": "baidu-netdisk", "name": "百度网盘", "summary": "云存储", "icon": "assets/icons/baidu-netdisk.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://pan.baidu.com",
       "install": { "method": "winget", "id": "Baidu.BaiduNetdisk" },
       "detect": { "arp": "百度网盘" } },
 
     { "id": "aliyundrive", "name": "阿里云盘", "summary": "云存储", "icon": "assets/icons/aliyundrive.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.alipan.com",
       "install": { "method": "winget", "id": "Alibaba.aDrive" },
       "detect": { "arp": "阿里云盘" } },
 
     { "id": "winrar", "name": "WinRAR", "summary": "压缩 / 解压", "icon": "assets/icons/winrar.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.win-rar.com",
       "install": { "method": "winget", "id": "RARLab.WinRAR" },
       "detect": { "arp": "WinRAR" } },
 
     { "id": "bandizip", "name": "Bandizip", "summary": "压缩 / 解压", "icon": "assets/icons/bandizip.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.bandisoft.com",
       "install": { "method": "winget", "id": "Bandisoft.Bandizip" },
       "detect": { "arp": "Bandizip" } },
@@ -953,12 +953,12 @@
       "install": { "method": "winget", "id": "Flow-Launcher.Flow-Launcher" } },
 
     { "id": "google-drive", "name": "Google Drive", "summary": "Google 云端硬盘同步", "icon": "assets/icons/google-drive.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.google.com/drive/",
       "install": { "method": "winget", "id": "Google.GoogleDrive" } },
 
     { "id": "dropbox", "name": "Dropbox", "summary": "云存储 / 文件同步", "icon": "assets/icons/dropbox.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.dropbox.com",
       "install": { "method": "winget", "id": "Dropbox.Dropbox" } },
 
@@ -1846,12 +1846,12 @@
       "install": { "method": "winget", "id": "zhongyang219.TrafficMonitor.Full" } },
 
     { "id": "quark-cloud", "name": "夸克网盘", "summary": "网盘客户端", "icon": "assets/icons/quark-cloud.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.myquark.cn/",
       "install": { "method": "winget", "id": "Alibaba.QuarkCloudDrive" } },
 
     { "id": "localsend", "name": "LocalSend", "summary": "局域网互传文件", "icon": "assets/icons/localsend.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://localsend.org/",
       "install": { "method": "winget", "id": "LocalSend.LocalSend" } },
 
@@ -1862,7 +1862,7 @@
       "detect": { "cmd": "syncthing" } },
 
     { "id": "peazip", "name": "PeaZip", "summary": "开源压缩工具", "icon": "assets/icons/peazip.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://peazip.github.io/",
       "install": { "method": "winget", "id": "Giorgiotani.Peazip" } },
 
@@ -1882,12 +1882,12 @@
       "install": { "method": "winget", "id": "Ventoy.Ventoy" } },
 
     { "id": "greenshot", "name": "Greenshot", "summary": "开源截图标注", "icon": "assets/icons/greenshot.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://getgreenshot.org/",
       "install": { "method": "winget", "id": "Greenshot.Greenshot" } },
 
     { "id": "pixpin", "name": "PixPin", "summary": "截图、贴图与长截图", "icon": "assets/icons/pixpin.svg",
-      "category": "tools", "default": false,
+      "category": "tools", "everyday": true, "default": false,
       "homepage": "https://pixpin.cn/",
       "install": { "method": "winget", "id": "PixPin.PixPin" } },
 

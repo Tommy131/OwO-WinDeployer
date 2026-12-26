@@ -214,5 +214,6 @@
   "engine.winget.withCode": "{0} (Code {1})",
   "engine.winget.service": "Ein benötigter Dienst ist beschäftigt oder nicht verfügbar; später erneut versuchen",
   "engine.winget.sourceBroken": "Die Daten der winget-Quelle sind beschädigt; die Quelle muss zurückgesetzt werden",
-  "engine.winget.present": "Es ist bereits installiert"
+  "engine.winget.present": "Es ist bereits installiert",
+  "engine.skippedByUser": "Von Ihnen übersprungen"
 }

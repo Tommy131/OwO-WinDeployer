@@ -109,6 +109,7 @@ public sealed class PowerViewModel : LocalizedObject
         base.OnCultureChanged();
         foreach (var p in Presets) p.RaiseAllPropertiesChanged();
         foreach (var p in Plans) p.RaiseAllPropertiesChanged();
+        if (ActivePlanName.Length > 0) ActivePlanName = ResolveActiveName(Plans.Select(p => p.Plan).ToList());
     }
 
     private string _activePlanName = "";

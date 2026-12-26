@@ -155,7 +155,7 @@
   "settings.section.look.desc": "Theme, software icons, terminal effects",
   "settings.section.widgets": "Desktop widgets",
   "settings.section.widgets.desc": "Quick launch, audio waveform",
-  "settings.section.pets": "Pet and keyboard widget",
+  "settings.section.pets": "Desktop pet",
   "settings.section.pets.desc": "Display, size, habits and music. Opens the Pet House",
   "settings.section.install": "Install and download",
   "settings.section.install.desc": "Path variables, repository and mirror, restore point, download proxy",

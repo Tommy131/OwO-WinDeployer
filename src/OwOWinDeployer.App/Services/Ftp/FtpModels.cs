@@ -24,6 +24,14 @@ public enum FtpPerm
     Full      = List | Download | Upload | Append | Delete | Rename | CreateDir | DeleteDir,
 }
 
+/// <summary>An extra directory mounted into a user's or group's virtual FTP root (e.g. /movies → E:\Movies).</summary>
+public sealed class FtpMount
+{
+    public string Alias { get; set; } = "";
+    public string Path { get; set; } = "";
+    public bool ReadOnly { get; set; }
+}
+
 /// <summary>A user group: members inherit its home + permissions when the user opts to (FileZilla 用户组语义)。</summary>
 public sealed class FtpGroup
 {
@@ -32,6 +40,7 @@ public sealed class FtpGroup
     public string? Home { get; set; }
     public FtpPerm Permissions { get; set; } = FtpPerm.ReadOnly;
     public string? Description { get; set; }
+    public List<FtpMount> Mounts { get; set; } = new();
 }
 
 /// <summary>A login account. The password is never stored in clear — only a PBKDF2 salt+hash pair.</summary>
@@ -55,6 +64,8 @@ public sealed class FtpUser
 
     /// <summary>Per-user concurrent-connection cap (0 = use the server's per-user default).</summary>
     public int MaxConnections { get; set; }
+
+    public List<FtpMount> Mounts { get; set; } = new();
 }
 
 /// <summary>The whole FTP/FTPS server configuration, persisted as ftp.json.</summary>
@@ -91,6 +102,7 @@ public sealed class FtpServerConfig
     public bool AllowAnonymous { get; set; } = false;
     public string? AnonymousHome { get; set; }
     public FtpPerm AnonymousPermissions { get; set; } = FtpPerm.ReadOnly;
+    public List<FtpMount> AnonymousMounts { get; set; } = new();
 
     // ── accounts ─────────────────────────────────────────────────────────────
     public List<FtpGroup> Groups { get; set; } = new();
@@ -107,6 +119,14 @@ public sealed class FtpServerConfig
         var perms = (u.UseGroupPermissions && grp != null) ? grp.Permissions : u.Permissions;
         var max = u.MaxConnections > 0 ? u.MaxConnections : MaxConnectionsPerUser;
         return (home, perms, max);
+    }
+
+    /// <summary>Resolve a user's extra mounted directories (user's own mounts, else group mounts).</summary>
+    public IReadOnlyList<FtpMount> ResolveMounts(FtpUser u)
+    {
+        if (u.Mounts is { Count: > 0 }) return u.Mounts;
+        var grp = u.Group != null ? Groups.FirstOrDefault(g => g.Name == u.Group) : null;
+        return grp?.Mounts ?? (IReadOnlyList<FtpMount>)Array.Empty<FtpMount>();
     }
 }
 

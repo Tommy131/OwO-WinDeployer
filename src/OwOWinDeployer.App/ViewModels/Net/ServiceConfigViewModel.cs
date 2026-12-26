@@ -188,7 +188,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
         RestartCommand = new RelayCommand(_ => Act(SvcAction.Restart));
 
         ShowLogCommand = new RelayCommand(p => { if (p is LogFile l) new LogViewerDialog(Info.Name, l.Path) { Owner = App() }.ShowDialog(); RefreshLogs(); });
-        ClearLogCommand = new RelayCommand(p => { if (p is LogFile l) { var (_, m) = ServerManager.ClearLog(l.Path); Note = $"{l.Name}：{m}"; RefreshLogs(); } });
+        ClearLogCommand = new RelayCommand(p => { if (p is LogFile l) { var (_, m) = ServerManager.ClearLog(l.Path); Note = Localizer.Format("common.labelled", l.Name, m); RefreshLogs(); } });
         CollectLogsCommand = new RelayCommand(_ => CollectLogs());
         OpenLogDirCommand = new RelayCommand(_ => OpenPath(Info.LogDir));
         RefreshLogsCommand = new RelayCommand(_ => RefreshLogs());
@@ -209,6 +209,12 @@ public sealed class ServerDetailViewModel : LocalizedObject
         RefreshLogs();
         if (Info.SupportsSsl) RefreshCerts();
         if (Info.SupportsVhost) RefreshVhosts();
+    }
+
+    protected override void OnCultureChanged()
+    {
+        base.OnCultureChanged();
+        if (Info.SupportsSsl) RefreshCerts();   // the rows name the kind of each file
     }
 
     // identity
@@ -377,7 +383,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
             _ => Localizer.T("svc.action.restart"),
         };
         AuditLog.Action($"服务配置：{auditVerb} {Info.Name} — {(ok ? "成功" : "失败")} {msg}".TrimEnd());
-        Note = $"{verb}：{msg}";
+        Note = Localizer.Format("common.labelled", verb, msg);
         if (!ok) Dialogs.Show(msg, $"{verb} {Info.Name}", MessageBoxButton.OK, MessageBoxImage.Warning);
         _ = DelayedRuntimeRefresh();
     }
@@ -459,7 +465,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("svc.cert.delete.confirm", c.Name), Localizer.T("svc.cert.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteCert(c.Path);
-        Note = $"{c.Name}：{msg}";
+        Note = Localizer.Format("common.labelled", c.Name, msg);
         if (ok) RefreshCerts();
     }
 
@@ -484,7 +490,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("svc.vhost.delete.confirm", f.Name), Localizer.T("svc.vhost.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteVhost(f.Path);
-        Note = $"{f.Name}：{msg}";
+        Note = Localizer.Format("common.labelled", f.Name, msg);
         if (ok) RefreshVhosts();
     }
 

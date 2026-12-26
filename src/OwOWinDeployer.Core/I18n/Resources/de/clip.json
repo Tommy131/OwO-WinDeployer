@@ -114,5 +114,11 @@
   "clip.pin.join": "Beitreten",
   "clip.pin.badLength": "Der PIN besteht aus 6 Ziffern.",
   "clip.peers.none.title": "Keine Geräte gefunden",
-  "clip.peers.noActive.title": "Noch nichts geteilt"
+  "clip.peers.noActive.title": "Noch nichts geteilt",
+  "clip.peers.portBusy": "Port {0} konnte nicht geöffnet werden: {1}",
+  "clip.a11y.newText": "Text zum Hinzufügen",
+  "clip.a11y.history": "Verlauf der Zwischenablage",
+  "clip.a11y.preview": "Inhalt des ausgewählten Eintrags",
+  "clip.a11y.peerPort": "Port des anderen Computers",
+  "clip.a11y.peerIp": "IP-Adresse des anderen Computers"
 }

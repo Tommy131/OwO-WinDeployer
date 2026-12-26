@@ -19,7 +19,7 @@ public sealed class MainViewModel : LocalizedObject
     private string _repoRoot = "";
     private Catalog? _catalog;
     private CancellationTokenSource? _cts;
-    private CancellationTokenSource? _skipCurrentCts;
+    private readonly SkipSwitch _skip = new();
     private readonly SemaphoreSlim _opGate = new(1, 1);   // serialize operations so a new task queues, not replaces
     private DispatcherTimer? _installWatch;
     private readonly Dictionary<int, string?> _installPathCache = new();
@@ -95,7 +95,7 @@ public sealed class MainViewModel : LocalizedObject
         Backup.ProfileSaved += Install.AddProfileIfNew;
         Processes.OperationRequested += (item, op) => _ = ConfirmRiskAndRun(item, op);
         Progress.CancelRequested += () => _cts?.Cancel();
-        Progress.SkipCurrentRequested += () => _skipCurrentCts?.Cancel();
+        Progress.SkipCurrentRequested += () => _skip.Skip();
         Progress.RetryRequested += OnRetryProgressRow;
         Progress.RetryFailedRequested += OnRetryFailedRows;
         Settings.Saved += () => Secrets.ExtraKeywords = SettingsViewModel.ParseKeywords(Settings.RedactKeywords);
@@ -348,7 +348,8 @@ public sealed class MainViewModel : LocalizedObject
         ear.AskForSong();
         var music = ear.Now;
         var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => ear.Teach(m))).ToArray();
-        return new PetPanelViewModel(CollectSearchEntries, showMainWindow, shortcuts,
+        // The panel has no "show once", so it offers what the level shows.
+        return new PetPanelViewModel(() => CollectSearchEntries().Where(e => e.HiddenAt == null), showMainWindow, shortcuts,
             new PanelTile("\uE80F", Localizer.T("panel.open"), showMainWindow),
             new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods, taker, PetCare.Shared, PetLibrary.Get(Settings.KeyWidgetPet));
     }
@@ -366,7 +367,7 @@ public sealed class MainViewModel : LocalizedObject
     }
 
     public void GoToTypingTest() => NavigateTo(TypingTest);
-    public void GoToPets() => NavigateTo(Pets);
+    public void GoToPets() { Pets.ShowMineCommand.Execute(null); NavigateTo(Pets); }
     public void GoToQuotas() => NavigateTo(Quota);
     /// <summary>To the pantry of the pet on the desktop.</summary>
     public void GoToPantry() { Pets.LookCommand.Execute(Pets.Current); Pets.ShowPantryCommand.Execute(null); NavigateTo(Pets); }
@@ -377,7 +378,9 @@ public sealed class MainViewModel : LocalizedObject
     {
         foreach (var group in NavGroups)
             foreach (var n in group.Items.Where(n => n.IsVisible))
-                yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph, n.PageKey ?? "", () => NavigateTo(n.Page)) { Key = n.PageKey ?? "", ShortTitle = ReferenceEquals(n.Page, Install) ? Localizer.T("panel.install") : null };
+                yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph,
+                    $"{n.PageKey} {PageSearchKeywords(n.PageKey)}", () => NavigateTo(n.Page))
+                { Key = n.PageKey ?? "", ShortTitle = ReferenceEquals(n.Page, Install) ? Localizer.T("panel.install") : null };
 
         SearchEntry Inside(object page, string glyph, string title, string keywords, RelayCommand select)
             => new(SearchKind.Action, title, AllNavItems.First(n => ReferenceEquals(n.Page, page)).Label, glyph, keywords,
@@ -410,11 +413,11 @@ public sealed class MainViewModel : LocalizedObject
         yield return Inside(Pets, "\uE719", Localizer.T("pets.tab.pantry"), "pet snack food feed", Pets.ShowPantryCommand);
         yield return Inside(Pets, "\uE713", Localizer.T("pets.tab.options"), "pet keyboard widget settings", Pets.ShowOptionsCommand);
 
-        SearchEntry Theme(string key, Action apply)
-            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key, apply) { OpensWindow = false };
-        yield return Theme("light", () => Settings.IsThemeLight = true);
-        yield return Theme("dark", () => Settings.IsThemeDark = true);
-        yield return Theme("system", () => Settings.IsThemeSystem = true);
+        SearchEntry Theme(string key, string extraKw, Action apply)
+            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key + " " + extraKw, apply) { OpensWindow = false };
+        yield return Theme("light", "浅色 白天 亮色 light day hell Tag", () => Settings.IsThemeLight = true);
+        yield return Theme("dark", "深色 夜间模式 暗黑 dark night dunkel Nacht Dunkelmodus", () => Settings.IsThemeDark = true);
+        yield return Theme("system", "跟随系统 自动 system auto automatisch wie Windows", () => Settings.IsThemeSystem = true);
         SearchEntry Look(string key, Action apply)
             => new(SearchKind.Action, Localizer.T("settings.look." + key), Localizer.T("shell.search.look"), "\uE771", "look style skin ui " + key, apply) { OpensWindow = false };
         yield return Look("classic", () => Settings.IsLookClassic = true);
@@ -430,10 +433,52 @@ public sealed class MainViewModel : LocalizedObject
             yield return new(SearchKind.Action, n.Label, Localizer.Format("usage.search.needs", Localizer.T($"usage.{UsageLevels.Key(n.Level)}.name")),
                 n.Glyph, n.PageKey ?? "", () => OpenHidden(n));
 
-        foreach (var group in Install.Groups.Where(g => Install.CategoryVisible(g.Key)))
+        foreach (var group in Install.Groups)
             foreach (var app in group.Items)
-                yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C", app.Id, () => OnDetailRequested(app), app.IconImage)
-                    { Key = PanelShortcuts.AppPrefix + app.Id, Installed = app.Installed, Shortcut = () => _ = LaunchFromPanelAsync(app) };
+                yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C",
+                    $"{app.Id} {AppSearchKeywords(group.Key, app.Id)}", () => OnDetailRequested(app), app.IconImage)
+                    {
+                        Key = PanelShortcuts.AppPrefix + app.Id, Installed = app.Installed, Shortcut = () => _ = LaunchFromPanelAsync(app),
+                        HiddenAt = app.Hidden ? UsageLevels.OfCategory(group.Key) : null,
+                    };
+    }
+
+    internal static string PageSearchKeywords(string? pageKey) => pageKey switch
+    {
+        "nav.installCenter" => "安装 卸载 软件 应用 商店 浏览器 install uninstall apps software installieren deinstallieren Programme Software entfernen",
+        "nav.startup" => "开机启动 自启动 启动项 startup autostart boot Autostart Systemstart hochfahren Windows-Start",
+        "nav.diskClean" => "清理 垃圾 缓存 空间 cleanup clean cache disk space aufräumen löschen Speicherplatz Festplatte voll Müll Zwischenspeicher",
+        "nav.processes" => "进程 任务管理器 结束进程 process task manager kill Prozess Aufgabenmanager Task-Manager beenden abschießen",
+        "nav.settings" => "设置 选项 主题 夜间模式 语言 外观 settings theme dark mode language Einstellungen Optionen Sprache Design Darstellung Dunkelmodus",
+        "nav.systemOverview" => "系统 概览 硬件 温度 功耗 硬盘 内存 system hardware overview temp Rechner Übersicht Hardware Temperatur Arbeitsspeicher Festplatte Verbrauch",
+        "nav.envVars" => "环境变量 path env variables Umgebungsvariable Pfad",
+        "nav.maintenance" => "系统维护 修复 sfc dism 蓝屏 事件 日志 maintenance repair Wartung reparieren Bluescreen Absturz Fehler Ereignisse",
+        "nav.hosts" => "hosts 域名 屏蔽 映射 Domain sperren blockieren Zuordnung",
+        "nav.backup" => "备份 还原 导出 配置 sync backup restore Sicherung sichern wiederherstellen exportieren Konfiguration",
+        "nav.pets" => "桌宠 宠物 喂食 日记 打字 pet feed diary Haustier Maskottchen füttern Tagebuch Tippen",
+        _ => "",
+    };
+
+    internal static string AppSearchKeywords(string category, string id)
+    {
+        var catKw = category.ToLowerInvariant() switch
+        {
+            "office" => "办公软件 office 文档 表格 Büro Dokumente Tabellen Textverarbeitung",
+            "browser" => "浏览器 上网 browser web Internet surfen Webbrowser",
+            "media" => "影音 视频 音乐 播放器 media player video audio Musik Film Wiedergabe Abspielen",
+            "games" => "游戏 娱乐 game Spiele Unterhaltung",
+            "tools" => "工具 实用 tools utility Werkzeuge Hilfsprogramme",
+            "dev" => "开发 编程 dev code Entwicklung Programmieren",
+            _ => "",
+        };
+        var appKw = id.ToLowerInvariant() switch
+        {
+            "wechat" or "qq" or "telegram" or "discord" or "slack" or "teams" => "聊天 社交 通讯 chat messaging Nachrichten Messenger",
+            "7zip" or "bandizip" or "winrar" or "nanazip" => "压缩 解压 zip archive entpacken packen Archiv",
+            "snipaste" or "flameshot" or "sharex" or "pixpin" => "截图 截屏 screenshot Bildschirmfoto Bildschirmaufnahme",
+            _ => "",
+        };
+        return catKw + " " + appKw;
     }
 
     /// <summary>The installed Web servers (nginx / Apache / Tomcat / PHP) that support process control, for the
@@ -875,7 +920,7 @@ public sealed class MainViewModel : LocalizedObject
             .Where(i => i.IsSelected).ToList();
         if (selectedVms.Count == 0) return;
 
-        var preview = string.Join("、", selectedVms.Take(10).Select(i => i.Name));
+        var preview = string.Join(Localizer.T("common.nameSep"), selectedVms.Take(10).Select(i => i.Name));
         if (selectedVms.Count > 10) preview += $" … (+{selectedVms.Count - 10})";
         var body = Localizer.Format("install.startConfirmBody", selectedVms.Count, preview);
         if (!Detection.WingetReachable)
@@ -1031,7 +1076,7 @@ public sealed class MainViewModel : LocalizedObject
 
     private async Task ConfirmRiskAndRun(CatalogItem item, string op)
     {
-        var verb = Verb(op);
+        var verb = RunOps.Label(op);
         var detail = op == "stop" ? Localizer.T("ops.risk.stopDetail") : op == "restart" ? Localizer.T("ops.risk.restartDetail") : "";
         if (!Dialogs.ConfirmDanger(Localizer.Format("ops.risk.body", verb, item.Name, detail).TrimEnd(), verb, verb)) return;
         await RunQuickOpAsync(item, op);
@@ -1177,27 +1222,19 @@ public sealed class MainViewModel : LocalizedObject
         StepStatus.Ok => "成功", StepStatus.Failed => "失败", _ => "跳过",
     };
 
-    private static string Verb(string op) => op switch
-    {
-        "install" => Localizer.T("verb.install"), "update" => Localizer.T("verb.update"),
-        "uninstall" => Localizer.T("verb.uninstall"), "downgrade" => Localizer.T("verb.downgrade"),
-        "launch" => Localizer.T("verb.launch"), "stop" => Localizer.T("verb.stop"),
-        "restart" => Localizer.T("verb.restart"), _ => Localizer.T("verb.generic"),
-    };
-
     /// <summary>Run ONE operation, mirrored on the 运行进度 page (auto-navigated to). Cancellable;
     /// a cancelled install cleans its residue, and a successful uninstall offers leftover cleanup.</summary>
     private async Task RunOpAsync(CatalogItem item, string op, bool purge = false)
     {
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
-        var verb = Verb(op);
-        var row = Progress.Enqueue(item.Id, item.Name, item.Install.Method, verb);   // 排队 until the lock frees
+        var verb = RunOps.Label(op);
+        var row = Progress.Enqueue(item.Id, item.Name, item.Install.Method, op, item.Version);   // 排队 until the lock frees
 
         await _opGate.WaitAsync();
         try
         {
             var ctx = NewCtx(out var ct);
-            Progress.BeginRun(verb, 1);
+            Progress.BeginRun(op, 1);
             Progress.Start(row);
             var preCandidates = op == "uninstall" ? LeftoverScanner.Candidates(item, _resolver) : null;
 
@@ -1236,6 +1273,7 @@ public sealed class MainViewModel : LocalizedObject
             {
                 if (outcome.Status == StepStatus.Ok)
                 {
+                    if (op is "install" or "uninstall") Install.Settle(item.Id);
                     if (op == "uninstall")
                     {
                         item.InstallPathOverride = null;   // or the folder it was in still counts as "installed"
@@ -1262,8 +1300,8 @@ public sealed class MainViewModel : LocalizedObject
     private async Task RunQuickOpAsync(CatalogItem item, string op)
     {
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
-        var verb = Verb(op);
-        var row = Progress.AddRunningRow(item.Id, item.Name, item.Install.Method, verb);
+        var verb = RunOps.Label(op);
+        var row = Progress.AddRunningRow(item.Id, item.Name, item.Install.Method, op);
         var ctx = QuickCtx(row);
 
         StepOutcome outcome;
@@ -1280,7 +1318,7 @@ public sealed class MainViewModel : LocalizedObject
         catch (Exception ex) { outcome = StepOutcome.Fail(ex.Message); }
 
         AuditLog.Action($"{verb} {item.Name}：{Zh(outcome.Status)} {outcome.Message}".TrimEnd());
-        Progress.FinishRow(row, outcome.Status, outcome.Message, verb);
+        Progress.FinishRow(row, outcome.Status, outcome.Message);
     }
 
     /// <summary>Context whose step log targets a specific quick-op row (not the active run's row).</summary>
@@ -1500,11 +1538,15 @@ public sealed class MainViewModel : LocalizedObject
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始安装 {selected.Count} 项：{string.Join(", ", selected.Select(s => s.Id))}");
-        var installVerb = Localizer.T("verb.install");
-        var rows = selected.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, installVerb));
+        var rows = selected.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, RunOps.Install, g.First().Version));
 
         // Optional safety net: create a System Restore point before a batch install (opt-in in Settings).
-        if (SettingsStore.Load().RestorePointBeforeApply && !await TryCreateRestorePointAsync()) return;
+        if (SettingsStore.Load().RestorePointBeforeApply && !await TryCreateRestorePointAsync())
+        {
+            // Nothing was started: the rows must not stay queued.
+            foreach (var row in rows.Values) Progress.MarkCanceled(row, inRun: false);
+            return;
+        }
 
         RunSummary? summary = null;
         await _opGate.WaitAsync();
@@ -1512,18 +1554,31 @@ public sealed class MainViewModel : LocalizedObject
         {
             var ctx = NewCtx(out var ct);
             var plan = await _engine.BuildPlanAsync(selected, _resolver);
-            Progress.BeginRun(installVerb, plan.Count(p => p.Status == PlanStatus.ToInstall));
+            Progress.BeginRun(RunOps.Install, plan.Count(p => p.Status == PlanStatus.ToInstall));
 
             CatalogItem? current = null;
             summary = await _engine.ApplyAsync(plan, ctx, dryRun: false,
-                onStart: pi => { current = pi.Item; dispatcher.Invoke(() => { if (rows.TryGetValue(pi.Item.Id, out var r)) Progress.Start(r); }); },
+                onStart: pi =>
+                {
+                    current = pi.Item;
+                    dispatcher.Invoke(() =>
+                    {
+                        if (rows.TryGetValue(pi.Item.Id, out var r)) Progress.Start(r);
+                        Progress.CanSkip = SkipSwitch.Supports(pi.Item);
+                    });
+                },
                 onDone: r =>
                 {
+                    dispatcher.Invoke(() => Progress.CanSkip = false);
+                    if (r.SkippedByUser) RemoveSkippedResidue(r.Item);
+                    // The installer that "cancel all" interrupted says so in the runtime's own words.
+                    else if (r.Status == StepStatus.Failed && ct.IsCancellationRequested) r.Message = Localizer.T("ops.result.cancelled");
                     if (r.Message != "already installed")
                         AuditLog.Action($"安装 {r.Item.Name}：{Zh(r.Status)} {r.Message}".TrimEnd());
                     if (r.Status == StepStatus.Ok) { PersistInstallPath(r.Item); ApplyToolEnv(r.Item); }
                     dispatcher.Invoke(() => { if (rows.TryGetValue(r.Item.Id, out var row)) Progress.Done(row, r.Status, r.Message); });
-                });
+                },
+                skip: _skip);
 
             if (ct.IsCancellationRequested && current != null)
             {
@@ -1543,12 +1598,9 @@ public sealed class MainViewModel : LocalizedObject
             UpdateChecker.Reset();
             foreach (var it in selected)
             {
+                if (summary.Results.Any(r => r.Item.Id == it.Id && (r.Status == StepStatus.Ok || r.Message == "already installed")))
+                    Install.Settle(it.Id);
                 await RefreshInstalledFlag(it);
-                if (rows.TryGetValue(it.Id, out var doneRow) && doneRow.Kind == "ok")
-                {
-                    var vm = Install.Groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Id == it.Id);
-                    if (vm != null) vm.IsSelected = false;
-                }
             }
             await RunUpdateCheckAsync();
         }
@@ -1556,6 +1608,12 @@ public sealed class MainViewModel : LocalizedObject
 
         // An HTML report, but only when something actually ran (not when everything was already installed).
         if (summary is { } s && s.Ok + s.Failed > 0) WriteDeployReport(s);
+    }
+
+    private static void RemoveSkippedResidue(CatalogItem item)
+    {
+        var freed = Cleanup.RemoveInstallResidue(item);
+        AuditLog.Action($"已跳过 {item.Name}" + (freed > 0 ? $"，清理残留 {Mb(freed)}" : ""));
     }
 
     /// <summary>Create a System Restore point before applying. On failure, ask whether to proceed anyway
@@ -1632,40 +1690,31 @@ public sealed class MainViewModel : LocalizedObject
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始更新 {items.Count} 项：{string.Join(", ", items.Select(i => i.Id))}");
-        var updateVerb = Localizer.T("verb.update");
-        var rows = items.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, updateVerb));
+        var rows = items.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, RunOps.Update));
 
         await _opGate.WaitAsync();
         try
         {
             var ctx = NewCtx(out var ct);
-            Progress.BeginRun(updateVerb, items.Count);
+            Progress.BeginRun(RunOps.Update, items.Count);
             var ok = 0; var failed = 0;
             foreach (var item in items)
             {
                 if (ct.IsCancellationRequested) break;
                 var row = rows[item.Id];
-                _skipCurrentCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                var itemCtx = new EngineContext
+                dispatcher.Invoke(() =>
                 {
-                    Path = ctx.Path,
-                    RepoRoot = ctx.RepoRoot,
-                    DownloadDir = ctx.DownloadDir,
-                    Report = ctx.Report,
-                    Progress = ctx.Progress,
-                    Ct = _skipCurrentCts.Token,
-                };
-                dispatcher.Invoke(() => Progress.Start(row));
-                StepOutcome outcome;
-                try { outcome = await Updater.UpdateAsync(item, itemCtx); }
-                catch (OperationCanceledException) when (_skipCurrentCts.IsCancellationRequested && !ct.IsCancellationRequested)
+                    Progress.Start(row);
+                    Progress.CanSkip = SkipSwitch.Supports(item);
+                });
+                var (outcome, skipped) = await _skip.RunAsync(ct, async token =>
                 {
-                    outcome = StepOutcome.Skip(Localizer.T("progress.kind.skip"));
-                }
-                catch (OperationCanceledException) { outcome = StepOutcome.Fail(Localizer.T("ops.result.cancelled")); }
-                catch (Exception ex) { outcome = StepOutcome.Fail(ex.Message); }
-                finally { _skipCurrentCts?.Dispose(); _skipCurrentCts = null; }
-                if (outcome.Status == StepStatus.Failed) failed++; else ok++;
+                    try { return await Updater.UpdateAsync(item, ctx.WithCancellation(token)); }
+                    catch (OperationCanceledException) { return StepOutcome.Fail(Localizer.T("ops.result.cancelled")); }
+                });
+                Progress.CanSkip = false;
+                if (skipped) RemoveSkippedResidue(item);
+                if (outcome.Status == StepStatus.Failed) failed++; else if (!skipped) ok++;
                 AuditLog.Action($"更新 {item.Name}：{Zh(outcome.Status)} {outcome.Message}".TrimEnd());
                 dispatcher.Invoke(() => Progress.Done(row, outcome.Status, outcome.Message));
             }
@@ -1686,21 +1735,27 @@ public sealed class MainViewModel : LocalizedObject
         finally { _opGate.Release(); }
     }
 
-    private void OnRetryProgressRow(ProgressItemViewModel row)
+    private void OnRetryProgressRow(ProgressItemViewModel row) => _ = RetryAsync(new[] { row });
+
+    private void OnRetryFailedRows() => _ = RetryAsync(RunRetry.Pick(Progress.Items));
+
+    private Task RetryAsync(IReadOnlyList<ProgressItemViewModel> rows)
     {
-        if (string.IsNullOrEmpty(row.Id) || _catalog == null) return;
-        var item = _catalog.Items.FirstOrDefault(i => i.Id == row.Id);
-        if (item == null) return;
-        if (row.Verb == Localizer.T("verb.update")) _ = RunUpdatesAsync(new List<CatalogItem> { item });
-        else _ = RunAsync(new List<CatalogItem> { item });
+        if (_catalog == null) return Task.CompletedTask;
+        return RunRetry.RunAsync(rows, id => _catalog.Items.FirstOrDefault(i => i.Id == id), new RetryActions(
+            Install: RetryInstallAsync,
+            Update: items => UpdateManyAsync(items.ToList()),
+            Uninstall: ConfirmUninstallAndRun,
+            Downgrade: (item, version) => { item.Version = version; return ConfirmDowngradeAndRun(item); },
+            Control: (item, op) => op == RunOps.Launch ? RunQuickOpAsync(item, op) : ConfirmRiskAndRun(item, op)));
     }
 
-    private void OnRetryFailedRows()
+    /// <summary>One batch, except for what asks which file to take first.</summary>
+    private async Task RetryInstallAsync(IReadOnlyList<CatalogItem> items)
     {
-        if (_catalog == null) return;
-        var ids = Progress.Items.Where(r => r.Kind is "failed" or "interrupted" && !string.IsNullOrEmpty(r.Id))
-            .Select(r => r.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var items = ids.Select(id => _catalog.Items.FirstOrDefault(i => i.Id == id)).Where(i => i != null).Cast<CatalogItem>().ToList();
-        if (items.Count > 0) _ = RunAsync(items);
+        bool Picks(CatalogItem m) => m.Id is "mingw" or "mingw-builds" or "php" || _githubReleaseIds.Contains(m.Id);
+        var batch = items.Where(m => !Picks(m)).ToList();
+        if (batch.Count > 0) await RunAsync(batch);
+        foreach (var item in items.Where(Picks)) await DispatchInstall(item);
     }
 }

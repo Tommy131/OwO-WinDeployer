@@ -45,5 +45,6 @@
   "launcher.edit.hint.app": "Vollständiger Pfad zu App, Datei oder Verknüpfung.",
   "launcher.edit.hint.url": "Eine Webadresse, z. B. https://github.com (das https:// kann entfallen).",
   "launcher.edit.hint.command": "Auszuführender Befehl, z. B. npm run dev. Startet im Arbeitsordner oben.",
-  "launcher.empty.title": "Noch leer"
+  "launcher.empty.title": "Noch leer",
+  "launcher.widget.windowTitle": "Schnellstart"
 }

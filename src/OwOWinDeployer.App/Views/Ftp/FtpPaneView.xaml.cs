@@ -51,11 +51,11 @@ public partial class FtpPaneView : UserControl
         if (Keyboard.Modifiers != ModifierKeys.None && !control) return;
         switch (e.Key)
         {
-            case Key.Enter when !control: Run(side.OpenCommand, null); break;
-            case Key.Back when !control: Run(side.UpCommand, null); break;
-            case Key.F2 when !control: Run(side.RenameCommand, null); break;
-            case Key.F5 when !control: Run(side.RefreshCommand, null); break;
-            case Key.Delete when !control: Run(side.DeleteCommand, null); break;
+            case Key.Enter when !control: Run(side.OpenCommand, null); RestoreListFocus(); break;
+            case Key.Back when !control: Run(side.UpCommand, null); RestoreListFocus(); break;
+            case Key.F2 when !control: Run(side.RenameCommand, null); RestoreListFocus(); break;
+            case Key.F5 when !control: Run(side.RefreshCommand, null); RestoreListFocus(); break;
+            case Key.Delete when !control: Run(side.DeleteCommand, null); RestoreListFocus(); break;
             case Key.L when control: Run(side.EditPathCommand, null); break;
             case Key.C when control: Copy(pane); break;
             case Key.V when control: Paste(side, pane); break;
@@ -63,6 +63,10 @@ public partial class FtpPaneView : UserControl
         }
         e.Handled = true;
     }
+
+    private void RestoreListFocus()
+        => Dispatcher.BeginInvoke(new Action(() => { if (Files.IsVisible && !PathBox.IsVisible) Files.Focus(); }),
+            System.Windows.Threading.DispatcherPriority.Background);
 
     private static void Run(ICommand? command, object? parameter)
     {

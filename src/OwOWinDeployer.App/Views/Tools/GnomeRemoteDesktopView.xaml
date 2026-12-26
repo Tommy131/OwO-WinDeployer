@@ -128,7 +128,7 @@
 
           <common:EmptyState Grid.Row="1" Glyph="&#xE8CE;" Title="{DynamicResource S.gnomerdp.empty.title}" Hint="{DynamicResource S.gnomerdp.empty.hint}"
                              Visibility="{Binding Profiles.Count, Converter={StaticResource ZeroToVis}}" />
-          <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
+          <ListBox AutomationProperties.Name="{DynamicResource S.gnomerdp.profiles}" Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
                    Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    ItemContainerStyle="{StaticResource GnomeProfileItem}">
             <ListBox.ItemTemplate>
@@ -172,15 +172,15 @@
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
               <TextBlock Grid.Row="0" Text="{DynamicResource S.gnomerdp.name}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.name}" Grid.Row="0" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
               <TextBlock Grid.Row="1" Text="{DynamicResource S.gnomerdp.host}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.host}" Grid.Row="1" Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
               <TextBlock Grid.Row="2" Text="{DynamicResource S.gnomerdp.port}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
-              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" Width="90" HorizontalAlignment="Left" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.port}" Grid.Row="2" Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" Width="90" HorizontalAlignment="Left" />
               <TextBlock Grid.Row="3" Text="{DynamicResource S.gnomerdp.user}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,0,10" />
-              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
+              <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.user}" Grid.Row="3" Grid.Column="1" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" Margin="0,0,0,10" />
               <TextBlock Grid.Row="4" Text="{DynamicResource S.gnomerdp.password}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-              <PasswordBox x:Name="PasswordBox" Grid.Row="4" Grid.Column="1" Padding="8,5"
+              <PasswordBox AutomationProperties.Name="{DynamicResource S.gnomerdp.password}" x:Name="PasswordBox" Grid.Row="4" Grid.Column="1" Padding="8,5"
                            Style="{StaticResource GnomePasswordBox}"
                            PasswordChanged="PasswordBox_PasswordChanged" />
               <WrapPanel Grid.Row="5" Grid.Column="1" Margin="0,8,0,18">
@@ -189,9 +189,9 @@
               </WrapPanel>
               <TextBlock Grid.Row="6" Text="{DynamicResource S.gnomerdp.resolution}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
               <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBox Width="80" Text="{Binding DesktopWidth}" Padding="8,5" />
+                <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.a11y.width}" Width="80" Text="{Binding DesktopWidth}" Padding="8,5" />
                 <TextBlock Text="×" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource TextSecondary}" />
-                <TextBox Width="80" Text="{Binding DesktopHeight}" Padding="8,5" />
+                <TextBox AutomationProperties.Name="{DynamicResource S.gnomerdp.a11y.height}" Width="80" Text="{Binding DesktopHeight}" Padding="8,5" />
               </StackPanel>
               <CheckBox Grid.Row="7" Grid.Column="1" Content="{DynamicResource S.gnomerdp.fullScreen}" IsChecked="{Binding FullScreen}" Margin="0,8,0,0" />
             </Grid>
@@ -218,7 +218,7 @@
                   <ItemsControl ItemsSource="{Binding Drives}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
+                        <CheckBox AutomationProperties.Name="{Binding Display}" IsChecked="{Binding IsChecked}" Margin="0,3">
                           <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding KindText}" Margin="8,0,0,0" FontSize="{DynamicResource Fs.11}" VerticalAlignment="Center"
@@ -242,7 +242,7 @@
                   <ItemsControl ItemsSource="{Binding UsbDevices}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
+                        <CheckBox AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,3">
                           <TextBlock TextTrimming="CharacterEllipsis">
                             <Run Text="{Binding Name, Mode=OneWay}" />
                             <Run Text="  " />
@@ -285,7 +285,7 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{DynamicResource S.gnomerdp.usbip.address}" Style="{StaticResource Lbl}" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" ItemsSource="{Binding UsbIp.Addresses}" SelectedItem="{Binding UsbIp.SelectedAddress}"
+                <ComboBox AutomationProperties.Name="{DynamicResource S.gnomerdp.usbip.address}" Grid.Column="1" ItemsSource="{Binding UsbIp.Addresses}" SelectedItem="{Binding UsbIp.SelectedAddress}"
                           MinHeight="28" />
               </Grid>
               <TextBlock Text="{DynamicResource S.gnomerdp.usbip.devices}" FontSize="12" FontWeight="SemiBold"
@@ -298,7 +298,7 @@
                   <ItemsControl ItemsSource="{Binding UsbIp.Devices}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <Button Style="{StaticResource UsbIpDeviceButton}"
+                        <Button AutomationProperties.Name="{Binding Display}" Style="{StaticResource UsbIpDeviceButton}"
                                 Command="{Binding DataContext.UsbIp.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}">
                           <Grid>

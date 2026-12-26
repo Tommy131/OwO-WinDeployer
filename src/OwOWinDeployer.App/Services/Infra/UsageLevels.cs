@@ -1,3 +1,5 @@
+using OwOWinDeployer.Core.Models;
+
 namespace OwOWinDeployer.App.Services.Infra;
 
 /// <summary>How much of the app is shown. Each level includes the ones before it. A level only hides
@@ -19,6 +21,9 @@ public static class UsageLevels
         if (Parse(s.UsageLevel) != null || (s.LastWelcomedVersion == null && !s.DeveloperMode)) return null;
         return s.DeveloperMode ? UsageLevel.Full : UsageLevel.Basic;
     }
+
+    /// <summary>Whether the software is listed at a level: its category's, or any for an everyday tool.</summary>
+    public static bool Shows(UsageLevel level, CatalogItem item) => item.Everyday || level >= OfCategory(item.Category);
 
     /// <summary>The level from which a software category is shown.</summary>
     public static UsageLevel OfCategory(string category) => category.ToLowerInvariant() switch

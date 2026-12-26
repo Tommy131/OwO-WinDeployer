@@ -9,11 +9,11 @@
         <TextBlock Text="{DynamicResource S.settings.paths.desc}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,10" />
         <TextBlock Text="{DynamicResource S.settings.paths.devRoot}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox Text="{Binding DevRoot, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.devRoot}" Text="{Binding DevRoot, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
         <TextBlock Text="{DynamicResource S.settings.paths.toolsDir}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox Text="{Binding ToolsDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.toolsDir}" Text="{Binding ToolsDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
         <TextBlock Text="{DynamicResource S.settings.paths.downloadDir}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.downloadDir}" Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
       </StackPanel>
     </Border>
 
@@ -21,9 +21,9 @@
       <StackPanel>
         <TextBlock Text="{DynamicResource S.settings.repo.title}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
         <TextBlock Text="{DynamicResource S.settings.repo.url}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox Text="{Binding RepoUrl, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.repo.url}" Text="{Binding RepoUrl, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
         <TextBlock Text="{DynamicResource S.settings.repo.mirror}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox Text="{Binding Mirror, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
+        <TextBox AutomationProperties.Name="{DynamicResource S.settings.repo.mirror}" Text="{Binding Mirror, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
       </StackPanel>
     </Border>
 
@@ -50,7 +50,7 @@
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.proxy.enable}" IsChecked="{Binding ProxyEnabled}" FontSize="13" />
         <StackPanel IsEnabled="{Binding ProxyEnabled}" Margin="0,8,0,0">
           <TextBlock Style="{StaticResource RowLabel}" Text="{DynamicResource S.settings.proxy.url}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-          <TextBox Text="{Binding ProxyUrl, UpdateSourceTrigger=PropertyChanged}" b:InputFilter.Mode="proxy"
+          <TextBox AutomationProperties.Name="{DynamicResource S.settings.proxy.url}" Text="{Binding ProxyUrl, UpdateSourceTrigger=PropertyChanged}" b:InputFilter.Mode="proxy"
                    Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" FontFamily="{DynamicResource MonoFont}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">

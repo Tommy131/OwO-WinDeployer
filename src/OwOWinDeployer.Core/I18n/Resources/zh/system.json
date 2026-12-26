@@ -178,6 +178,7 @@
   "sysov.cpu.loadDash": "负载 —",
   "sysov.cpu.loadTemp": "负载 {0}%{1}",
   "sysov.cpu.needAdminTemp": "  ·  需要管理员权限以获取温度",
+  "sysov.cpu.noTemp": "  ·  处理器没有在监控",
   "sysov.disk.free": "{0} 可用 / {1}",
   "sysov.disk.low": "空间偏低",
   "sysov.disks.title": "磁盘空间",
@@ -230,6 +231,7 @@
   "sysov.power.note.noSensorUser": "没有读到功耗数据，可以试试以管理员身份运行。",
   "sysov.power.note.reading": "正在读取功耗传感器 …",
   "sysov.power.total": "整机功耗",
+  "sysov.power.measured": "已测到的功耗",
   "sysov.power.unavailable": "不可用",
   "sysov.powerTip.adaptive": "约为峰值功耗的 {0}%（参考上限 ~{1} W，按峰值自适应）",
   "sysov.powerTip.exact": "约为功耗上限的 {0}%（上限 {1} W，来自 nvidia-smi）",
@@ -338,5 +340,6 @@
   "sysov.subtitle": "硬件和系统状态一览，每 2 秒更新。",
   "sysov.title": "系统概览",
   "sysov.uptime.days": "已运行 {0} 天 {1} 小时",
-  "sysov.uptime.hours": "已运行 {0} 小时"
+  "sysov.uptime.hours": "已运行 {0} 小时",
+  "env.a11y.variables": "环境变量列表"
 }

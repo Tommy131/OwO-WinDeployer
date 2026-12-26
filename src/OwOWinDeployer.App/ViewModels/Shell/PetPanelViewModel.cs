@@ -15,6 +15,15 @@ public sealed record PanelTile(string Glyph, string Text, Action Run, string? Ke
 public sealed record PanelTreat(Snack Snack, int? Left)
 {
     public string Name => SnackNames.Of(Snack);
+    public string Tip
+    {
+        get
+        {
+            if (Snack == Snack.Water) return Name;
+            var n = Snacks.Nutrition(Snack);
+            return $"{Name} ({n.Calories} kcal · +{n.Fullness}%)";
+        }
+    }
     public string LeftText => Left is { } n ? $"× {n}" : "";
     public bool IsThere => Left is not <= 0;
     public string Spoken => $"{Name} {LeftText}".Trim();

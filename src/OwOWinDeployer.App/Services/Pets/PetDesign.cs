@@ -59,12 +59,12 @@ public sealed class PetDesign
     /// A <c>{0}</c> becomes the snack, the number of days or the typing speed.</summary>
     public static readonly string[] DiaryTopics =
     {
-        "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days",
+        "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "firstTry", "mealGood", "boredOfFood", "missedFav", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days", "levelUp",
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
         "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing",
     };
-    private const int MaxDiaryLength = 200, MaxHabitLength = 160;
-    private readonly Dictionary<(string Topic, string Language), string> _diary = new();
+    private const int MaxDiaryLength = 200, MaxHabitLength = 160, MaxDiaryVariants = 12;
+    private readonly Dictionary<(string Topic, string Language), IReadOnlyList<string>> _diary = new();
 
     private readonly Dictionary<string, string> _name = new(), _about = new();
     private readonly Dictionary<PetPart, IReadOnlyList<PetShape>> _parts = new();
@@ -150,11 +150,30 @@ public sealed class PetDesign
         => _lines.GetValueOrDefault((occasion, Localizer.Current)) ?? _lines.GetValueOrDefault((occasion, "en")) ?? Array.Empty<string>();
 
     /// <summary>What it writes about this, in its own words if its file has any.</summary>
-    public string Diary(string topic, string detail = "")
+    public string Diary(string topic, string detail = "", int variant = 0)
     {
+        var pool = DiaryPool(topic);
+        if (pool.Count == 0) return "";
+        var picked = pool[(variant % pool.Count + pool.Count) % pool.Count];
         // Not a format string: the text may come from a stranger.
-        var text = (_diary.GetValueOrDefault((topic, Localizer.Current)) ?? (_diary.ContainsKey((topic, "en")) ? _diary[(topic, "en")] : Localizer.T("pets.diary." + topic))).Replace("{0}", detail);
+        var text = picked.Replace("{0}", detail);
         return text.Length == 0 ? "" : char.ToUpper(text[0]) + text[1..];   // a snack may begin the sentence
+    }
+
+    public int DiaryVariantCount(string topic) => DiaryPool(topic).Count;
+
+    private IReadOnlyList<string> DiaryPool(string topic)
+    {
+        var own = _diary.GetValueOrDefault((topic, Localizer.Current)) ?? _diary.GetValueOrDefault((topic, "en"));
+        var pool = new List<string>();
+        if (own is { Count: > 0 }) pool.AddRange(own);
+        else if (Localizer.Has("pets.diary." + topic)) pool.Add(Localizer.T("pets.diary." + topic));
+
+        if (pool.Count < 5)
+            for (var i = 2; i <= 8; i++)
+                if (Localizer.Has($"pets.diary.{topic}.{i}"))
+                    pool.Add(Localizer.T($"pets.diary.{topic}.{i}"));
+        return pool;
     }
 
     /// <summary>The colour it is known by: that of its body.</summary>
@@ -376,7 +395,20 @@ public sealed class PetDesign
             var where = "diary." + topic.Name;
             if (!DiaryTopics.Contains(topic.Name) || topic.Value.ValueKind != JsonValueKind.Object) throw Wrong(where);
             foreach (var language in Languages)
-                if (Words(topic.Value, language, $"{where}.{language}", MaxDiaryLength) is { } text) _diary[(topic.Name, language)] = text;
+            {
+                if (!topic.Value.TryGetProperty(language, out var val)) continue;
+                var path = $"{where}.{language}";
+                if (val.ValueKind == JsonValueKind.String)
+                {
+                    _diary[(topic.Name, language)] = new[] { Text(val, path, MaxDiaryLength) };
+                }
+                else if (val.ValueKind == JsonValueKind.Array && val.GetArrayLength() <= MaxDiaryVariants)
+                {
+                    var list = val.EnumerateArray().Select(e => Text(e, path, MaxDiaryLength)).ToList();
+                    if (list.Count > 0) _diary[(topic.Name, language)] = list;
+                }
+                else throw Wrong(path);
+            }
         }
     }
 

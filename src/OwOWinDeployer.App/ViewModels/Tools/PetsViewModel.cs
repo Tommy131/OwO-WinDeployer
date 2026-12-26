@@ -9,9 +9,9 @@ using OwOWinDeployer.Core.I18n;
 namespace OwOWinDeployer.App.ViewModels.Tools;
 
 /// <summary>A pet on the page.</summary>
-public sealed record PetCard(PetDesign Design, string Note, bool IsCurrent, bool CanUse, bool CanInstall, bool CanRemove, PetEntry? Entry, PetStatus? Status = null)
+public sealed record PetCard(PetDesign Design, string Note, bool IsCurrent, bool CanUse, bool CanInstall, bool CanRemove, PetEntry? Entry, PetStatus? Status = null, string DisplayName = "")
 {
-    public string Name => Design.Name;
+    public string Name => DisplayName.Length > 0 ? DisplayName : Design.Name;
     public string About => Design.About;
     public bool HasStatus => Status != null;
 }
@@ -47,6 +47,9 @@ public sealed class PetsViewModel : LocalizedObject
         BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now))) { Owner = Application.Current.MainWindow }.ShowDialog(); });
         TryReminderCommand = new RelayCommand(_ => TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)));
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
+        RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); });
+        ExchangeCommand = new RelayCommand(_ => OpenExchange());
+        ShowCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetShowPet = true; s.ShowKeyWidget = true; } });
         _care.Changed += UpdateCare;
         ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
         DismissTroubleCommand = new RelayCommand(_ => _care.DismissTrouble());
@@ -167,6 +170,8 @@ public sealed class PetsViewModel : LocalizedObject
     public bool CanFeed => _picked is { IsCurrent: true };
     public string RestingText => Localizer.Format("pets.pantry.resting", _picked?.Name ?? "");
     public RelayCommand FeedCommand { get; }
+    public RelayCommand RenameCommand { get; }
+    public RelayCommand ExchangeCommand { get; }
     /// <summary>The pet on the desktop, when it can be given something; set by the shell.</summary>
     public Func<ITreatTaker?> Taker { get; set; } = () => null;
     public PetCard? Current => Mine.FirstOrDefault(c => c.IsCurrent);
@@ -176,14 +181,52 @@ public sealed class PetsViewModel : LocalizedObject
     public string KeysText => Localizer.Format("pets.pantry.keys", _care.Household.KeysTowardsSnack, PetCare.KeysForSnack);
     public string DailyText => Localizer.Format("pets.pantry.daily", PetCare.DailySnacks);
     public string TypingText => Localizer.Format("pets.pantry.typing", PetCare.KeysForSnack);
+    public string SupplyCountdownText
+    {
+        get
+        {
+            var left = _care.NextSupplyIn(DateTime.UtcNow);
+            if (left <= TimeSpan.Zero) return Localizer.T("pets.pantry.supplyReady");
+            return Localizer.Format("pets.pantry.nextSupply", $"{(int)left.TotalHours}:{left.Minutes:00}");
+        }
+    }
 
     private void Feed(PantryShelf shelf)
     {
         Error = "";
-        if (Taker() is not { } taker) { Note = Localizer.T(Bedtime.IsNow ? "pets.pantry.asleep" : "pets.pantry.notHere"); return; }
-        if (shelf.IsEmpty) { Note = Localizer.T("pets.pantry.empty"); return; }
         Note = "";
-        taker.Serve(shelf.Snack);
+        foreach (var s in Shelves) s.ClearFeedback();
+        if (Taker() is not { } taker) { shelf.SetFeedback(Localizer.T(Bedtime.IsNow ? "pets.pantry.asleep" : "pets.pantry.notHere")); return; }
+        if (shelf.IsEmpty) { shelf.SetFeedback(Localizer.T("pets.pantry.empty")); return; }
+        var outcome = taker.Serve(shelf.Snack);
+        var key = outcome switch
+        {
+            Serving.Loved => "pets.pantry.fed.loved",
+            Serving.Eaten => "pets.pantry.fed.eaten",
+            Serving.Pushed => "pets.pantry.fed.pushed",
+            Serving.Full => "pets.pantry.fed.full",
+            Serving.Pestered => "pets.pantry.fed.pestered",
+            _ => "pets.pantry.notHere",
+        };
+        shelf.SetFeedback(Localizer.T(key));
+    }
+
+    private void RenamePet(PetCard card)
+    {
+        var dlg = new PetRenameDialog(card.Name, card.Design.Name);
+        if (Application.Current?.MainWindow is { IsLoaded: true } mw) dlg.Owner = mw;
+        if (dlg.ShowDialog() != true) return;
+        _care.Rename(card.Design.Id, dlg.ResultName, DateTime.UtcNow);
+        Refresh();
+    }
+
+    private void OpenExchange()
+    {
+        var pets = Mine.Select(c => c.Design).ToList();
+        if (pets.Count == 0) return;
+        var dlg = new PetExchangeDialog(_care, pets, _picked?.Design.Id);
+        if (Application.Current?.MainWindow is { IsLoaded: true } mw) dlg.Owner = mw;
+        dlg.ShowDialog();
     }
 
     /// <summary>In place, so that nothing on the page is built again while somebody looks at it.</summary>
@@ -191,7 +234,7 @@ public sealed class PetsViewModel : LocalizedObject
     {
         foreach (var card in Mine) card.Status?.Update();
         foreach (var shelf in Shelves) shelf.Update();
-        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(SupplyCountdownText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged) }) OnPropertyChanged(name);
     }
 
     public RelayCommand UseCommand { get; }
@@ -211,6 +254,7 @@ public sealed class PetsViewModel : LocalizedObject
 
     public IReadOnlyList<PetCard> Mine { get; private set; } = Array.Empty<PetCard>();
     public IReadOnlyList<PetCard> Offered { get; private set; } = Array.Empty<PetCard>();
+    public IReadOnlyList<BrokenPet> BrokenFiles { get; private set; } = Array.Empty<BrokenPet>();
     public string Problems { get; private set; } = "";
     public bool HasProblems => Problems.Length > 0;
 
@@ -235,6 +279,7 @@ public sealed class PetsViewModel : LocalizedObject
         var on = _settings?.KeyWidgetMusic == true && !IsHidden;
         // The ones that rest recover without anything being written.
         foreach (var card in Mine) card.Status?.Update();
+        OnPropertyChanged(nameof(SupplyCountdownText));
         var ear = MusicEar.Shared;
         if (on) ear.AskForSong();
         var music = on ? ear.Now : null;
@@ -265,11 +310,12 @@ public sealed class PetsViewModel : LocalizedObject
     private void Refresh()
     {
         var current = PetLibrary.Get(_settings?.KeyWidgetPet).Id;
-        Mine = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design))).ToList();
+        Mine = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design), _care.DisplayName(p.Design))).ToList();
         var have = PetLibrary.Pets.ToDictionary(p => p.Design.Id, p => p.Design.Source);
         Offered = (_offered ?? Array.Empty<PetDesign>()).Select(d => new PetCard(d, By(d), false, false, have.GetValueOrDefault(d.Id) != d.Source, false, null)).ToList();
+        BrokenFiles = PetLibrary.BrokenFiles;
         Problems = string.Join("\n", PetLibrary.Problems);
-        foreach (var name in new[] { nameof(Mine), nameof(Offered), nameof(Problems), nameof(HasProblems), nameof(FeedText), nameof(Current) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(Mine), nameof(Offered), nameof(BrokenFiles), nameof(Problems), nameof(HasProblems), nameof(FeedText), nameof(Current) }) OnPropertyChanged(name);
         Picked = Mine.FirstOrDefault(c => c.Design.Id == _picked?.Design.Id) ?? Mine.First(c => c.IsCurrent);
         UpdateCare();
     }

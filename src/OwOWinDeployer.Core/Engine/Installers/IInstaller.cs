@@ -22,6 +22,12 @@ public sealed class EngineContext
 
     public void Live(string msg) => Progress?.Invoke(msg);
 
+    /// <summary>The same context for one step that can be cancelled on its own.</summary>
+    public EngineContext WithCancellation(CancellationToken ct) => new()
+    {
+        Path = Path, RepoRoot = RepoRoot, Ct = ct, DownloadDir = DownloadDir, Report = Report, Progress = Progress,
+    };
+
     /// <summary>Resolve a repo-relative path (e.g. "configs/vscode/extensions.txt") to absolute.</summary>
     public string ResolveRepo(string relative)
         => System.IO.Path.GetFullPath(System.IO.Path.Combine(RepoRoot, relative));

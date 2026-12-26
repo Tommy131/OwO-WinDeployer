@@ -49,6 +49,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _keyboard.LocksChanged += _ => ShowLocks();
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
         Buddy.Music = () => _ear.Now;
+        Buddy.Hears = () => _ear.IsOn;
+        Buddy.Player = () => _ear.Player;
+        Buddy.NewSong = _ear.NewSong;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;
         Buddy.Feelings = () => _care.Feelings(Buddy.Design.Id, DateTime.UtcNow);
@@ -57,6 +60,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Buddy.Whirled = () => _care.Whirl(DateTime.UtcNow, Today);
         Buddy.Felt += OnFelt;
         _care.Bonded += Buddy.Show;
+        _care.LeveledUp += Buddy.LevelUp;
         Buddy.Carry += by => { var at = DesktopWindow.Bounds(this); DesktopWindow.MoveMiddleTo(this, at.TopLeft + new Vector(at.Width / 2, at.Height / 2) + by); };
         Buddy.Leaving += GoOut;
         Buddy.Recalled += reason => _trip?.CallHome(reason);
@@ -78,7 +82,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PetLibrary.Changed += ApplySettings;
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { _care.Bonded -= Buddy.Show; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
+        Closed += (_, _) => { _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
         ApplySettings();
     }
 
@@ -105,9 +109,10 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         SpeedChip.Visibility = s.KeyWidgetShowSpeed ? Visibility.Visible : Visibility.Collapsed;
         Zoom.ScaleX = Zoom.ScaleY = Math.Clamp(s.KeyWidgetScale, 0.5, 2);
         _keyboard.IncludeLabels = s.KeyWidgetShowKeys;
-        if (!s.KeyWidgetShowKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
-        Listen();
+        if (!s.KeyWidgetShowKeys || !s.KeyWidgetListenKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
+        Watch();
         ApplyWindowStyles();
+        if (IsLoaded && IsVisible) Dispatcher.BeginInvoke(ClampToScreen, DispatcherPriority.Loaded);
     }
 
     // ── looking after the pet ────────────────────────────────────────────────
@@ -184,7 +189,13 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     public bool CanTake => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
-    public void Serve(Snack snack) { if (CanTake) Buddy.Take(snack, _care.Feed(snack, DateTime.UtcNow, Today)); }
+    public Serving Serve(Snack snack)
+    {
+        if (!CanTake) return Serving.None;
+        var result = _care.Feed(snack, DateTime.UtcNow, Today);
+        Buddy.Take(snack, result);
+        return result;
+    }
     public void ServeAt(Snack snack, Point pointer) { if (CanTake && Buddy.Reaches(pointer)) Serve(snack); else Buddy.Offer(null); }
 
     // ── keyboard ─────────────────────────────────────────────────────────────
@@ -198,8 +209,14 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     private void Watch()
     {
-        if (IsVisible && !_paused) _failed = !_keyboard.Start();
-        else { _keyboard.Stop(); Buddy.ReleaseAll(); EndTrip(); }
+        var listen = SettingsStore.Load().KeyWidgetListenKeys;
+        if (IsVisible && !_paused && listen) _failed = !_keyboard.Start();
+        else
+        {
+            _keyboard.Stop();
+            _failed = false;
+            if (!IsVisible || _paused) { Buddy.ReleaseAll(); EndTrip(); }
+        }
         if (IsVisible && !_paused) _showSpeed.Start(); else _showSpeed.Stop();
         ShowSpeed();
         Listen();
@@ -246,23 +263,25 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     private void ShowLocks()
     {
-        var live = _keyboard.IsRunning;
+        var listen = SettingsStore.Load().KeyWidgetListenKeys;
+        var keysLive = listen && _keyboard.IsRunning;
+        var petLive = !_paused && (!listen || _keyboard.IsRunning);
         var now = _keyboard.Locks;
-        Buddy.CapsLock = live && now.Caps;
-        Buddy.IsLive = live;
-        Buddy.Opacity = live ? 1 : 0.55;
+        Buddy.CapsLock = keysLive && now.Caps;
+        Buddy.IsLive = petLive;
+        Buddy.Opacity = petLive ? 1 : 0.55;
         Chip(CapsChip, CapsDot, CapsText, "pet.caps", now.Caps);
         Chip(NumChip, NumDot, NumText, "pet.num", now.Num);
         Chip(ScrollChip, ScrollDot, ScrollText, "pet.scroll", now.Scroll);
 
         void Chip(Border chip, TextBlock dot, TextBlock text, string key, bool on)
         {
-            on &= live;
-            dot.Text = live ? on ? "●" : "○" : "–";   // not by colour alone
+            on &= keysLive;
+            dot.Text = keysLive ? on ? "●" : "○" : "–";   // not by colour alone
             chip.SetResourceReference(Border.BackgroundProperty, on ? "AccentBg" : "CardBg");
             chip.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "BorderStrong");
             chip.SetResourceReference(TextElement.ForegroundProperty, on ? "Accent" : "TextSecondary");
-            var state = Localizer.T(_failed ? "pet.unavailable" : !live ? "pet.paused" : on ? "pet.on" : "pet.off");
+            var state = Localizer.T(!listen ? "pet.off" : _failed ? "pet.unavailable" : _paused ? "pet.paused" : on ? "pet.on" : "pet.off");
             chip.ToolTip = $"{Localizer.T(key)}: {state}";
             AutomationProperties.SetName(text, (string)chip.ToolTip);
         }
@@ -377,6 +396,23 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         var (middleX, middleY) = (ActualWidth / 2, ActualHeight / 2);
         DesktopWindow.Restore(this, s.KeyWidgetSpot, s.KeyWidgetLeft, s.KeyWidgetTop, mayStickOut: new Thickness(middleX, middleY, -middleX, -middleY),
             main => new Point(main.Work.Right - (ActualWidth + 24) * main.Scale, main.Work.Bottom - (ActualHeight + 12) * main.Scale));
+        ClampToScreen();
+    }
+
+    private void ClampToScreen()
+    {
+        if (!IsLoaded || !IsVisible) return;
+        var bounds = DesktopWindow.Bounds(this);
+        var work = DesktopWindow.WorkArea(this);
+        if (bounds.Width <= 0 || bounds.Height <= 0 || work.Width <= 0 || work.Height <= 0) return;
+        var left = bounds.Width >= work.Width
+            ? work.Left
+            : Math.Clamp(bounds.Left, work.Left, work.Right - bounds.Width);
+        var top = bounds.Height >= work.Height
+            ? work.Top
+            : Math.Clamp(bounds.Top, work.Top, work.Bottom - bounds.Height);
+        if (Math.Abs(left - bounds.Left) > 1 || Math.Abs(top - bounds.Top) > 1)
+            DesktopWindow.Settle(this, new Point(left, top));
     }
 
     private static DispatcherTimer OneShot(int ms, Action action)

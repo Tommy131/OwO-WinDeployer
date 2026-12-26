@@ -52,11 +52,13 @@ public sealed class LaunchEditDialog : Window
         // Title
         root.Children.Add(Label("launcher.edit.name"));
         _title = Field(_item.Title);
+        System.Windows.Automation.AutomationProperties.SetName(_title, Localizer.T("launcher.edit.name"));
         root.Children.Add(_title);
 
         // Kind
         root.Children.Add(Label("launcher.edit.kind"));
         _kind = new ComboBox { Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6, 4, 6, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(_kind, Localizer.T("launcher.edit.kind"));
         foreach (var (kind, key) in new[]
                  {
                      (LaunchKind.App, "launcher.kind.app"),
@@ -73,6 +75,7 @@ public sealed class LaunchEditDialog : Window
         _targetLabel = Label("launcher.edit.target");
         root.Children.Add(_targetLabel);
         _target = Field(_item.Target, out var targetRow, out _targetBrowse, browseKey: "launcher.edit.browse", onBrowse: BrowseTarget);
+        System.Windows.Automation.AutomationProperties.SetName(_target, Localizer.T("launcher.edit.target"));
         root.Children.Add(targetRow);
         _targetHint = Hint();
         root.Children.Add(_targetHint);
@@ -81,6 +84,7 @@ public sealed class LaunchEditDialog : Window
         _argsLabel = Label("launcher.edit.args");
         root.Children.Add(_argsLabel);
         _args = Field(_item.Args ?? "");
+        System.Windows.Automation.AutomationProperties.SetName(_args, Localizer.T("launcher.edit.args"));
         root.Children.Add(_args);
 
         // Working directory + Browse (only meaningful for a command — an app is opened via ShellExecute
@@ -88,6 +92,7 @@ public sealed class LaunchEditDialog : Window
         _workLabel = Label("launcher.edit.workDir");
         root.Children.Add(_workLabel);
         _workDir = Field(_item.WorkingDir ?? "", out _workRow, out _, browseKey: "launcher.edit.browse", onBrowse: BrowseWorkDir);
+        System.Windows.Automation.AutomationProperties.SetName(_workDir, Localizer.T("launcher.edit.workDir"));
         root.Children.Add(_workRow);
 
         // Keep the console window open (Command kind only — visibility toggled in UpdateHints)
