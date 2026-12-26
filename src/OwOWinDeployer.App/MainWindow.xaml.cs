@@ -338,7 +338,7 @@ public partial class MainWindow : Window
 
         var action = SettingsStore.Load().CloseAction ?? "ask";
 
-        if (action == "exit") { if (e.Cancel = SayGoodbye()) return; _exiting = true; return; }
+        if (action == "exit") { if (e.Cancel = !MayExit() || SayGoodbye()) return; _exiting = true; return; }
         if (action == "tray") { e.Cancel = true; HideToTray(); return; }
 
         // ask
@@ -349,7 +349,38 @@ public partial class MainWindow : Window
         if (dlg.Remember) SettingsStore.SetCloseAction(dlg.Choice == CloseChoice.Tray ? "tray" : "exit");
 
         if (dlg.Choice == CloseChoice.Tray) { e.Cancel = true; HideToTray(); }
-        else if (!(e.Cancel = SayGoodbye())) _exiting = true;   // CloseChoice.Exit → allow close
+        else if (!(e.Cancel = !MayExit() || SayGoodbye())) _exiting = true;   // CloseChoice.Exit → allow close
+    }
+
+    /// <summary>False when something active or unsaved would be interrupted and the user chooses to stay.</summary>
+    private bool MayExit()
+    {
+        if (_saidGoodbye || _sessionEnds || DataContext is not MainViewModel vm) return true;
+
+        var items = new List<string>();
+        var installing = vm.Progress.IsRunning || vm.Progress.RunningCount > 0 || vm.Progress.QueuedCount > 0;
+        if (installing)
+        {
+            var n = vm.Progress.RunningCount + vm.Progress.QueuedCount;
+            items.Add(Localizer.Format("shell.exit.install", Math.Max(n, 1)));
+        }
+        if (vm.Ftp.Client.HasActiveTransfers) items.Add(Localizer.T("shell.exit.ftpTransfer"));
+        if (vm.Ftp.Server.Running) items.Add(Localizer.T("shell.exit.ftpServer"));
+        if (vm.ClipSync.IsRunning) items.Add(Localizer.T("shell.exit.clipSync"));
+        var terms = vm.Terminal.Sessions.Count(s => s.IsRunning);
+        if (terms > 0) items.Add(Localizer.Format("shell.exit.terminal", terms));
+        if (vm.Hosts.IsDirty) items.Add(Localizer.T("shell.exit.hostsDirty"));
+        if (vm.EnvVars.IsDirty) items.Add(Localizer.T("shell.exit.envDirty"));
+
+        if (items.Count == 0) return true;
+        if (!IsVisible) RestoreFromTray();
+
+        var body = Localizer.T("shell.exit.body") + "\n\n" + string.Join("\n", items.Select(i => "• " + i));
+        if (!Dialogs.ConfirmDanger(body, Localizer.T("shell.exit.title"), Localizer.T("shell.exit.confirm")))
+            return false;
+
+        if (installing) vm.Progress.MarkInterruptedOnExit();
+        return true;
     }
 
     // ── goodbye ──
@@ -550,7 +581,7 @@ public partial class MainWindow : Window
 
     private void ExitFromTray()
     {
-        if (SayGoodbye()) return;
+        if (!MayExit() || SayGoodbye()) return;
         _exiting = true;
         _tray?.Dispose();
         Application.Current.Shutdown();

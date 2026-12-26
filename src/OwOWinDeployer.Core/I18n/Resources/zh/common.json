@@ -30,5 +30,12 @@
   "common.none": "（无）",
   "common.all": "全部",
   "common.auto": "自动",
-  "common.more": "更多操作"
+  "common.more": "更多操作",
+  "common.toRecycleBin": "移到回收站",
+  "common.undo": "撤销",
+  "common.overwrite": "覆盖",
+  "common.replace": "替换",
+  "common.continue": "继续",
+  "common.allow": "允许",
+  "common.allowAnyway": "仍然允许"
 }

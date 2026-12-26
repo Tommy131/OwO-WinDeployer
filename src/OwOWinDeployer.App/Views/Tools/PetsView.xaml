@@ -22,9 +22,10 @@
       </DataTemplate>
     </ResourceDictionary>
   </UserControl.Resources>
-  <Grid Margin="24,18,0,0">
+  <Grid Margin="24,18,24,0">
+    <Grid MaxWidth="1200" HorizontalAlignment="Stretch">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-    <DockPanel Margin="0,0,24,8">
+    <DockPanel Margin="0,0,0,8">
       <Border DockPanel.Dock="Right" Background="{DynamicResource AccentBg}" b:Capsule.UpTo="14" Padding="12,5" VerticalAlignment="Center" Margin="12,0,0,0">
         <TextBlock Text="{Binding TogetherText}" FontSize="12.5" Foreground="{DynamicResource Accent}" />
       </Border>
@@ -33,7 +34,7 @@
         <TextBlock Text="{DynamicResource S.pets.subtitle}" Style="{StaticResource Explain}" Margin="0,2,0,0" />
       </StackPanel>
     </DockPanel>
-    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Margin="0,0,24,0">
+    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1">
       <WrapPanel>
         <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.pets.tab.mine}" Tag="&#xEB52;" IsChecked="{Binding IsMineTab, Mode=OneWay}" Command="{Binding ShowMineCommand}" />
         <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.pets.tab.pantry}" Tag="&#xE719;" IsChecked="{Binding IsPantryTab, Mode=OneWay}" Command="{Binding ShowPantryCommand}" />
@@ -43,10 +44,17 @@
     </Border>
 
     <ScrollViewer x:Name="Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
-    <!-- A column with a limit keeps the content on the left, under the title. -->
-    <Grid Margin="0,0,24,24">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="960" /></Grid.ColumnDefinitions>
+    <Grid Margin="0,0,0,24">
     <StackPanel>
+      <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.10}" Padding="14,10" Margin="0,14,0,0" Visibility="{Binding HasTrouble, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock Text="{Binding TroubleText}" FontSize="13" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding CanDismissTrouble, Converter={StaticResource BoolToVis}}">
+            <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.save.show}" Margin="0,0,8,0" Command="{Binding ShowDamagedCommand}" Visibility="{Binding CanShowDamaged, Converter={StaticResource BoolToVis}}" />
+            <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.save.dismiss}" Command="{Binding DismissTroubleCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <TextBlock Text="{Binding Note}" Style="{StaticResource Notice}" Margin="0,12,0,0" Foreground="{DynamicResource OkFg}" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Text="{Binding Error}" Style="{StaticResource Notice}" Margin="0,12,0,0" Foreground="{DynamicResource FailFg}" AutomationProperties.LiveSetting="Assertive" />
 
@@ -261,5 +269,6 @@
     </StackPanel>
     </Grid>
     </ScrollViewer>
+    </Grid>
   </Grid>
 </UserControl>

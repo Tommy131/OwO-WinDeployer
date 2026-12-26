@@ -48,8 +48,10 @@ public sealed class PetsViewModel : LocalizedObject
         TryReminderCommand = new RelayCommand(_ => TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)));
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
         _care.Changed += UpdateCare;
+        ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
+        DismissTroubleCommand = new RelayCommand(_ => _care.DismissTrouble());
         UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); });
-        InstallCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { PetLibrary.Install(c.Design); Use(c.Design.Id); Note = Localizer.Format("pets.installed", c.Name); }); });
+        InstallCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => Install(c.Design)); });
         RemoveCommand = new RelayCommand(p => { if (p is PetCard { Entry: { } entry } c) Remove(entry, c.Name); });
         CopyCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { ShellOps.RevealInExplorer(PetLibrary.SaveAsTemplate(c.Design)); Note = Localizer.T("pets.copied"); }); });
         ImportCommand = new RelayCommand(_ => Import());
@@ -97,6 +99,20 @@ public sealed class PetsViewModel : LocalizedObject
         Note = Error = "";
         foreach (var name in new[] { nameof(IsMineTab), nameof(IsPantryTab), nameof(IsOptionsTab), nameof(IsMakeTab) }) OnPropertyChanged(name);
     }
+
+    // ── when the saved friendship could not be read ──
+    public string TroubleText => _care.IsWaiting ? Localizer.T("pets.save.waiting") : _care.Household.Trouble switch
+    {
+        { Kind: PetTroubleKind.Partly, Items: var items } => Localizer.Format("pets.save.partly", items),
+        { Kind: PetTroubleKind.Backup, Backup: var day } => Localizer.Format("pets.save.backup", day?.ToString("d") ?? "?"),
+        { Kind: PetTroubleKind.Lost } => Localizer.T("pets.save.lost"),
+        _ => "",
+    };
+    public bool HasTrouble => TroubleText.Length > 0;
+    public bool CanDismissTrouble => !_care.IsWaiting;
+    public bool CanShowDamaged => !_care.IsWaiting && File.Exists(_care.Household.Trouble?.File);
+    public RelayCommand ShowDamagedCommand { get; }
+    public RelayCommand DismissTroubleCommand { get; }
 
     // ── how they are ──
     private readonly PetLines _lines = new(new Random());
@@ -175,7 +191,7 @@ public sealed class PetsViewModel : LocalizedObject
     {
         foreach (var card in Mine) card.Status?.Update();
         foreach (var shelf in Shelves) shelf.Update();
-        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged) }) OnPropertyChanged(name);
     }
 
     public RelayCommand UseCommand { get; }
@@ -287,20 +303,30 @@ public sealed class PetsViewModel : LocalizedObject
         if (dialog.ShowDialog() == true) Import(dialog.FileName);
     }
 
-    public void Import(string file) => Try(() =>
+    public void Import(string file) => Try(() => Install(PetDesign.Load(file)));
+
+    private void Install(PetDesign design) => Install(design, () => Dialogs.Choose(
+        Localizer.Format("pets.replace", string.Join(", ", PetLibrary.FilesOf(design.Id).Select(Path.GetFileName)), design.Name), Localizer.T("pets.import"), MessageBoxImage.Question,
+        new DialogChoice(Localizer.T("pets.keepBoth"), IsDefault: true), new DialogChoice(Localizer.T("pets.replaceOld")), new DialogChoice(Localizer.T("common.cancel"), IsCancel: true)));
+
+    /// <param name="ask">0 keeps both, 1 replaces the old one, anything else does nothing.</param>
+    internal void Install(PetDesign design, Func<int> ask)
     {
-        var design = PetDesign.Load(file);
-        var old = PetLibrary.Pets.FirstOrDefault(p => p.Design.Id == design.Id && !p.IsBuiltIn);
-        if (old != null && old.Design.Source != design.Source
-            && Dialogs.Show(Localizer.Format("pets.replace", old.Design.Name, design.Name), Localizer.T("pets.import"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        PetLibrary.Install(design);
+        if (!PetLibrary.IsBuiltInId(design.Id) && PetLibrary.Clashes(design))
+            switch (ask())
+            {
+                case 0: design = PetLibrary.InstallBeside(design); break;
+                case 1: PetLibrary.Install(design); break;
+                default: return;
+            }
+        else PetLibrary.Install(design);
         Use(design.Id);
         Note = Localizer.Format("pets.installed", design.Name);
-    });
+    }
 
     private void Remove(PetEntry entry, string name)
     {
-        if (Dialogs.Show(Localizer.Format("pets.removeAsk", name), Localizer.T("pets.remove"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("pets.removeAsk", name), Localizer.T("pets.remove"), Localizer.T("pets.remove"))) return;
         Try(() => { PetLibrary.Remove(entry); Note = ""; });
     }
 

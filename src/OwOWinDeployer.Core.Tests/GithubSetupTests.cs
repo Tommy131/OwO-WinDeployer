@@ -51,6 +51,8 @@ public sealed class GithubSetupTests : IDisposable
         Path = new PathResolver(new Dictionary<string, string>()), RepoRoot = _root, Report = _steps.Add,
     };
 
+    private static string Here([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
     private GithubSetupInstaller Installer() => new(new SetupHost
     {
         LatestRelease = (_, _) => Task.FromResult(new ReleaseInfo("v1.2.0", new Dictionary<string, string>
@@ -189,7 +191,7 @@ public sealed class GithubSetupTests : IDisposable
     [Fact]
     public void The_shipped_OwO_Host_entry_is_complete()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        var dir = new DirectoryInfo(Path.GetDirectoryName(Here())!);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "catalog", "catalog.json"))) dir = dir.Parent;
         Assert.NotNull(dir);
         var catalog = CatalogLoader.Load(Path.Combine(dir!.FullName, "catalog", "catalog.json"));

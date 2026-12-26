@@ -50,12 +50,14 @@ public sealed class StartupViewModel : LocalizedObject
     public RelayCommand ToggleCommand { get; }
     public RelayCommand RemoveCommand { get; }
     public RelayCommand OpenLocationCommand { get; }
+    public RelayCommand UndoCommand { get; }
 
     public StartupViewModel()
     {
         RefreshCommand = new RelayCommand(_ => Refresh());
         ToggleCommand = new RelayCommand(p => { if (p is StartupRowViewModel r) Toggle(r); });
         RemoveCommand = new RelayCommand(p => { if (p is StartupRowViewModel r) Remove(r); });
+        UndoCommand = new RelayCommand(_ => Undo());
         OpenLocationCommand = new RelayCommand(p => { if (p is StartupRowViewModel r) OpenLocation(r); });
     }
 
@@ -130,9 +132,10 @@ public sealed class StartupViewModel : LocalizedObject
 
     private void Remove(StartupRowViewModel r)
     {
-        if (Dialogs.Show(Localizer.Format("startup.remove.confirm", r.Name, r.Source),
-                Localizer.T("startup.remove.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        var (ok, msg) = StartupService.Remove(r.Entry);
+        var body = r.Entry.FilePath is { } file ? Localizer.Format("startup.remove.confirmFile", r.Name, file)
+            : Localizer.Format("startup.remove.confirm", r.Name, r.Source);
+        if (!Dialogs.ConfirmDanger(body, Localizer.T("startup.remove.title"), Localizer.T("common.delete"))) return;
+        var (ok, msg) = StartupService.Remove(r.Entry, _undo);
         if (!ok)
         {
             Dialogs.Show(Localizer.Format("startup.remove.fail", msg),
@@ -142,6 +145,26 @@ public sealed class StartupViewModel : LocalizedObject
         AuditLog.Action($"启动项删除：{r.Name}（{r.Source}）");
         Items.Remove(r);
         UpdateSummary();
+        RaiseUndo();
+    }
+
+    private readonly StartupUndo _undo = new();
+    public bool CanUndo => _undo.Last != null;
+    public string UndoLabel => Localizer.Format("startup.undo", _undo.Last?.Name ?? "");
+    private void RaiseUndo() { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(UndoLabel)); }
+
+    private void Undo()
+    {
+        if (_undo.Last is not { } removed) return;
+        var (ok, msg) = _undo.Restore(removed);
+        if (!ok)
+        {
+            Dialogs.Show(Localizer.Format("startup.undo.fail", msg), Localizer.T("startup.titleBox"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        AuditLog.Action($"撤销删除启动项：{removed.Name}");
+        RaiseUndo();
+        Refresh();
     }
 
     private void OpenLocation(StartupRowViewModel r)

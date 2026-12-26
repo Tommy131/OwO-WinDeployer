@@ -293,11 +293,7 @@ public sealed class DetailViewModel : LocalizedObject
 
     private void RequestUninstall()
     {
-        var choice = Dialogs.Show(
-            Localizer.Format("detail.uninstall.confirmBody", Name),
-            Localizer.T("detail.uninstall.confirmTitle"), MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
-        if (choice == MessageBoxResult.Cancel) return;
-        UninstallRequested?.Invoke(Item.Model, choice == MessageBoxResult.Yes);
+        if (UninstallPrompt.Ask(Item.Model, _resolver) is { } purge) UninstallRequested?.Invoke(Item.Model, purge);
     }
 
     private void OpenLocation()

@@ -38,5 +38,15 @@
   "shell.status.admin": "管理员",
   "shell.status.adminTip": "程序正以管理员权限运行。此时无法从资源管理器拖入文件。",
   "shell.status.standard": "标准权限",
-  "shell.status.standardTip": "程序正以标准权限运行，需要管理员权限的操作会单独请求。"
+  "shell.status.standardTip": "程序正以标准权限运行，需要管理员权限的操作会单独请求。",
+  "shell.exit.title": "确定退出？",
+  "shell.exit.body": "退出后以下内容会被中断或丢失未保存的修改：",
+  "shell.exit.confirm": "仍然退出",
+  "shell.exit.install": "正在安装或排队的软件（{0} 项）",
+  "shell.exit.ftpTransfer": "正在进行的 FTP 文件传输",
+  "shell.exit.ftpServer": "正在运行的 FTP 服务端",
+  "shell.exit.clipSync": "正在运行的剪贴板共享",
+  "shell.exit.terminal": "终端里运行中的会话（{0} 个）",
+  "shell.exit.hostsDirty": "未保存的 Hosts 修改",
+  "shell.exit.envDirty": "未保存的环境变量修改"
 }

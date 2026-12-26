@@ -14,23 +14,12 @@ public static class GnomeRemoteDesktopStore
 
     public static List<GnomeRemoteProfile> Load()
     {
-        try
-        {
-            if (!File.Exists(FilePathValue)) return new();
-            var config = JsonSerializer.Deserialize<GnomeRemoteProfileConfig>(File.ReadAllText(FilePathValue), Options);
-            return config?.Profiles ?? new();
-        }
-        catch { return new(); }
+        return DataFile.Read<GnomeRemoteProfileConfig>(FilePathValue, Options)?.Profiles ?? new();
     }
 
     public static void Save(IEnumerable<GnomeRemoteProfile> profiles)
     {
-        try
-        {
-            Directory.CreateDirectory(AppPaths.DataRoot);
-            var config = new GnomeRemoteProfileConfig { Profiles = profiles.ToList() };
-            File.WriteAllText(FilePathValue, JsonSerializer.Serialize(config, Options));
-        }
-        catch { /* the current session remains usable when the data folder is read-only */ }
+        var config = new GnomeRemoteProfileConfig { Profiles = profiles.ToList() };
+        DataFile.Write(FilePathValue, config, Options);
     }
 }

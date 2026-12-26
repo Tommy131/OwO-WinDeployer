@@ -161,8 +161,7 @@ public sealed class HostsViewModel : LocalizedObject
     private void Reload(bool confirm)
     {
         if (confirm && IsDirty
-            && Dialogs.Show(Localizer.T("hosts.confirm.reload"), Localizer.T("hosts.reload"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            && !Dialogs.ConfirmDanger(Localizer.T("hosts.confirm.reload"), Localizer.T("hosts.reload"), Localizer.T("env.discard.action"))) return;
         Load(announce: true);
     }
 
@@ -251,8 +250,7 @@ public sealed class HostsViewModel : LocalizedObject
 
     private void DeleteEntry(HostsEntryRow row)
     {
-        if (Dialogs.Show(Localizer.Format("hosts.confirm.deleteEntry", row.Host), Localizer.T("common.delete"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("hosts.confirm.deleteEntry", row.Host), Localizer.T("common.delete"), Localizer.T("common.delete"))) return;
         row.Group.Entries.Remove(row.Entry);
         Touch(rebuildGroups: true);
     }
@@ -290,8 +288,7 @@ public sealed class HostsViewModel : LocalizedObject
     {
         var group = Selected;
         if (group == null) return;
-        if (Dialogs.Show(Localizer.Format("hosts.confirm.deleteGroup", group.Name, group.Entries.Count),
-                Localizer.T("common.delete"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("hosts.confirm.deleteGroup", group.Name, group.Entries.Count), Localizer.T("common.delete"), Localizer.T("common.delete"))) return;
         _doc.Groups.Remove(group);
         SelectedGroupId = null;
         Touch(rebuildGroups: true);

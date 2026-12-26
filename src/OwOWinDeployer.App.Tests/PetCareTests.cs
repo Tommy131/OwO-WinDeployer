@@ -161,9 +161,12 @@ public class PetCareTests
             Assert.Equal(care.Of("cat").Bond, again.Of("cat").Bond);
             Assert.Equal("cat", again.Household.Current);
 
+            Directory.Delete(Path.Combine(folder, "pet-backups"), true);
             File.WriteAllText(file, "{ broken");
-            Assert.Empty(new PetCare(file).Household.Pets);
-            Assert.Equal("{ broken", File.ReadAllText(file + ".broken"));
+            again = new PetCare(file);
+            Assert.Empty(again.Household.Pets);
+            Assert.Equal(PetTroubleKind.Lost, again.Household.Trouble!.Kind);
+            Assert.Equal("{ broken", File.ReadAllText(again.Household.Trouble.File!));
         }
         finally { Directory.Delete(folder, true); }
     }

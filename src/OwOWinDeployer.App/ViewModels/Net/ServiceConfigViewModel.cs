@@ -457,7 +457,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
 
     private void DeleteCert(CertFile c)
     {
-        if (Dialogs.Show(Localizer.Format("svc.cert.delete.confirm", c.Name), Localizer.T("svc.cert.delete.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("svc.cert.delete.confirm", c.Name), Localizer.T("svc.cert.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteCert(c.Path);
         Note = $"{c.Name}：{msg}";
         if (ok) RefreshCerts();
@@ -482,7 +482,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
 
     private void DeleteVhost(ConfigFile f)
     {
-        if (Dialogs.Show(Localizer.Format("svc.vhost.delete.confirm", f.Name), Localizer.T("svc.vhost.delete.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("svc.vhost.delete.confirm", f.Name), Localizer.T("svc.vhost.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteVhost(f.Path);
         Note = $"{f.Name}：{msg}";
         if (ok) RefreshVhosts();

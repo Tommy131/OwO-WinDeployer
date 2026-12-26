@@ -19,6 +19,7 @@ public sealed class MainViewModel : LocalizedObject
     private string _repoRoot = "";
     private Catalog? _catalog;
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource? _skipCurrentCts;
     private readonly SemaphoreSlim _opGate = new(1, 1);   // serialize operations so a new task queues, not replaces
     private DispatcherTimer? _installWatch;
     private readonly Dictionary<int, string?> _installPathCache = new();
@@ -94,6 +95,9 @@ public sealed class MainViewModel : LocalizedObject
         Backup.ProfileSaved += Install.AddProfileIfNew;
         Processes.OperationRequested += (item, op) => _ = ConfirmRiskAndRun(item, op);
         Progress.CancelRequested += () => _cts?.Cancel();
+        Progress.SkipCurrentRequested += () => _skipCurrentCts?.Cancel();
+        Progress.RetryRequested += OnRetryProgressRow;
+        Progress.RetryFailedRequested += OnRetryFailedRows;
         Settings.Saved += () => Secrets.ExtraKeywords = SettingsViewModel.ParseKeywords(Settings.RedactKeywords);
         Settings.ChangeLevelRequested += () => ChooseLevel();
         Settings.TourRequested += StartTour;
@@ -277,10 +281,11 @@ public sealed class MainViewModel : LocalizedObject
             w.Activate();   // bring our window — and therefore the modal prompt — to the foreground first
             // Per-device action only: mute this device for the session. The reminder frequency is managed
             // centrally in 设置 → 硬件温度监控, not here.
-            var choice = Dialogs.Show(
-                Localizer.Format("tempmon.dlg.body", info.Device, info.Temp, info.Threshold),
-                Localizer.T("tempmon.dlg.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (choice == MessageBoxResult.Yes) { TempMonitor.IgnoreDevice(info.Key); _pendingOverheat.Remove(info.Key); }
+            // It opens by itself: a key meant for something else must not switch the warnings off.
+            var choice = Dialogs.Choose(Localizer.Format("tempmon.dlg.body", info.Device, info.Temp, info.Threshold),
+                Localizer.T("tempmon.dlg.title"), MessageBoxImage.Warning,
+                new DialogChoice(Localizer.T("tempmon.dlg.mute")), new DialogChoice(Localizer.T("tempmon.dlg.keep"), IsDefault: true, IsCancel: true));
+            if (choice == 0) { TempMonitor.IgnoreDevice(info.Key); _pendingOverheat.Remove(info.Key); }
         }
         finally { _overheatDialogOpen = false; }
     }
@@ -324,6 +329,7 @@ public sealed class MainViewModel : LocalizedObject
 
     private void NavigateTo(object page)
     {
+        if (ReferenceEquals(Current, EnvVars) && !ReferenceEquals(page, EnvVars) && !EnvVars.MayLeave()) return;
         var item = AllNavItems.FirstOrDefault(n => ReferenceEquals(n.Page, page));
         if (item != null && item.IsVisible) SelectedNav = item;
         // Not in the visible nav, or already selected with a detail page open on top of it.
@@ -649,7 +655,7 @@ public sealed class MainViewModel : LocalizedObject
 
         var path = Path.Combine(dir, "catalog.json");
         _repoRoot = Path.GetDirectoryName(dir)!;
-        Terminal.WorkingDir = _repoRoot;
+        // Terminal starts in the user's home folder by default (see TerminalViewModel.WorkingDir).
         try { _catalog = CatalogLoader.Load(path); }
         catch (Exception ex) { Install.LoadError = ex.Message; Install.IsLoading = false; return; }
 
@@ -718,6 +724,10 @@ public sealed class MainViewModel : LocalizedObject
                 finally { gate.Release(); }
             });
             await Task.WhenAll(tasks);
+
+            Install.DetectionWarning = Detection.WingetReachable
+                ? null
+                : Localizer.Format("install.wingetUnavailable", Detection.WingetError ?? "winget");
 
             // Store / MSIX apps (no ARP / winget id) — detect via Get-StartApps so ▶启动 appears.
             try
@@ -861,10 +871,20 @@ public sealed class MainViewModel : LocalizedObject
     private void OnStartRequested()
     {
         if (_catalog == null) return;
-        var selected = Install.Groups.SelectMany(g => g.Items)
-            .Where(i => i.IsSelected).Select(i => i.Model).ToList();
-        if (selected.Count == 0) return;
+        var selectedVms = Install.Groups.SelectMany(g => g.Items)
+            .Where(i => i.IsSelected).ToList();
+        if (selectedVms.Count == 0) return;
 
+        var preview = string.Join("、", selectedVms.Take(10).Select(i => i.Name));
+        if (selectedVms.Count > 10) preview += $" … (+{selectedVms.Count - 10})";
+        var body = Localizer.Format("install.startConfirmBody", selectedVms.Count, preview);
+        if (!Detection.WingetReachable)
+            body = Localizer.Format("install.wingetUnavailable", Detection.WingetError ?? "winget") + "\n\n" + body;
+        if (Dialogs.Show(body, Localizer.T("install.startConfirmTitle"),
+                MessageBoxButton.YesNo, Detection.WingetReachable ? MessageBoxImage.Question : MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var selected = selectedVms.Select(i => i.Model).ToList();
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
         _ = RunAsync(selected);
     }
@@ -974,11 +994,7 @@ public sealed class MainViewModel : LocalizedObject
 
     private async Task ConfirmUninstallAndRun(CatalogItem item)
     {
-        var choice = Dialogs.Show(
-            Localizer.Format("ops.uninstall.body", item.Name),
-            Localizer.T("verb.uninstall"), MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
-        if (choice == MessageBoxResult.Cancel) return;
-        await RunOpAsync(item, "uninstall", purge: choice == MessageBoxResult.Yes);
+        if (UninstallPrompt.Ask(item, _resolver) is { } purge) await RunOpAsync(item, "uninstall", purge);
     }
 
     private void OpenInstallDir(CatalogItem item)
@@ -1017,8 +1033,7 @@ public sealed class MainViewModel : LocalizedObject
     {
         var verb = Verb(op);
         var detail = op == "stop" ? Localizer.T("ops.risk.stopDetail") : op == "restart" ? Localizer.T("ops.risk.restartDetail") : "";
-        if (Dialogs.Show(Localizer.Format("ops.risk.body", verb, item.Name, detail).TrimEnd(),
-                verb, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("ops.risk.body", verb, item.Name, detail).TrimEnd(), verb, verb)) return;
         await RunQuickOpAsync(item, op);
     }
 
@@ -1153,8 +1168,7 @@ public sealed class MainViewModel : LocalizedObject
 
     private async Task ConfirmDowngradeAndRun(CatalogItem item)
     {
-        if (Dialogs.Show(Localizer.Format("ops.downgrade.body", item.Name, item.Version ?? ""),
-                Localizer.T("verb.downgrade"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("ops.downgrade.body", item.Name, item.Version ?? ""), Localizer.T("verb.downgrade"), Localizer.T("verb.downgrade"))) return;
         await RunOpAsync(item, "downgrade");
     }
 
@@ -1177,7 +1191,7 @@ public sealed class MainViewModel : LocalizedObject
     {
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
         var verb = Verb(op);
-        var row = Progress.Enqueue(item.Id, item.Name, item.Install.Method);   // 排队 until the lock frees
+        var row = Progress.Enqueue(item.Id, item.Name, item.Install.Method, verb);   // 排队 until the lock frees
 
         await _opGate.WaitAsync();
         try
@@ -1205,7 +1219,7 @@ public sealed class MainViewModel : LocalizedObject
 
             if (cancelled && op == "install")
             {
-                var freed = Cleanup.RemoveInstallResidue(item, _resolver);
+                var freed = Cleanup.RemoveInstallResidue(item);
                 var msg = freed > 0 ? Localizer.Format("ops.cancel.cleaned", Mb(freed)) : Localizer.T("ops.cancel.noResidue");
                 ctx.Step(msg);
                 outcome = StepOutcome.Fail(msg);
@@ -1222,7 +1236,11 @@ public sealed class MainViewModel : LocalizedObject
             {
                 if (outcome.Status == StepStatus.Ok)
                 {
-                    if (op == "uninstall") SettingsStore.SetInstallPath(item.Id, null);
+                    if (op == "uninstall")
+                    {
+                        item.InstallPathOverride = null;   // or the folder it was in still counts as "installed"
+                        SettingsStore.SetInstallPath(item.Id, null);
+                    }
                     else PersistInstallPath(item);
                 }
                 Detection.ResetCache();
@@ -1309,13 +1327,10 @@ public sealed class MainViewModel : LocalizedObject
     {
         var junk = LeftoverScanner.Scan(candidates);
         if (junk.Count == 0) return;
-        var total = junk.Sum(j => j.Bytes);
-        var lines = string.Join("\n", junk.Select(j => Localizer.Format("ops.leftover.line", j.Path, j.SizeText)));
-        var msg = Localizer.Format("ops.leftover.body", item.Name, junk.Count, Mb(total), lines);
-        if (Dialogs.Show(msg, Localizer.T("ops.leftover.title"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return;
-        var (count, freed) = LeftoverScanner.Delete(junk);
-        AuditLog.Action($"清理残留 {item.Name}：删除 {count} 处，释放 {Mb(freed)}");
+        var dlg = new LeftoversDialog(item.Name, junk) { Owner = Application.Current.MainWindow };
+        if (dlg.ShowDialog() != true || dlg.Chosen.Count == 0) return;
+        var (count, freed) = LeftoverScanner.Delete(dlg.Chosen);
+        AuditLog.Action($"清理残留 {item.Name}：移到回收站 {count} / {dlg.Chosen.Count} 处，共 {Mb(freed)}");
         Dialogs.Show(Localizer.Format("ops.leftover.done", count, Mb(freed)), Localizer.T("ops.leftover.title"),
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -1485,7 +1500,8 @@ public sealed class MainViewModel : LocalizedObject
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始安装 {selected.Count} 项：{string.Join(", ", selected.Select(s => s.Id))}");
-        var rows = selected.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method));
+        var installVerb = Localizer.T("verb.install");
+        var rows = selected.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, installVerb));
 
         // Optional safety net: create a System Restore point before a batch install (opt-in in Settings).
         if (SettingsStore.Load().RestorePointBeforeApply && !await TryCreateRestorePointAsync()) return;
@@ -1496,7 +1512,7 @@ public sealed class MainViewModel : LocalizedObject
         {
             var ctx = NewCtx(out var ct);
             var plan = await _engine.BuildPlanAsync(selected, _resolver);
-            Progress.BeginRun(Localizer.T("verb.install"), plan.Count(p => p.Status == PlanStatus.ToInstall));
+            Progress.BeginRun(installVerb, plan.Count(p => p.Status == PlanStatus.ToInstall));
 
             CatalogItem? current = null;
             summary = await _engine.ApplyAsync(plan, ctx, dryRun: false,
@@ -1511,14 +1527,13 @@ public sealed class MainViewModel : LocalizedObject
 
             if (ct.IsCancellationRequested && current != null)
             {
-                var freed = Cleanup.RemoveInstallResidue(current, _resolver);
+                var freed = Cleanup.RemoveInstallResidue(current);
                 AuditLog.Action($"已取消安装 {current.Name}" + (freed > 0 ? $"，清理残留 {Mb(freed)}" : ""));
             }
 
-            // Persist any rows abandoned by cancellation (still 排队/运行中) so they don't linger
-            // on the page unrecorded.
+            // Persist any rows abandoned by cancellation (still 排队/运行中) as canceled, not failed.
             foreach (var row in rows.Values.Where(r => r.Kind is "queued" or "running"))
-                dispatcher.Invoke(() => Progress.Done(row, StepStatus.Failed, Localizer.T("ops.result.cancelled")));
+                dispatcher.Invoke(() => Progress.MarkCanceled(row));
 
             AuditLog.Action($"安装结束 · 成功 {summary.Ok} · 失败 {summary.Failed} · 跳过 {summary.Skipped}");
             Progress.EndRun();
@@ -1526,14 +1541,21 @@ public sealed class MainViewModel : LocalizedObject
             Detection.ResetCache();
             Arp.Refresh();
             UpdateChecker.Reset();
-            foreach (var it in selected) await RefreshInstalledFlag(it);
+            foreach (var it in selected)
+            {
+                await RefreshInstalledFlag(it);
+                if (rows.TryGetValue(it.Id, out var doneRow) && doneRow.Kind == "ok")
+                {
+                    var vm = Install.Groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Id == it.Id);
+                    if (vm != null) vm.IsSelected = false;
+                }
+            }
             await RunUpdateCheckAsync();
         }
         finally { _opGate.Release(); }
 
-        // After the run (gate released so the dialog doesn't hold the op lock): write an HTML deployment report
-        // and offer to open it — but only when something actually ran (skip when everything was already installed).
-        if (summary is { } s && s.Ok + s.Failed > 0) OfferDeployReport(s);
+        // An HTML report, but only when something actually ran (not when everything was already installed).
+        if (summary is { } s && s.Ok + s.Failed > 0) WriteDeployReport(s);
     }
 
     /// <summary>Create a System Restore point before applying. On failure, ask whether to proceed anyway
@@ -1546,12 +1568,12 @@ public sealed class MainViewModel : LocalizedObject
         if (ok) { AuditLog.Action($"已创建系统还原点：{msg}"); return true; }
 
         AuditLog.App($"创建系统还原点失败：{msg}");
-        return Dialogs.Show(Localizer.Format("ops.restore.failBody", msg), Localizer.T("settings.restorePoint"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return Dialogs.ConfirmDanger(Localizer.Format("ops.restore.failBody", msg), Localizer.T("settings.restorePoint"), Localizer.T("ops.restore.goOn"));
     }
 
-    /// <summary>Write the run summary as an HTML report under the app data folder and offer to open it.</summary>
-    private void OfferDeployReport(RunSummary summary)
+    /// <summary>Write the run summary as an HTML report under the app data folder. The progress page links to it; a dialog
+    /// would take the keyboard from whatever the user is typing in by then.</summary>
+    private void WriteDeployReport(RunSummary summary)
     {
         try
         {
@@ -1560,9 +1582,7 @@ public sealed class MainViewModel : LocalizedObject
             var path = Path.Combine(dir, $"deploy-{DateTime.Now:yyyyMMdd-HHmmss}.html");
             File.WriteAllText(path, DeployReport.ToHtml(summary, Environment.MachineName, DateTime.Now));
             AuditLog.App($"已生成部署报告：{path}");
-            if (Dialogs.Show(Localizer.Format("install.report.prompt", path), Localizer.T("install.report.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            Progress.Report = path;
         }
         catch (Exception ex) { AuditLog.App($"生成部署报告失败：{ex.Message}"); }
     }
@@ -1612,30 +1632,46 @@ public sealed class MainViewModel : LocalizedObject
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始更新 {items.Count} 项：{string.Join(", ", items.Select(i => i.Id))}");
-        var rows = items.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method));
+        var updateVerb = Localizer.T("verb.update");
+        var rows = items.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => Progress.Enqueue(g.Key, g.First().Name, g.First().Install.Method, updateVerb));
 
         await _opGate.WaitAsync();
         try
         {
             var ctx = NewCtx(out var ct);
-            Progress.BeginRun(Localizer.T("verb.update"), items.Count);
+            Progress.BeginRun(updateVerb, items.Count);
             var ok = 0; var failed = 0;
             foreach (var item in items)
             {
                 if (ct.IsCancellationRequested) break;
                 var row = rows[item.Id];
+                _skipCurrentCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var itemCtx = new EngineContext
+                {
+                    Path = ctx.Path,
+                    RepoRoot = ctx.RepoRoot,
+                    DownloadDir = ctx.DownloadDir,
+                    Report = ctx.Report,
+                    Progress = ctx.Progress,
+                    Ct = _skipCurrentCts.Token,
+                };
                 dispatcher.Invoke(() => Progress.Start(row));
                 StepOutcome outcome;
-                try { outcome = await Updater.UpdateAsync(item, ctx); }
+                try { outcome = await Updater.UpdateAsync(item, itemCtx); }
+                catch (OperationCanceledException) when (_skipCurrentCts.IsCancellationRequested && !ct.IsCancellationRequested)
+                {
+                    outcome = StepOutcome.Skip(Localizer.T("progress.kind.skip"));
+                }
                 catch (OperationCanceledException) { outcome = StepOutcome.Fail(Localizer.T("ops.result.cancelled")); }
                 catch (Exception ex) { outcome = StepOutcome.Fail(ex.Message); }
+                finally { _skipCurrentCts?.Dispose(); _skipCurrentCts = null; }
                 if (outcome.Status == StepStatus.Failed) failed++; else ok++;
                 AuditLog.Action($"更新 {item.Name}：{Zh(outcome.Status)} {outcome.Message}".TrimEnd());
                 dispatcher.Invoke(() => Progress.Done(row, outcome.Status, outcome.Message));
             }
 
             foreach (var row in rows.Values.Where(r => r.Kind is "queued" or "running"))
-                dispatcher.Invoke(() => Progress.Done(row, StepStatus.Failed, Localizer.T("ops.result.cancelled")));
+                dispatcher.Invoke(() => Progress.MarkCanceled(row));
 
             Detection.ResetCache();
             Arp.Refresh();
@@ -1648,5 +1684,23 @@ public sealed class MainViewModel : LocalizedObject
             await RunUpdateCheckAsync();
         }
         finally { _opGate.Release(); }
+    }
+
+    private void OnRetryProgressRow(ProgressItemViewModel row)
+    {
+        if (string.IsNullOrEmpty(row.Id) || _catalog == null) return;
+        var item = _catalog.Items.FirstOrDefault(i => i.Id == row.Id);
+        if (item == null) return;
+        if (row.Verb == Localizer.T("verb.update")) _ = RunUpdatesAsync(new List<CatalogItem> { item });
+        else _ = RunAsync(new List<CatalogItem> { item });
+    }
+
+    private void OnRetryFailedRows()
+    {
+        if (_catalog == null) return;
+        var ids = Progress.Items.Where(r => r.Kind is "failed" or "interrupted" && !string.IsNullOrEmpty(r.Id))
+            .Select(r => r.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var items = ids.Select(id => _catalog.Items.FirstOrDefault(i => i.Id == id)).Where(i => i != null).Cast<CatalogItem>().ToList();
+        if (items.Count > 0) _ = RunAsync(items);
     }
 }

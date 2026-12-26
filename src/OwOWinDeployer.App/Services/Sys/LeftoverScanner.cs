@@ -2,6 +2,7 @@ using System.IO;
 using OwOWinDeployer.Core;
 using OwOWinDeployer.Core.Engine;
 using OwOWinDeployer.Core.Models;
+using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
@@ -12,33 +13,33 @@ public sealed record JunkEntry(string Path, long Bytes)
         : $"{Bytes / 1024.0 / 1024:0.0} MB";
 }
 
-/// <summary>Finds leftover folders for an item (install dir / config dir / portable·git target) so the
-/// user can reclaim space after an uninstall. Capture candidates BEFORE uninstalling (ARP disappears),
-/// then scan which still exist afterwards.</summary>
+/// <summary>Finds folders of an item that outlive its uninstall, so the user can reclaim the space. Only folders
+/// named after the program count (<see cref="OwnFolder.IsDedicated"/>): what the registry or a found .exe points to can
+/// just as well be Downloads. Its configuration is not listed, the uninstall has already asked about that.
+/// Capture candidates BEFORE uninstalling (ARP disappears), then scan which still exist afterwards.</summary>
 public static class LeftoverScanner
 {
     /// <summary>Candidate leftover directories (resolved, de-duplicated; may not all exist yet).</summary>
     public static List<string> Candidates(CatalogItem item, PathResolver pr)
     {
         var set = new List<string>();
-        void Add(string? p) { if (!string.IsNullOrWhiteSpace(p)) set.Add(p!); }
+        var arp = Arp.Find(item.Detect?.Arp, item.Name, null);
+        void Add(string? p)
+        {
+            p = p?.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p) && OwnFolder.IsDedicated(p, item, pr, arp?.DisplayName))
+                set.Add(Path.TrimEndingDirectorySeparator(p));
+        }
 
         var t = Launcher.ProcessTarget(item, pr);
         if (t?.Dir != null) Add(t.Value.Dir);
-
-        var arp = Arp.Find(item.Detect?.Arp, item.Name, null);
         Add(arp?.InstallLocation);
 
         var ins = item.Install;
         if (ins.Method == "portable" && ins.ExtractTo != null) Add(pr.Resolve(item.InstallPathOverride ?? ins.ExtractTo));
         if (ins.Method == "git" && ins.Dest != null) Add(pr.Resolve(item.InstallPathOverride ?? ins.Dest));
 
-        if (item.Config?.Target != null) Add(pr.Resolve(item.Config.Target));
-
-        return set
-            .Where(p => p.Length > 3 && !IsRiskyRoot(p))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return set.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>Of the given paths, the directories that still exist, with their sizes.</summary>
@@ -53,24 +54,17 @@ public static class LeftoverScanner
         return list;
     }
 
-    /// <summary>Delete the given folders. Returns (count, bytesFreed).</summary>
+    /// <summary>Move the given folders to the Recycle Bin. Returns (count, bytesFreed).</summary>
     public static (int Count, long Freed) Delete(IEnumerable<JunkEntry> entries)
     {
         var count = 0; long freed = 0;
         foreach (var e in entries)
         {
-            try { if (Directory.Exists(e.Path)) { Directory.Delete(e.Path, true); count++; freed += e.Bytes; } }
-            catch { /* in use / denied */ }
+            // A program that is still running keeps its folder; the count then leaves it out.
+            if (!Directory.Exists(e.Path) || !Trash.Send(new[] { e.Path })) continue;
+            count++;
+            freed += e.Bytes;
         }
         return (count, freed);
-    }
-
-    /// <summary>Guard against ever proposing a drive root or a top-level system folder.</summary>
-    private static bool IsRiskyRoot(string p)
-    {
-        var full = p.TrimEnd('\\', '/');
-        if (full.Length <= 3) return true;                         // C:\
-        var depth = full.Count(c => c is '\\' or '/');
-        return depth < 2;                                          // require at least X:\a\b
     }
 }

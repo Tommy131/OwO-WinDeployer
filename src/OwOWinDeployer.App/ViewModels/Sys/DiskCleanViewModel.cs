@@ -300,8 +300,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
     }
 
     private static bool Confirm(string body, bool warn)
-        => Dialogs.Show(body, Localizer.T("clean.title"), MessageBoxButton.YesNo,
-            warn ? MessageBoxImage.Warning : MessageBoxImage.Question) == MessageBoxResult.Yes;
+        => Dialogs.ConfirmDanger(body, Localizer.T("clean.title"), Localizer.T("common.delete"), warn ? MessageBoxImage.Warning : MessageBoxImage.Question);
 
     private void Report(DeleteResult result, string what, string targets)
     {

@@ -78,6 +78,9 @@
             <MenuItem Header="{DynamicResource S.install.selectAll}" Style="{StaticResource ThemedMenuItem}" Command="{Binding SelectAllCommand}">
               <MenuItem.Icon><TextBlock Text="&#xE8B3;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{DynamicResource S.install.selectNone}" Style="{StaticResource ThemedMenuItem}" Command="{Binding SelectNoneCommand}">
+              <MenuItem.Icon><TextBlock Text="&#xE739;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{DynamicResource S.install.invert}" Style="{StaticResource ThemedMenuItem}" Command="{Binding InvertCommand}">
               <MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
             </MenuItem>
@@ -203,15 +206,35 @@
                 ToolTip="{DynamicResource S.install.refreshTip}" AutomationProperties.Name="{DynamicResource S.install.refreshTip}" />
       </StackPanel>
 
-      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,4" TextWrapping="Wrap">
-        <TextBlock.Style>
-          <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding PathNote}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </TextBlock.Style>
-      </TextBlock>
+      <StackPanel Grid.Row="2" Grid.ColumnSpan="2">
+        <TextBlock Text="{Binding PathNote}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,4" TextWrapping="Wrap">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PathNote}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+
+        <Border Margin="0,4,0,4" Padding="12,8" CornerRadius="{DynamicResource R.8}"
+                Background="{DynamicResource WarnBg}"
+                Visibility="{Binding HasDetectionWarning, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.retryDetect}" Style="{StaticResource MiniButton}" Command="{Binding RefreshCommand}" Margin="10,0,0,0" />
+            <TextBlock Text="{Binding DetectionWarning}" FontSize="12" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+
+        <Border Margin="0,4,0,4" Padding="12,8" CornerRadius="{DynamicResource R.8}"
+                Background="{DynamicResource AccentBg}"
+                Visibility="{Binding HasHiddenSearchMatches, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.peekSearchOnce}" Style="{StaticResource MiniButton}" Command="{Binding PeekSearchMatchesCommand}" Margin="10,0,0,0" />
+            <TextBlock Text="{Binding HiddenSearchText}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+      </StackPanel>
     </Grid>
 
     <!-- Error banner -->

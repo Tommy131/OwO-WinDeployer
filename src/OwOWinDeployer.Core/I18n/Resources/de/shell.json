@@ -38,5 +38,15 @@
   "shell.status.admin": "Administrator",
   "shell.status.adminTip": "Die App läuft mit Administratorrechten. Dateien können nicht aus dem Explorer hineingezogen werden.",
   "shell.status.standard": "Standardrechte",
-  "shell.status.standardTip": "Die App läuft mit Standardrechten. Aktionen, die mehr benötigen, fragen einzeln nach."
+  "shell.status.standardTip": "Die App läuft mit Standardrechten. Aktionen, die mehr benötigen, fragen einzeln nach.",
+  "shell.exit.title": "Wirklich beenden?",
+  "shell.exit.body": "Beim Beenden wird Folgendes unterbrochen oder geht ungespeichert verloren:",
+  "shell.exit.confirm": "Trotzdem beenden",
+  "shell.exit.install": "Laufende oder wartende Installationen ({0})",
+  "shell.exit.ftpTransfer": "Aktive FTP-Dateiübertragungen",
+  "shell.exit.ftpServer": "Laufender FTP-Server",
+  "shell.exit.clipSync": "Aktive Zwischenablage-Synchronisierung",
+  "shell.exit.terminal": "Laufende Terminalsitzungen ({0})",
+  "shell.exit.hostsDirty": "Ungespeicherte Hosts-Änderungen",
+  "shell.exit.envDirty": "Ungespeicherte Änderungen an Umgebungsvariablen"
 }

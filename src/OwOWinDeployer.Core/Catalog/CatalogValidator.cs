@@ -19,6 +19,8 @@ public static class CatalogValidator
         var categories = new HashSet<string>(cat.Categories, StringComparer.OrdinalIgnoreCase);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        var paths = new PathResolver(cat.PathVars);
+
         foreach (var it in cat.Items)
         {
             var id = string.IsNullOrWhiteSpace(it.Id) ? Localizer.T("engine.validate.noId") : it.Id;
@@ -52,6 +54,11 @@ public static class CatalogValidator
                 if (!Directory.Exists(dir))
                     issues.Add(new(IssueLevel.Warn, id, Localizer.Format("engine.validate.configSourceMissing", cs)));
             }
+
+            // An uninstall may delete the configuration. Without a file list that would be the whole folder.
+            if (it.Config is { Target: { Length: > 0 } target, Files: not { Count: > 0 } }
+                && !OwnFolder.IsDedicated(paths.Resolve(target), it, paths))
+                issues.Add(new(IssueLevel.Error, id, Localizer.Format("engine.validate.configTargetShared", target)));
         }
 
         // depends resolution (second pass once all ids are known)

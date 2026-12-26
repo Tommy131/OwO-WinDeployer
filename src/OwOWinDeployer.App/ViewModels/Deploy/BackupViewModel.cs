@@ -566,8 +566,7 @@ public sealed class BackupViewModel : LocalizedObject
     {
         var chosen = Items.Where(i => i.IsChecked).ToList();
         var overwrite = chosen.Count(i => i.Item.Status == RestoreStatus.Changed);
-        if (Dialogs.Show(Localizer.Format("backup.restore.confirm", chosen.Count, overwrite), Localizer.T("backup.restore.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return Task.CompletedTask;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("backup.restore.confirm", chosen.Count, overwrite), Localizer.T("backup.restore.title"), Localizer.T("backup.restore.start"))) return Task.CompletedTask;
 
         return BusyAsync(async () =>
         {
@@ -618,8 +617,7 @@ public sealed class BackupViewModel : LocalizedObject
     private Task UndoAsync()
     {
         var file = LastUndo;
-        if (file is null || Dialogs.Show(Localizer.T("backup.undo.confirm"), Localizer.T("backup.undo"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return Task.CompletedTask;
+        if (file is null || !Dialogs.ConfirmDanger(Localizer.T("backup.undo.confirm"), Localizer.T("backup.undo"), Localizer.T("common.undo"))) return Task.CompletedTask;
         return BusyAsync(async () =>
         {
             var failed = await Task.Run(() => Restore.Undo(file));
@@ -653,8 +651,7 @@ public sealed class BackupViewModel : LocalizedObject
         if (_catalog is not { } catalog) return Task.CompletedTask;
         var drift = EnvCapture.PreviewApply(_repoRoot);
         var changed = drift.Count(e => e.Status == EnvCapture.DriftStatus.Changed);
-        if (Dialogs.Show(Localizer.Format("backup.legacy.confirm", changed), Localizer.T("backup.legacy"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return Task.CompletedTask;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("backup.legacy.confirm", changed), Localizer.T("backup.legacy"), Localizer.T("common.overwrite"))) return Task.CompletedTask;
 
         return BusyAsync(async () =>
         {

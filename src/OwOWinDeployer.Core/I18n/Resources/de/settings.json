@@ -120,7 +120,7 @@
   "settings.saved": "Gespeichert. Schwärzungs-Schlüsselwörter greifen sofort; Pfadvariablen werden beim nächsten Start wirksam.",
   "settings.reset.button": "Alle Einstellungen & Daten zurücksetzen",
   "settings.reset.warn1.title": "Alle Einstellungen & Daten zurücksetzen",
-  "settings.reset.warn1.body": "Dies löscht alle Einstellungen und Daten dieser App (Einstellungen, gemerkte Pfade, Caches, Protokolle, Autostart-Eintrag …) und setzt sie auf den Ausgangszustand zurück. Dies kann nicht rückgängig gemacht werden. Fortfahren?",
+  "settings.reset.warn1.body": "Dies löscht alle Einstellungen und Daten dieser App und lässt sich nicht rückgängig machen: Einstellungen, gespeicherte Verbindungen und Passwörter, Protokolle sowie Freundschaft und Tagebuch aller Tiere, auch die selbst gemachten Tiere.\n\nWenn Sie eine Kopie behalten möchten, kopieren Sie zuerst diesen Ordner:\n{0}",
   "settings.reset.warn2.title": "Erneut bestätigen",
   "settings.reset.warn2.body": "Bitte noch einmal bestätigen: Alle benutzerdefinierten Einstellungen gehen verloren, der App-Datenordner wird gelöscht und die App startet anschließend im Ausgangszustand neu. Fortfahren?",
   "settings.reset.confirm.title": "Endgültige Bestätigung",
@@ -165,5 +165,6 @@
   "settings.section.privacy.desc": "Schwärzungsbegriffe, alle Daten zurücksetzen",
   "settings.widget.title": "Schnellstart-Widget",
   "settings.reset.title": "Zurücksetzen",
-  "settings.reset.desc": "Löscht alle Einstellungen und Daten, auch die Haustiere, und startet neu."
+  "settings.reset.desc": "Löscht alle Einstellungen und Daten, auch die Haustiere, und startet neu.",
+  "settings.reset.openData": "Datenordner öffnen"
 }

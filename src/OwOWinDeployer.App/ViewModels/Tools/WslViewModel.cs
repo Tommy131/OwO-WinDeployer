@@ -125,8 +125,7 @@ public sealed class WslViewModel : LocalizedObject
 
     private async Task UnregisterAsync(WslDistroRowViewModel r)
     {
-        if (Dialogs.Show(Localizer.Format("wsl.unregister.confirm", r.Name),
-                Localizer.T("wsl.unregister.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("wsl.unregister.confirm", r.Name), Localizer.T("wsl.unregister.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = await Wsl.UnregisterAsync(r.Name);
         Note = ok ? Localizer.Format("wsl.msg.unregistered", r.Name) : msg;
         if (ok) AuditLog.Action($"WSL 注销：{r.Name}");

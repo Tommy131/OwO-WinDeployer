@@ -5,7 +5,8 @@ using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.Core.Engine;
 
-/// <summary>Removes an installed item. <paramref name="purgeData"/> also deletes its config/data dirs.</summary>
+/// <summary>Removes an installed item. <paramref name="purgeData"/> also deletes its own configuration
+/// (<see cref="OwnFolder.ExistingConfig"/>). What this app deletes itself goes to the Recycle Bin.</summary>
 public static class Uninstaller
 {
     public static async Task<StepOutcome> UninstallAsync(CatalogItem item, PathResolver pr, bool purgeData,
@@ -37,32 +38,27 @@ public static class Uninstaller
 
             case "portable" when ins.ExtractTo != null:
                 report?.Invoke(Localizer.T("engine.uninstall.deleteDir"));
-                if (!TryDeleteDir(pr.Resolve(item.InstallPathOverride ?? ins.ExtractTo)))
-                    return StepOutcome.Fail(Localizer.T("engine.uninstall.deleteInstallDirFail"));
+                if (await RemoveFolderAsync(item, item.InstallPathOverride ?? ins.ExtractTo, pr) is { Status: StepStatus.Failed } kept) return kept;
                 break;
 
             case "git" when ins.Dest != null:
                 report?.Invoke(Localizer.T("engine.uninstall.deleteCloneDir"));
-                if (!TryDeleteDir(pr.Resolve(item.InstallPathOverride ?? ins.Dest)))
-                    return StepOutcome.Fail(Localizer.T("engine.uninstall.deleteDirFail"));
+                if (await RemoveFolderAsync(item, item.InstallPathOverride ?? ins.Dest, pr) is { Status: StepStatus.Failed } left) return left;
                 break;
 
             default:
                 return StepOutcome.Fail(Localizer.T("engine.uninstall.unsupported"));
         }
 
-        if (purgeData && item.Config?.Target is { } target)
+        if (purgeData && OwnFolder.ExistingConfig(item, pr) is { Count: > 0 } config)
         {
             report?.Invoke(Localizer.T("engine.uninstall.purgeData"));
-            TryDeleteDir(pr.Resolve(target));
+            if (!await Task.Run(() => Trash.Send(config), CancellationToken.None)) return StepOutcome.Done(Localizer.T("engine.uninstall.configKept"));
         }
 
         return StepOutcome.Done(purgeData ? Localizer.T("engine.uninstall.donePurged") : Localizer.T("engine.uninstall.done"));
     }
 
-    private static bool TryDeleteDir(string path)
-    {
-        try { if (Directory.Exists(path)) Directory.Delete(path, true); return true; }
-        catch { return false; }
-    }
+    private static Task<StepOutcome> RemoveFolderAsync(CatalogItem item, string folder, PathResolver pr)
+        => Task.Run(() => OwnFolder.Remove(item, pr.Resolve(folder), pr));
 }

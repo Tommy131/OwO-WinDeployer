@@ -9,6 +9,7 @@ namespace OwOWinDeployer.App.Views.Ftp;
 /// permission set members inherit when they opt in.</summary>
 public sealed class FtpGroupDialog : Window
 {
+    private readonly HashSet<string> _otherNames;
     private readonly TextBox _name;
     private readonly TextBox _home;
     private readonly TextBox _desc;
@@ -16,8 +17,9 @@ public sealed class FtpGroupDialog : Window
 
     public FtpGroup? Result { get; private set; }
 
-    public FtpGroupDialog(FtpGroup? existing)
+    public FtpGroupDialog(FtpGroup? existing, IReadOnlyList<string>? otherNames = null)
     {
+        _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         Title = existing == null ? Localizer.T("ftp.group.addTitle") : Localizer.Format("ftp.group.editTitle", existing.Name);
         Width = 500;
         SizeToContent = SizeToContent.Height;
@@ -66,6 +68,7 @@ public sealed class FtpGroupDialog : Window
     {
         var name = _name.Text.Trim();
         if (name.Length == 0) { Dialogs.Show(Localizer.T("ftp.group.nameRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (_otherNames.Contains(name)) { Dialogs.Show(Localizer.T("ftp.group.addDuplicate"), Title, MessageBoxButton.OK, MessageBoxImage.Warning); _name.Focus(); _name.SelectAll(); return; }
         Result = new FtpGroup
         {
             Name = name,

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using OwOWinDeployer.Core.DiskClean;
 using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Models;
 using OwOWinDeployer.Core.Util;
@@ -113,6 +114,9 @@ public sealed class PortableInstaller : IInstaller
 {
     public string Method => "portable";
 
+    /// <summary>The program is already in its folder and is fetched again.</summary>
+    public bool Updating { get; init; }
+
     public async Task<StepOutcome> RunAsync(CatalogItem item, EngineContext ctx)
     {
         var ins = item.Install;
@@ -140,14 +144,13 @@ public sealed class PortableInstaller : IInstaller
         }
         else Log.Info($"{item.Id}: no sha256 in catalog — integrity check skipped");
 
-        Directory.CreateDirectory(dest);
         if (!isArchive)
         {
             // A standalone portable file (e.g. a single .exe) — place it directly in the install dir.
             var fileName = System.IO.Path.GetFileName(new Uri(ins.Url).AbsolutePath);
             if (string.IsNullOrWhiteSpace(fileName)) fileName = item.Id + ext;
             ctx.Step(Localizer.Format("engine.install.writeDir", dest));
-            File.Copy(tmpZip, System.IO.Path.Combine(dest, fileName), overwrite: true);
+            CopyInto(dest, new[] { (tmpZip, fileName) }, item, ctx.Ct);
         }
         else
         {
@@ -176,7 +179,8 @@ public sealed class PortableInstaller : IInstaller
             }
 
             ctx.Step(Localizer.Format("engine.install.writeDir", dest));
-            CopyDir(srcRoot, dest);
+            CopyInto(dest, Directory.EnumerateFiles(srcRoot, "*", SearchOption.AllDirectories)
+                .Select(f => (f, System.IO.Path.GetRelativePath(srcRoot, f))), item, ctx.Ct);
         }
 
         foreach (var p in ins.Path ?? new List<string>())
@@ -195,13 +199,21 @@ public sealed class PortableInstaller : IInstaller
         return null;
     }
 
-    private static void CopyDir(string src, string dst)
+    /// <summary>Puts the files into the program's folder, or none of them when that fails or is cancelled.</summary>
+    private void CopyInto(string dest, IEnumerable<(string Source, string Relative)> files, CatalogItem item, CancellationToken ct)
     {
-        Directory.CreateDirectory(dst);
-        foreach (var dir in Directory.GetDirectories(src, "*", SearchOption.AllDirectories))
-            Directory.CreateDirectory(dir.Replace(src, dst));
-        foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
-            File.Copy(file, file.Replace(src, dst), overwrite: true);
+        var record = InstallRecord.Begin(item.Id, dest, Updating);
+        Directory.CreateDirectory(dest);
+        try
+        {
+            foreach (var (source, relative) in files)
+            {
+                ct.ThrowIfCancellationRequested();
+                record.Copy(source, relative);
+            }
+        }
+        catch { record.RollBack(); throw; }
+        record.Save();
     }
 }
 
@@ -228,7 +240,13 @@ public sealed class GitInstaller : IInstaller
             if (ins.Branch != null) { a.Add("--branch"); a.Add(ins.Branch); }
             a.Add(ins.Repo);
             a.Add(dest);
-            r = await Proc.RunAsync("git", a, ct: ctx.Ct);
+            // git only clones into a missing or empty folder, so after a failure everything in there is its own.
+            var fresh = InstallRecord.IsMissingOrEmpty(dest);
+            var record = InstallRecord.Begin(item.Id, dest, updating: false);
+            try { r = await Proc.RunAsync("git", a, ct: ctx.Ct); }
+            catch { if (fresh) SafeFs.DeleteTree(dest, CancellationToken.None); throw; }
+            if (r.Ok) record.Save();
+            else if (fresh) SafeFs.DeleteTree(dest, CancellationToken.None);
         }
         if (!r.Ok) return StepOutcome.Fail($"git exit {r.ExitCode}");
 

@@ -84,7 +84,7 @@ public sealed class LogViewerDialog : Window
 
     private void Clear()
     {
-        if (Dialogs.Show(Localizer.Format("log.viewer.clearConfirmBody", _path), Localizer.T("log.viewer.clear"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!Dialogs.ConfirmDanger(Localizer.Format("log.viewer.clearConfirmBody", _path), Localizer.T("log.viewer.clear"), Localizer.T("log.clear")))
             return;
         var (ok, msg) = ServerManager.ClearLog(_path);
         if (!ok) Dialogs.Show(msg, Localizer.T("log.viewer.clear"), MessageBoxButton.OK, MessageBoxImage.Warning);

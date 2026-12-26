@@ -21,44 +21,22 @@ public static class ClipConfigStore
 
     public static ClipSyncConfig Load()
     {
-        try
-        {
-            if (File.Exists(ConfigPath))
-                return JsonSerializer.Deserialize<ClipSyncConfig>(File.ReadAllText(ConfigPath), Opt) ?? new();
-        }
-        catch { /* fall through to defaults */ }
-        return new();
+        return DataFile.Read<ClipSyncConfig>(ConfigPath, Opt) ?? new();
     }
 
     public static void Save(ClipSyncConfig cfg)
     {
-        try
-        {
-            Directory.CreateDirectory(DirPath);
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(cfg, Opt));
-        }
-        catch { /* best effort */ }
+        DataFile.Write(ConfigPath, cfg, Opt);
     }
 
     public static List<ClipEntry> LoadHistory()
     {
-        try
-        {
-            if (File.Exists(HistoryPath))
-                return JsonSerializer.Deserialize<List<ClipEntry>>(File.ReadAllText(HistoryPath), Opt) ?? new();
-        }
-        catch { /* fall through */ }
-        return new();
+        return DataFile.Read<List<ClipEntry>>(HistoryPath, Opt) ?? new();
     }
 
     public static void SaveHistory(IEnumerable<ClipEntry> entries)
     {
-        try
-        {
-            Directory.CreateDirectory(DirPath);
-            File.WriteAllText(HistoryPath, JsonSerializer.Serialize(entries, Opt));
-        }
-        catch { /* best effort */ }
+        DataFile.Write(HistoryPath, entries, Opt);
     }
 
     /// <summary>Remove any persisted history (called when the user turns persistence off or clears the board).</summary>

@@ -30,5 +30,12 @@
   "common.none": "(none)",
   "common.all": "All",
   "common.auto": "Auto",
-  "common.more": "More actions"
+  "common.more": "More actions",
+  "common.toRecycleBin": "Move to Recycle Bin",
+  "common.undo": "Undo",
+  "common.overwrite": "Overwrite",
+  "common.replace": "Replace",
+  "common.continue": "Continue",
+  "common.allow": "Allow",
+  "common.allowAnyway": "Allow anyway"
 }

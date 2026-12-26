@@ -118,9 +118,7 @@ public sealed class LaunchCenterViewModel : LocalizedObject
 
     private void Delete(LaunchItemViewModel row)
     {
-        if (Dialogs.Show(Localizer.Format("launcher.delete.confirm", row.Title),
-                Localizer.T("launcher.delete.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning)
-            != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("launcher.delete.confirm", row.Title), Localizer.T("launcher.delete.title"), Localizer.T("common.delete"))) return;
         _config.Items.Remove(row.Model);
         Items.Remove(row);
         Save();
@@ -158,9 +156,7 @@ public sealed class LaunchCenterViewModel : LocalizedObject
     {
         var done = Items.Where(r => r.Done).ToList();
         if (done.Count == 0) return;
-        if (Dialogs.Show(Localizer.Format("launcher.clearDone.confirm", done.Count),
-                Localizer.T("launcher.clearDone.title"), MessageBoxButton.YesNo, MessageBoxImage.Question)
-            != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("launcher.clearDone.confirm", done.Count), Localizer.T("launcher.clearDone.title"), Localizer.T("launcher.clearDone"))) return;
         foreach (var r in done) { _config.Items.Remove(r.Model); Items.Remove(r); }
         Save();
         AuditLog.Action($"快速启动：清除 {done.Count} 个已完成项");

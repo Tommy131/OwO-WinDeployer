@@ -38,5 +38,15 @@
   "shell.status.admin": "Administrator",
   "shell.status.adminTip": "The app is running with administrator rights. Files cannot be dragged in from Explorer.",
   "shell.status.standard": "Standard rights",
-  "shell.status.standardTip": "The app is running with standard rights. Actions that need more ask for them."
+  "shell.status.standardTip": "The app is running with standard rights. Actions that need more ask for them.",
+  "shell.exit.title": "Exit now?",
+  "shell.exit.body": "Exiting will interrupt the following or lose unsaved changes:",
+  "shell.exit.confirm": "Exit anyway",
+  "shell.exit.install": "Software installing or queued ({0})",
+  "shell.exit.ftpTransfer": "Active FTP file transfers",
+  "shell.exit.ftpServer": "Running FTP server",
+  "shell.exit.clipSync": "Active clipboard sync",
+  "shell.exit.terminal": "Running terminal sessions ({0})",
+  "shell.exit.hostsDirty": "Unsaved Hosts changes",
+  "shell.exit.envDirty": "Unsaved environment variable changes"
 }

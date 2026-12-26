@@ -30,5 +30,12 @@
   "common.none": "(keine)",
   "common.all": "Alle",
   "common.auto": "Automatisch",
-  "common.more": "Weitere Aktionen"
+  "common.more": "Weitere Aktionen",
+  "common.toRecycleBin": "In den Papierkorb",
+  "common.undo": "Rückgängig machen",
+  "common.overwrite": "Überschreiben",
+  "common.replace": "Ersetzen",
+  "common.continue": "Fortfahren",
+  "common.allow": "Zulassen",
+  "common.allowAnyway": "Trotzdem zulassen"
 }

@@ -66,8 +66,9 @@
   "install.saveProfile.done": "Profil „{0}“ gespeichert ({1} Element(e)). Anwendbar über „Schnellauswahl“.",
   "install.saveProfile.fail": "Profil konnte nicht gespeichert werden: {0}",
   "install.report.title": "Bereitstellungsbericht",
-  "install.report.prompt": "Ein Bereitstellungsbericht wurde erstellt:\n{0}\n\nJetzt öffnen?",
   "install.report.failOpen": "Bericht konnte nicht geöffnet werden: {0}",
+  "install.report.ready": "Der Bericht zu dieser Bereitstellung ist fertig.",
+  "install.report.open": "Bericht ansehen",
   "install.pathSet": "Installationsort für {0} Programme festgelegt: {1}",
   "install.refreshTip": "Installationsstatus und verfügbare Updates erneut erkennen",
   "install.restore": "Vorherige Auswahl wiederherstellen",
@@ -90,5 +91,14 @@
   "install.releaseAvailTip": "Neues Release {0} verfügbar",
   "install.updateAvailTip": "Update verfügbar",
   "install.updateSelected": "Auswahl aktualisieren ({0})",
-  "install.updateSelectedTip": "Nur die ausgewählte Software aktualisieren"
+  "install.updateSelectedTip": "Nur die ausgewählte Software aktualisieren",
+  "install.selectNone": "Nichts auswählen",
+  "install.hiddenSearchMatches": "{0} weitere Treffer befinden sich in einer höheren Nutzungsstufe.",
+  "install.peekSearchOnce": "Einmal anzeigen",
+  "install.profileHiddenTitle": "Profil enthält ausgeblendete Einträge",
+  "install.profileHiddenBody": "Dieses Profil enthält {0} Programm(e) aus einer höheren Nutzungsstufe. Ebenfalls auswählen?",
+  "install.retryDetect": "Erneut versuchen",
+  "install.startConfirmTitle": "Installation starten",
+  "install.startConfirmBody": "Folgende {0} Eintrag/Einträge werden installiert:\n{1}\n\nBereits installierte Programme werden automatisch übersprungen. Fortfahren?",
+  "install.wingetUnavailable": "Installationsstatus ist vorübergehend nicht verfügbar ({0}). Bitte nicht blind neu installieren."
 }

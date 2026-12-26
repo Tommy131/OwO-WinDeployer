@@ -86,6 +86,7 @@ internal sealed class FtpSession
         finally
         {
             CloseData();
+            await ShutdownStreamAsync(_ctrl);
             try { _ctrl.Dispose(); } catch { }
         }
     }
@@ -104,7 +105,7 @@ internal sealed class FtpSession
             case "PBSZ": await SendAsync(200, "PBSZ=0"); return false;
             case "PROT": await HandleProtAsync(arg); return false;
             case "USER": await HandleUserAsync(arg); return false;
-            case "PASS": await HandlePassAsync(arg); return false;
+            case "PASS": return await HandlePassAsync(arg);
             case "TYPE": await SendAsync(arg.Trim().ToUpperInvariant() is "A" or "I" or "A N" or "I N" ? 200 : 504, "类型已设置"); return false;
             case "MODE": await SendAsync(arg.Trim().Equals("S", OIC) ? 200 : 504, "仅支持 Stream 模式"); return false;
             case "STRU": await SendAsync(arg.Trim().Equals("F", OIC) ? 200 : 504, "仅支持 File 结构"); return false;
@@ -208,21 +209,43 @@ internal sealed class FtpSession
         await SendAsync(331, $"用户 {_pendingUser}，请输入密码");
     }
 
-    private async Task HandlePassAsync(string arg)
+    private async Task<bool> HandlePassAsync(string arg)
     {
-        if (string.IsNullOrEmpty(_pendingUser)) { await SendAsync(503, "请先发送 USER"); return; }
-        if (_server.Config.RequireTls && !_ctrlSecure) { await SendAsync(534, "策略要求加密：请先 AUTH TLS"); return; }
+        if (string.IsNullOrEmpty(_pendingUser)) { await SendAsync(503, "请先发送 USER"); return false; }
+        if (_server.Config.RequireTls && !_ctrlSecure) { await SendAsync(534, "策略要求加密：请先 AUTH TLS"); return false; }
+
+        var remoteIp = (_client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
+        if (_server.IsIpBlocked(remoteIp))
+        {
+            await SendAsync(421, "Too many failed login attempts. Try again later.");
+            return true;
+        }
 
         if (!TryAuthenticate(_pendingUser, arg, out var home, out var perms, out var maxConn))
         {
-            await SendAsync(530, "登录失败：用户名或密码错误");
-            _server.Log(_id, $"登录失败：{_pendingUser}");
-            return;
+            var (failures, blocked) = _server.RecordAuthFailure(remoteIp);
+            _server.Log(_id, $"登录失败：{_pendingUser}（第 {failures} 次）");
+            if (blocked)
+            {
+                await SendAsync(421, "Too many failed login attempts. Try again later.");
+                return true;
+            }
+            var delayMs = Math.Min(500 * failures, 3000);
+            try { await Task.Delay(delayMs, _ct); } catch (OperationCanceledException) { return true; }
+            await SendAsync(530, "Login incorrect.");
+            return false;
         }
+
+        _server.ClearAuthFailures(remoteIp);
 
         // Confine to (and ensure) the home directory.
         try { Directory.CreateDirectory(home); }
-        catch (Exception ex) { await SendAsync(530, "无法访问主目录：" + ex.Message); return; }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"无法访问主目录（{_pendingUser}）：{ex.Message}");
+            await SendAsync(530, "Unable to access home directory.");
+            return false;
+        }
 
         _user = _pendingUser;
         _info.User = _user;
@@ -235,7 +258,7 @@ internal sealed class FtpSession
         if (maxConn > 0 && _server.CountForUser(_user) > maxConn)
         {
             _authed = false;
-            await SendAsync(530, $"该用户的并发连接已达上限（{maxConn}）");
+            await SendAsync(530, $"Too many connections for this user ({maxConn}).");
             _server.Log(_id, $"拒绝 {_user}：超过单用户上限 {maxConn}");
             // signal end by throwing a benign IO to close
             throw new IOException("per-user limit");
@@ -243,6 +266,7 @@ internal sealed class FtpSession
 
         await SendAsync(230, $"登录成功，欢迎 {_user}");
         _server.Log(_id, $"登录成功：{_user} → {_home}（权限 {_perms}）");
+        return false;
     }
 
     private bool TryAuthenticate(string user, string pass, out string home, out FtpPerm perms, out int maxConn)
@@ -294,7 +318,11 @@ internal sealed class FtpSession
                 await SendRawAsync($"227 Entering Passive Mode ({b[0]},{b[1]},{b[2]},{b[3]},{port / 256},{port % 256})\r\n");
             }
         }
-        catch (Exception ex) { await SendAsync(425, "无法进入被动模式：" + ex.Message); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, "进入被动模式失败：" + ex.Message);
+            await SendAsync(425, "Failed to enter passive mode.");
+        }
     }
 
     private IPAddress AdvertisedIp(IPAddress local)
@@ -414,6 +442,7 @@ internal sealed class FtpSession
         await SendAsync(150, "打开数据连接，发送目录列表");
         var data = await OpenDataAsync();
         if (data == null) { await SendAsync(425, "无法建立数据连接"); return; }
+        var disposed = false;
         try
         {
             var sb = new StringBuilder();
@@ -425,10 +454,21 @@ internal sealed class FtpSession
             var bytes = Encoding.UTF8.GetBytes(sb.ToString());
             await data.WriteAsync(bytes, _ct);
             await data.FlushAsync(_ct);
-            await SendAsync(226, "目录发送完成");
+            await ShutdownStreamAsync(data);
+            data.Dispose();
+            disposed = true;
+            await SendAsync(226, "Directory send OK.");
         }
-        catch (Exception ex) { await SendAsync(426, "传输中断：" + ex.Message); }
-        finally { data.Dispose(); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"LIST 传输中断（{v}）：{ex.Message}");
+            if (!disposed) { try { data.Dispose(); } catch { } disposed = true; }
+            await SendAsync(426, "Transfer aborted.");
+        }
+        finally
+        {
+            if (!disposed) { try { data.Dispose(); } catch { } }
+        }
     }
 
     private string FormatEntry(FileSystemInfo fi, bool isDir, ListFormat fmt)
@@ -499,17 +539,30 @@ internal sealed class FtpSession
         await SendAsync(150, "打开数据连接，开始下载");
         var data = await OpenDataAsync();
         if (data == null) { await SendAsync(425, "无法建立数据连接"); _restOffset = 0; return; }
+        var disposed = false;
         try
         {
             await using var fs = new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (_restOffset > 0 && _restOffset <= fs.Length) fs.Seek(_restOffset, SeekOrigin.Begin);
             _restOffset = 0;
             var sent = await PumpAsync(fs, data, down: true);
+            await ShutdownStreamAsync(data);
+            data.Dispose();
+            disposed = true;
             _info.Activity = $"下载 {Path.GetFileName(real)}";
-            await SendAsync(226, $"下载完成（{sent} 字节）");
+            await SendAsync(226, $"Transfer complete ({sent} bytes).");
         }
-        catch (Exception ex) { await SendAsync(426, "下载中断：" + ex.Message); }
-        finally { data.Dispose(); _restOffset = 0; }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"RETR 传输中断（{v}）：{ex.Message}");
+            if (!disposed) { try { data.Dispose(); } catch { } disposed = true; }
+            await SendAsync(426, "Download aborted.");
+        }
+        finally
+        {
+            if (!disposed) { try { data.Dispose(); } catch { } }
+            _restOffset = 0;
+        }
     }
 
     private async Task HandleStorAsync(string arg, bool append, bool unique = false)
@@ -535,6 +588,7 @@ internal sealed class FtpSession
 
         var data = await OpenDataAsync();
         if (data == null) { await SendAsync(425, "无法建立数据连接"); _restOffset = 0; return; }
+        var disposed = false;
         try
         {
             FileMode mode = append ? FileMode.Append : (_restOffset > 0 ? FileMode.Open : FileMode.Create);
@@ -542,11 +596,23 @@ internal sealed class FtpSession
             if (!append && _restOffset > 0 && _restOffset <= fs.Length) fs.Seek(_restOffset, SeekOrigin.Begin);
             _restOffset = 0;
             var got = await PumpAsync(data, fs, down: false);
+            await ShutdownStreamAsync(data);
+            data.Dispose();
+            disposed = true;
             _info.Activity = $"上传 {Path.GetFileName(real)}";
-            await SendAsync(226, $"上传完成（{got} 字节）");
+            await SendAsync(226, $"Transfer complete ({got} bytes).");
         }
-        catch (Exception ex) { await SendAsync(426, "上传中断：" + ex.Message); }
-        finally { data.Dispose(); _restOffset = 0; }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"STOR 传输中断（{v}）：{ex.Message}");
+            if (!disposed) { try { data.Dispose(); } catch { } disposed = true; }
+            await SendAsync(426, "Upload aborted.");
+        }
+        finally
+        {
+            if (!disposed) { try { data.Dispose(); } catch { } }
+            _restOffset = 0;
+        }
     }
 
     /// <summary>Copy between streams, counting bytes into the connection's up/down totals.</summary>
@@ -569,64 +635,88 @@ internal sealed class FtpSession
     // ── file ops ─────────────────────────────────────────────────────────────
     private async Task HandleDeleAsync(string arg)
     {
-        if (!Has(FtpPerm.Delete)) { await SendAsync(550, "无删除权限"); return; }
+        if (!Has(FtpPerm.Delete)) { await SendAsync(550, "Permission denied."); return; }
         var v = ResolveVirtual(arg);
-        if (v == null || !File.Exists(ToReal(v))) { await SendAsync(550, "文件不存在"); return; }
-        try { File.Delete(ToReal(v)); await SendAsync(250, "已删除"); }
-        catch (Exception ex) { await SendAsync(550, "删除失败：" + ex.Message); }
+        if (v == null || v == "/" || !File.Exists(ToReal(v))) { await SendAsync(550, "File not found."); return; }
+        try { File.Delete(ToReal(v)); await SendAsync(250, "Deleted."); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"DELE 失败（{v}）：{ex.Message}");
+            await SendAsync(550, "Delete failed.");
+        }
     }
 
     private async Task HandleRnfrAsync(string arg)
     {
-        if (!Has(FtpPerm.Rename)) { await SendAsync(550, "无重命名权限"); return; }
+        if (!Has(FtpPerm.Rename)) { await SendAsync(550, "Permission denied."); return; }
         var v = ResolveVirtual(arg);
-        if (v == null) { await SendAsync(550, "路径无效"); return; }
+        if (v == null) { await SendAsync(550, "Invalid path."); return; }
+        if (v == "/") { await SendAsync(550, "Cannot rename root directory."); return; }
         var real = ToReal(v);
-        if (!File.Exists(real) && !Directory.Exists(real)) { await SendAsync(550, "源不存在"); return; }
+        if (!File.Exists(real) && !Directory.Exists(real)) { await SendAsync(550, "Source not found."); return; }
         _renameFrom = real;
-        await SendAsync(350, "已记录源名，请发送 RNTO");
+        await SendAsync(350, "Ready for RNTO.");
     }
 
     private async Task HandleRntoAsync(string arg)
     {
-        if (_renameFrom == null) { await SendAsync(503, "请先发送 RNFR"); return; }
+        if (_renameFrom == null) { await SendAsync(503, "Send RNFR first."); return; }
         var v = ResolveVirtual(arg);
-        if (v == null) { await SendAsync(550, "目标路径无效"); _renameFrom = null; return; }
+        if (v == null || v == "/") { await SendAsync(550, "Invalid target path."); _renameFrom = null; return; }
         var dest = ToReal(v);
         try
         {
             if (Directory.Exists(_renameFrom)) Directory.Move(_renameFrom, dest);
             else File.Move(_renameFrom, dest, overwrite: false);
-            await SendAsync(250, "重命名成功");
+            await SendAsync(250, "Renamed.");
         }
-        catch (Exception ex) { await SendAsync(550, "重命名失败：" + ex.Message); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"RNTO 失败（{v}）：{ex.Message}");
+            await SendAsync(550, "Rename failed.");
+        }
         finally { _renameFrom = null; }
     }
 
     private async Task HandleMkdAsync(string arg)
     {
-        if (!Has(FtpPerm.CreateDir)) { await SendAsync(550, "无创建目录权限"); return; }
+        if (!Has(FtpPerm.CreateDir)) { await SendAsync(550, "Permission denied."); return; }
         var v = ResolveVirtual(arg);
-        if (v == null) { await SendAsync(550, "路径无效"); return; }
-        try { Directory.CreateDirectory(ToReal(v)); await SendAsync(257, $"\"{v}\" 已创建"); }
-        catch (Exception ex) { await SendAsync(550, "创建失败：" + ex.Message); }
+        if (v == null) { await SendAsync(550, "Invalid path."); return; }
+        try { Directory.CreateDirectory(ToReal(v)); await SendAsync(257, $"\"{v}\" created."); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"MKD 失败（{v}）：{ex.Message}");
+            await SendAsync(550, "Create directory failed.");
+        }
     }
 
     private async Task HandleRmdAsync(string arg)
     {
-        if (!Has(FtpPerm.DeleteDir)) { await SendAsync(550, "无删除目录权限"); return; }
+        if (!Has(FtpPerm.DeleteDir)) { await SendAsync(550, "Permission denied."); return; }
         var v = ResolveVirtual(arg);
-        if (v == null || !Directory.Exists(ToReal(v))) { await SendAsync(550, "目录不存在"); return; }
-        try { Directory.Delete(ToReal(v), recursive: false); await SendAsync(250, "目录已删除"); }
-        catch (Exception ex) { await SendAsync(550, "删除失败（目录非空或被占用）：" + ex.Message); }
+        if (v == null) { await SendAsync(550, "Invalid path."); return; }
+        if (v == "/") { await SendAsync(550, "Cannot remove root directory."); return; }
+        var real = ToReal(v);
+        if (!Directory.Exists(real)) { await SendAsync(550, "Directory not found."); return; }
+        try { Directory.Delete(real, recursive: false); await SendAsync(250, "Directory removed."); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"RMD 失败（{v}）：{ex.Message}");
+            await SendAsync(550, "Remove directory failed (not empty or in use).");
+        }
     }
 
     private async Task HandleSizeAsync(string arg)
     {
         var v = ResolveVirtual(arg);
-        if (v == null || !File.Exists(ToReal(v))) { await SendAsync(550, "文件不存在"); return; }
+        if (v == null || !File.Exists(ToReal(v))) { await SendAsync(550, "File not found."); return; }
         try { await SendAsync(213, new FileInfo(ToReal(v)).Length.ToString()); }
-        catch (Exception ex) { await SendAsync(550, ex.Message); }
+        catch (Exception ex)
+        {
+            _server.Log(_id, $"SIZE 失败（{v}）：{ex.Message}");
+            await SendAsync(550, "Could not read file size.");
+        }
     }
 
     private async Task HandleMdtmAsync(string arg)
@@ -746,6 +836,15 @@ internal sealed class FtpSession
     {
         await SendRawAsync($"{code} {text}\r\n");
         _server.Log(_id, $"→ {code} {text}");
+    }
+
+    private static async Task ShutdownStreamAsync(Stream s)
+    {
+        if (s is SslStream ssl)
+        {
+            try { await ssl.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch { /* peer unresponsive or already closed */ }
+        }
     }
 
     private async Task SendRawAsync(string text)

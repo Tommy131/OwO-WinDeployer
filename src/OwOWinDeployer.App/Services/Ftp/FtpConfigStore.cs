@@ -18,22 +18,11 @@ public static class FtpConfigStore
 
     public static FtpServerConfig Load()
     {
-        try
-        {
-            if (File.Exists(FilePathValue))
-                return JsonSerializer.Deserialize<FtpServerConfig>(File.ReadAllText(FilePathValue), Opt) ?? new();
-        }
-        catch { /* fall through to defaults */ }
-        return new();
+        return DataFile.Read<FtpServerConfig>(FilePathValue, Opt) ?? new();
     }
 
     public static void Save(FtpServerConfig cfg)
     {
-        try
-        {
-            Directory.CreateDirectory(DirPath);
-            File.WriteAllText(FilePathValue, JsonSerializer.Serialize(cfg, Opt));
-        }
-        catch { /* best effort */ }
+        DataFile.Write(FilePathValue, cfg, Opt);
     }
 }

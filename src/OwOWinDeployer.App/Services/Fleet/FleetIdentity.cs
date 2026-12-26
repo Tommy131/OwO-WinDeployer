@@ -62,16 +62,15 @@ public sealed class FleetState
 
     public static FleetState Load(string file)
     {
-        try { if (File.Exists(file)) return JsonSerializer.Deserialize<FleetState>(File.ReadAllText(file)) ?? new(); }
-        catch { /* unreadable: nothing is trusted */ }
+        // All or nothing: with one bad value nobody is trusted, instead of everybody but the bad one.
+        try { if (DataFile.ReadText(file) is { } text) return JsonSerializer.Deserialize<FleetState>(text) ?? new(); }
+        catch (Exception e) when (e is JsonException or NotSupportedException) { DataFile.SetAside(file); }
         return new();
     }
 
     public void Save(string file)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(this));
-        File.Move(file + ".tmp", file, overwrite: true);
+        if (!DataFile.Write(file, this)) throw new IOException(file);
     }
 
     public bool Trusts(string fingerprint) => Peers.Any(p => p.Fingerprint == fingerprint);

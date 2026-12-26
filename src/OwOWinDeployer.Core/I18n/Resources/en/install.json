@@ -66,8 +66,9 @@
   "install.saveProfile.done": "Saved profile “{0}” ({1} item(s)). You can apply it from “Quick select”.",
   "install.saveProfile.fail": "Failed to save the profile: {0}",
   "install.report.title": "Deployment report",
-  "install.report.prompt": "A deployment report was generated:\n{0}\n\nOpen it now?",
   "install.report.failOpen": "Could not open the report: {0}",
+  "install.report.ready": "The report of this deployment is ready.",
+  "install.report.open": "View report",
   "install.pathSet": "Install location set for {0} programs: {1}",
   "install.refreshTip": "Re-detect installed status and available updates",
   "install.restore": "Restore previous selection",
@@ -90,5 +91,14 @@
   "install.releaseAvailTip": "New release {0} available",
   "install.updateAvailTip": "Update available",
   "install.updateSelected": "Update selected ({0})",
-  "install.updateSelectedTip": "Update only the selected software"
+  "install.updateSelectedTip": "Update only the selected software",
+  "install.selectNone": "Select none",
+  "install.hiddenSearchMatches": "{0} more matching item(s) are in a higher usage level.",
+  "install.peekSearchOnce": "Show once",
+  "install.profileHiddenTitle": "Profile includes hidden items",
+  "install.profileHiddenBody": "This profile includes {0} app(s) from a higher usage level. Check them too?",
+  "install.retryDetect": "Retry",
+  "install.startConfirmTitle": "Start install",
+  "install.startConfirmBody": "The following {0} item(s) will be installed:\n{1}\n\nAlready-installed items are skipped automatically. Continue?",
+  "install.wingetUnavailable": "Install status is temporarily unavailable ({0}). Avoid reinstalling apps blindly."
 }

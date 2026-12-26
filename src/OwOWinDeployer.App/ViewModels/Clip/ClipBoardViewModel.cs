@@ -126,8 +126,7 @@ public sealed class ClipBoardViewModel : LocalizedObject
 
     private void Clear()
     {
-        if (Dialogs.Show(Localizer.T("clip.board.clearConfirm"), Localizer.T("clip.board.clear"),
-                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("clip.board.clearConfirm"), Localizer.T("clip.board.clear"), Localizer.T("log.clear"))) return;
         _manager.ClearLocal();
     }
 

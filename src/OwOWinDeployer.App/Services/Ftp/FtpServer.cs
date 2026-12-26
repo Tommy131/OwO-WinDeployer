@@ -29,7 +29,17 @@ public sealed class FtpServer : IDisposable
     private TcpListener? _control;
     private TcpListener? _implicit;
     private CancellationTokenSource? _cts;
+    private sealed class AuthFailState
+    {
+        public int Count;
+        public DateTime BlockedUntilUtc;
+    }
+
+    private const int MaxAuthFailures = 5;
+    private static readonly TimeSpan AuthBlockDuration = TimeSpan.FromSeconds(60);
+
     private readonly ConcurrentDictionary<int, FtpConnectionInfo> _sessions = new();
+    private readonly ConcurrentDictionary<string, AuthFailState> _authFailures = new(StringComparer.OrdinalIgnoreCase);
     private int _idSeq;
     private int _passiveCursor;
     private readonly object _passiveLock = new();
@@ -134,6 +144,14 @@ public sealed class FtpServer : IDisposable
     {
         var remote = (client.Client.RemoteEndPoint as IPEndPoint);
         var remoteText = remote?.ToString() ?? "?";
+        var remoteIp = remote?.Address.ToString() ?? "";
+
+        if (IsIpBlocked(remoteIp))
+        {
+            await RejectAsync(client, "421 Too many failed login attempts. Try again later.\r\n");
+            Log(0, $"拒绝 {remoteText}：登录失败次数过多，暂时封禁");
+            return;
+        }
 
         // Total-connection cap: refuse politely and close.
         if (Config.MaxConnections > 0 && _sessions.Count >= Config.MaxConnections)
@@ -185,6 +203,45 @@ public sealed class FtpServer : IDisposable
     // ── helpers used by sessions ─────────────────────────────────────────────
     internal int CountForUser(string user) =>
         _sessions.Values.Count(s => string.Equals(s.User, user, StringComparison.OrdinalIgnoreCase));
+
+    internal bool IsIpBlocked(string ip)
+    {
+        if (string.IsNullOrEmpty(ip)) return false;
+        if (!_authFailures.TryGetValue(ip, out var st)) return false;
+        lock (st)
+        {
+            if (st.BlockedUntilUtc > DateTime.UtcNow) return true;
+            if (st.BlockedUntilUtc != DateTime.MinValue)
+            {
+                st.Count = 0;
+                st.BlockedUntilUtc = DateTime.MinValue;
+            }
+            return false;
+        }
+    }
+
+    internal (int Failures, bool Blocked) RecordAuthFailure(string ip)
+    {
+        if (string.IsNullOrEmpty(ip)) return (1, false);
+        var st = _authFailures.GetOrAdd(ip, _ => new AuthFailState());
+        lock (st)
+        {
+            if (st.BlockedUntilUtc != DateTime.MinValue && st.BlockedUntilUtc <= DateTime.UtcNow)
+            {
+                st.Count = 0;
+                st.BlockedUntilUtc = DateTime.MinValue;
+            }
+            st.Count++;
+            var blocked = st.Count >= MaxAuthFailures;
+            if (blocked) st.BlockedUntilUtc = DateTime.UtcNow + AuthBlockDuration;
+            return (st.Count, blocked);
+        }
+    }
+
+    internal void ClearAuthFailures(string ip)
+    {
+        if (!string.IsNullOrEmpty(ip)) _authFailures.TryRemove(ip, out _);
+    }
 
     internal void Log(int connId, string text)
         => Logged?.Invoke(new FtpLogEntry(DateTime.Now, connId, text));

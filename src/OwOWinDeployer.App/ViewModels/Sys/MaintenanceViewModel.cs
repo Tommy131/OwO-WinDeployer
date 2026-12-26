@@ -5,7 +5,7 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Sys;
 
-public sealed class RepairRowViewModel
+public sealed class RepairRowViewModel : ObservableObject
 {
     public RepairAction Action { get; }
     public RepairRowViewModel(RepairAction a) { Action = a; }
@@ -13,6 +13,8 @@ public sealed class RepairRowViewModel
     public string Detail => Action.Detail;
     public bool NeedsAdmin => Action.Elevate;
     public bool Risky => Action.Risky;
+    public bool CanCheck => Action.Check != null;
+    public string RunText => Localizer.T(Action.Check != null && Action.Id != "dism-clean" ? "maint.repair.fix" : "maint.repair.run");
 }
 
 /// <summary>The "系统维护" page: one-click Windows repair commands (SFC/DISM/chkdsk/network/…),
@@ -23,6 +25,7 @@ public sealed class MaintenanceViewModel : LocalizedObject
     public ObservableCollection<EventRow> Events { get; } = new();
 
     public RelayCommand RunRepairCommand { get; }
+    public RelayCommand CheckCommand { get; }
     public RelayCommand RefreshEventsCommand { get; }
     /// <summary>Set by the shell, which owns navigation.</summary>
     public RelayCommand? OpenDiskCleanCommand { get; set; }
@@ -31,16 +34,28 @@ public sealed class MaintenanceViewModel : LocalizedObject
     {
         foreach (var a in RepairCommands.All) Repairs.Add(new RepairRowViewModel(a));
         RunRepairCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) RunRepair(r); });
+        CheckCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) Start(r, checkOnly: true); });
         RefreshEventsCommand = new RelayCommand(_ => _ = LoadEventsAsync(), _ => !IsLoadingEvents);
     }
 
     // ── Repair ────────────────────────────────────────────────────────────
     private void RunRepair(RepairRowViewModel r)
     {
-        if (r.Risky && Dialogs.Show(Localizer.Format("maint.repair.riskyConfirm", r.Title, r.Detail),
-                Localizer.T("maint.titleBox"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        var (ok, msg) = RepairCommands.Run(r.Action);
+        var agreed = r.Risky ? Dialogs.ConfirmDanger(r.Action.Before, r.Title, r.RunText)
+            : Dialogs.Show(r.Action.Before, r.Title, MessageBoxButton.OKCancel, MessageBoxImage.Information, r.RunText) == MessageBoxResult.OK;
+        if (agreed) Start(r, checkOnly: false);
+    }
+
+    private static void Start(RepairRowViewModel r, bool checkOnly)
+    {
+        var (ok, msg) = RepairCommands.Run(r.Action, checkOnly);
         if (!ok) Dialogs.Show(msg, r.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    protected override void OnCultureChanged()
+    {
+        base.OnCultureChanged();
+        foreach (var r in Repairs) r.RaiseAllPropertiesChanged();
     }
 
     // ── Event log ─────────────────────────────────────────────────────────

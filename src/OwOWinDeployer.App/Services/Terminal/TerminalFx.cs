@@ -5,9 +5,9 @@ namespace OwOWinDeployer.App.Services.Terminal;
 /// plus the code-rain opacity (so it never drowns the foreground) and scroll speed.</summary>
 public static class TerminalFx
 {
-    public static bool Hacker { get; private set; } = true;
-    public static bool Crt { get; private set; } = true;
-    public static bool CodeRain { get; private set; } = true;
+    public static bool Hacker { get; private set; } = false;
+    public static bool Crt { get; private set; } = false;
+    public static bool CodeRain { get; private set; } = false;
     public static double CodeOpacity { get; private set; } = 0.4;   // 0.05–1.0
     public static double Speed { get; private set; } = 1.0;          // 0.2–4.0 multiplier
 
@@ -19,9 +19,9 @@ public static class TerminalFx
     public static void Reload()
     {
         var s = SettingsStore.Load();
-        Hacker = s.TerminalHackerFx ?? true;
-        Crt = s.TerminalCrtFx ?? true;
-        CodeRain = s.TerminalCodeRain ?? true;
+        Hacker = s.TerminalHackerFx ?? false;
+        Crt = s.TerminalCrtFx ?? false;
+        CodeRain = s.TerminalCodeRain ?? false;
         CodeOpacity = Clamp(s.TerminalCodeOpacity ?? 0.4, 0.05, 1.0);
         Speed = Clamp(s.TerminalCodeSpeed ?? 1.0, 0.2, 4.0);
     }

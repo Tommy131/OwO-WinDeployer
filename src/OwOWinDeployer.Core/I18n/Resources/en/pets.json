@@ -13,8 +13,8 @@
   "pets.copyTip": "Make a copy to edit; changes show as soon as you save",
   "pets.copied": "The copy is ready. Open it in a text editor; this page updates with every save.",
   "pets.remove": "Remove",
-  "pets.removeAsk": "Remove “{0}”? Its file is deleted from the pet folder and cannot be restored.",
-  "pets.replace": "“{0}” already uses the same id. Replace it with “{1}”?",
+  "pets.removeAsk": "Remove “{0}”? Its file goes to the Recycle Bin.",
+  "pets.replace": "“{1}” uses an id that is already taken by: {0}\n\nIf you keep both, the new one gets another id. If you replace it, the old file moves to “replaced” in the pet folder.",
   "pets.make": "Make your own",
   "pets.makeDesc": "A pet is one text file. Copy one and change it.",
   "pets.import": "Import a file…",
@@ -257,5 +257,13 @@
   "pets.tip.wateredFull": "It will say no now. Go on offering and it gets annoyed.",
   "pets.tip.mood": "{0} {1} / 100. It settles at about {2} by itself.",
   "pets.tip.moodBetter": "Food, petting and playing cheer it up.",
-  "pets.tip.moodMissing": "It is hungry or thirsty, which spoils its mood."
+  "pets.tip.moodMissing": "It is hungry or thirsty, which spoils its mood.",
+  "pets.keepBoth": "Keep both",
+  "pets.replaceOld": "Replace",
+  "pets.save.waiting": "Another program is using the pets’ save file, so it cannot be read right now. It is left as it is and picked up again as soon as it is free.",
+  "pets.save.partly": "{0} entries in the pets’ save file could not be read and were skipped; everything else is there. A copy of the original was kept.",
+  "pets.save.backup": "The pets’ save file could not be read. The backup from {0} is used instead; a copy of the original was kept.",
+  "pets.save.lost": "The pets’ save file could not be read and there is no backup, so they start over. A copy of the original was kept and may still be repaired.",
+  "pets.save.show": "Show the original file",
+  "pets.save.dismiss": "Got it"
 }

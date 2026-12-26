@@ -156,6 +156,45 @@ public static class PathGuard
         Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData,
     }.Select(f => Environment.GetFolderPath(f)).Where(p => p.Length > 0).Select(Normalize).ToArray();
 
+    // Folders that hold the things of many programs or of the user. Emptying a cache below them is fine, removing them is not.
+    private static readonly string[] Shared = Folders(
+            Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos,
+            Environment.SpecialFolder.CommonDocuments, Environment.SpecialFolder.CommonDesktopDirectory,
+            Environment.SpecialFolder.CommonProgramFiles, Environment.SpecialFolder.CommonProgramFilesX86,
+            Environment.SpecialFolder.StartMenu, Environment.SpecialFolder.CommonStartMenu)
+        .Concat(Below(Environment.SpecialFolder.UserProfile, "Downloads", @"AppData\LocalLow", ".config"))
+        .Concat(Below(Environment.SpecialFolder.LocalApplicationData, "Programs", "Packages", "Microsoft", "Temp"))
+        .Concat(Below(Environment.SpecialFolder.ApplicationData, "Microsoft"))
+        .Concat(Below(Environment.SpecialFolder.CommonApplicationData, "Microsoft"))
+        .Concat(Below(Environment.SpecialFolder.ProgramFiles, "WindowsApps"))
+        .Concat(new[] { DownloadsFolder(), Path.GetTempPath(), Environment.GetEnvironmentVariable("OneDrive"), Environment.GetEnvironmentVariable("PUBLIC") }
+            .OfType<string>().Where(Path.IsPathFullyQualified).Select(Normalize))
+        .ToArray();
+
+    /// <summary>Stricter than <see cref="IsProtected"/>, for removing a folder as a whole: also the user's own
+    /// folders, wherever they have been moved to, folders programs share, and everything in the Windows folder.</summary>
+    public static bool IsShared(string path)
+        => IsProtected(path)
+           || Shared.Any(s => IsSameOrUnder(s, path))
+           || IsSameOrUnder(path, Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+
+    private static IEnumerable<string> Folders(params Environment.SpecialFolder[] folders)
+        => folders.Select(f => Environment.GetFolderPath(f)).Where(p => p.Length > 0).Select(Normalize);
+
+    private static IEnumerable<string> Below(Environment.SpecialFolder folder, params string[] names)
+        => Folders(folder).SelectMany(f => names.Select(n => Normalize(Path.Combine(f, n))));
+
+    /// <summary>Downloads may have been moved to another drive; .NET has no name for it.</summary>
+    private static string? DownloadsFolder()
+    {
+        try { return SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out var path) == 0 ? path : null; }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHGetKnownFolderPath([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPStruct)] Guid id,
+        uint flags, IntPtr token, out string path);
+
     public static bool IsProtected(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) return true;

@@ -344,20 +344,53 @@ public sealed class ProgressItemViewModel : LocalizedObject
     public string Id { get; set; } = "";
     public string Name { get; }
     public string Method { get; }
+    public string Verb { get; set; } = "";
     public System.Collections.ObjectModel.ObservableCollection<string> Details { get; } = new();
     public RelayCommand ToggleDetailsCommand { get; }
+    public RelayCommand RetryCommand { get; }
+    public event Action<ProgressItemViewModel>? RetryRequested;
 
-    public ProgressItemViewModel(string name, string method)
+    public ProgressItemViewModel(string name, string method, string verb = "")
     {
         Name = name;
         Method = method;
+        Verb = verb;
         ToggleDetailsCommand = new RelayCommand(_ => IsDetailsOpen = !IsDetailsOpen);
+        RetryCommand = new RelayCommand(_ => RetryRequested?.Invoke(this), _ => CanRetry);
     }
 
-    /// <summary>queued | running | ok | failed | skip — drives the row pill colour via DataTrigger
-    /// AND the localized <see cref="Status"/> pill text.</summary>
+    private string _reason = "";
+    public string Reason
+    {
+        get => _reason;
+        set
+        {
+            if (Set(ref _reason, value))
+            {
+                OnPropertyChanged(nameof(HasReason));
+            }
+        }
+    }
+    public bool HasReason => _reason.Length > 0 && _kind is "failed" or "interrupted";
+    public bool CanRetry => _kind is "failed" or "interrupted" && !string.IsNullOrEmpty(Id);
+
+    /// <summary>queued | running | ok | failed | skip | canceled | interrupted — drives the row pill colour
+    /// via DataTrigger AND the localized <see cref="Status"/> pill text.</summary>
     private string _kind = "queued";
-    public string Kind { get => _kind; set { if (Set(ref _kind, value)) OnPropertyChanged(nameof(Status)); } }
+    public string Kind
+    {
+        get => _kind;
+        set
+        {
+            if (Set(ref _kind, value))
+            {
+                OnPropertyChanged(nameof(Status));
+                OnPropertyChanged(nameof(HasReason));
+                OnPropertyChanged(nameof(CanRetry));
+                OnPropertyChanged(nameof(StatusGlyph));
+            }
+        }
+    }
 
     /// <summary>Localized status pill text, derived from <see cref="Kind"/>.</summary>
     public string Status => _kind switch
@@ -367,7 +400,17 @@ public sealed class ProgressItemViewModel : LocalizedObject
         "ok" => Localizer.T("progress.kind.ok"),
         "failed" => Localizer.T("progress.kind.failed"),
         "skip" => Localizer.T("progress.kind.skip"),
+        "canceled" => Localizer.T("progress.kind.canceled"),
+        "interrupted" => Localizer.T("progress.kind.interrupted"),
         _ => _kind,
+    };
+
+    /// <summary>Small glyph shown inside warning/error pills so color-blind users can tell them apart.</summary>
+    public string StatusGlyph => _kind switch
+    {
+        "failed" => "\uEA39",
+        "interrupted" => "\uE7BA",
+        _ => "",
     };
 
     public DateTime? StartTime { get; private set; }

@@ -85,17 +85,25 @@ public sealed class TerminalViewModel : ObservableObject, IDisposable
         ActiveSession = session;
     }
 
-    /// <summary>"Git Bash", then "Git Bash 2", "Git Bash 3" … for repeats of the same shell.</summary>
+    /// <summary>"Git Bash", then "Git Bash 2", "Git Bash 3" … picking the first unused name.</summary>
     private string MakeTitle(ShellInfo shell)
     {
-        var n = Sessions.Count(s => s.Shell.Id == shell.Id) + 1;
-        return n == 1 ? shell.Name : $"{shell.Name} {n}";
+        var used = new HashSet<string>(Sessions.Select(s => s.Title), StringComparer.OrdinalIgnoreCase);
+        if (!used.Contains(shell.Name)) return shell.Name;
+        for (var n = 2; ; n++)
+        {
+            var candidate = $"{shell.Name} {n}";
+            if (!used.Contains(candidate)) return candidate;
+        }
     }
 
     private void RequestClose(TerminalSessionViewModel session)
     {
-        var dlg = new TerminalCloseConfirmDialog(session.Title) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+        if (session.IsRunning)
+        {
+            var dlg = new TerminalCloseConfirmDialog(session.Title) { Owner = Application.Current.MainWindow };
+            if (dlg.ShowDialog() != true) return;
+        }
         CloseSession(session);
     }
 

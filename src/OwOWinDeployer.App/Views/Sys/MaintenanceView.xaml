@@ -43,9 +43,14 @@
                     </StackPanel>
                     <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
                   </StackPanel>
-                  <Button Grid.Column="1" Content="{DynamicResource S.maint.repair.run}" Style="{StaticResource InfoButton}" VerticalAlignment="Center"
-                          Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                          CommandParameter="{Binding}" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{DynamicResource S.maint.repair.check}" ToolTip="{DynamicResource S.maint.repair.checkTip}" Style="{StaticResource MiniButton}" Margin="0,0,8,0"
+                            Command="{Binding DataContext.CheckCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanCheck, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{Binding RunText}" Style="{StaticResource InfoButton}"
+                            Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                  </StackPanel>
                 </Grid>
               </Border>
             </DataTemplate>

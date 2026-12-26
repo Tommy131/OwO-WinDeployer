@@ -50,6 +50,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public RelayCommand OpenDirCommand { get; }
     public RelayCommand OpenHomepageCommand { get; }
     public RelayCommand SelectAllCommand { get; }
+    public RelayCommand SelectNoneCommand { get; }
     public RelayCommand InvertCommand { get; }
     public RelayCommand RestoreCommand { get; }
     public RelayCommand RefreshCommand { get; }
@@ -59,7 +60,9 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public RelayCommand HideAllGroupsCommand { get; }
     public RelayCommand SaveProfileCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
+    public RelayCommand PeekSearchMatchesCommand { get; }
     private Dictionary<string, bool>? _snapshot;
+    private bool _peekHiddenSearch;
 
     /// <summary>Raised when the user clicks 刷新 (re-detect installed status + update availability).</summary>
     public event Action? RefreshRequested;
@@ -105,6 +108,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OpenDirCommand = new RelayCommand(p => { if (p is AppItemViewModel vm) OpenDirRequested?.Invoke(vm); });
         OpenHomepageCommand = new RelayCommand(p => { if (p is AppItemViewModel vm) OpenHomepageRequested?.Invoke(vm); });
         SelectAllCommand = new RelayCommand(_ => SetAll(true));
+        SelectNoneCommand = new RelayCommand(_ => SetAll(false));
         InvertCommand = new RelayCommand(_ => Invert());
         RestoreCommand = new RelayCommand(_ => Restore(), _ => _snapshot != null);
         RefreshCommand = new RelayCommand(_ => RefreshRequested?.Invoke(), _ => !IsLoading);
@@ -113,7 +117,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         ResetFilterCommand = new RelayCommand(_ => ResetFilter(), _ => IsFiltering);
         HideAllGroupsCommand = new RelayCommand(_ => SetAllGroups(false));
         SaveProfileCommand = new RelayCommand(_ => SaveCurrentAsProfile(), _ => SelectedCount > 0);
-        ClearSearchCommand = new RelayCommand(_ => SearchText = "");
+        ClearSearchCommand = new RelayCommand(_ => { _peekHiddenSearch = false; SearchText = ""; });
+        PeekSearchMatchesCommand = new RelayCommand(_ => { _peekHiddenSearch = true; ApplyFilter(); });
     }
 
     /// <summary>Save the currently-checked items as a reusable profile under catalog/profiles/.</summary>
@@ -132,10 +137,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         if (name.Length == 0) { PathNote = Localizer.T("install.saveProfile.badName"); return; }
 
         if (CatalogLoader.ProfileExists(_catalogDir, name)
-            && Dialogs.Show(Localizer.Format("install.saveProfile.overwrite", name),
-                   Localizer.T("install.saveProfile.title"),
-                   System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning)
-               != System.Windows.MessageBoxResult.Yes)
+            && !Dialogs.ConfirmDanger(Localizer.Format("install.saveProfile.overwrite", name), Localizer.T("install.saveProfile.title"), Localizer.T("common.overwrite")))
             return;
 
         try
@@ -396,11 +398,43 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     }
     public bool HasError => !string.IsNullOrEmpty(_loadError);
 
+    private string? _detectionWarning;
+    public string? DetectionWarning
+    {
+        get => _detectionWarning;
+        set { if (Set(ref _detectionWarning, value)) OnPropertyChanged(nameof(HasDetectionWarning)); }
+    }
+    public bool HasDetectionWarning => !string.IsNullOrEmpty(_detectionWarning);
+
+    private int _hiddenSearchMatchCount;
+    public int HiddenSearchMatchCount
+    {
+        get => _hiddenSearchMatchCount;
+        private set
+        {
+            if (Set(ref _hiddenSearchMatchCount, value))
+            {
+                OnPropertyChanged(nameof(HasHiddenSearchMatches));
+                OnPropertyChanged(nameof(HiddenSearchText));
+            }
+        }
+    }
+    public bool HasHiddenSearchMatches => _hiddenSearchMatchCount > 0 && !_peekHiddenSearch;
+    public string HiddenSearchText => Localizer.Format("install.hiddenSearchMatches", _hiddenSearchMatchCount);
+
     private string _searchText = "";
     public string SearchText
     {
         get => _searchText;
-        set { if (Set(ref _searchText, value)) { OnPropertyChanged(nameof(HasSearchText)); ApplyFilter(); } }
+        set
+        {
+            if (Set(ref _searchText, value))
+            {
+                _peekHiddenSearch = false;
+                OnPropertyChanged(nameof(HasSearchText));
+                ApplyFilter();
+            }
+        }
     }
     public bool HasSearchText => !string.IsNullOrEmpty(_searchText);
 
@@ -464,28 +498,33 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     private void ApplyFilter()
     {
         var q = _searchText.Trim();
+        var hiddenMatches = 0;
         foreach (var g in Groups)
         {
             var catVisible = CategoryVisible(g.Key);
             var any = false;
             foreach (var i in g.Items)
             {
-                if (!catVisible) i.IsSelected = false;   // 隐藏分类永不参与安装
                 var stateOk = _installFilter switch
                 {
                     InstallStateFilter.Installed => i.IsInstalled,
                     InstallStateFilter.NotInstalled => i.NotInstalled,
                     _ => true,
                 };
-                i.IsVisible = stateOk
-                    && (q.Length == 0
-                        || i.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-                        || i.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
-                        || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase));
+                var textOk = q.Length == 0
+                    || i.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                    || i.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
+                    || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+
+                if (!catVisible && q.Length > 0 && stateOk && textOk)
+                    hiddenMatches++;
+
+                i.IsVisible = stateOk && textOk;
                 any |= i.IsVisible;
             }
-            g.IsVisible = catVisible && CategoryFilterOn(g.Key) && any;
+            g.IsVisible = (catVisible || (_peekHiddenSearch && q.Length > 0)) && CategoryFilterOn(g.Key) && any;
         }
+        HiddenSearchMatchCount = hiddenMatches;
         RebuildRows();
         RefreshCounts();
     }
@@ -500,10 +539,26 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             var profile = CatalogLoader.LoadProfile(_catalogDir, name);
             var ids = Selection.Resolve(_catalog, profile, null, false, null)
                 .Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var hiddenInProfile = Groups
+                .Where(g => !CategoryVisible(g.Key))
+                .SelectMany(g => g.Items)
+                .Count(i => ids.Contains(i.Id));
+
+            var includeHidden = false;
+            if (hiddenInProfile > 0)
+            {
+                includeHidden = Dialogs.Show(
+                    Localizer.Format("install.profileHiddenBody", hiddenInProfile),
+                    Localizer.T("install.profileHiddenTitle"),
+                    System.Windows.MessageBoxButton.YesNo,
+                    System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+            }
+
             foreach (var g in Groups)
             {
                 var catVisible = CategoryVisible(g.Key);
-                foreach (var i in g.Items) i.IsSelected = catVisible && ids.Contains(i.Id);
+                foreach (var i in g.Items) i.IsSelected = (catVisible || includeHidden) && ids.Contains(i.Id);
                 g.RaiseCount();
             }
             RefreshCounts();

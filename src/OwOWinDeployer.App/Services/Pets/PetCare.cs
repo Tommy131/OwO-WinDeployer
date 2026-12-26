@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.IO;
 
@@ -77,7 +78,19 @@ public sealed class PetRecord
     /// <summary>What the user has found out about its taste.</summary>
     public List<Snack> Tasted { get; set; } = new();
     public List<DiaryEntry> Diary { get; set; } = new();
+    /// <summary>What a later version wrote. It goes back into the file as it was.</summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
+
+/// <summary>What was wrong with the file: a few values were left out, a backup took its place, or nothing could be saved.</summary>
+public enum PetTroubleKind { Partly, Backup, Lost }
+
+/// <param name="File">The copy of the damaged file.</param>
+/// <param name="Backup">The day of the backup that is used now.</param>
+public sealed record PetTrouble(PetTroubleKind Kind, int Items = 0, DateOnly? Backup = null, string? File = null);
+
+/// <summary>A value nobody here understands, and where it belongs.</summary>
+public sealed record KeptValue(string Path, JsonElement Value);
 
 /// <summary>Everything that is saved. The days and the typing belong to the user, whichever pet is there; the rest to each pet.</summary>
 public sealed class PetHousehold
@@ -90,6 +103,12 @@ public sealed class PetHousehold
     public double FastestTyping { get; set; }
     public string? Current { get; set; }
     public Dictionary<string, PetRecord> Pets { get; set; } = new();
+    /// <summary>For the user to read, until it is dismissed.</summary>
+    public PetTrouble? Trouble { get; set; }
+    /// <summary>Entries that could not be read, such as a snack of a later version. Each start tries them again.</summary>
+    public List<KeptValue>? Kept { get; set; }
+    /// <inheritdoc cref="PetRecord.More" />
+    [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
 
 /// <summary>How the pets feel and what is in their pantries. Only the pet on the desktop gets hungry, only while the user is
@@ -135,7 +154,7 @@ public sealed class PetCare
     /// <summary>The one of this computer.</summary>
     public static PetCare Shared => _shared.Value;
 
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter(null, allowIntegerValues: false) }, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     private readonly string? _file;
     private readonly Random _random;
@@ -147,7 +166,7 @@ public sealed class PetCare
     public PetCare(string? file, Random? random = null)
     {
         (_file, _random) = (file, random ?? new Random());
-        Household = Read(file);
+        Household = Open() ?? new();
     }
 
     /// <summary>Something changed that is worth showing. Raised on the calling thread, which is the one of the UI.</summary>
@@ -156,7 +175,12 @@ public sealed class PetCare
     /// <summary>The friendship of the pet on the desktop changed.</summary>
     public event Action<BondChange>? Bonded;
 
-    public PetHousehold Household { get; }
+    public PetHousehold Household { get; private set; }
+
+    /// <summary>The file is there but could not be opened yet. Nothing is saved until it could.</summary>
+    public bool IsWaiting { get; private set; }
+
+    public void DismissTrouble() { Household.Trouble = null; Save(); Changed?.Invoke(); }
 
     // ── the pets ─────────────────────────────────────────────────────────────
     public PetRecord Of(string id) => Household.Pets.TryGetValue(id, out var pet) ? pet : Household.Pets[id] = new PetRecord();
@@ -502,39 +526,142 @@ public sealed class PetCare
         Changed?.Invoke();
     }
 
+    private const int MostBackups = 7;
+    private bool _damaged;
+    private string BackupFolder => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_file!))!, "pet-backups");
+
     public void Save()
     {
         if (_file == null) return;
-        try
+        if (IsWaiting)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            // Written beside it first: a crash in between must not cost the memories.
-            File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(Household, Json));
-            File.Move(_file + ".tmp", _file, overwrite: true);
+            // What happened since the start is little; what is in the file is everything.
+            if (Open(tries: 1) is not { } read) return;
+            Household = read;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the next change tries again */ }
+        KeepBackup();
+        DataFile.Write(_file, Household, Json);
     }
 
-    private static PetHousehold Read(string? file)
+    /// <summary>Once a day, what was saved last.</summary>
+    private void KeepBackup()
     {
-        if (file == null || !File.Exists(file)) return new();
+        // A damaged file is replaced now and is no backup.
+        if (_damaged) { _damaged = false; return; }
         try
         {
-            var read = JsonSerializer.Deserialize<PetHousehold>(File.ReadAllText(file), Json) ?? new();
-            foreach (var pet in read.Pets.Values)
-            {
-                foreach (var snack in pet.Pantry.Keys.ToList()) pet.Pantry[snack] = Math.Clamp(pet.Pantry[snack], 0, MostSnacks);
-                (pet.Fed, pet.Watered, pet.Mood, pet.Bond) = (Sound(pet.Fed), Sound(pet.Watered), Sound(pet.Mood), Math.Max(0, pet.Bond));
-            }
+            var today = Path.Combine(BackupFolder, $"pet-care-{DateTime.Now:yyyy-MM-dd}.json");
+            if (!File.Exists(_file) || File.Exists(today)) return;
+            Directory.CreateDirectory(BackupFolder);
+            File.Copy(_file!, today);
+            foreach (var old in Backups().Skip(MostBackups)) File.Delete(old);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { AuditLog.Warn("没能备份桌宠存档：" + e.Message); }
+    }
+
+    /// <summary>The newest first.</summary>
+    private IEnumerable<string> Backups() => Directory.Exists(BackupFolder)
+        ? Directory.GetFiles(BackupFolder, "pet-care-*.json").OrderByDescending(f => f, StringComparer.Ordinal) : Array.Empty<string>();
+
+    /// <summary>Null when there is no file, or while it cannot be opened.</summary>
+    private PetHousehold? Open(int tries = 5)
+    {
+        if (_file == null) return null;
+        var text = DataFile.ReadText(_file, tries);
+        IsWaiting = !DataFile.CanWrite(_file);
+        if (text == null) return null;
+        try
+        {
+            var read = Parse(text, out var lost);
+            if (lost == 0) return read;
+            _damaged = true;
+            read.Trouble = new(PetTroubleKind.Partly, lost, File: DataFile.SetAside(_file));
+            AuditLog.Warn($"桌宠存档有 {lost} 处无法读取，已跳过，原文件已另存。");
             return read;
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (JsonException e) { AuditLog.Warn("桌宠存档无法读取，原文件已另存：" + e.Message); }
+
+        _damaged = true;
+        var copy = DataFile.SetAside(_file);
+        foreach (var backup in Backups())
+            try
+            {
+                if (DataFile.ReadText(backup, 1) is not { } saved) continue;
+                var read = Parse(saved, out _);
+                read.Trouble = new(PetTroubleKind.Backup, Backup: DateOnly.TryParseExact(Path.GetFileNameWithoutExtension(backup)[^10..], "yyyy-MM-dd", out var day) ? day : null, File: copy);
+                return read;
+            }
+            catch (JsonException) { }
+        return new() { Trouble = new(PetTroubleKind.Lost, File: copy) };
+    }
+
+    /// <param name="lost">How many values could not be read that were not known to be unreadable before.</param>
+    private static PetHousehold Parse(string text, out int lost)
+    {
+        if (DataFile.Tree(text) is not JsonObject root) throw new JsonException("not an object");
+        var unread = new List<UnreadItem>();
+        List<string> known;
+        try
         {
-            // Kept aside instead of being overwritten: somebody may be able to repair it.
-            try { File.Copy(file, file + ".broken", overwrite: true); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
-            AuditLog.App("桌宠存档无法读取，已另存为 .broken：" + e.Message);
-            return new();
+            known = PutBack(root);
+            // Without this a bad name would be taken for a bad entry beside it.
+            if (root["Pets"] is JsonObject pets)
+                foreach (var (id, pet) in pets.ToList())
+                {
+                    if (pet == null) { pets.Remove(id); continue; }
+                    DropNames<Snack>(pet, id, nameof(PetRecord.Pantry), unread);
+                    DropNames<BondCause>(pet, id, nameof(PetRecord.FeltAt), unread);
+                }
         }
+        catch (ArgumentException e) { throw new JsonException(e.Message, e); }
+        var read = DataFile.Parse<PetHousehold>(root, Json, unread) ?? throw new JsonException("empty");
+        foreach (var pet in read.Pets.Values)
+        {
+            foreach (var snack in pet.Pantry.Keys.ToList()) pet.Pantry[snack] = Math.Clamp(pet.Pantry[snack], 0, MostSnacks);
+            (pet.Fed, pet.Watered, pet.Mood, pet.Bond) = (Sound(pet.Fed), Sound(pet.Watered), Sound(pet.Mood), Math.Max(0, pet.Bond));
+            if (known.Count > 0) pet.Diary = pet.Diary.OrderBy(d => d.Day).ThenBy(d => d.At).ToList();
+        }
+        read.Kept = unread.Count == 0 ? null : unread.Select(u => new KeptValue(u.Path, JsonSerializer.SerializeToElement(u.Value))).ToList();
+        lost = unread.Count(u => !known.Contains(Mark(u.Path, u.Value)));
+        return read;
         static double Sound(double value) => Math.Clamp(value, 0, 100);
     }
+
+    private static void DropNames<T>(JsonNode pet, string id, string list, List<UnreadItem> unread) where T : struct, Enum
+    {
+        if ((pet as JsonObject)?[list] is not JsonObject items) return;
+        foreach (var (name, value) in items.ToList())
+        {
+            if (Enum.GetNames<T>().Contains(name)) continue;
+            items.Remove(name);
+            if (value != null) unread.Add(new($"$.Pets['{id}'].{list}['{name}']", value));
+        }
+    }
+
+    /// <summary>Puts the values from <see cref="PetHousehold.Kept"/> where they belong, unless something is there by now.
+    /// Returns them as <see cref="Mark"/>s.</summary>
+    private static List<string> PutBack(JsonObject root)
+    {
+        var marks = new List<string>();
+        if (!root.Remove(nameof(PetHousehold.Kept), out var kept) || kept is not JsonArray values) return marks;
+        foreach (var item in values)
+        {
+            if (item is not JsonObject || item["Path"] is not JsonValue p || !p.TryGetValue<string>(out var path) || item["Value"] is not { } value
+                || DataFile.Steps(path) is not { Count: > 0 } steps) continue;
+            // The rest of the path leads into an entry of a list, which was kept as a whole.
+            var inList = steps.FindLastIndex(s => s is int);
+            if (inList >= 0) steps.RemoveRange(inList + 1, steps.Count - inList - 1);
+            JsonNode? parent = root;
+            foreach (var step in steps.SkipLast(1))
+                parent = step is int i ? (parent as JsonArray)?.ElementAtOrDefault(i) : (parent as JsonObject)?[(string)step];
+            if (steps[^1] is int && parent is JsonArray list) list.Add(value.DeepClone());
+            else if (steps[^1] is string name && parent is JsonObject into && !into.ContainsKey(name)) into[name] = value.DeepClone();
+            else continue;
+            marks.Add(Mark(path, value));
+        }
+        return marks;
+    }
+
+    // An entry of a list moves when others are added.
+    private static string Mark(string path, JsonNode value) => System.Text.RegularExpressions.Regex.Replace(path, @"\[\d+\]", "[]") + "=" + value.ToJsonString();
 }

@@ -85,12 +85,6 @@
                    RenderOptions.BitmapScalingMode="HighQuality" />
           </Grid>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-            <Border b:Capsule.UpTo="{DynamicResource R.8}" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
-                    Background="{DynamicResource AccentBg}"
-                    Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}"
-                    ToolTip="{Binding UpdateHint}">
-              <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
-            </Border>
             <Button Style="{StaticResource CardIconButton}" Content="▶" Margin="0,0,6,0"
                     Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
                     Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -99,7 +93,7 @@
                     Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}"
                     Command="{Binding DataContext.StopCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}" ToolTip="{DynamicResource S.install.stopProcTip}" />
-            <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
+            <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
           </StackPanel>
         </Grid>
         <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,0"
@@ -107,16 +101,22 @@
         <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                    TextWrapping="Wrap" Height="32" Margin="0,2,0,0" />
         <WrapPanel Margin="0,8,0,0">
-          <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4">
-            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
+          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4"
+                  Background="{DynamicResource AccentBg}"
+                  Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}"
+                  ToolTip="{Binding UpdateHint}">
+            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+          </Border>
+          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource AccentBg}"
+                  Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
           <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource OkBg}"
                   Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
           </Border>
-          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4" Background="{DynamicResource AccentBg}"
-                  Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+          <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,5,4">
+            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
           </Border>
         </WrapPanel>
       </StackPanel>
@@ -154,20 +154,20 @@
                      TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0">
-            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
-          </Border>
-          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource OkBg}"
-                  Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
+          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}" ToolTip="{Binding UpdateHint}"
+                  Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
           <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}"
                   Visibility="{Binding ShowStop, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
-          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource AccentBg}" ToolTip="{Binding UpdateHint}"
-                  Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+          <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" Background="{DynamicResource OkBg}"
+                  Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
+          </Border>
+          <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,2" Margin="0,0,6,0" MinWidth="68">
+            <TextBlock Text="{Binding Method}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
           </Border>
         </StackPanel>
         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" MinWidth="30">

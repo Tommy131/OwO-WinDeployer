@@ -56,8 +56,7 @@ public partial class AgentInstructionsWindow : Window
     private void Copy(ComboBox from, ComboBox to)
     {
         var (source, target) = (PathOf(from), PathOf(to));
-        if (Dialogs.Show(Localizer.Format("backup.instructions.confirm", source, target), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("backup.instructions.confirm", source, target), Title, Localizer.T("common.overwrite"))) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);

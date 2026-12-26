@@ -13,8 +13,8 @@
   "pets.copyTip": "Kopie zum Bearbeiten; Änderungen erscheinen beim Speichern",
   "pets.copied": "Die Kopie ist fertig. Öffnen Sie sie in einem Texteditor; diese Seite aktualisiert sich bei jedem Speichern.",
   "pets.remove": "Entfernen",
-  "pets.removeAsk": "„{0}“ entfernen? Die Datei wird aus dem Tierordner gelöscht und kann nicht wiederhergestellt werden.",
-  "pets.replace": "„{0}“ verwendet bereits dieselbe ID. Durch „{1}“ ersetzen?",
+  "pets.removeAsk": "„{0}“ entfernen? Die Datei kommt in den Papierkorb.",
+  "pets.replace": "Die ID von „{1}“ wird schon verwendet von: {0}\n\nWenn Sie beide behalten, bekommt das neue Tier eine andere ID. Beim Ersetzen kommt die alte Datei in den Ordner „replaced“ im Tierordner.",
   "pets.make": "Ein eigenes Tier gestalten",
   "pets.makeDesc": "Ein Haustier ist eine Textdatei. Einfach kopieren und ändern.",
   "pets.import": "Datei importieren…",
@@ -257,5 +257,13 @@
   "pets.tip.wateredFull": "Jetzt lehnt es ab. Wer weiter anbietet, geht ihm auf die Nerven.",
   "pets.tip.mood": "{0} {1} / 100. Von selbst pendelt sie sich bei etwa {2} ein.",
   "pets.tip.moodBetter": "Futter, Streicheln und Spielen heben sie.",
-  "pets.tip.moodMissing": "Es hat Hunger oder Durst, das drückt auf die Laune."
+  "pets.tip.moodMissing": "Es hat Hunger oder Durst, das drückt auf die Laune.",
+  "pets.keepBoth": "Beide behalten",
+  "pets.replaceOld": "Ersetzen",
+  "pets.save.waiting": "Ein anderes Programm verwendet gerade den Spielstand der Tiere. Er bleibt unverändert und wird übernommen, sobald er wieder lesbar ist.",
+  "pets.save.partly": "{0} Einträge im Spielstand der Tiere waren nicht lesbar und wurden übersprungen; alles andere ist da. Eine Kopie des Originals wurde aufbewahrt.",
+  "pets.save.backup": "Der Spielstand der Tiere war nicht lesbar. Stattdessen wird die Sicherung vom {0} verwendet; eine Kopie des Originals wurde aufbewahrt.",
+  "pets.save.lost": "Der Spielstand der Tiere war nicht lesbar und es gibt keine Sicherung, deshalb beginnen sie von vorn. Eine Kopie des Originals wurde aufbewahrt und lässt sich vielleicht noch retten.",
+  "pets.save.show": "Originaldatei anzeigen",
+  "pets.save.dismiss": "Verstanden"
 }

@@ -82,6 +82,7 @@ public partial class TerminalView : UserControl
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         TerminalFx.Changed -= OnFxChanged;
+        if (_boundSession != null) { _boundSession.FocusRequested -= OnSessionFocusRequested; _boundSession = null; }
         if (_vm != null) _vm.ActiveChanged -= OnActiveChanged;
     }
 
@@ -129,13 +130,24 @@ public partial class TerminalView : UserControl
         Ime.Clear();
     }
 
+    private TerminalSessionViewModel? _boundSession;
+
     private void BindActiveSurface()
     {
+        if (_boundSession != null) _boundSession.FocusRequested -= OnSessionFocusRequested;
         var active = _vm?.ActiveSession;
-        if (active != null) Surface.SetScreen(active.Screen);
+        _boundSession = active;
+        if (active != null)
+        {
+            active.FocusRequested += OnSessionFocusRequested;
+            Surface.SetScreen(active.Screen);
+        }
         EmptyHint.Visibility = active == null ? Visibility.Visible : Visibility.Collapsed;
         Surface.Visibility = active == null ? Visibility.Hidden : Visibility.Visible;
     }
+
+    private void OnSessionFocusRequested()
+        => Dispatcher.BeginInvoke(new Action(() => Ime.Focus()));
 
     /// <summary>The 新建 button: a themed dropdown of the shells detected on this machine.</summary>
     private void OnNewSessionClick(object sender, RoutedEventArgs e)

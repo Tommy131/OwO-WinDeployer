@@ -20,22 +20,11 @@ public static class LaunchStore
 
     public static LaunchConfig Load()
     {
-        try
-        {
-            if (File.Exists(ConfigPath))
-                return JsonSerializer.Deserialize<LaunchConfig>(File.ReadAllText(ConfigPath), Opt) ?? new();
-        }
-        catch { /* fall through to an empty list */ }
-        return new();
+        return DataFile.Read<LaunchConfig>(ConfigPath, Opt) ?? new();
     }
 
     public static void Save(LaunchConfig cfg)
     {
-        try
-        {
-            Directory.CreateDirectory(DirPath);
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(cfg, Opt));
-        }
-        catch { /* best effort */ }
+        DataFile.Write(ConfigPath, cfg, Opt);
     }
 }

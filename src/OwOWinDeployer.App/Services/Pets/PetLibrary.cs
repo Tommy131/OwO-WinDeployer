@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using OwOWinDeployer.App.Services.Infra;
+using OwOWinDeployer.Core.I18n;
+using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
@@ -100,20 +102,61 @@ public static class PetLibrary
 
     public static bool IsBuiltInId(string id) => BuiltInIds.Contains(id);
 
-    /// <summary>Put a pet into the folder. One with the same id is replaced; the built-in ones cannot be.</summary>
+    private static readonly Regex IdInText = new("\"id\"\\s*:\\s*\"([^\"]*)\"");
+
+    /// <summary>The files that use this id, by name or inside, also the ones that cannot be loaded: they may be somebody's work.</summary>
+    public static IReadOnlyList<string> FilesOf(string id) => !Directory.Exists(Folder) ? Array.Empty<string>()
+        : Directory.EnumerateFiles(Folder, "*" + Extension).Where(f => Path.GetFileName(f).Equals(id + Extension, StringComparison.OrdinalIgnoreCase)
+            || Pets.Any(p => p.File == f && p.Design.Id == id) || IdInText.Match(File.ReadAllText(f)) is { Success: true } m && m.Groups[1].Value == id).ToList();
+
+    /// <summary>Whether installing it would take the place of something else.</summary>
+    public static bool Clashes(PetDesign design) => FilesOf(design.Id).Any(f => File.ReadAllText(f) != design.Source);
+
+    /// <summary>Put a pet into the folder. Files with the same id are moved to <c>replaced</c>; the built-in pets cannot be replaced.</summary>
     public static void Install(PetDesign design)
     {
         if (IsBuiltInId(design.Id)) throw new PetDesignException("sameId", design.Id);
         EnsureFolder();
-        // The id is checked, so it is safe as a file name. A hand-named file with the same id gives way.
-        foreach (var old in Pets.Where(p => p.Design.Id == design.Id && p.File != null)) File.Delete(old.File!);
+        // The id is checked, so it is safe as a file name.
         var target = Path.Combine(Folder, design.Id + Extension);
+        foreach (var old in FilesOf(design.Id))
+        {
+            if (old.Equals(target, StringComparison.OrdinalIgnoreCase) && File.ReadAllText(old) == design.Source) continue;
+            var replaced = Path.Combine(Folder, "replaced");
+            Directory.CreateDirectory(replaced);
+            var name = Path.GetFileName(old)[..^Extension.Length];
+            File.Move(old, Path.Combine(replaced, $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}-{Random()}{Extension}"));
+        }
         File.WriteAllText(target + ".tmp", design.Source, new UTF8Encoding(false));
         File.Move(target + ".tmp", target, overwrite: true);
         Reload();
     }
 
-    public static void Remove(PetEntry pet) { if (pet.File == null) return; File.Delete(pet.File); Reload(); }
+    /// <summary>Beside the one that has its id already: it gets an id of its own. Returns the new one.</summary>
+    public static PetDesign InstallBeside(PetDesign design)
+    {
+        var id = design.Id[..Math.Min(design.Id.Length, 27)].TrimEnd('-') + "-" + Random();
+        var copy = PetDesign.Parse(Rename(design.Source, id, 2));
+        Install(copy);
+        return copy;
+    }
+
+    /// <summary>To the Recycle Bin.</summary>
+    public static void Remove(PetEntry pet)
+    {
+        if (pet.File == null) return;
+        if (!Trash.Send(new[] { pet.File })) throw new IOException(Localizer.T("startup.remove.trashFail"));
+        Reload();
+    }
+
+    // Two people's first pets must not have the same id.
+    private static string Random() => System.Security.Cryptography.RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 4);
+
+    // Edited as text, so that the layout of the file stays readable.
+    private static string Put(string text, string name, string value) => new Regex($"\"{name}\"\\s*:\\s*\"[^\"]*\"").Replace(text, _ => $"\"{name}\": {JsonSerializer.Serialize(value)}", 1);
+
+    private static string Rename(string text, string id, int number)
+        => new Regex("(\"name\"\\s*:\\s*\\{)([^}]*)(\\})").Replace(Put(text, "id", id), m => m.Groups[1].Value + Regex.Replace(m.Groups[2].Value, "(:\\s*\"[^\"]*)\"", $"$1 {number}\"") + m.Groups[3].Value, 1);
 
     /// <summary>A copy to work on, under a new id. Returns the file.</summary>
     public static string SaveAsTemplate(PetDesign design)
@@ -121,12 +164,9 @@ public static class PetLibrary
         EnsureFolder();
         var taken = Pets.Select(p => p.Design.Id).ToHashSet();
         var number = 1;
-        while (taken.Contains($"my-pet-{number}") || File.Exists(Path.Combine(Folder, $"my-pet-{number}{Extension}"))) number++;
-        var id = $"my-pet-{number}";
-        // Edited as text, so that the layout of the file stays readable.
-        string Put(string text, string name, string value) => new Regex($"\"{name}\"\\s*:\\s*\"[^\"]*\"").Replace(text, _ => $"\"{name}\": {JsonSerializer.Serialize(value)}", 1);
-        var text = Put(Put(Put(design.Source, "id", id), "author", design.Author.Length is > 0 and < 30 ? $"me, after {design.Author}" : "me"), "version", "0.1.0");
-        text = new Regex("(\"name\"\\s*:\\s*\\{)([^}]*)(\\})").Replace(text, m => m.Groups[1].Value + Regex.Replace(m.Groups[2].Value, "(:\\s*\"[^\"]*)\"", $"$1 {number}\"") + m.Groups[3].Value, 1);
+        while (taken.Any(t => t == $"my-pet-{number}" || t.StartsWith($"my-pet-{number}-")) || Directory.EnumerateFiles(Folder, $"my-pet-{number}*{Extension}").Any()) number++;
+        var id = $"my-pet-{number}-{Random()}";
+        var text = Put(Put(Rename(design.Source, id, number), "author", design.Author.Length is > 0 and < 30 ? $"me, after {design.Author}" : "me"), "version", "0.1.0");
         PetDesign.Parse(text);
         var file = Path.Combine(Folder, id + Extension);
         File.WriteAllText(file, text, new UTF8Encoding(false));

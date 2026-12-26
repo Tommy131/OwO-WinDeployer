@@ -120,7 +120,7 @@
   "settings.saved": "已保存。脱敏关键词即时生效；路径变量在下次启动生效。",
   "settings.reset.button": "重置所有设置和数据",
   "settings.reset.warn1.title": "重置所有设置与数据",
-  "settings.reset.warn1.body": "此操作将清除本程序的全部设置与应用数据（设置、路径记录、缓存、日志、开机自启项等），恢复到初始状态。此操作不可撤销。是否继续？",
+  "settings.reset.warn1.body": "这会清掉本程序的全部设置和数据，不能撤销：设置、保存的连接和密码、日志，还有所有宠物的亲密度、日记和你自己做的宠物。\n\n想留一份的话，先把这个文件夹复制到别处：\n{0}",
   "settings.reset.warn2.title": "再次确认",
   "settings.reset.warn2.body": "请再次确认：所有自定义设置都将丢失，应用数据目录将被删除，程序随后会重启为初始状态。确定继续？",
   "settings.reset.confirm.title": "最终确认",
@@ -165,5 +165,6 @@
   "settings.section.privacy.desc": "脱敏关键词、重置所有数据",
   "settings.widget.title": "快速启动组件",
   "settings.reset.title": "重置",
-  "settings.reset.desc": "清除所有设置和数据，包括宠物存档，然后重启。"
+  "settings.reset.desc": "清除所有设置和数据，包括宠物存档，然后重启。",
+  "settings.reset.openData": "打开数据文件夹"
 }

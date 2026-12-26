@@ -792,11 +792,15 @@ public sealed class SettingsViewModel : LocalizedObject
     /// two warning prompts, then a type-the-phrase gate. On success the data folder is deleted and the app restarts.</summary>
     private void ResetAll()
     {
-        if (Dialogs.Show(Localizer.T("settings.reset.warn1.body"), Localizer.T("settings.reset.warn1.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        switch (Dialogs.Choose(Localizer.Format("settings.reset.warn1.body", SettingsStore.Folder), Localizer.T("settings.reset.warn1.title"), MessageBoxImage.Warning,
+            new DialogChoice(Localizer.T("common.continue"), IsDanger: true), new DialogChoice(Localizer.T("settings.reset.openData")), new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true)))
+        {
+            case 0: break;
+            case 1: System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SettingsStore.Folder) { UseShellExecute = true }); return;
+            default: return;
+        }
 
-        if (Dialogs.Show(Localizer.T("settings.reset.warn2.body"), Localizer.T("settings.reset.warn2.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("settings.reset.warn2.body"), Localizer.T("settings.reset.warn2.title"), Localizer.T("common.continue"))) return;
 
         var dlg = new ConfirmPhraseDialog(
             Localizer.T("settings.reset.confirm.title"),

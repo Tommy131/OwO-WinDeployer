@@ -120,7 +120,7 @@
   "settings.saved": "Saved. Redaction keywords apply immediately; path variables take effect on next launch.",
   "settings.reset.button": "Reset all settings & data",
   "settings.reset.warn1.title": "Reset all settings & data",
-  "settings.reset.warn1.body": "This clears all of this app's settings and data (settings, remembered paths, caches, logs, the launch-at-startup entry, …) and returns it to its initial state. This cannot be undone. Continue?",
+  "settings.reset.warn1.body": "This deletes all settings and data of this app and cannot be undone: settings, saved connections and passwords, logs, and every pet’s friendship and diary, along with the pets you made.\n\nTo keep a copy, first copy this folder somewhere else:\n{0}",
   "settings.reset.warn2.title": "Confirm again",
   "settings.reset.warn2.body": "Please confirm once more: all custom settings will be lost, the app data folder will be deleted, and the app will then restart in its initial state. Continue?",
   "settings.reset.confirm.title": "Final confirmation",
@@ -165,5 +165,6 @@
   "settings.section.privacy.desc": "Redaction keywords, resetting all data",
   "settings.widget.title": "Quick launch widget",
   "settings.reset.title": "Reset",
-  "settings.reset.desc": "Deletes all settings and data, including the pets, then restarts."
+  "settings.reset.desc": "Deletes all settings and data, including the pets, then restarts.",
+  "settings.reset.openData": "Open data folder"
 }

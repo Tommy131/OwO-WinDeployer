@@ -218,8 +218,7 @@ public sealed class FtpSitesViewModel : LocalizedObject
 
     /// <summary>Asks before a group with connections is dissolved; receives its name and their number.</summary>
     public Func<string, int, bool> ConfirmDeleteGroup { get; set; } = (name, count) =>
-        Dialogs.Show(Localizer.Format("ftp.group.dissolveConfirm", name, count), Localizer.T("ftp.group.dissolve"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        Dialogs.ConfirmDanger(Localizer.Format("ftp.group.dissolveConfirm", name, count), Localizer.T("ftp.group.dissolve"), Localizer.T("common.delete"));
 
     private bool IsFree(string name, FtpClientGroup? self)
     {

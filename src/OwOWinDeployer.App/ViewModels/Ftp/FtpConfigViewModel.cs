@@ -144,6 +144,22 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private string _note = Localizer.T("ftp.config.defaultNote");
     public string Note { get => _note; set => Set(ref _note, value); }
 
+    private string _portError = "";
+    public string PortError { get => _portError; private set { if (Set(ref _portError, value)) OnPropertyChanged(nameof(HasPortError)); } }
+    public bool HasPortError => _portError.Length > 0;
+
+    private string _implicitPortError = "";
+    public string ImplicitPortError { get => _implicitPortError; private set { if (Set(ref _implicitPortError, value)) OnPropertyChanged(nameof(HasImplicitPortError)); } }
+    public bool HasImplicitPortError => _implicitPortError.Length > 0;
+
+    private string _passiveError = "";
+    public string PassiveError { get => _passiveError; private set { if (Set(ref _passiveError, value)) OnPropertyChanged(nameof(HasPassiveError)); } }
+    public bool HasPassiveError => _passiveError.Length > 0;
+
+    private string _anonHomeError = "";
+    public string AnonHomeError { get => _anonHomeError; private set { if (Set(ref _anonHomeError, value)) OnPropertyChanged(nameof(HasAnonHomeError)); } }
+    public bool HasAnonHomeError => _anonHomeError.Length > 0;
+
     private void Touch() { if (Note.Length > 0 && !Note.StartsWith("●")) Note = Localizer.T("ftp.config.dirtyNote"); }
 
     public RelayCommand SaveCommand { get; }
@@ -157,19 +173,41 @@ public sealed class FtpConfigViewModel : LocalizedObject
     public RelayCommand EditGroupCommand { get; }
     public RelayCommand RemoveGroupCommand { get; }
 
+    public bool Validate()
+    {
+        PortError = _port is < 1 or > 65535 ? Localizer.T("ftp.config.errPortRange") : "";
+        ImplicitPortError = IsTlsImplicit && _implicitPort is < 1 or > 65535
+            ? Localizer.T("ftp.config.errPortRange") : "";
+
+        if (_passiveMin is < 1024 or > 65535 || _passiveMax is < 1024 or > 65535)
+            PassiveError = Localizer.T("ftp.config.errPassiveRange");
+        else if (_passiveMax < _passiveMin)
+            PassiveError = Localizer.T("ftp.config.errPassiveOrder");
+        else
+            PassiveError = "";
+
+        AnonHomeError = _allowAnonymous && string.IsNullOrWhiteSpace(_anonymousHome)
+            ? Localizer.T("ftp.config.errAnonHomeRequired") : "";
+
+        return !HasPortError && !HasImplicitPortError && !HasPassiveError && !HasAnonHomeError;
+    }
+
     /// <summary>Flush the scalar UI fields into the backing config and return it (used by the run tab).</summary>
     public FtpServerConfig Snapshot()
     {
-        _cfg.Port = Clamp(_port, 1, 65535, 21);
+        if (Validate())
+        {
+            _cfg.Port = _port;
+            _cfg.ImplicitPort = _implicitPort;
+            _cfg.PassiveMin = _passiveMin;
+            _cfg.PassiveMax = _passiveMax;
+        }
         _cfg.ListenAddress = string.IsNullOrWhiteSpace(_listenAddress) ? "0.0.0.0" : _listenAddress.Trim();
         _cfg.TlsMode = _tlsMode;
         _cfg.RequireTls = _requireTls;
-        _cfg.ImplicitPort = Clamp(_implicitPort, 1, 65535, 990);
         _cfg.CertPath = string.IsNullOrWhiteSpace(_certPath) ? null : _certPath.Trim();
         _cfg.KeyPath = string.IsNullOrWhiteSpace(_keyPath) ? null : _keyPath.Trim();
         _cfg.CertPassword = string.IsNullOrEmpty(_certPassword) ? null : _certPassword;
-        _cfg.PassiveMin = Clamp(_passiveMin, 1024, 65535, 50000);
-        _cfg.PassiveMax = Clamp(_passiveMax, _cfg.PassiveMin, 65535, Math.Max(_cfg.PassiveMin, 50100));
         _cfg.PassiveExternalIp = string.IsNullOrWhiteSpace(_passiveExternalIp) ? null : _passiveExternalIp.Trim();
         _cfg.MaxConnections = Math.Max(0, _maxConnections);
         _cfg.MaxConnectionsPerUser = Math.Max(0, _maxPerUser);
@@ -183,11 +221,13 @@ public sealed class FtpConfigViewModel : LocalizedObject
         return _cfg;
     }
 
-    private static int Clamp(int v, int min, int max, int fallback)
-        => v < min || v > max ? Math.Clamp(fallback, min, max) : v;
-
     private void Save()
     {
+        if (!Validate())
+        {
+            Note = Localizer.T("ftp.config.errFixFields");
+            return;
+        }
         Snapshot();
         FtpConfigStore.Save(_cfg);
         AuditLog.Action($"FTP 配置已保存 · 端口 {_cfg.Port} · TLS {_cfg.TlsMode} · 用户 {_cfg.Users.Count} · 分组 {_cfg.Groups.Count}");
@@ -217,13 +257,9 @@ public sealed class FtpConfigViewModel : LocalizedObject
     // ── users ─────────────────────────────────────────────────────────────────
     private void AddUser()
     {
-        var dlg = new FtpUserDialog(null, GroupNames()) { Owner = Application.Current.MainWindow };
+        var names = _cfg.Users.Select(u => u.Name).ToList();
+        var dlg = new FtpUserDialog(null, GroupNames(), names) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result == null) return;
-        if (_cfg.Users.Any(u => u.Name.Equals(dlg.Result.Name, StringComparison.OrdinalIgnoreCase)))
-        {
-            Dialogs.Show(Localizer.T("ftp.user.addDuplicate"), Localizer.T("ftp.user.addTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         _cfg.Users.Add(dlg.Result);
         Users.Add(new FtpUserRow(dlg.Result));
         OnPropertyChanged(nameof(NoUsers));
@@ -232,7 +268,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
 
     private void EditUser(FtpUserRow row)
     {
-        var dlg = new FtpUserDialog(row.Model, GroupNames()) { Owner = Application.Current.MainWindow };
+        var otherNames = _cfg.Users.Where(u => u != row.Model).Select(u => u.Name).ToList();
+        var dlg = new FtpUserDialog(row.Model, GroupNames(), otherNames) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result == null) return;
         var idx = _cfg.Users.IndexOf(row.Model);
         if (idx >= 0) _cfg.Users[idx] = dlg.Result;
@@ -243,7 +280,7 @@ public sealed class FtpConfigViewModel : LocalizedObject
 
     private void RemoveUser(FtpUserRow row)
     {
-        if (Dialogs.Show(Localizer.Format("ftp.user.removeConfirm", row.Name), Localizer.T("ftp.user.removeTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("ftp.user.removeConfirm", row.Name), Localizer.T("ftp.user.removeTitle"), Localizer.T("common.delete"))) return;
         _cfg.Users.Remove(row.Model);
         Users.Remove(row);
         OnPropertyChanged(nameof(NoUsers));
@@ -253,13 +290,9 @@ public sealed class FtpConfigViewModel : LocalizedObject
     // ── groups ────────────────────────────────────────────────────────────────
     private void AddGroup()
     {
-        var dlg = new FtpGroupDialog(null) { Owner = Application.Current.MainWindow };
+        var names = _cfg.Groups.Select(g => g.Name).ToList();
+        var dlg = new FtpGroupDialog(null, names) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result == null) return;
-        if (_cfg.Groups.Any(g => g.Name.Equals(dlg.Result.Name, StringComparison.OrdinalIgnoreCase)))
-        {
-            Dialogs.Show(Localizer.T("ftp.group.addDuplicate"), Localizer.T("ftp.group.addTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         _cfg.Groups.Add(dlg.Result);
         Groups.Add(new FtpGroupRow(dlg.Result));
         OnPropertyChanged(nameof(NoGroups));
@@ -269,7 +302,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private void EditGroup(FtpGroupRow row)
     {
         var old = row.Model.Name;
-        var dlg = new FtpGroupDialog(row.Model) { Owner = Application.Current.MainWindow };
+        var otherNames = _cfg.Groups.Where(g => g != row.Model).Select(g => g.Name).ToList();
+        var dlg = new FtpGroupDialog(row.Model, otherNames) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result == null) return;
         var idx = _cfg.Groups.IndexOf(row.Model);
         if (idx >= 0) _cfg.Groups[idx] = dlg.Result;
@@ -283,8 +317,7 @@ public sealed class FtpConfigViewModel : LocalizedObject
 
     private void RemoveGroup(FtpGroupRow row)
     {
-        if (Dialogs.Show(Localizer.Format("ftp.group.removeConfirm", row.Name), Localizer.T("ftp.group.removeTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("ftp.group.removeConfirm", row.Name), Localizer.T("ftp.group.removeTitle"), Localizer.T("common.delete"))) return;
         _cfg.Groups.Remove(row.Model);
         Groups.Remove(row);
         foreach (var u in _cfg.Users.Where(u => u.Group == row.Name)) u.Group = null;

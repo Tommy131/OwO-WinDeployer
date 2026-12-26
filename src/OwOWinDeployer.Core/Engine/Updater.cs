@@ -49,7 +49,7 @@ public static class Updater
 
             case "portable" when ins.Url != null && ins.ExtractTo != null:
             {
-                var o = await new PortableInstaller().RunAsync(item, ctx);
+                var o = await new PortableInstaller { Updating = true }.RunAsync(item, ctx);
                 return o.Status == StepStatus.Ok ? StepOutcome.Done(Localizer.T("engine.update.portableRefetched")) : o;
             }
 

@@ -26,9 +26,7 @@ public static class SongMoods
         get
         {
             if (_moods != null) return _moods;
-            try { _moods = File.Exists(_file) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_file)) : null; }
-            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { AuditLog.Warn("无法读取歌曲情绪记录：" + e.Message); }
-            return _moods ??= new();
+            return _moods = DataFile.Read<Dictionary<string, string>>(_file) ?? new();
         }
     }
 
@@ -50,13 +48,7 @@ public static class SongMoods
                 Moods[key] = known.ToString();
             }
             else if (!Moods.Remove(key)) return;
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-                File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(Moods));
-                File.Move(_file + ".tmp", _file, overwrite: true);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { AuditLog.Warn("无法保存歌曲情绪记录：" + e.Message); }
+            DataFile.Write(_file, Moods);
         }
     }
 

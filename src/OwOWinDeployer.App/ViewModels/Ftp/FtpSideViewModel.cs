@@ -90,8 +90,7 @@ public sealed class FtpSideViewModel : LocalizedObject
     {
         if (row.IsDir) { await Pane!.NavigateAsync(row.Path); return; }
         if (Pane!.IsRemote && Runnable.Contains(Path.GetExtension(row.Name).TrimEnd()) &&
-            Dialogs.Show(Localizer.Format("ftp.client.openRunnable", row.Name, Pane.Title), Localizer.T("ftp.client.open"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            !Dialogs.ConfirmDanger(Localizer.Format("ftp.client.openRunnable", row.Name, Pane.Title), Localizer.T("ftp.client.open"), Localizer.T("ftp.client.open"))) return;
         await Workspace.OpenFileAsync(Pane, row);
     }
 
@@ -120,8 +119,7 @@ public sealed class FtpSideViewModel : LocalizedObject
         var what = rows.Count == 1
             ? $"{rows[0].TypeText} {rows[0].Name}" : Localizer.Format("ftp.pane.itemCount", rows.Count);
         var note = rows.Any(x => x.IsDir) ? Localizer.T("ftp.client.deleteDirNote") : "";
-        if (Dialogs.Show(Localizer.Format("ftp.client.deleteConfirm", $"{Pane.Title} · {what}", note), Localizer.T("ftp.client.deleteTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+        if (Dialogs.ConfirmDanger(Localizer.Format("ftp.client.deleteConfirm", $"{Pane.Title} · {what}", note), Localizer.T("ftp.client.deleteTitle"), Localizer.T("common.delete")))
             _ = Pane.DeleteRowsAsync(rows);
     }
 

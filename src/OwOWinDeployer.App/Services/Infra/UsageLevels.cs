@@ -23,8 +23,8 @@ public static class UsageLevels
     /// <summary>The level from which a software category is shown.</summary>
     public static UsageLevel OfCategory(string category) => category.ToLowerInvariant() switch
     {
-        "office" or "games" or "system" or "media" => UsageLevel.Basic,
-        "browser" or "tools" or "hwmon" => UsageLevel.Standard,
+        "office" or "games" or "system" or "media" or "browser" => UsageLevel.Basic,
+        "tools" or "hwmon" => UsageLevel.Standard,
         _ => UsageLevel.Full,
     };
 }

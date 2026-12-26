@@ -14,6 +14,7 @@ public sealed class DiskRowViewModel
     public string Text { get; init; } = "";
     public double UsedPercent { get; init; }
     public bool Low { get; init; }   // < 10% free
+    public string BarLevel => UsedPercent >= 90 ? "crit" : UsedPercent >= 80 ? "warn" : "ok";
 }
 
 public sealed class PhysDiskRowViewModel
@@ -22,6 +23,20 @@ public sealed class PhysDiskRowViewModel
     public string Detail { get; init; } = "";
     public string Health { get; init; } = "";
     public bool Healthy { get; init; }
+    public string HealthKind
+    {
+        get
+        {
+            if (Healthy) return "ok";
+            if (Health.Contains("Unhealthy", StringComparison.OrdinalIgnoreCase)
+                || Health.Contains("Fail", StringComparison.OrdinalIgnoreCase)
+                || Health.Contains("Critical", StringComparison.OrdinalIgnoreCase))
+                return "crit";
+            return "warn";
+        }
+    }
+    public string HealthGlyph => HealthKind switch { "crit" => "\uEA39", "warn" => "\uE7BA", _ => "" };
+    public bool HasHealthGlyph => HealthGlyph.Length > 0;
     public string? DeviceId { get; init; }
     public string? Bus { get; init; }
 

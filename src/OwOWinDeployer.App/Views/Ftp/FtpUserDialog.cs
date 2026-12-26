@@ -12,6 +12,7 @@ namespace OwOWinDeployer.App.Views.Ftp;
 public sealed class FtpUserDialog : Window
 {
     private readonly FtpUser? _existing;
+    private readonly HashSet<string> _otherNames;
     private readonly TextBox _name;
     private readonly PasswordBox _pw = new() { FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6) };
     private readonly ComboBox _group = new();
@@ -23,9 +24,10 @@ public sealed class FtpUserDialog : Window
 
     public FtpUser? Result { get; private set; }
 
-    public FtpUserDialog(FtpUser? existing, IReadOnlyList<string> groups)
+    public FtpUserDialog(FtpUser? existing, IReadOnlyList<string> groups, IReadOnlyList<string>? otherNames = null)
     {
         _existing = existing;
+        _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         Title = existing == null ? Localizer.T("ftp.user.addTitle") : Localizer.Format("ftp.user.editTitle", existing.Name);
         Width = 520;
         SizeToContent = SizeToContent.Height;
@@ -97,6 +99,7 @@ public sealed class FtpUserDialog : Window
     {
         var name = _name.Text.Trim();
         if (name.Length == 0) { Warn(Localizer.T("ftp.user.nameRequired")); return; }
+        if (_otherNames.Contains(name)) { Warn(Localizer.T("ftp.user.addDuplicate")); _name.Focus(); _name.SelectAll(); return; }
         var grp = _group.SelectedItem as string;
         grp = grp == Localizer.T("ftp.user.groupNone") ? null : grp;
         var home = _home.Text.Trim();

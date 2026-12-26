@@ -385,8 +385,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
     {
         if (g.Model is { } m) { OperationRequested?.Invoke(m, "stop"); return; }
         if (g.Processes.Count == 0) return;
-        if (Dialogs.Show(Localizer.Format("proc.endAll.confirm", g.Name, g.Processes.Count), Localizer.T("proc.endAll.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("proc.endAll.confirm", g.Name, g.Processes.Count), Localizer.T("proc.endAll.title"), Localizer.T("proc.endAll.title"))) return;
         var n = 0;
         foreach (var r in g.Processes.ToList()) if (ProcessControl.Kill(r.Pid)) n++;
         AuditLog.Action($"结束全部进程：{g.Name} — 结束 {n} 个");
@@ -399,8 +398,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
 
     private void EndOne(ProcRowViewModel r)
     {
-        if (Dialogs.Show(Localizer.Format("proc.endOne.confirm", r.Name, r.Pid), Localizer.T("proc.endOne.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("proc.endOne.confirm", r.Name, r.Pid), Localizer.T("proc.endOne.title"), Localizer.T("proc.endOne.title"))) return;
         var ok = ProcessControl.Kill(r.Pid);
         AuditLog.Action($"结束进程 {r.Name} (PID {r.Pid})：{(ok ? "成功" : "失败")}");
         _ = RefreshAsync(resolveTargets: false);

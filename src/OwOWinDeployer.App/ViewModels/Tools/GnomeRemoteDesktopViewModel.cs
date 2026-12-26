@@ -261,8 +261,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private void DeleteCurrent()
     {
         if (SelectedProfile is not { } row) return;
-        if (Dialogs.Show(Localizer.Format("gnomerdp.delete.confirm", row.Name), Localizer.T("gnomerdp.delete.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("gnomerdp.delete.confirm", row.Name), Localizer.T("gnomerdp.delete.title"), Localizer.T("common.delete"))) return;
         var profile = row.Profile;
         WindowsCredentialStore.Delete(profile.Host, profile.Port);
         Profiles.Remove(row);
@@ -364,8 +363,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
 
     private async Task EnableUsbRedirectionAsync()
     {
-        if (Dialogs.Show(Localizer.T("gnomerdp.usb.enable.confirm"), Localizer.T("gnomerdp.usb.enable.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("gnomerdp.usb.enable.confirm"), Localizer.T("gnomerdp.usb.enable.title"), Localizer.T("common.allow"))) return;
         IsBusy = true;
         Note = Localizer.T("gnomerdp.usb.enable.working");
         try

@@ -254,9 +254,9 @@ public sealed class FtpClientViewModel : LocalizedObject
     {
         var kind = !server.IsSftp ? "certChanged" : identity.IsNew ? "hostKeyNew" : "hostKeyReplaced";
         var fingerprint = server.IsSftp ? identity.Fingerprint : identity.Fingerprint[..16];
-        return Dialogs.Show(Localizer.Format(server.IsSftp ? $"ftp.client.{kind}Body" : "ftp.client.certChangedRetrust", server.Host, fingerprint),
-            Localizer.T($"ftp.client.{kind}Title"), MessageBoxButton.YesNo,
-            identity.IsNew ? MessageBoxImage.Question : MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        var (body, title) = (Localizer.Format(server.IsSftp ? $"ftp.client.{kind}Body" : "ftp.client.certChangedRetrust", server.Host, fingerprint), Localizer.T($"ftp.client.{kind}Title"));
+        return identity.IsNew ? Dialogs.Show(body, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes
+            : Dialogs.ConfirmDanger(body, title, Localizer.T("ftp.client.trustNew"));
     };
 
     /// <summary>Null means: the server's identity was unknown or had changed, the user accepted it, try again.</summary>
@@ -299,8 +299,8 @@ public sealed class FtpClientViewModel : LocalizedObject
     {
         var text = Localizer.Format("ftp.client.disconnectConfirm", session.Title);
         if (running > 0) text += "\n\n" + Localizer.Format("ftp.client.disconnectRunning", running);
-        return Dialogs.Show(text, Localizer.T("ftp.transfer.disconnectTitle"), MessageBoxButton.OKCancel,
-            running > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question, Localizer.T("ftp.client.disconnect")) == MessageBoxResult.OK;
+        return running > 0 ? Dialogs.ConfirmDanger(text, Localizer.T("ftp.transfer.disconnectTitle"), Localizer.T("ftp.client.disconnect"))
+            : Dialogs.Show(text, Localizer.T("ftp.transfer.disconnectTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Question, Localizer.T("ftp.client.disconnect")) == MessageBoxResult.OK;
     };
 
     private async Task DisconnectAsync(FtpSessionViewModel session)
@@ -587,8 +587,7 @@ public sealed class FtpClientViewModel : LocalizedObject
 
     /// <summary>Asks before another saved connection with the same name is replaced.</summary>
     public Func<string, bool> ConfirmReplaceProfile { get; set; } = name =>
-        Dialogs.Show(Localizer.Format("ftp.client.profileReplaceConfirm", name), Localizer.T("ftp.client.profileSaveTitle"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        Dialogs.ConfirmDanger(Localizer.Format("ftp.client.profileReplaceConfirm", name), Localizer.T("ftp.client.profileSaveTitle"), Localizer.T("common.replace"));
 
     /// <summary>Save the form: changes the selected connection, or adds one when none is selected.</summary>
     private void SaveProfile()
@@ -612,8 +611,7 @@ public sealed class FtpClientViewModel : LocalizedObject
 
     /// <summary>Asks before a saved connection is deleted.</summary>
     public Func<string, bool> ConfirmDeleteProfile { get; set; } = name =>
-        Dialogs.Show(Localizer.Format("ftp.client.profileDeleteConfirm", name), Localizer.T("ftp.client.profileDeleteTitle"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        Dialogs.ConfirmDanger(Localizer.Format("ftp.client.profileDeleteConfirm", name), Localizer.T("ftp.client.profileDeleteTitle"), Localizer.T("common.delete"));
 
     private void DeleteProfile(FtpClientProfile? p)
     {

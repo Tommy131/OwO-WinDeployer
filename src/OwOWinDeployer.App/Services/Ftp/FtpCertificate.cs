@@ -16,15 +16,21 @@ public static class FtpCertificate
     public static X509Certificate2 Resolve(FtpServerConfig cfg)
     {
         var path = cfg.CertPath?.Trim();
-        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+        if (!string.IsNullOrWhiteSpace(path))
         {
+            if (!File.Exists(path))
+                throw new FileNotFoundException($"Certificate file not found: {path}", path);
+
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext is ".pfx" or ".p12")
                 return LoadPfx(path, cfg.CertPassword);
 
             // PEM certificate (+ optional separate PEM key)
             var keyPath = cfg.KeyPath?.Trim();
-            var loaded = !string.IsNullOrWhiteSpace(keyPath) && File.Exists(keyPath)
+            if (!string.IsNullOrWhiteSpace(keyPath) && !File.Exists(keyPath))
+                throw new FileNotFoundException($"Private key file not found: {keyPath}", keyPath);
+
+            var loaded = !string.IsNullOrWhiteSpace(keyPath)
                 ? X509Certificate2.CreateFromPemFile(path, keyPath)
                 : X509Certificate2.CreateFromPemFile(path);
             using (loaded) return Reimport(loaded);

@@ -322,14 +322,12 @@ public static class QuotaStore
 
     public static List<QuotaAccount> Load()
     {
-        try { return File.Exists(FilePath) ? JsonSerializer.Deserialize<List<QuotaAccount>>(File.ReadAllText(FilePath), Options) ?? new() : new(); }
-        catch { return new(); }
+        return DataFile.Read<List<QuotaAccount>>(FilePath, Options) ?? new();
     }
 
     public static void Save(IEnumerable<QuotaAccount> accounts)
     {
-        Directory.CreateDirectory(AppPaths.DataRoot);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(accounts, Options));
+        if (!DataFile.Write(FilePath, accounts, Options)) throw new IOException(FilePath);
     }
 
     public static string Encrypt(string key) => Dpapi.Protect(key.Trim());

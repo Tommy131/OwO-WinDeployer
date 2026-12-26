@@ -47,21 +47,11 @@ public static class FtpClientStore
 
     private static List<T> Read<T>(string path)
     {
-        try
-        {
-            if (File.Exists(path)) return JsonSerializer.Deserialize<List<T>>(File.ReadAllText(path)) ?? new();
-        }
-        catch { /* fall through */ }
-        return new();
+        return DataFile.Read<List<T>>(path) ?? new();
     }
 
     private static void Write<T>(string path, IEnumerable<T> items)
     {
-        try
-        {
-            Directory.CreateDirectory(DirPath);
-            File.WriteAllText(path, JsonSerializer.Serialize(items, Opt));
-        }
-        catch { /* best effort */ }
+        DataFile.Write(path, items, Opt);
     }
 }

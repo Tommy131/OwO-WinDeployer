@@ -178,8 +178,7 @@ public sealed class FleetViewModel : LocalizedObject
         set
         {
             if (value == _usersMayWrite) return;
-            if (value && Dialogs.Show(Localizer.T("fleet.root.openWarning"), Localizer.T("nav.fleet"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (value && !Dialogs.ConfirmDanger(Localizer.T("fleet.root.openWarning"), Localizer.T("nav.fleet"), Localizer.T("common.allowAnyway")))
                 value = false;
             _usersMayWrite = value;
             OnPropertyChanged();
@@ -340,8 +339,7 @@ public sealed class FleetViewModel : LocalizedObject
 
     private async Task Unpair(FleetDeviceRow row)
     {
-        if (Dialogs.Show(Localizer.Format("fleet.unpair.confirm", row.Name), Localizer.T("nav.fleet"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("fleet.unpair.confirm", row.Name), Localizer.T("nav.fleet"), Localizer.T("fleet.unpair"))) return;
         await Guard(row, () => _controller!.UnpairAsync(row.Device));
         AuditLog.Action($"批量部署：解除配对 {row.Name}");
         Sync();
@@ -496,8 +494,7 @@ public sealed class FleetViewModel : LocalizedObject
 
     private async Task EnableManaged()
     {
-        if (Dialogs.Show(Localizer.T("fleet.managed.confirm"), Localizer.T("nav.fleet"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("fleet.managed.confirm"), Localizer.T("nav.fleet"), Localizer.T("fleet.managed.enable"))) return;
         var result = await FleetSetup.RequestEnableAsync();
         AuditLog.Action($"批量部署：开启受管模式 → {result}");
         Message = Localizer.T("fleet.managed." + result);

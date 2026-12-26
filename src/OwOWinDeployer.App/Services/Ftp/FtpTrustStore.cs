@@ -18,13 +18,7 @@ public static class FtpTrustStore
 
     private static Dictionary<string, string> LoadMap()
     {
-        try
-        {
-            if (File.Exists(FilePathValue))
-                return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(FilePathValue)) ?? new();
-        }
-        catch { /* unreadable / corrupt → start empty */ }
-        return new();
+        return DataFile.Read<Dictionary<string, string>>(FilePathValue) ?? new();
     }
 
     /// <summary>The pinned SHA-256 thumbprint for a host:port, or null if none is recorded yet.</summary>
@@ -42,8 +36,7 @@ public static class FtpTrustStore
             {
                 var map = LoadMap();
                 map[hostKey] = thumbprint;
-                Directory.CreateDirectory(DirPath);
-                File.WriteAllText(FilePathValue, JsonSerializer.Serialize(map, Opt));
+                DataFile.Write(FilePathValue, map, Opt);
             }
             catch { /* best effort */ }
         }
@@ -58,8 +51,7 @@ public static class FtpTrustStore
             {
                 var map = LoadMap();
                 if (!map.Remove(hostKey)) return;
-                Directory.CreateDirectory(DirPath);
-                File.WriteAllText(FilePathValue, JsonSerializer.Serialize(map, Opt));
+                DataFile.Write(FilePathValue, map, Opt);
             }
             catch { /* best effort */ }
         }

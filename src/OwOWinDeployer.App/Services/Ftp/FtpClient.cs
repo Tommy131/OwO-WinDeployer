@@ -146,7 +146,7 @@ public sealed class FtpClient : IFtpRemoteClient
             {
                 var data = await SecureDataAsync(conn, ct);   // TLS handshake AFTER the 150 (server starts its side then)
                 var text = await ReadAllAsync(data, ct);
-                Close(data, conn);
+                await CloseDataGracefullyAsync(data, conn);
                 await ReadResponseAsync(ct);   // 226
                 return ParseMlsd(text);
             }
@@ -160,7 +160,7 @@ public sealed class FtpClient : IFtpRemoteClient
         if (lr.Code is not (150 or 125)) { conn2.Dispose(); throw new IOException("LIST 失败：" + lr.Text); }
         var data2 = await SecureDataAsync(conn2, ct);
         var raw = await ReadAllAsync(data2, ct);
-        Close(data2, conn2);
+        await CloseDataGracefullyAsync(data2, conn2);
         await ReadResponseAsync(ct);   // 226
         return ParseList(raw);
     }
@@ -217,7 +217,7 @@ public sealed class FtpClient : IFtpRemoteClient
             if (r.Code is not (150 or 125)) throw new IOException("下载失败：" + r.Text);
             var data = await SecureDataAsync(conn, ct);
             await consume(data);
-            Close(data, conn);
+            await CloseDataGracefullyAsync(data, conn);
             Expect(await ReadResponseAsync(ct), 226);
         }
         catch { conn.Dispose(); throw; }
@@ -303,8 +303,7 @@ public sealed class FtpClient : IFtpRemoteClient
             var data = await SecureDataAsync(conn, ct);
             await produce(data);
             // Signal EOF gracefully so the server reads a clean end (TLS close_notify / TCP FIN), not a reset.
-            if (data is SslStream ssl) { try { await ssl.ShutdownAsync(); } catch { } }
-            else { try { conn.Client.Shutdown(SocketShutdown.Send); } catch { } }
+            await ShutdownDataAsync(data, conn);
             // Read the server's 226 BEFORE tearing down the data socket, so the close never races the read.
             Expect(await ReadResponseAsync(ct), 226);
             Close(data, conn);
@@ -508,6 +507,24 @@ public sealed class FtpClient : IFtpRemoteClient
         return cts;
     }
 
+    private static async Task ShutdownDataAsync(Stream s, TcpClient conn)
+    {
+        if (s is SslStream ssl)
+        {
+            try { await ssl.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+        }
+        else
+        {
+            try { conn.Client.Shutdown(SocketShutdown.Send); } catch { }
+        }
+    }
+
+    private static async Task CloseDataGracefullyAsync(Stream s, TcpClient conn)
+    {
+        await ShutdownDataAsync(s, conn);
+        Close(s, conn);
+    }
+
     private static void Close(Stream s, TcpClient conn)
     {
         try { s.Dispose(); } catch { }
@@ -685,6 +702,10 @@ public sealed class FtpClient : IFtpRemoteClient
     public async Task QuitAsync(CancellationToken ct)
     {
         try { await SendAsync("QUIT", ct); } catch { }
+        if (_ctrl is SslStream ssl)
+        {
+            try { await ssl.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+        }
     }
 
     public void Dispose()

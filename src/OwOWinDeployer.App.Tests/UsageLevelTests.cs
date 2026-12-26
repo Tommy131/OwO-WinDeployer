@@ -24,7 +24,7 @@ public class UsageLevelTests
     [Theory]
     [InlineData("office", UsageLevel.Basic)]
     [InlineData("system", UsageLevel.Basic)]
-    [InlineData("browser", UsageLevel.Standard)]
+    [InlineData("browser", UsageLevel.Basic)]
     [InlineData("tools", UsageLevel.Standard)]
     [InlineData("dev", UsageLevel.Full)]
     [InlineData("added-later", UsageLevel.Full)]           // a new category is not shown to everyone by accident

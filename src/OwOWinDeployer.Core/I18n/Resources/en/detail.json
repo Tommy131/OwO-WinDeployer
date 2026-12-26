@@ -43,8 +43,6 @@
   "detail.stop": "■ Stop process",
   "detail.stop.tip": "Stop all processes of this software",
   "detail.uninstall": "Uninstall…",
-  "detail.uninstall.confirmBody": "Uninstall {0}?\n\n[Yes] Completely remove (including user data)\n[No] Uninstall only, keep data\n[Cancel] Do nothing",
-  "detail.uninstall.confirmTitle": "Uninstall",
   "detail.uninstall.tip": "Uninstall this software",
   "detail.update": "Check / Update",
   "detail.update.tip": "Update to the latest version",

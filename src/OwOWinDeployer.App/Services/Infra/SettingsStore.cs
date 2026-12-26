@@ -226,12 +226,7 @@ public static class SettingsStore
 
     private static AppSettings Read()
     {
-        try
-        {
-            if (File.Exists(FilePathValue))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePathValue)) ?? new();
-        }
-        catch { /* fall through to defaults */ }
+        if (DataFile.Read<AppSettings>(FilePathValue) is { } read) return read;
 
         // Create the file on first run so the path shown in the UI always exists.
         var def = new AppSettings();
@@ -243,8 +238,7 @@ public static class SettingsStore
     {
         lock (Gate)
         {
-            try { Directory.CreateDirectory(DirPath); File.WriteAllText(FilePathValue, JsonSerializer.Serialize(s, Opt)); }
-            catch { /* best effort */ }
+            DataFile.Write(FilePathValue, s, Opt);
         }
     }
 

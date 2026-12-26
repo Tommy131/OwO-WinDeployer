@@ -43,8 +43,6 @@
   "detail.stop": "■ Prozess beenden",
   "detail.stop.tip": "Alle Prozesse dieser Software beenden",
   "detail.uninstall": "Deinstallieren…",
-  "detail.uninstall.confirmBody": "{0} deinstallieren?\n\n[Ja] Vollständig entfernen (einschließlich Benutzerdaten)\n[Nein] Nur deinstallieren, Daten behalten\n[Abbrechen] Nichts tun",
-  "detail.uninstall.confirmTitle": "Deinstallieren",
   "detail.uninstall.tip": "Diese Software deinstallieren",
   "detail.update": "Prüfen / Aktualisieren",
   "detail.update.tip": "Auf die neueste Version aktualisieren",

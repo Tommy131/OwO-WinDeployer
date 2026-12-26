@@ -1,6 +1,7 @@
 using System.IO;
 using Microsoft.Win32;
 using OwOWinDeployer.Core.I18n;
+using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
@@ -170,18 +171,26 @@ public static class StartupService
         catch (Exception ex) { return (false, ex.Message); }
     }
 
-    public static (bool Ok, string Msg) Remove(StartupEntry e)
+    /// <summary>A file goes to the Recycle Bin, a registry entry to <see cref="StartupUndo"/>.</summary>
+    public static (bool Ok, string Msg) Remove(StartupEntry e, StartupUndo undo)
     {
         try
         {
             if (e.Kind == StartupKind.Registry)
             {
                 using var run = e.RunRoot.OpenSubKey(e.RunPath, true);
-                run?.DeleteValue(e.Name, false);
+                if (run?.GetValue(e.Name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is string command)
+                {
+                    var kept = new StartupUndo.Removed(e.RunRoot == Registry.LocalMachine, e.RunPath, e.Name, command,
+                        run.GetValueKind(e.Name) == RegistryValueKind.ExpandString, e.ApprovedPath, e.Enabled);
+                    if (!undo.Add(kept)) return (false, Localizer.T("env.note.noUndo"));
+                    try { run.DeleteValue(e.Name, false); }
+                    catch { undo.Drop(kept); throw; }
+                }
             }
-            else if (e.FilePath != null && File.Exists(e.FilePath))
+            else if (e.FilePath != null && !Trash.Send(new[] { e.FilePath }))
             {
-                File.Delete(e.FilePath);
+                return (false, Localizer.T(e.NeedsAdmin && !AppInfo.IsAdministrator ? "startup.err.needAdmin" : "startup.remove.trashFail"));
             }
             try { using var k = e.ApprovedRoot.OpenSubKey(e.ApprovedPath, true); k?.DeleteValue(e.ApprovedValue, false); }
             catch { /* approved cleanup best effort */ }

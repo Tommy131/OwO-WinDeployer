@@ -160,10 +160,23 @@ public class PetTests
             Assert.Throws<PetDesignException>(() => PetLibrary.Install(PetLibrary.Get("cat")));
 
             var copy = PetDesign.Load(PetLibrary.SaveAsTemplate(PetLibrary.Get("cat")));
-            Assert.Equal("my-pet-1", copy.Id);
+            Assert.Matches("^my-pet-1-[a-z0-9]{4}$", copy.Id);
             Assert.Equal(PetLibrary.Get("cat")[PetPart.Body].Count, copy[PetPart.Body].Count);
             Assert.NotEqual(PetLibrary.Get("cat").Name, copy.Name);
-            Assert.EndsWith("my-pet-2.pet.json", PetLibrary.SaveAsTemplate(copy));
+            Assert.Matches("my-pet-2-[a-z0-9]{4}\\.pet\\.json$", PetLibrary.SaveAsTemplate(copy));
+
+            // The replaced one was kept, and a file that cannot be loaded counts as somebody's work too.
+            Assert.Equal(Small, File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(folder, "replaced")))));
+            Assert.False(PetLibrary.Clashes(PetLibrary.Get("tiny-pet")));
+            var damaged = Path.Combine(folder, "by-hand.pet.json");
+            File.WriteAllText(damaged, Small.Replace("tiny-pet", "hand-pet") + "!");
+            var newcomer = PetDesign.Parse(Small.Replace("tiny-pet", "hand-pet"));
+            Assert.True(PetLibrary.Clashes(newcomer));
+            var beside = PetLibrary.InstallBeside(newcomer);
+            Assert.Matches("^hand-pet-[a-z0-9]{4}$", beside.Id);
+            Assert.True(File.Exists(damaged));
+            Assert.Contains(PetLibrary.Pets, p => p.Design.Id == beside.Id);
+            File.Delete(damaged);
 
             File.WriteAllText(Path.Combine(folder, "broken.pet.json"), "{");
             File.WriteAllText(Path.Combine(folder, "false-cat.pet.json"), Small.Replace("tiny-pet", "cat"));

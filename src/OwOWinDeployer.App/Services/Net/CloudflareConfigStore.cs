@@ -52,27 +52,12 @@ public static class CloudflareConfigStore
 
     public static CloudflareConfig Load()
     {
-        try
-        {
-            lock (Gate)
-                if (File.Exists(FilePathValue))
-                    return JsonSerializer.Deserialize<CloudflareConfig>(File.ReadAllText(FilePathValue), Opt) ?? new();
-        }
-        catch { /* fall through to defaults */ }
-        return new();
+        lock (Gate) return LoadNoLock();
     }
 
     public static void Save(CloudflareConfig cfg)
     {
-        try
-        {
-            lock (Gate)
-            {
-                Directory.CreateDirectory(DirPath);
-                File.WriteAllText(FilePathValue, JsonSerializer.Serialize(cfg, Opt));
-            }
-        }
-        catch { /* best effort */ }
+        lock (Gate) DataFile.Write(FilePathValue, cfg, Opt);
     }
 
     /// <summary>The decrypted API token, or "" if none / undecryptable.</summary>
@@ -129,23 +114,12 @@ public static class CloudflareConfigStore
         {
             var cfg = LoadNoLock();
             change(cfg);
-            try
-            {
-                Directory.CreateDirectory(DirPath);
-                File.WriteAllText(FilePathValue, JsonSerializer.Serialize(cfg, Opt));
-            }
-            catch { /* best effort */ }
+            DataFile.Write(FilePathValue, cfg, Opt);
         }
     }
 
     private static CloudflareConfig LoadNoLock()
     {
-        try
-        {
-            if (File.Exists(FilePathValue))
-                return JsonSerializer.Deserialize<CloudflareConfig>(File.ReadAllText(FilePathValue), Opt) ?? new();
-        }
-        catch { /* defaults */ }
-        return new();
+        return DataFile.Read<CloudflareConfig>(FilePathValue, Opt) ?? new();
     }
 }

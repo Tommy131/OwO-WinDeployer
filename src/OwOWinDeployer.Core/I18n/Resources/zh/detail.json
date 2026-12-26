@@ -43,8 +43,6 @@
   "detail.stop": "■ 结束进程",
   "detail.stop.tip": "结束该软件的所有进程",
   "detail.uninstall": "卸载…",
-  "detail.uninstall.confirmBody": "卸载 {0}？\n\n【是】彻底删除（含用户数据）\n【否】仅卸载，保留数据\n【取消】不操作",
-  "detail.uninstall.confirmTitle": "卸载",
   "detail.uninstall.tip": "卸载该软件",
   "detail.update": "检查 / 更新",
   "detail.update.tip": "更新到最新版本",

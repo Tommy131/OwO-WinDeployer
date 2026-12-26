@@ -90,15 +90,13 @@ public sealed class FleetAgentViewModel : LocalizedObject
 
     private void Unpair()
     {
-        if (Dialogs.Show(Localizer.T("fleet.agent.unpairConfirm"), Localizer.T("fleet.agent.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (Dialogs.ConfirmDanger(Localizer.T("fleet.agent.unpairConfirm"), Localizer.T("fleet.agent.title"), Localizer.T("fleet.unpair")))
             _agent.Unpair();
     }
 
     private void Leave()
     {
-        if (Dialogs.Show(Localizer.T("fleet.agent.leaveConfirm"), Localizer.T("fleet.agent.title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("fleet.agent.leaveConfirm"), Localizer.T("fleet.agent.title"), Localizer.T("fleet.agent.leave"))) return;
         _stop.Cancel();
         _timer.Stop();
         _agent.Unpair();

@@ -17,14 +17,16 @@ public static class Detection
     private static Task<string>? _listTask;
     private static Task<HashSet<string>>? _idsTask;
 
-    /// <summary>False after a `winget list` load times out (offline / winget unresponsive) — lets callers
-    /// (e.g. the update check) skip further winget round-trips this pass instead of each eating the timeout.</summary>
+    /// <summary>False after a `winget list` load times out or fails (offline / winget missing / error) — lets
+    /// callers show "status temporarily unavailable" and skip further winget round-trips this pass.</summary>
     public static bool WingetReachable { get; private set; } = true;
+    /// <summary>Human-readable reason when <see cref="WingetReachable"/> is false.</summary>
+    public static string? WingetError { get; private set; }
 
     /// <summary>Drop the cached `winget list` so detection re-reads after an install/uninstall.</summary>
     public static void ResetCache()
     {
-        lock (_listLock) { _listTask = null; _idsTask = null; WingetReachable = true; }
+        lock (_listLock) { _listTask = null; _idsTask = null; WingetReachable = true; WingetError = null; }
     }
 
     public static async Task<bool> IsInstalledAsync(CatalogItem item, PathResolver pr)
@@ -106,6 +108,7 @@ public static class Detection
     {
         if (string.IsNullOrWhiteSpace(hint)) return false;
         var list = await WingetListAsync();
+        if (!WingetReachable) return RegistryHasDisplayName(hint);
         foreach (var line in list.Split('\n'))
         {
             var trimmed = line.TrimStart();
@@ -113,6 +116,42 @@ public static class Detection
             // Require the hint to match the full display-name token: the next char must be whitespace
             // or end-of-string.  This prevents "哔哩哔哩直播姬" from matching the hint "哔哩哔哩".
             if (trimmed.Length == hint.Length || char.IsWhiteSpace(trimmed[hint.Length])) return true;
+        }
+        return RegistryHasDisplayName(hint);
+    }
+
+    /// <summary>Lightweight registry fallback used when winget is missing/unavailable.</summary>
+    private static bool RegistryHasDisplayName(string hint)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        var roots = new (Microsoft.Win32.RegistryKey Root, string Path)[]
+        {
+            (Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Microsoft.Win32.Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        };
+        foreach (var (root, path) in roots)
+        {
+            try
+            {
+                using var key = root.OpenSubKey(path);
+                if (key == null) continue;
+                foreach (var sub in key.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var sk = key.OpenSubKey(sub);
+                        var name = sk?.GetValue("DisplayName") as string;
+                        if (string.IsNullOrWhiteSpace(name)) continue;
+                        var t = name.TrimStart();
+                        if (t.StartsWith(hint, StringComparison.OrdinalIgnoreCase) &&
+                            (t.Length == hint.Length || char.IsWhiteSpace(t[hint.Length])))
+                            return true;
+                    }
+                    catch { /* skip unreadable key */ }
+                }
+            }
+            catch { /* skip inaccessible root */ }
         }
         return false;
     }
@@ -147,9 +186,17 @@ public static class Detection
         {
             var r = await Proc.RunAsync("winget", new[] { "list", "--disable-interactivity", "--accept-source-agreements" },
                 timeoutSeconds: WingetListTimeoutSeconds);
+            if (r.ExitCode != 0 && string.IsNullOrWhiteSpace(r.StdOut))
+            {
+                WingetReachable = false;
+                WingetError = $"winget exited with code {r.ExitCode}";
+                return "";
+            }
             WingetReachable = true;
+            WingetError = null;
             return r.StdOut;
         }
-        catch { WingetReachable = false; return ""; }   // timed out / winget missing → treat as "nothing detected"
+        catch (TimeoutException ex) { WingetReachable = false; WingetError = ex.Message; return ""; }
+        catch (Exception ex) { WingetReachable = false; WingetError = ex.Message; return ""; }
     }
 }

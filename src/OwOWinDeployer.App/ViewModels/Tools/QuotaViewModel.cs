@@ -267,7 +267,7 @@ public sealed class QuotaViewModel : LocalizedObject
 
     private void Remove(QuotaAccountViewModel account)
     {
-        if (Dialogs.Show(Localizer.Format("quota.removeConfirm", account.Name), Localizer.T("quota.remove"), MessageBoxButton.YesNo, MessageBoxImage.Question, Localizer.T("quota.remove")) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("quota.removeConfirm", account.Name), Localizer.T("quota.remove"), Localizer.T("quota.remove"))) return;
         Accounts.Remove(account);
         Save();
         AuditLog.Action($"AI 额度：移除账号 {account.ProviderName}");

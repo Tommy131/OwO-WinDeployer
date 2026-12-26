@@ -15,12 +15,7 @@ public sealed class HostsNotes
     public HostsNotes(string path)
     {
         _path = path;
-        try
-        {
-            if (!File.Exists(path)) return;
-            foreach (var (key, note) in JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? new()) _notes[key] = note;
-        }
-        catch { /* unreadable: the mappings still work without notes */ }
+        foreach (var (key, note) in DataFile.Read<Dictionary<string, string>>(path) ?? new()) _notes[key] = note;
     }
 
     /// <summary>Give the entries their notes. One that the file itself still carries is newer and wins.</summary>
@@ -40,12 +35,7 @@ public sealed class HostsNotes
             if (entry.Note.Trim().Length > 0) _notes[Key(entry)] = entry.Note.Trim();
             else _notes.Remove(Key(entry));
         if (before.Count == _notes.Count && before.All(n => _notes.TryGetValue(n.Key, out var note) && note == n.Value)) return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(_notes, Options));
-        }
-        catch { /* a note is a convenience */ }
+        DataFile.Write(_path, _notes, Options);
     }
 
     private static string Key(HostsEntry entry) => entry.Address.Trim() + " " + entry.Host.Trim();

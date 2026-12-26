@@ -66,8 +66,9 @@
   "install.saveProfile.done": "已保存方案「{0}」（{1} 项）。以后在「快速勾选」里可直接套用。",
   "install.saveProfile.fail": "保存方案失败：{0}",
   "install.report.title": "部署报告",
-  "install.report.prompt": "本次部署报告已生成：\n{0}\n\n是否现在打开？",
   "install.report.failOpen": "无法打开报告：{0}",
+  "install.report.ready": "这次部署的报告已经写好。",
+  "install.report.open": "查看报告",
   "install.pathSet": "已为 {0} 个软件设置安装位置：{1}",
   "install.refreshTip": "重新检测本机软件安装状态与可用更新",
   "install.restore": "恢复上次勾选",
@@ -90,5 +91,14 @@
   "install.releaseAvailTip": "有新的发布版 {0}",
   "install.updateAvailTip": "有可用更新",
   "install.updateSelected": "更新选中 ({0})",
-  "install.updateSelectedTip": "只更新勾选的软件"
+  "install.updateSelectedTip": "只更新勾选的软件",
+  "install.selectNone": "全不选",
+  "install.hiddenSearchMatches": "还有 {0} 个匹配项在更高的使用场景里。",
+  "install.peekSearchOnce": "只看这一次",
+  "install.profileHiddenTitle": "方案包含隐藏项",
+  "install.profileHiddenBody": "这个方案里还有 {0} 个软件在更高的使用场景里。要一并勾选吗？",
+  "install.retryDetect": "重试",
+  "install.startConfirmTitle": "开始安装",
+  "install.startConfirmBody": "将要安装以下 {0} 项：\n{1}\n\n已安装的会自动跳过。继续吗？",
+  "install.wingetUnavailable": "暂时查不到部分软件的安装状态（{0}）。请勿据此重复安装。"
 }

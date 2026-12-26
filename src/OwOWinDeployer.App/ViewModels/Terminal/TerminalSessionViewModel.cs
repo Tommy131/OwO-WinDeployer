@@ -29,6 +29,8 @@ public sealed class TerminalSessionViewModel : ObservableObject, IDisposable
 
     /// <summary>Raised when a fresh PTY/screen is (re)started, so the host re-binds its surface if active.</summary>
     public event Action? Reset;
+    /// <summary>Raised when an action (such as Clear) wants keyboard focus returned to the terminal input.</summary>
+    public event Action? FocusRequested;
 
     public TerminalSessionViewModel(ShellInfo shell, string workingDir, string title, string colorHex)
     {
@@ -36,8 +38,22 @@ public sealed class TerminalSessionViewModel : ObservableObject, IDisposable
         WorkingDir = workingDir;
         _title = title;
         _colorHex = colorHex;
-        ClearCommand = new RelayCommand(_ => Screen.Clear());
-        RestartCommand = new RelayCommand(_ => Restart());
+        ClearCommand = new RelayCommand(_ =>
+        {
+            Screen.Clear();
+            if (IsRunning) _pty?.Write("\r");
+            FocusRequested?.Invoke();
+        });
+        RestartCommand = new RelayCommand(_ =>
+        {
+            if (IsRunning && !Dialogs.ConfirmDanger(
+                    Localizer.Format("term.restartConfirmBody", Title),
+                    Localizer.T("term.restartConfirmTitle"),
+                    Localizer.T("term.restart")))
+                return;
+            Restart();
+            FocusRequested?.Invoke();
+        });
     }
 
     private string _title;
@@ -67,6 +83,7 @@ public sealed class TerminalSessionViewModel : ObservableObject, IDisposable
     public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
 
     public bool Supported => PtySession.IsSupported;
+    public bool IsRunning => _started && _pty is { HasExited: false };
 
     private string _status = Localizer.T("term.status.notStarted");
     public string Status { get => _status; private set => Set(ref _status, value); }

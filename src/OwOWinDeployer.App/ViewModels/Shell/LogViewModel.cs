@@ -32,8 +32,7 @@ public sealed class LogViewModel : LocalizedObject
 
     private void ClearWithConfirm()
     {
-        if (Dialogs.Show(Localizer.T("log.clear.confirmBody"), Localizer.T("log.clear.confirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!Dialogs.ConfirmDanger(Localizer.T("log.clear.confirmBody"), Localizer.T("log.clear.confirmTitle"), Localizer.T("log.clear"))) return;
         AuditLog.Clear();
         Refresh();
     }

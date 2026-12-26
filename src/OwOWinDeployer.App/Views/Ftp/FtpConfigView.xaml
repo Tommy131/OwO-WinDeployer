@@ -49,6 +49,8 @@
               <StackPanel Margin="0,0,16,8">
                 <TextBlock Text="{DynamicResource S.ftp.config.controlPort}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                 <TextBox Style="{StaticResource NumBox}" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="{Binding PortError}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource FailFg}" Margin="0,3,0,0"
+                           Visibility="{Binding HasPortError, Converter={StaticResource BoolToVis}}" />
               </StackPanel>
               <StackPanel Margin="0,0,0,8">
                 <TextBlock Text="{DynamicResource S.ftp.config.listenAddress}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -85,6 +87,8 @@
               <TextBlock Text="{DynamicResource S.ftp.config.pasvExternalIp}" Style="{StaticResource FieldLabel}" Margin="14,0,10,0" />
               <TextBox Width="150" Padding="8,5" b:InputFilter.Mode="ipv4" Text="{Binding PassiveExternalIp, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
+            <TextBlock Text="{Binding PassiveError}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource FailFg}" Margin="0,4,0,0"
+                       Visibility="{Binding HasPassiveError, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="{DynamicResource S.ftp.config.pasvHint}"
                        FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextTertiary}" Margin="0,8,0,0" TextWrapping="Wrap" />
           </StackPanel>
@@ -107,6 +111,9 @@
                            Visibility="{Binding IsTlsImplicit, Converter={StaticResource BoolToVis}}" />
                 <TextBox Width="80" Padding="8,5" b:InputFilter.Mode="digits" Text="{Binding ImplicitPort, UpdateSourceTrigger=PropertyChanged}"
                          Visibility="{Binding IsTlsImplicit, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding ImplicitPortError}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource FailFg}"
+                           VerticalAlignment="Center" Margin="8,0,0,0"
+                           Visibility="{Binding HasImplicitPortError, Converter={StaticResource BoolToVis}}" />
               </StackPanel>
 
               <TextBlock Text="{DynamicResource S.ftp.config.cert}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -136,6 +143,8 @@
             <StackPanel Visibility="{Binding AllowAnonymous, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
               <TextBlock Text="{DynamicResource S.ftp.config.anonHome}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
               <TextBox Padding="8,5" Text="{Binding AnonymousHome, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Text="{Binding AnonHomeError}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource FailFg}" Margin="0,3,0,0"
+                         Visibility="{Binding HasAnonHomeError, Converter={StaticResource BoolToVis}}" />
               <CheckBox Content="{DynamicResource S.ftp.config.anonAllowUpload}" IsChecked="{Binding AnonAllowUpload}" Margin="0,8,0,0" />
             </StackPanel>
           </StackPanel>
