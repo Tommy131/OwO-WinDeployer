@@ -247,7 +247,7 @@ public class PetCareTests
     }
 
     // ── ups and downs ────────────────────────────────────────────────────────
-    private static readonly BondCause[] Annoying = { BondCause.Poked, BondCause.Overpoked, BondCause.Grabbed, BondCause.Overstroked, BondCause.Sick, BondCause.Pestered };
+    private static readonly BondCause[] Annoying = { BondCause.Poked, BondCause.Overpoked, BondCause.Grabbed, BondCause.Overstroked, BondCause.Sick, BondCause.Pestered, BondCause.Woken };
 
     [Fact]
     public void PlayingBringsCloser_AndAnnoyingCosts_WithACauseForEachChange()

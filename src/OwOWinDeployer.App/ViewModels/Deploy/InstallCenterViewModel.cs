@@ -44,6 +44,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             {
                 i.Hidden = !UsageLevels.Shows(_level, i.Model);
                 ApplyTick(i);
+                i.RefreshMethod();
             }
             g.RaiseCount();
         }
@@ -393,6 +394,11 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     /// app installs into a distinct directory (D:\Tools\System\GPU-Z, …\CPU-Z) instead of sharing the root.</summary>
     public void SetPathForSelected(string baseDir)
     {
+        if (HasSelection && PathCheck.Folder(baseDir) is var problem && problem != PathProblem.None)
+        {
+            PathNote = Localizer.Format("path.notSet", baseDir, PathCheck.Describe(problem));
+            return;
+        }
         var n = 0;
         foreach (var g in Groups)
             foreach (var i in g.Items)

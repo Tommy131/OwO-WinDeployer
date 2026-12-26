@@ -10,6 +10,7 @@ using Xunit;
 namespace OwOWinDeployer.App.Tests;
 
 /// <summary>Everything here works on a registry key and a folder of its own, and runs none of the repairs.</summary>
+[Collection("Language")]
 public sealed class SystemPagesTests : IDisposable
 {
     private readonly string _key = @"Software\OwOWinDeployerTests\" + Guid.NewGuid().ToString("N");

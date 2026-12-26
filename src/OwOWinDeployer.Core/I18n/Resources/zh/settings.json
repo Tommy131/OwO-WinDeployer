@@ -97,7 +97,7 @@
   "settings.tempmon.note": "阈值可设 40–110°C。部分硬盘和 AMD 处理器需要以管理员身份运行才能读取。",
   "settings.paths.title": "路径变量",
   "settings.paths.desc": "便携软件的安装位置，下次启动生效。",
-  "settings.paths.devRoot": "DevRoot（git/Flutter 等）",
+  "settings.paths.devRoot": "开发工具文件夹（git、Flutter 等）",
   "settings.paths.toolsDir": "工具文件夹（ToolsDir）",
   "settings.paths.downloadDir": "下载文件夹（DownloadDir）",
   "settings.repo.title": "仓库与下载",

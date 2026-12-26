@@ -9,11 +9,23 @@
         <TextBlock Text="{DynamicResource S.settings.paths.desc}" FontSize="12"
                    Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,10" />
         <TextBlock Text="{DynamicResource S.settings.paths.devRoot}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.devRoot}" Text="{Binding DevRoot, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
+        <DockPanel Margin="0,3,0,10">
+          <Button DockPanel.Dock="Right" Content="{DynamicResource S.path.browse}" Style="{StaticResource MiniButton}" Margin="8,0,0,0"
+                  Command="{Binding BrowseFolderCommand}" CommandParameter="DevRoot" />
+          <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.devRoot}" Text="{Binding DevRoot, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" />
+        </DockPanel>
         <TextBlock Text="{DynamicResource S.settings.paths.toolsDir}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.toolsDir}" Text="{Binding ToolsDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,10" />
+        <DockPanel Margin="0,3,0,10">
+          <Button DockPanel.Dock="Right" Content="{DynamicResource S.path.browse}" Style="{StaticResource MiniButton}" Margin="8,0,0,0"
+                  Command="{Binding BrowseFolderCommand}" CommandParameter="ToolsDir" />
+          <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.toolsDir}" Text="{Binding ToolsDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" />
+        </DockPanel>
         <TextBlock Text="{DynamicResource S.settings.paths.downloadDir}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-        <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.downloadDir}" Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,0,0" />
+        <DockPanel Margin="0,3,0,0">
+          <Button DockPanel.Dock="Right" Content="{DynamicResource S.path.browse}" Style="{StaticResource MiniButton}" Margin="8,0,0,0"
+                  Command="{Binding BrowseFolderCommand}" CommandParameter="DownloadDir" />
+          <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.downloadDir}" Text="{Binding DownloadDir, UpdateSourceTrigger=PropertyChanged}" Height="34" VerticalContentAlignment="Center" Padding="8,0" />
+        </DockPanel>
       </StackPanel>
     </Border>
 
@@ -28,8 +40,17 @@
     </Border>
 
     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-      <Button Content="{DynamicResource S.settings.save}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
-      <TextBlock Text="{Binding Note}" Foreground="{DynamicResource OkFg}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" />
+      <Button Content="{DynamicResource S.settings.save}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" VerticalAlignment="Top" />
+      <TextBlock Text="{Binding Note}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" MaxWidth="480">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding NoteIsProblem}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
     </StackPanel>
 
     <Border Style="{StaticResource Card}" Padding="16" Margin="0,18,0,0">

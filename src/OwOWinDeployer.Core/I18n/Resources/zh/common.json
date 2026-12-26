@@ -42,5 +42,16 @@
   "common.labelled": "{0}：{1}",
   "common.paren": "{0}（{1}）",
   "common.listSep": "；",
-  "common.nameSep": "、"
+  "common.nameSep": "、",
+  "path.browse": "浏览…",
+  "path.browse.title": "选择文件夹",
+  "path.notAbsolute": "请填写完整路径，例如 D:\\Tools。",
+  "path.invalid": "路径里有 Windows 不允许的字符。",
+  "path.noDrive": "这个盘不存在。",
+  "path.isFile": "这里是一个文件，不能当文件夹用。",
+  "path.notWritable": "没有写入权限。",
+  "path.unreachable": "现在访问不到这个位置。",
+  "path.notSaved": "“{0}”没有保存：{1}",
+  "path.restSaved": "其他设置已保存。",
+  "path.notSet": "没有把安装路径设为 {0}：{1}"
 }

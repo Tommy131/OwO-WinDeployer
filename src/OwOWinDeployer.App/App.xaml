@@ -155,6 +155,11 @@
         </Style.Triggers>
       </Style>
 
+      <!-- A list is not a control either; moving the focus into a page must not put a frame around one. -->
+      <Style TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+      </Style>
+
       <!-- A page that scrolls is not a control: no stop for Tab, and no frame around the whole page. -->
       <Style TargetType="ScrollViewer">
         <Setter Property="IsTabStop" Value="False" />

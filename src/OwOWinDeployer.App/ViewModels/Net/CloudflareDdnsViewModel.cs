@@ -207,7 +207,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         else
         {
             TokenOk = false;
-            TokenStatus = InvalidHint(v.Error ?? v.Status);
+            TokenStatus = InvalidHint(v.Error ?? v.Status, token, _useGlobalKey);
             AuditLog.Action("Cloudflare 凭证验证：无效 — " + (v.Error ?? v.Status));
         }
     }
@@ -215,18 +215,21 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     /// <summary>Turn Cloudflare's terse failure into an actionable hint. #1000 = credential reached Cloudflare
     /// well-formed but was rejected (wrong value / type); #6003 = a header is malformed (usually a token sent
     /// as a Global API Key, or vice-versa).</summary>
-    private string InvalidHint(string error)
+    internal static string InvalidHint(string error, string credential, bool globalKey)
     {
         var msg = Localizer.Format("cloud.token.invalidFail", error);
         if (error.Contains("6003") || error.Contains("Invalid request headers", StringComparison.OrdinalIgnoreCase)
             || error.Contains("Invalid format", StringComparison.OrdinalIgnoreCase))
-            msg += Localizer.T("cloud.token.invalidHint6003");
+            // Another mode only helps when the value has the shape of the other kind (a Global API Key is 37 hex digits).
+            msg += Localizer.T(LooksLikeGlobalKey(credential) == globalKey ? "cloud.token.invalidHintFormat" : "cloud.token.invalidHint6003");
         else if (error.Contains("1000") || error.Contains("Invalid API Token", StringComparison.OrdinalIgnoreCase))
             msg += Localizer.T("cloud.token.invalidHint1000");
         else if (error.Contains("9103") || error.Contains("Unknown X-Auth", StringComparison.OrdinalIgnoreCase))
             msg += Localizer.T("cloud.token.invalidHint9103");
         return msg;
     }
+
+    private static bool LooksLikeGlobalKey(string value) => value.Length == 37 && value.All(char.IsAsciiHexDigit);
 
     // ── zones / records ────────────────────────────────────────────────────────────
     private bool _busy;

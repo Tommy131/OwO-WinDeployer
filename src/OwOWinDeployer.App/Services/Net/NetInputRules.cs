@@ -60,7 +60,7 @@ public static partial class NetInputRules
     {
         var v = (value ?? "").Trim();
         if (v.Length == 0) return Core.I18n.Localizer.T("nettools.err.portListEmpty");
-        foreach (var raw in v.Split(','))
+        foreach (var raw in SplitPorts(v))
         {
             var part = raw.Trim();
             if (part.Length == 0) return Core.I18n.Localizer.T("nettools.err.portListFormat");
@@ -73,9 +73,14 @@ public static partial class NetInputRules
         return null;
     }
 
+    /// <summary>Commas, semicolons (Chinese ones too) or spaces separate the items; "80 - 90" stays one range.</summary>
+    private static string[] SplitPorts(string value)
+        => System.Text.RegularExpressions.Regex.Split(System.Text.RegularExpressions.Regex.Replace(value, @"\s*-\s*", "-"),
+            @"\s*[,\uFF0C;\uFF1B\u3001]\s*|\s+");
+
     /// <summary>Expand a validated port list into its distinct ports in ascending order.</summary>
     public static List<int> ParsePortList(string value)
-        => value.Split(',').Select(p => p.Split('-').Select(int.Parse).ToArray())
+        => SplitPorts(value.Trim()).Select(p => p.Split('-').Select(int.Parse).ToArray())
             .SelectMany(ends => Enumerable.Range(ends[0], ends[^1] - ends[0] + 1)).Distinct().Order().ToList();
 
     /// <summary>Site URL must parse, have an http/https scheme and a non-empty host.</summary>

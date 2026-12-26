@@ -54,6 +54,8 @@
   "hosts.confirm.deleteGroup": "Die Gruppe „{0}“ und ihre {1} Zuordnungen löschen?",
   "hosts.confirm.reload": "Die ungeschriebenen Änderungen verwerfen und die hosts-Datei neu laden?",
   "hosts.status.written": "hosts-Datei geschrieben und eine Sicherung behalten.",
+  "hosts.status.writtenFlushed": "Die Hosts-Datei ist geschrieben (Sicherung angelegt) und der DNS-Cache geleert.",
+  "hosts.status.writtenFlushFailed": "Die Hosts-Datei ist geschrieben (Sicherung angelegt), aber der DNS-Cache wurde nicht geleert; starte den Browser oder den PC neu.",
   "hosts.status.unchanged": "Die hosts-Datei ist bereits aktuell.",
   "hosts.status.failed": "Schreiben fehlgeschlagen: {0}",
   "hosts.status.flushed": "DNS-Cache geleert.",

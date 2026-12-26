@@ -54,6 +54,8 @@
   "hosts.confirm.deleteGroup": "删除分组“{0}”及其 {1} 条映射？",
   "hosts.confirm.reload": "放弃还没写入的更改，重新读取 hosts 文件？",
   "hosts.status.written": "已写入系统 hosts，并保留了备份。",
+  "hosts.status.writtenFlushed": "已写入系统 hosts（保留了备份），并刷新了 DNS 缓存。",
+  "hosts.status.writtenFlushFailed": "已写入系统 hosts（保留了备份），但没能刷新 DNS 缓存，重启浏览器或电脑后生效。",
   "hosts.status.unchanged": "系统 hosts 已是最新，没有改动。",
   "hosts.status.failed": "写入失败：{0}",
   "hosts.status.flushed": "已刷新 DNS 缓存。",

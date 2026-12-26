@@ -6,6 +6,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public class QuotaWatchTests
 {
     private static readonly DateTime Now = new(2026, 12, 23, 22, 0, 0);

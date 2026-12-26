@@ -30,7 +30,7 @@
       <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="{DynamicResource S.install.ctx.restart}" Style="{StaticResource ThemedMenuItem}"
-              Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}"
+              Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVis}}"
               Command="{Binding PlacementTarget.Tag.RestartCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
               CommandParameter="{Binding}">
       <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>

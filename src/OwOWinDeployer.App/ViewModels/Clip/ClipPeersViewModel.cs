@@ -160,9 +160,14 @@ public sealed class ClipPeersViewModel : LocalizedObject
         if (!Running) { Dialogs.Show(Localizer.T("clip.peers.startFirst"), Localizer.T("clip.page.title"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var ip = ManualIp.Trim();
         if (!IPAddress.TryParse(ip, out _)) { Dialogs.Show(Localizer.T("clip.peers.manualBadIp"), Localizer.T("clip.peers.manualConnect"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (IsThisComputer(ip, LocalIPv4())) { Dialogs.Show(Localizer.T("clip.peers.manualSelf"), Localizer.T("clip.peers.manualConnect"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         if (!int.TryParse(ManualPort.Trim(), out var port) || port is < 1 or > 65535) port = _manager.Config.Port;
         Invite(new ClipPeer { InstanceId = "", DeviceName = ip, Address = ip, Port = port });
     }
+
+    internal static bool IsThisComputer(string ip, IEnumerable<string> ownAddresses)
+        => IPAddress.TryParse(ip, out var address)
+           && (IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) || ownAddresses.Contains(address.ToString()));
 
     // ── invite ───────────────────────────────────────────────────────────────────────────────────────
     private async void Invite(ClipPeer peer)

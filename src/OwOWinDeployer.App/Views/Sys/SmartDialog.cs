@@ -75,7 +75,7 @@ public sealed class SmartDialog : Window
         _body.Children.Add(Row(Localizer.T("sysov.smart.model"), s.Model ?? s.Friendly));
         _body.Children.Add(SerialRow(s));
         _body.Children.Add(Row(Localizer.T("sysov.smart.capacity"), s.SizeBytes > 0 ? Gb(s.SizeBytes) : unknown));
-        _body.Children.Add(Row(Localizer.T("sysov.smart.health"), s.Health ?? unknown, healthy: string.Equals(s.Health, "Healthy", StringComparison.OrdinalIgnoreCase)));
+        _body.Children.Add(Row(Localizer.T("sysov.smart.health"), DiskHealth.Text(s.Health), healthy: string.Equals(s.Health, "Healthy", StringComparison.OrdinalIgnoreCase)));
         _body.Children.Add(Row(Localizer.T("sysov.smart.mediaBus"), $"{s.Media ?? unknown} · {s.Bus ?? unknown}"));
         _body.Children.Add(Row(Localizer.T("sysov.smart.temperature"), s.Temperature is int t ? $"{t} °C" : na));
         _body.Children.Add(Row(Localizer.T("sysov.smart.poh"), s.PowerOnHours is long h ? Localizer.Format("sysov.smart.poh.value", h, h / 24) : na));

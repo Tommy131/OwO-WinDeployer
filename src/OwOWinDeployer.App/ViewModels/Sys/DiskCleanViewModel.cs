@@ -290,8 +290,10 @@ public sealed class DiskCleanViewModel : LocalizedObject
         IsBusy = true;
         try
         {
-            return await BusyDialog.RunAsync(Application.Current.MainWindow, Localizer.T("clean.busy.title"),
+            var result = await BusyDialog.RunAsync(Application.Current.MainWindow, Localizer.T("clean.busy.title"),
                 Localizer.Format("clean.busy.body", count), () => Task.Run(work));
+            AppEvents.Report(AppEvent.DiskCleaned);
+            return result;
         }
         catch (Exception e)
         {

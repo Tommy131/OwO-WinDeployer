@@ -15,16 +15,16 @@
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+    <DockPanel Grid.Row="1" Margin="0,12,0,0">
       <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}" />
       <Button Content="{DynamicResource S.sysov.exportInventory}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding ExportInventoryCommand}" />
       <Button Content="{DynamicResource S.sysov.adminRun}" Style="{StaticResource WarnButton}" Margin="8,0,0,0"
               Command="{Binding RelaunchAdminCommand}"
               Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}"
               ToolTip="{DynamicResource S.sysov.adminRun.tip}" />
-      <TextBlock Text="{Binding InventoryNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                 VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
-    </StackPanel>
+      <b:PathTextBlock Path="{Binding InventoryNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
+                       VerticalAlignment="Center" Margin="14,0,0,0" />
+    </DockPanel>
 
     <!-- Margin right -24 / Padding right 24: scrollbar sits flush at the page's outer edge while content stays put. -->
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,14,-24,0" Padding="0,0,24,0">

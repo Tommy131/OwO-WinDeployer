@@ -183,7 +183,7 @@ public sealed class CloudflareRecordDialog : Window
     private static TextBox Input() => new()
     {
         FontSize = 13.5, Height = 32, Padding = new Thickness(8, 5, 8, 5),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         VerticalContentAlignment = VerticalAlignment.Center,
     };
 

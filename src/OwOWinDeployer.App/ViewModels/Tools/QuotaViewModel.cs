@@ -243,6 +243,7 @@ public sealed class QuotaViewModel : LocalizedObject
         Accounts.Add(account);
         if (!Save()) { Accounts.Remove(account); return; }
         AuditLog.Action($"AI 额度：添加账号 {account.ProviderName}");
+        AppEvents.Report(AppEvent.QuotaSetUp);
         CloseForm();
         _ = account.RefreshAsync();
     }

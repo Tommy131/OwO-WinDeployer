@@ -108,6 +108,16 @@
       "en": ["I’m already asleep. What are you so busy with?", "It’s {time}. Who’ll open my can tomorrow?", "Did your boss pay in cans? No? Then sleep", "Your keys are loud… I’m not worried. Go to bed"],
       "de": ["Ich schlafe schon. Was treibst du da noch?", "Es ist {time}. Wer macht mir morgen die Dose auf?", "Zahlt dein Chef in Dosen? Nein? Dann schlaf", "Deine Tasten nerven… ich sorge mich nicht. Schlaf"]
     },
+    "gotobed": {
+      "zh": ["本喵准你退下了：{time}，睡觉。", "你敲键盘吵到我了。去睡。"],
+      "en": ["You are dismissed. It’s {time}: bed.", "Your typing disturbs me. Go to sleep."],
+      "de": ["Du darfst dich zurückziehen. Es ist {time}: Bett.", "Dein Tippen stört mich. Geh schlafen."]
+    },
+    "woken": {
+      "zh": ["放肆。", "敢摇本喵？记你一笔。"],
+      "en": ["How dare you.", "You shake a cat? That goes on your record."],
+      "de": ["Was erlaubst du dir.", "Eine Katze schütteln? Das merke ich mir."]
+    },
     "caps": {
       "zh": ["吼什么吼，我听得见", "大写锁定开着，笨"],
       "en": ["Why shout? I can hear you", "Caps Lock is on, silly"],
@@ -315,9 +325,18 @@
     "days": { "zh": "第 {0} 天。我才没有数。是日历自己掉在我面前的。",
       "en": "Day {0}. I have not been counting. The calendar fell in front of me by itself.",
       "de": "Tag {0}. Ich habe nicht gezählt. Der Kalender fiel mir von selbst vor die Pfoten." },
+    "dream": { "zh": "本喵屈尊记录一个梦：{0}。",
+      "en": "I deign to record a dream: {0}.",
+      "de": "Ich geruhe, einen Traum zu notieren: {0}." },
+    "outing": { "zh": "巡视领地完毕：{0}。仆人知道一下即可。",
+      "en": "Territory inspected: {0}. The servant may take note.",
+      "de": "Revier inspiziert: {0}. Das Personal darf es wissen." },
     "levelUp": { "zh": "{0} 级。仆人表现尚可，本喵批准你再靠近一点点。",
       "en": "Level {0}. The servant has done acceptably. You may come a tiny bit closer.",
       "de": "Stufe {0}. Der Diener macht sich. Er darf ein winziges Stück näher kommen." },
+    "woken": { "zh": "睡得好好的，被两脚兽摇醒。暂时不打算原谅。",
+      "en": "I was sleeping perfectly when the human shook me. Forgiveness is not planned.",
+      "de": "Ich schlief vorzüglich, bis der Mensch mich schüttelte. Vergebung ist nicht geplant." },
     "thoughtHungry": { "zh": "碗是空的。我坐在碗旁边，坐得很端正。希望有人能看懂。",
       "en": "The bowl is empty. I sit beside it, very upright. I trust somebody will understand.",
       "de": "Der Napf ist leer. Ich sitze daneben, sehr aufrecht. Hoffentlich versteht das jemand." },

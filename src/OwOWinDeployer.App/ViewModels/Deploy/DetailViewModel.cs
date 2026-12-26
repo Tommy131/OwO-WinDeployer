@@ -64,7 +64,7 @@ public sealed class DetailViewModel : LocalizedObject
         EnvVarsCommand = new RelayCommand(_ => EnvVarsRequested?.Invoke());
 
         var ins = item.Model.Install;
-        Source = ins.Method switch
+        Source = !ShowPackageId ? AppItemViewModel.MethodText(ins.Method, UsageLevel.Basic) : ins.Method switch
         {
             "winget" => "winget",
             "winget-bundle" => Localizer.T("detail.source.wingetBundle"),
@@ -146,9 +146,9 @@ public sealed class DetailViewModel : LocalizedObject
     public bool ShowUpdate => Item.CanUpdate && !ShowDowngrade;
     public bool CanUninstall => Item.IsInstalled && Item.Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
     public bool HasMoreActions => ShowDowngrade || CanUninstall;
-    public bool CanLaunch => Item.IsInstalled;
+    public bool CanLaunch => Item.CanLaunch;
     public bool CanStop => Item.IsInstalled && _isRunningProc;   // hide 结束进程 when not running
-    public bool CanRestart => Item.IsInstalled;
+    public bool CanRestart => Item.CanLaunch;
 
     private bool _isRunningProc;
     public bool IsRunningProc
@@ -181,6 +181,8 @@ public sealed class DetailViewModel : LocalizedObject
     private void OnRunWatch(object? sender, EventArgs e) => _ = CheckRunningAsync();
 
     public string Source { get; }
+    /// <summary>The package id means nothing in everyday use.</summary>
+    public bool ShowPackageId => UsageLevels.Parse(SettingsStore.Load().UsageLevel) is > UsageLevel.Basic;
     public string PackageId { get; }
 
     public bool CanChooseVersion { get; }
@@ -239,10 +241,29 @@ public sealed class DetailViewModel : LocalizedObject
         set
         {
             if (!Set(ref _installPath, value)) return;
-            Item.Model.InstallPathOverride =
-                string.IsNullOrWhiteSpace(value) || value == _defaultPath ? null : value.Trim();
+            var path = PathCheck.Clean(value);
+            Item.Model.InstallPathOverride = path.Length == 0 || path == _defaultPath ? null : path;
+            _ = CheckInstallPathAsync();
         }
     }
+
+    private string _installPathProblem = "";
+    /// <summary>Why the chosen folder cannot be installed into; empty when nothing speaks against it.</summary>
+    public string InstallPathProblem { get => _installPathProblem; private set => Set(ref _installPathProblem, value); }
+
+    internal async Task CheckInstallPathAsync()
+    {
+        var chosen = Item.Model.InstallPathOverride;
+        var problem = chosen == null ? PathProblem.None : await PathCheck.FolderAsync(_resolver.Resolve(chosen));
+        if (chosen != Item.Model.InstallPathOverride) return;   // typed on in the meantime
+        InstallPathProblem = problem == PathProblem.None ? "" : PathCheck.Describe(problem);
+    }
+
+    public RelayCommand BrowseInstallPathCommand => new(_ =>
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("detail.installPath") };
+        if (dialog.ShowDialog() == true) InstallPath = dialog.FolderName;
+    });
 
     private string _installLocation;
     public string InstallLocation

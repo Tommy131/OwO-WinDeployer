@@ -103,23 +103,30 @@ public class SkinTests
         }
     }
 
-    /// <summary>Values of the classic look that fall short and stay until the owner decides (roadmap #65):
-    /// the outline of fields, which shows where one is. The ratios are the measured ones, so that a change is noticed.</summary>
-    private static readonly (string Front, string Back, double Light, double Dark)[] ClassicExceptions =
-    {
-        ("FieldEdge", "CardBg", 1.46, 1.61),
-        ("FieldEdge", "PageBg", 1.34, 1.87),
-    };
-
     [Theory, MemberData(nameof(ClassicPairs))]
     public void Classic_IsReadable(string front, string back, double atLeast)
     {
-        var exception = ClassicExceptions.FirstOrDefault(e => e.Front == front && e.Back == back);
         foreach (var dark in new[] { false, true })
         {
             var ratio = Contrast(OfClassic(front, dark), OfClassic(back, dark));
-            if (exception.Front != null) Assert.Equal(dark ? exception.Dark : exception.Light, ratio, 2);
-            else Assert.True(ratio >= atLeast, $"Classic {front} on {back}, dark={dark}: {ratio:0.00}");
+            Assert.True(ratio >= atLeast, $"Classic {front} on {back}, dark={dark}: {ratio:0.00}");
+        }
+    }
+
+    /// <summary>A field shows where it is by its outline, so it takes the outline that is checked for contrast above.</summary>
+    [Fact]
+    public void Fields_UseTheFieldOutline()
+    {
+        var field = new Regex("<(?:TextBox|PasswordBox|ComboBox)\\b[^>]*DynamicResource BorderStrong|new (?:TextBox|PasswordBox|ComboBox)\\s*(?:\\(\\))?\\s*\\{[^{}]*\"BorderStrong");
+        var wrong = SourceTree.Files(SourceTree.App, "*.xaml").Concat(SourceTree.Files(SourceTree.App, "*.cs"))
+            .Where(f => field.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName);
+        Assert.Empty(wrong);
+
+        foreach (var skin in new[] { "Classic", "Clear" })
+        {
+            var text = File.ReadAllText(Path.Combine(SourceTree.App, "Skins", skin + ".xaml"));
+            var box = text[text.IndexOf("x:Key=\"T.ComboBox\"", StringComparison.Ordinal)..];
+            Assert.Contains("FieldEdge", box[..box.IndexOf("<Popup", StringComparison.Ordinal)]);
         }
     }
 

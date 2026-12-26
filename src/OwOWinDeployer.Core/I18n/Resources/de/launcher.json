@@ -46,5 +46,14 @@
   "launcher.edit.hint.url": "Eine Webadresse, z. B. https://github.com (das https:// kann entfallen).",
   "launcher.edit.hint.command": "Auszuführender Befehl, z. B. npm run dev. Startet im Arbeitsordner oben.",
   "launcher.empty.title": "Noch leer",
-  "launcher.widget.windowTitle": "Schnellstart"
+  "launcher.widget.windowTitle": "Schnellstart",
+  "launcher.kind.folder": "Ordner",
+  "launcher.done.mark": "Erledigt",
+  "launcher.done.undo": "Nicht erledigt",
+  "launcher.missing": "Das Ziel wurde nicht gefunden; vielleicht wurde es verschoben oder gelöscht.",
+  "launcher.edit.missingAsk": "{0} wurde nicht gefunden. Trotzdem speichern?",
+  "launcher.edit.pick": "Installiertes Programm wählen (optional)",
+  "launcher.edit.pick.none": "Für {0} wurde keine Startdatei gefunden; wählen Sie sie über „Durchsuchen“.",
+  "launcher.edit.target.folder": "Ziel (Ordnerpfad)",
+  "launcher.edit.hint.folder": "Öffnet diesen Ordner im Explorer."
 }

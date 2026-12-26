@@ -41,7 +41,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
 
         _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); SpendTime(); };
+        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); SpendTime(); Dawn(); SendToBed(); };
         SpeedChip.MouseLeftButtonDown += (_, e) => { e.Handled = true; TypingTestRequested?.Invoke(); };
         MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
@@ -54,6 +54,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Buddy.NewSong = _ear.NewSong;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;
+        Buddy.Dream = () => _care.Dream(DateTime.UtcNow, Night()) is { } dream ? Localizer.Format("pets.dream.bubble", PetStatus.Phrase("dream", dream)) : null;
         Buddy.Feelings = () => _care.Feelings(Buddy.Design.Id, DateTime.UtcNow);
         Buddy.Bond = () => _care.Stage(Buddy.Design.Id);
         Buddy.Need = () => _care.Need;
@@ -136,6 +137,30 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Remind(now);
     }
 
+    /// <summary>The morning on which the night of this bedtime ends.</summary>
+    private static DateOnly Night()
+    {
+        var s = SettingsStore.Load();
+        return PetDreams.MorningOf(DateTime.Now, s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo);
+    }
+
+    private void Dawn()
+    {
+        if (_care.HasDreamt) _care.Dawn(DateTime.UtcNow, Bedtime.IsNow ? Night() : null);
+    }
+
+    /// <summary>Still at the computer well into the night. The one time the pet disturbs at bedtime, and only when asked to.</summary>
+    private void SendToBed()
+    {
+        var s = SettingsStore.Load();
+        var utc = DateTime.UtcNow;
+        if (!s.KeyWidgetBedtimeWake || !s.KeyWidgetShowPet || !NightWatch.NagDue(_care.Household.Nights, utc) || !Bedtime.IsNow || !UserPresence.MayDisturb || UserPresence.Idle > AtWork) return;
+        if (Buddy.Rouse(mayFly: s.KeyWidgetTrips)) _care.Nagged(utc);
+    }
+
+    public bool CanMuteTonight => SettingsStore.Load() is { KeyWidgetBedtimeWake: true, KeyWidgetShowPet: true } && Bedtime.IsNow && NightWatch.CanMute(_care.Household.Nights, DateTime.UtcNow);
+    public void MuteTonight() => _care.MuteNight(DateTime.UtcNow);
+
     private void OnFelt(BondCause cause)
     {
         var now = DateTime.UtcNow;
@@ -144,6 +169,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             case BondCause.Stroke: _care.Stroke(now, Today); break;
             case BondCause.Greet: _care.Greet(now, Today); break;
             case BondCause.Carry: _care.Carry(now, Today); break;
+            case BondCause.Woken: _care.Rouse(now, Today); break;
             default: _care.Annoy(cause, now, Today); break;
         }
     }
@@ -296,7 +322,15 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     {
         var s = SettingsStore.Load();
         _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), DesktopWindow.ScaleOf(this), () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
-        _trip.Landed += called => { _trip = null; Buddy.ComeHome(welcome: called); };
+        var left = DateTime.UtcNow;
+        // Only a trip that ends at the desk counts: an aborted one and the farewell never land, and the one at bedtime is no outing.
+        _trip.Landed += called =>
+        {
+            _trip = null;
+            if (where == Trip.Rouse) { Buddy.BackToBed(); return; }
+            var news = _care.Outing(DateTime.UtcNow - left, DateTime.UtcNow, Today);
+            Buddy.ComeHome(welcome: called, news == null ? null : PetStatus.Phrase("outing", news));
+        };
         _trip.Show();
     }
 

@@ -105,6 +105,16 @@
       "en": ["The night is deep. Who are you waiting for?", "{time}. Even the stars are yawning. And you?", "Could this page wait for tomorrow?", "Chirp… your dreams are waiting for you…"],
       "de": ["Die Nacht ist tief. Auf wen wartest du?", "{time}. Sogar die Sterne gähnen. Und du?", "Darf diese Seite bis morgen warten?", "Piep… deine Träume warten auf dich…"]
     },
+    "gotobed": {
+      "zh": ["月亮都困了……{time} 了，睡吧。", "把没写完的留给明天，好吗？"],
+      "en": ["Even the moon is drowsy… it’s {time}. Sleep.", "Leave the unfinished lines for tomorrow, will you?"],
+      "de": ["Selbst der Mond ist müde … es ist {time}. Schlaf.", "Lass die offenen Zeilen für morgen, ja?"]
+    },
+    "woken": {
+      "zh": ["我的梦……碎了一地。", "轻一点嘛……我会怕的。"],
+      "en": ["My dream… in pieces all over the floor.", "Gently, please… that frightens me."],
+      "de": ["Mein Traum … in Scherben am Boden.", "Bitte sanft … das macht mir Angst."]
+    },
     "caps": {
       "zh": ["字都变大了……有点吓人", "那个……大写锁定，好像开着"],
       "en": ["The letters got big… it’s a little scary", "Um… I think Caps Lock is on"],
@@ -312,9 +322,18 @@
     "days": { "zh": "{0} 天。{0} 片小小的羽毛，都落在同一张桌上。",
       "en": "{0} days. {0} little feathers, all on the same desk.",
       "de": "{0} Tage. {0} kleine Federn, alle auf demselben Tisch." },
+    "dream": { "zh": "轻轻记下一个梦：{0}。",
+      "en": "A dream, noted softly: {0}.",
+      "de": "Leise notiert, mein Traum: {0}." },
+    "outing": { "zh": "出去转了一圈。{0}。回来看见你，挺好。",
+      "en": "I went for a round. {0}. Good to see you again.",
+      "de": "Eine Runde gedreht. {0}. Schön, dich wiederzusehen." },
     "levelUp": { "zh": "{0} 级。像树又长了一圈，安静，却是真的。",
       "en": "Level {0}. Like a new ring in a tree: quiet, but real.",
       "de": "Stufe {0}. Wie ein neuer Jahresring: still, aber wahr." },
+    "woken": { "zh": "梦里正押着韵，忽然天摇地动。那句诗再也找不回来了。",
+      "en": "I was rhyming in a dream when the world shook. That line is gone for good.",
+      "de": "Ich reimte gerade im Traum, da bebte die Welt. Die Zeile ist für immer fort." },
     "thoughtHungry": { "zh": "肚子里空空的，像一页还没写的纸。",
       "en": "My belly is empty, like a page not yet written.",
       "de": "Mein Bauch ist leer, wie eine Seite, die noch keiner beschrieb." },

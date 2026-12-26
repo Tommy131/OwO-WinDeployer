@@ -25,7 +25,7 @@ public sealed class PetFigure : Canvas
     private readonly TextBlock[] _air = { InAir(), InAir(), InAir() };
 
     private PetDesign _design = null!;
-    private UIElement _feet = null!, _eyesOpen = null!, _eyesClosed = null!, _eyesHappy = null!, _eyesDizzy = null!, _eyesTight = null!, _brows = null!, _cheeks = null!, _headphones = null!, _sleepBubble = null!, _tear = null!, _sadBrows = null!, _usualMouth = null!, _sadMouth = null!, _nightcap = null!;
+    private UIElement _feet = null!, _eyesOpen = null!, _eyesClosed = null!, _eyesHappy = null!, _eyesDizzy = null!, _eyesTight = null!, _brows = null!, _tufts = null!, _cheeks = null!, _headphones = null!, _sleepBubble = null!, _tear = null!, _sadBrows = null!, _usualMouth = null!, _sadMouth = null!, _nightcap = null!;
     private readonly TranslateTransform _tearDown = new();
     private bool _showFeet;
 
@@ -47,6 +47,8 @@ public sealed class PetFigure : Canvas
     /// <summary>Wearing headphones.</summary>
     public bool Listening { get; set; }
     public bool WearsNightcap { get; set; }
+    /// <summary>Shaken awake: tufts stand up, and the nightcap sits askew.</summary>
+    public bool Ruffled { get; set; }
 
     public PetDesign Design
     {
@@ -100,6 +102,7 @@ public sealed class PetFigure : Canvas
         Add(_sadMouth = Layer(PetPart.MouthSad));
         Add(Layer(PetPart.Front));
         Add(_headphones = Headphones());
+        Add(_tufts = Tufts());
         Add(_nightcap = Nightcap());
         // From the outer corner of the left eye, down the cheek.
         var corner = new Point(d.LeftEye.X - d.EyeSize * 0.22, d.LeftEye.Y + d.EyeSize * 0.42);
@@ -165,6 +168,12 @@ public sealed class PetFigure : Canvas
                     Piece("M 54,14 A 8.5,8.5 0 1 1 71,14 A 8.5,8.5 0 1 1 54,14 Z", Wool, Cap, 1.5),
                 },
             };
+        }
+        UIElement Tufts()
+        {
+            var strands = Geometry.Parse("M -24,8 L -35,-8 L -20,2 M -12,3 L -13,-17 L -4,1").Clone();
+            strands.Transform = new TranslateTransform(CenterX - 14, d.HeadTop);
+            return Draw(new PetShape(strands, null, d.LidFill, 5));
         }
         UIElement Headphones()
         {
@@ -247,6 +256,8 @@ public sealed class PetFigure : Canvas
         _cheeks.Visibility = Show(pose.Face is PetFace.Happy or PetFace.Annoyed || pose.Face == PetFace.Normal && Blushing);
         _headphones.Visibility = Show(Listening);
         _nightcap.Visibility = Show(WearsNightcap);
+        _nightcap.RenderTransform = Ruffled ? new RotateTransform(26, CenterX, _design.HeadTop + 14) : Transform.Identity;
+        _tufts.Visibility = Show(Ruffled);
         _leftSpin.Angle = _rightSpin.Angle = pose.Face == PetFace.Dizzy ? seconds * 270 % 360 : 0;
 
         (_mouthOpen.ScaleX, _mouthOpen.ScaleY) = (pose.Mouth, pose.Mouth);

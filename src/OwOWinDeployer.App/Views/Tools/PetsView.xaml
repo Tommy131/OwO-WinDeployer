@@ -64,7 +64,7 @@
           <Grid>
             <Border x:Name="Glow" CornerRadius="19" />
             <StackPanel Margin="16,16,16,22">
-              <Grid Height="52">
+              <Grid Height="88">
                 <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="4,4,0,0"><Run Text="{Binding PlaceText, Mode=OneWay}" /><LineBreak /><Run Text="{Binding Picked.Note, Mode=OneWay}" /></TextBlock>
                 <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Top">
                   <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Margin="0,0,6,0" Content="{DynamicResource S.pets.rename}" Command="{Binding RenameCommand}" CommandParameter="{Binding Picked}" />
@@ -120,6 +120,8 @@
             </StackPanel>
           </DockPanel>
         </Border>
+
+        <local:PetTasksView />
 
         <!-- how it is, and what it writes; one below the other in a narrow window -->
         <Grid x:Name="About" Margin="0,16,0,0" DataContext="{Binding Picked.Status}">

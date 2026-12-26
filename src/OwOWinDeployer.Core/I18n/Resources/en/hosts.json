@@ -54,6 +54,8 @@
   "hosts.confirm.deleteGroup": "Delete the group “{0}” and its {1} mappings?",
   "hosts.confirm.reload": "Discard the unwritten changes and reload the hosts file?",
   "hosts.status.written": "Wrote the hosts file and kept a backup.",
+  "hosts.status.writtenFlushed": "The hosts file is written (a backup was kept) and the DNS cache is flushed.",
+  "hosts.status.writtenFlushFailed": "The hosts file is written (a backup was kept), but flushing the DNS cache failed; restart the browser or the computer.",
   "hosts.status.unchanged": "The hosts file is already up to date.",
   "hosts.status.failed": "Write failed: {0}",
   "hosts.status.flushed": "Flushed the DNS cache.",

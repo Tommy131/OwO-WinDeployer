@@ -563,6 +563,7 @@ public sealed class SettingsViewModel : LocalizedObject
     /// <summary>Opens the page with the quotas; set by the shell.</summary>
     public RelayCommand? QuotasCommand { get; set; }
     public bool KeyWidgetBedtime { get => _s.KeyWidgetBedtime; set => SetKeyWidget(() => _s.KeyWidgetBedtime = value); }
+    public bool KeyWidgetBedtimeWake { get => _s.KeyWidgetBedtimeWake; set => SetKeyWidget(() => _s.KeyWidgetBedtimeWake = value); }
     /// <summary>Every half hour of the day.</summary>
     public IReadOnlyList<string> HalfHours { get; } = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{i % 2 * 30:00}").ToList();
     public int BedtimeFromIndex { get => Math.Clamp(_s.KeyWidgetBedtimeFrom / 30, 0, 47); set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetBedtimeFrom = value * 30); } }
@@ -768,24 +769,61 @@ public sealed class SettingsViewModel : LocalizedObject
     }
 
     private string _note = "";
-    public string Note { get => _note; set => Set(ref _note, value); }
+    public string Note { get => _note; set { if (Set(ref _note, value)) NoteIsProblem = false; } }
+
+    private bool _noteIsProblem;
+    public bool NoteIsProblem { get => _noteIsProblem; private set => Set(ref _noteIsProblem, value); }
+
+    /// <summary>Folder dialog for one of the path boxes; the parameter is the name of its property.</summary>
+    public RelayCommand BrowseFolderCommand => new(p =>
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("path.browse.title") };
+        if (dialog.ShowDialog() != true) return;
+        switch (p as string)
+        {
+            case nameof(DevRoot): DevRoot = dialog.FolderName; break;
+            case nameof(ToolsDir): ToolsDir = dialog.FolderName; break;
+            case nameof(DownloadDir): DownloadDir = dialog.FolderName; break;
+        }
+    });
+
+    /// <summary>A line per folder that cannot be used. Empty boxes mean "the default".</summary>
+    internal static async Task<Dictionary<string, string>> CheckFoldersAsync(params (string Name, string Label, string Path)[] folders)
+    {
+        var problems = new Dictionary<string, string>();
+        foreach (var (name, label, path) in folders)
+        {
+            if (PathCheck.Clean(path).Length == 0) continue;
+            var problem = await PathCheck.FolderAsync(Environment.ExpandEnvironmentVariables(PathCheck.Clean(path)));
+            if (problem != PathProblem.None)
+                problems[name] = Localizer.Format("path.notSaved", Localizer.T(label), PathCheck.Describe(problem));
+        }
+        return problems;
+    }
 
     public RelayCommand SaveCommand { get; }
     public RelayCommand ResetCommand { get; }
     public event Action? Saved;
 
-    private void Save()
+    private async void Save()
     {
-        _s.DevRoot = DevRoot.Trim();
-        _s.ToolsDir = ToolsDir.Trim();
-        _s.DownloadDir = DownloadDir.Trim();
+        var bad = await CheckFoldersAsync(
+            (nameof(DevRoot), "settings.paths.devRoot", DevRoot),
+            (nameof(ToolsDir), "settings.paths.toolsDir", ToolsDir),
+            (nameof(DownloadDir), "settings.paths.downloadDir", DownloadDir));
+        // A folder that cannot be used keeps what was saved before; the rest is saved all the same.
+        if (!bad.ContainsKey(nameof(DevRoot))) _s.DevRoot = PathCheck.Clean(DevRoot);
+        if (!bad.ContainsKey(nameof(ToolsDir))) _s.ToolsDir = PathCheck.Clean(ToolsDir);
+        if (!bad.ContainsKey(nameof(DownloadDir))) _s.DownloadDir = PathCheck.Clean(DownloadDir);
         _s.RepoUrl = RepoUrl.Trim();
         _s.Mirror = Mirror.Trim();
         _s.RedactKeywords = RedactKeywords.Trim();
         SettingsStore.Save(_s);
         AuditLog.Action($"更新设置 · DevRoot={_s.DevRoot} · ToolsDir={_s.ToolsDir} · 下载={_s.DownloadDir} · Repo={_s.RepoUrl} · " +
                         $"镜像={(string.IsNullOrEmpty(_s.Mirror) ? "(无)" : _s.Mirror)} · 脱敏关键词 {ParseKeywords(_s.RedactKeywords).Length} 项");
-        Note = Localizer.T("settings.saved");
+        Note = bad.Count == 0 ? Localizer.T("settings.saved")
+            : string.Join(Environment.NewLine, bad.Values.Append(Localizer.T("path.restSaved")));
+        NoteIsProblem = bad.Count > 0;
         Saved?.Invoke();
     }
 

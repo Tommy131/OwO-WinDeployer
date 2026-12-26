@@ -161,12 +161,12 @@ public sealed class FtpUserDialog : Window
     internal static TextBox Tb(string text) => new()
     {
         Text = text, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
     };
 
     private static void StylePw(PasswordBox p)
     {
-        p.Background = Brush("CardBg"); p.Foreground = Brush("TextPrimary"); p.BorderBrush = Brush("BorderStrong");
+        p.Background = Brush("CardBg"); p.Foreground = Brush("TextPrimary"); p.BorderBrush = Brush("FieldEdge");
         p.Margin = new Thickness(0, 0, 0, 2);
     }
 

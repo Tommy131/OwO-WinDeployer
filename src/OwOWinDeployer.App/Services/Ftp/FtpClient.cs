@@ -51,16 +51,32 @@ public sealed class FtpClient : IFtpRemoteClient
         var implicitTls = string.Equals(tlsMode, "implicit", StringComparison.OrdinalIgnoreCase);
         var explicitTls = string.Equals(tlsMode, "explicit", StringComparison.OrdinalIgnoreCase);
 
-        if (implicitTls) await UpgradeTlsAsync(ct);
+        if (implicitTls)
+        {
+            try { await UpgradeTlsAsync(ct); }
+            catch (Exception ex) when (UntrustedIdentity == null && !ct.IsCancellationRequested
+                && ex is IOException or AuthenticationException or OperationCanceledException)
+            {
+                throw new FtpLoginException(Localizer.T("ftp.client.notImplicit"), ex);
+            }
+        }
 
-        var greet = await ReadResponseAsync(ct);
+        (int Code, string Text) greet;
+        using (var to = LinkTimeout(ct))
+        {
+            try { greet = await ReadResponseAsync(to.Token); }
+            catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                throw new FtpLoginException(Localizer.T("ftp.client.noGreeting"), ex);
+            }
+        }
         Expect(greet, 220);
 
         if (explicitTls)
         {
             var auth = await SendAsync("AUTH TLS", ct);
             if (auth.Code is 234 or 334) await UpgradeTlsAsync(ct);
-            else throw new IOException(Localizer.Format("ftp.error.tlsUnsupported", auth.Text));
+            else throw new FtpLoginException(Localizer.Format("ftp.error.tlsUnsupported", auth.Text));
         }
 
         if (_secure)
@@ -76,6 +92,7 @@ public sealed class FtpClient : IFtpRemoteClient
             var p = await SendAsync("PASS " + pass, ct, mask: true);
             Expect(p, 230);
         }
+        else if (u.Code != 230 && !_secure && WantsTls(u.Text)) throw new FtpLoginException(Localizer.Format("ftp.client.needsTls", u.Text));
         else if (u.Code != 230) throw new FtpLoginException(Localizer.Format("ftp.client.loginRefused", u.Text));
 
         await SendAsync("TYPE I", ct);
@@ -83,6 +100,9 @@ public sealed class FtpClient : IFtpRemoteClient
         CurrentDir = ParsePwd(pwd.Text) ?? "/";
         Log?.Invoke($"Connected {host}:{port} · {(_secure ? "TLS" : "plain")} · {CurrentDir}");
     }
+
+    private static bool WantsTls(string reply)
+        => reply.Contains("TLS", StringComparison.OrdinalIgnoreCase) || reply.Contains("SSL", StringComparison.OrdinalIgnoreCase);
 
     private async Task UpgradeTlsAsync(CancellationToken ct)
     {
@@ -725,6 +745,7 @@ public sealed class FtpClient : IFtpRemoteClient
     private async Task<(int Code, string Text)> ReadResponseAsync(CancellationToken ct)
     {
         var first = await ReadLineAsync(ct) ?? throw new IOException(Localizer.T("ftp.error.closed"));
+        if (first.StartsWith("SSH-", StringComparison.Ordinal)) throw new FtpLoginException(Localizer.T("ftp.client.portIsSsh"));
         var code = first.Length >= 3 && int.TryParse(first[..3], out var c) ? c : 0;
         var text = first.Length > 4 ? first[4..] : "";
         if (first.Length >= 4 && first[3] == '-')

@@ -329,6 +329,14 @@ public static class PetActs
         return new() { Face = PetFace.Scared, Stretch = -0.17 * Math.Exp(-4 * down) * Math.Cos(9 * down) * (1 - down), LeftWing = Between(LeftOut, LeftDown, Math.Min(1, down * 1.6)), RightWing = Between(RightOut, RightDown, Math.Min(1, down * 1.6)) };
     });
 
+    /// <summary>Shaken out of its sleep: down, cross for a while, and back to sleep in a huff.</summary>
+    public static readonly PetAct Woken = Drop.Then(new(4.4, t =>
+    {
+        if (t < 2.4) return new() { Face = PetFace.Annoyed, Tilt = 4 * Wave(t * 3) * (1 - t / 2.4), Stretch = 0.05 * Bell(t, 2.4), Ears = Bell(t, 2.4), Tail = Wave(t * 3) };
+        var down = Math.Min(1, (t - 2.4) / 0.6);
+        return new() { Face = PetFace.Asleep, Rise = -12 * down, Tilt = 11 * down, Stretch = 0.07 * Wave((t - 2.4) / 0.9) };
+    }));
+
     /// <summary>Not moving at all, then making sure that this is the ground, a deep breath with a hand on the heart, and all is well.</summary>
     public static readonly PetAct Relief = Drop.Then(new(3.1, t =>
     {

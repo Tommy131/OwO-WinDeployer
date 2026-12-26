@@ -28,6 +28,7 @@ public sealed class MainViewModel : LocalizedObject
     private readonly HashSet<string> _githubReleaseIds = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<NavGroupViewModel> NavGroups { get; } = new();
+    public IEnumerable<NavItemViewModel> PinnedNav => AllNavItems.Where(n => n.IsPinned);
     public InstallCenterViewModel Install { get; } = new();
     public ProgressViewModel Progress { get; } = new();
     public BackupViewModel Backup { get; } = new();
@@ -103,6 +104,11 @@ public sealed class MainViewModel : LocalizedObject
         Settings.TourRequested += StartTour;
         Settings.RefreshIconsRequested += () => _ = RefreshIconsManualAsync();
         // 快速启动页「打开桌面组件」按钮 ↔ 桌面小组件开关：点按钮开小组件，小组件开/关时同步按钮的启用态与文案。
+        QuickLaunch.Programs = () => Install.Groups.SelectMany(g => g.Items)
+            .Where(i => i.Installed == true)
+            .OrderBy(i => i.Model.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(i => (i.Model.Name, (Func<string?>)(() => Launcher.Resolve(i.Model, _resolver))))
+            .ToList();
         QuickLaunch.OpenWidgetRequested += () => Settings.ShowDesktopWidget = true;
         Settings.ShowDesktopWidgetChanged += on => QuickLaunch.IsWidgetOpen = on;
         QuickLaunch.IsWidgetOpen = SettingsStore.Load().ShowDesktopWidget;
@@ -110,13 +116,16 @@ public sealed class MainViewModel : LocalizedObject
         TempMonitor.Resolved += OnTempResolved;
         SelectNavCommand = new RelayCommand(p => { if (p is not NavItemViewModel n) return; if (ReferenceEquals(n.Page, Settings)) GoToSettings(); else NavigateTo(n.Page); });
         Pets.Settings = Quota.Settings = Settings;
+        Tasks = new DailyTasks(PetCare.Shared, () => Settings.ShowKeyWidget && Settings.KeyWidgetShowPet ? PetLibrary.Get(Settings.KeyWidgetPet) : null, TaskFactsNow);
+        Pets.Tasks = Tasks;
+        Pets.OpenPage = key => NavigateTo(AllNavItems.First(n => n.PageKey == key).Page);
         Settings.QuotasCommand = new RelayCommand(_ => GoToQuotas());
         Settings.ChoosePetCommand = new RelayCommand(_ => { Pets.ShowOptionsCommand.Execute(null); NavigateTo(Pets); });
         Progress.OpenInstallCommand = new RelayCommand(_ => NavigateTo(Install));
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
-        Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, SystemOverview, NavigateTo);
+        Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, ClipSync, SystemOverview, NavigateTo);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
         Tour = new TourViewModel(NavigateTo);
         LookTrial = new LookTrialViewModel(Settings, Tour);
@@ -289,6 +298,15 @@ public sealed class MainViewModel : LocalizedObject
         }
         finally { _overheatDialogOpen = false; }
     }
+
+    public DailyTasks Tasks { get; }
+    private bool _updatesChecked;
+
+    private TaskFacts TaskFactsNow() => new(
+        key => AllNavItems.FirstOrDefault(n => n.PageKey == key) is { } n && n.Level <= _level && OsInfo.AtLeastBuild(n.MinBuild),
+        QuickLaunch.Items.Count, Quota.Accounts.Count, Install.UpdatableCount, _updatesChecked);
+
+    private bool HasUpdate(string id) => Install.Groups.SelectMany(g => g.Items).Any(i => i.Id == id && i.HasUpdate);
 
     /// <summary>Click a nav item to navigate to its page.</summary>
     public RelayCommand SelectNavCommand { get; }
@@ -575,8 +593,8 @@ public sealed class MainViewModel : LocalizedObject
         var misc = new NavGroupViewModel("", "nav.group.misc");
         misc.Items.Add(new("", "nav.launcher", QuickLaunch, pageKey: "nav.launcher"));
         misc.Items.Add(new("", "nav.logs", Logs, pageKey: "nav.logs"));
-        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about"));
-        misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings"));
+        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about") { IsPinned = true });
+        misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings") { IsPinned = true });
 
         var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
         tools.Items.Add(new("\uEB52", "nav.pets", Pets, pageKey: "nav.pets"));
@@ -890,6 +908,7 @@ public sealed class MainViewModel : LocalizedObject
                 && Arp.Find(vm.Model.Detect?.Arp, vm.Model.Name)?.DisplayVersion is { } installed)
                 releases.Add((vm, repo, installed));
         }
+        _updatesChecked = true;
         Install.RefreshUpdateState();
         // Not awaited: an unreachable GitHub must not hold up the install center.
         _ = CheckReleasesAsync(releases);
@@ -1233,6 +1252,8 @@ public sealed class MainViewModel : LocalizedObject
         await _opGate.WaitAsync();
         try
         {
+            // A program with a release to pick is updated by installing it.
+            var wasUpdate = op is "install" or "update" && HasUpdate(item.Id);
             var ctx = NewCtx(out var ct);
             Progress.BeginRun(op, 1);
             Progress.Start(row);
@@ -1268,6 +1289,7 @@ public sealed class MainViewModel : LocalizedObject
             AuditLog.Action($"{verb} {item.Name}：{Zh(outcome.Status)} {outcome.Message}".TrimEnd());
             Progress.Done(row, outcome.Status, outcome.Message);
             Progress.EndRun();
+            if (wasUpdate && outcome.Status == StepStatus.Ok) AppEvents.Report(AppEvent.ProgramUpdated);
 
             if (op is "install" or "update" or "uninstall" or "downgrade")
             {
@@ -1387,21 +1409,27 @@ public sealed class MainViewModel : LocalizedObject
     {
         var procs = ProcessControl.Find(item, _resolver);
         ctx.Step(Localizer.Format("ops.step.foundProcs", procs.Count));
-        var n = 0;
+        var results = new List<KillResult>();
         foreach (var p in procs)
-            if (ProcessControl.Kill(p.Pid)) { n++; ctx.Step(Localizer.Format("ops.step.killed", p.Name, p.Pid)); }
+        {
+            var r = ProcessControl.Kill(p.Pid);
+            results.Add(r);
+            ctx.Step(ProcessControl.IsDone(r)
+                ? Localizer.Format("ops.step.killed", p.Name, p.Pid)
+                : Localizer.Format("ops.step.killFail", p.Name, p.Pid, ProcessControl.Describe(r)));
+        }
+        var n = results.Count(ProcessControl.IsDone);
+        if (n < results.Count)
+            return StepOutcome.Fail(Localizer.Format("proc.partial", n, results.Count, ProcessControl.DescribeFailures(results)));
         return StepOutcome.Done(n > 0 ? Localizer.Format("ops.stop.done", n) : Localizer.T("ops.stop.none"));
     }
 
     private async Task<StepOutcome> RestartOp(CatalogItem item, EngineContext ctx)
     {
-        var n = await Task.Run(() =>
-        {
-            var k = 0;
-            foreach (var p in ProcessControl.Find(item, _resolver)) if (ProcessControl.Kill(p.Pid)) k++;
-            return k;
-        });
+        var results = await Task.Run(() => ProcessControl.Find(item, _resolver).Select(p => ProcessControl.Kill(p.Pid)).ToList());
+        var n = results.Count(ProcessControl.IsDone);
         ctx.Step(Localizer.Format("ops.step.killedN", n));
+        if (n < results.Count) ctx.Step(Localizer.Format("proc.partial", n, results.Count, ProcessControl.DescribeFailures(results)));
         await Task.Delay(600);
         var (ok, detail) = await Task.Run(() =>
         {
@@ -1702,6 +1730,7 @@ public sealed class MainViewModel : LocalizedObject
             {
                 if (ct.IsCancellationRequested) break;
                 var row = rows[item.Id];
+                var wasUpdate = HasUpdate(item.Id);
                 dispatcher.Invoke(() =>
                 {
                     Progress.Start(row);
@@ -1717,6 +1746,7 @@ public sealed class MainViewModel : LocalizedObject
                 if (outcome.Status == StepStatus.Failed) failed++; else if (!skipped) ok++;
                 AuditLog.Action($"更新 {item.Name}：{Zh(outcome.Status)} {outcome.Message}".TrimEnd());
                 dispatcher.Invoke(() => Progress.Done(row, outcome.Status, outcome.Message));
+                if (wasUpdate && !skipped && outcome.Status == StepStatus.Ok) dispatcher.Invoke(() => AppEvents.Report(AppEvent.ProgramUpdated));
             }
 
             foreach (var row in rows.Values.Where(r => r.Kind is "queued" or "running"))

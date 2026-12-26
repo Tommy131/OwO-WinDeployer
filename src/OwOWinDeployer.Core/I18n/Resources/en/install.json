@@ -82,6 +82,8 @@
   "install.showUpdates": "Show “Update” badges",
   "install.startBtn": "Install ({0})",
   "install.status.checking": "Checking…",
+  "install.method.auto": "One click",
+  "install.method.manual": "Manual download",
   "install.status.installed": "Installed",
   "install.status.notInstalled": "Not installed",
   "install.stopProcTip": "Stop (end process)",

@@ -39,7 +39,7 @@ public sealed class ClipPinDialog : Window
         {
             FontSize = 26, MaxLength = 6, Padding = new Thickness(10, 8, 10, 8),
             TextAlignment = TextAlignment.Center, FontFamily = new FontFamily("Consolas"),
-            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.T("clip.pin.title"));
         InputFilter.SetMode(_box, "digits");   // PIN is digits only

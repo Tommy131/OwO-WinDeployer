@@ -133,7 +133,7 @@ internal sealed class HostsEntryWindow : Window
     private static TextBox Box(string text) => new()
     {
         Text = text, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
     };
 
     private static TextBlock ErrorLine() => new()
@@ -197,7 +197,7 @@ internal sealed class HostsGroupWindow : Window
         _box = new TextBox
         {
             Text = current ?? "", FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
-            Background = AppBrush("CardBg"), Foreground = AppBrush("TextPrimary"), BorderBrush = AppBrush("BorderStrong"),
+            Background = AppBrush("CardBg"), Foreground = AppBrush("TextPrimary"), BorderBrush = AppBrush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.T("hosts.dlg.group.prompt"));
         root.Children.Add(_box);

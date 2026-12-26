@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.Core.I18n;
@@ -150,7 +151,11 @@ public sealed class Base64ToolViewModel : StrToolViewModel
     public Base64ToolViewModel()
     {
         EncodeCommand = new RelayCommand(_ => Run(() => Convert.ToBase64String(Encoding.UTF8.GetBytes(InputText))));
-        DecodeCommand = new RelayCommand(_ => Run(() => Encoding.UTF8.GetString(Convert.FromBase64String(InputText))));
+        DecodeCommand = new RelayCommand(_ => Run(() =>
+        {
+            try { return Encoding.UTF8.GetString(Convert.FromBase64String(InputText)); }
+            catch (FormatException) { throw new FormatException(Localizer.T("strtools.base64.invalid")); }
+        }));
     }
 }
 
@@ -163,7 +168,19 @@ public sealed class UrlToolViewModel : StrToolViewModel
     public UrlToolViewModel()
     {
         EncodeCommand = new RelayCommand(_ => Run(() => Uri.EscapeDataString(InputText)));
-        DecodeCommand = new RelayCommand(_ => Run(() => Uri.UnescapeDataString(InputText)));
+        DecodeCommand = new RelayCommand(_ => Run(() => Decode(InputText)));
+    }
+
+    /// <summary>Uri.UnescapeDataString leaves what it cannot decode as it stands, which would look like success.</summary>
+    private static string Decode(string text)
+    {
+        var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
+        return Regex.Replace(text, "(%[0-9A-Fa-f]{2})+|%", m =>
+        {
+            if (m.Length == 1) throw new FormatException(Localizer.T("strtools.url.badPercent"));
+            try { return strict.GetString(Convert.FromHexString(m.Value.Replace("%", ""))); }
+            catch (DecoderFallbackException) { throw new FormatException(Localizer.T("strtools.url.badBytes")); }
+        });
     }
 }
 
@@ -176,9 +193,44 @@ public sealed class JsonToolViewModel : StrToolViewModel
     public RelayCommand FormatCommand { get; }
     public JsonToolViewModel() => FormatCommand = new RelayCommand(_ => Run(() =>
     {
-        using var doc = JsonDocument.Parse(InputText);
-        return JsonSerializer.Serialize(doc.RootElement, Pretty);
+        try
+        {
+            using var doc = JsonDocument.Parse(InputText);
+            return JsonSerializer.Serialize(doc.RootElement, Pretty);
+        }
+        catch (JsonException ex) { throw new FormatException(JsonProblem.Describe(InputText, ex)); }
     }));
+}
+
+/// <summary>Says where a JSON text is wrong and what to look at, in the language of the app: the messages of
+/// System.Text.Json are English and count from zero, in bytes.</summary>
+internal static class JsonProblem
+{
+    public static string Describe(string text, JsonException error)
+    {
+        var lines = text.Split('\n');
+        var line = (int)Math.Min(error.LineNumber ?? 0, lines.Length - 1);
+        var bytes = Encoding.UTF8.GetBytes(lines[line]);
+        var column = Encoding.UTF8.GetCharCount(bytes, 0, (int)Math.Min(error.BytePositionInLine ?? 0, bytes.Length));
+        var at = lines.Take(line).Sum(l => l.Length + 1) + column;
+        return Localizer.Format("strtools.json.at", line + 1, column + 1, Localizer.T("strtools.json." + Cause(text, at)));
+    }
+
+    private static string Cause(string text, int at)
+    {
+        if (at >= text.TrimEnd().Length) return "unfinished";
+        var before = text[..at].TrimEnd();
+        var last = before.Length > 0 ? before[^1] : ' ';
+        return text[at] switch
+        {
+            '\'' => "singleQuote",
+            '/' => "comment",
+            '}' or ']' when last == ',' => "trailingComma",
+            '"' or '{' or '[' when last is '"' or '}' or ']' || char.IsLetterOrDigit(last) => "missingComma",
+            _ when last is '{' or ',' && char.IsLetter(text[at]) => "bareName",
+            _ => "other",
+        };
+    }
 }
 
 // ── UUID ─────────────────────────────────────────────────────────────────────

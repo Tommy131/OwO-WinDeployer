@@ -113,9 +113,9 @@ public sealed partial class PetTripWindow : Window
             try
             {
                 Draw(default, 0);
-                if (_random.NextDouble() < 0.5 * _figure.Design.Temper.Chatty) Say("leave");
-                await PlayAsync(PetActs.Hop);
-                await (_trip switch { Trip.Walk => WalkAsync(), Trip.Peek => PeekAsync(), _ => FlyOffAsync() });
+                if (_trip != Trip.Rouse && _random.NextDouble() < 0.5 * _figure.Design.Temper.Chatty) Say("leave");
+                await PlayAsync(_trip == Trip.Rouse ? PetActs.WakeUp : PetActs.Hop);
+                await (_trip switch { Trip.Walk => WalkAsync(), Trip.Peek => PeekAsync(), Trip.Rouse => RouseAsync(), _ => FlyOffAsync() });
             }
             catch (OperationCanceledException) { }
             if (_standing) await LookWhoIsThereAsync();
@@ -147,6 +147,17 @@ public sealed partial class PetTripWindow : Window
         Visibility = Visibility.Hidden;
         _loop.Rate = FrameRate.Slow;
         while (true) await FrameAsync();
+    }
+
+    /// <summary>Woken with a start at bedtime: back and forth across the whole screen, and home again.</summary>
+    private async Task RouseAsync()
+    {
+        if (!_flies) await JumpDownAsync();
+        foreach (var (x, y) in new[] { (0.08, 0.45), (0.92, 0.3), (0.2, 0.7), (0.75, 0.5) })
+        {
+            var to = new Point(_ground.Left + _ground.Width * x, _flies ? _ground.Top + _ground.Height * y : _ground.Bottom);
+            if (_flies) await FlyAsync(() => to); else await RunToAsync(to.X);
+        }
     }
 
     private async Task WalkAsync()

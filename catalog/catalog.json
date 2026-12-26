@@ -97,7 +97,7 @@
       "detect": { "path": "${DevRoot}/flutter/bin/flutter.bat" } },
 
     // ── 系统依赖（默认强制） ─────────────────────────────
-    { "id": "vcredist", "name": "VC++ 运行库合集", "summary": "Visual C++ 运行库 2010–2015+", "icon": "assets/icons/vcredist.svg",
+    { "id": "vcredist", "noLaunch": true, "name": "VC++ 运行库合集", "summary": "Visual C++ 运行库 2010–2015+", "icon": "assets/icons/vcredist.svg",
       "category": "system", "default": true,
       "install": { "method": "winget-bundle", "ids": [
         "Microsoft.VCRedist.2015+.x64", "Microsoft.VCRedist.2015+.x86",
@@ -1198,27 +1198,27 @@
       "detect": { "cmd": "oh-my-posh" } },
 
     // ── 扩充：系统运行库 ─────────────────────────────
-    { "id": "dotnet-desktop-runtime", "name": ".NET 8 桌面运行时", "summary": "运行 .NET 8 桌面程序", "icon": "assets/icons/dotnet-desktop-runtime.svg",
+    { "id": "dotnet-desktop-runtime", "noLaunch": true, "name": ".NET 8 桌面运行时", "summary": "运行 .NET 8 桌面程序", "icon": "assets/icons/dotnet-desktop-runtime.svg",
       "category": "system", "default": false,
       "homepage": "https://dotnet.microsoft.com",
       "install": { "method": "winget", "id": "Microsoft.DotNet.DesktopRuntime.8" } },
 
-    { "id": "directx", "name": "DirectX 运行库", "summary": "旧游戏需要的 DirectX 组件", "icon": "assets/icons/directx.svg",
+    { "id": "directx", "noLaunch": true, "name": "DirectX 运行库", "summary": "旧游戏需要的 DirectX 组件", "icon": "assets/icons/directx.svg",
       "category": "system", "default": false,
       "homepage": "https://www.microsoft.com/download/details.aspx?id=35",
       "install": { "method": "winget", "id": "Microsoft.DirectX" } },
 
-    { "id": "webview2", "name": "WebView2 运行时", "summary": "应用内嵌网页所需组件", "icon": "assets/icons/webview2.svg",
+    { "id": "webview2", "noLaunch": true, "name": "WebView2 运行时", "summary": "应用内嵌网页所需组件", "icon": "assets/icons/webview2.svg",
       "category": "system", "default": false,
       "homepage": "https://developer.microsoft.com/microsoft-edge/webview2/",
       "install": { "method": "winget", "id": "Microsoft.EdgeWebView2Runtime" } },
 
-    { "id": "java-runtime", "name": "Java 运行环境 8", "summary": "运行旧版 Java 程序", "icon": "assets/icons/java-runtime.svg",
+    { "id": "java-runtime", "noLaunch": true, "name": "Java 运行环境 8", "summary": "运行旧版 Java 程序", "icon": "assets/icons/java-runtime.svg",
       "category": "system", "default": false,
       "homepage": "https://www.java.com/",
       "install": { "method": "winget", "id": "Oracle.JavaRuntimeEnvironment" } },
 
-    { "id": "xna", "name": "XNA 运行库", "summary": "部分独立游戏需要", "icon": "assets/icons/xna.svg",
+    { "id": "xna", "noLaunch": true, "name": "XNA 运行库", "summary": "部分独立游戏需要", "icon": "assets/icons/xna.svg",
       "category": "system", "default": false,
       "homepage": "https://www.microsoft.com/download/details.aspx?id=20914",
       "install": { "method": "winget", "id": "Microsoft.XNARedist" } },

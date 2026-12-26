@@ -198,7 +198,7 @@ public sealed class HostsViewModel : LocalizedObject
                 try { _loadedAt = File.GetLastWriteTimeUtc(_path); } catch { /* status still reports the write */ }
                 Status = Localizer.T("hosts.status.written");
                 AuditLog.Action($"写入系统 hosts：生效 {active} 条，分组 {_doc.Groups.Count} 个");
-                _ = FlushAsync();
+                _ = FlushAsync(afterWrite: true);
                 break;
             case HostsWriteStatus.Unchanged:
                 IsDirty = false;
@@ -214,12 +214,17 @@ public sealed class HostsViewModel : LocalizedObject
         }
     }
 
-    private async Task FlushAsync()
+    /// <summary>After a write the one status line has to report both, or the flush hides that the write worked.</summary>
+    internal static string FlushStatusKey(bool ok, bool afterWrite)
+        => afterWrite ? ok ? "hosts.status.writtenFlushed" : "hosts.status.writtenFlushFailed"
+            : ok ? "hosts.status.flushed" : "hosts.status.flushFailed";
+
+    private async Task FlushAsync(bool afterWrite = false)
     {
         IsBusy = true;
         var ok = await HostsFile.FlushDnsAsync();
         IsBusy = false;
-        Status = Localizer.T(ok ? "hosts.status.flushed" : "hosts.status.flushFailed");
+        Status = Localizer.T(FlushStatusKey(ok, afterWrite));
     }
 
     private void AddEntry()
@@ -374,6 +379,7 @@ public sealed class HostsViewModel : LocalizedObject
         OnPropertyChanged(nameof(HasNoEntries));
         OnPropertyChanged(nameof(SelectedName));
         OnPropertyChanged(nameof(HasSearch));
+        OnPropertyChanged(nameof(Summary));
         foreach (var row in Groups) row.Refresh();
     }
 

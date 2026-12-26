@@ -11,7 +11,7 @@
     <Style x:Key="GnomePasswordBox" TargetType="PasswordBox">
       <Setter Property="Background" Value="{DynamicResource CardBg}" />
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FieldEdge}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
       <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />

@@ -34,6 +34,7 @@
   "shell.status.task": "{0} · {1} %",
   "shell.status.hot": "{0} ist zu heiß: {1} °C",
   "shell.status.ftpServer": "FTP-Server läuft",
+  "shell.status.clipboard": "Zwischenablage wird geteilt",
   "shell.status.ddns": "DDNS-Überwachung aktiv",
   "shell.status.admin": "Administrator",
   "shell.status.adminTip": "Die App läuft mit Administratorrechten. Dateien können nicht aus dem Explorer hineingezogen werden.",

@@ -81,5 +81,6 @@
   "ops.uninstall.withConfig": "Deinstallieren und Einstellungen löschen",
   "ops.web.running": "Läuft · PID {0}",
   "ops.web.stopped": "Gestoppt",
-  "ops.web.unknown": "Unbekannt"
+  "ops.web.unknown": "Unbekannt",
+  "ops.step.killFail": "{0} (PID {1}) konnte nicht beendet werden: {2}"
 }

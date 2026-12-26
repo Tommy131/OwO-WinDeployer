@@ -44,6 +44,9 @@ public sealed class CatalogItem
     /// <summary>An everyday tool: shown at every usage level, although its category appears only at a higher one.</summary>
     public bool Everyday { get; set; }
 
+    /// <summary>A runtime or library without a program of its own: nothing to start.</summary>
+    public bool NoLaunch { get; set; }
+
     /// <summary>Pinned version (portable packages). Null = latest.</summary>
     public string? Version { get; set; }
 

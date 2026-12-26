@@ -42,5 +42,16 @@
   "common.labelled": "{0}: {1}",
   "common.paren": "{0} ({1})",
   "common.listSep": "; ",
-  "common.nameSep": ", "
+  "common.nameSep": ", ",
+  "path.browse": "Durchsuchen…",
+  "path.browse.title": "Ordner wählen",
+  "path.notAbsolute": "Geben Sie einen vollständigen Pfad an, zum Beispiel D:\\Tools.",
+  "path.invalid": "Der Pfad enthält Zeichen, die Windows nicht erlaubt.",
+  "path.noDrive": "Dieses Laufwerk ist nicht vorhanden.",
+  "path.isFile": "Hier liegt eine Datei, deshalb lässt sich kein Ordner verwenden.",
+  "path.notWritable": "Dort fehlt die Schreibberechtigung.",
+  "path.unreachable": "Dieser Ort ist gerade nicht erreichbar.",
+  "path.notSaved": "„{0}“ wurde nicht gespeichert: {1}",
+  "path.restSaved": "Die übrigen Einstellungen wurden gespeichert.",
+  "path.notSet": "Der Installationspfad wurde nicht auf {0} gesetzt: {1}"
 }

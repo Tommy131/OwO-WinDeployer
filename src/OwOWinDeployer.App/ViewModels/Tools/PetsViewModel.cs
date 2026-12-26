@@ -16,6 +16,14 @@ public sealed record PetCard(PetDesign Design, string Note, bool IsCurrent, bool
     public bool HasStatus => Status != null;
 }
 
+/// <summary>One of today's tasks. Whether it is done shows in a symbol and a word.</summary>
+public sealed record TaskRow(DailyTask Task, bool IsDone, string Text)
+{
+    public string State => Localizer.T(IsDone ? "pets.task.done" : "pets.task.open");
+    public string Mark => IsDone ? "\uE73E" : "\uE76C";
+    public string Spoken => $"{Text}: {State}";
+}
+
 /// <summary>A mood to choose when the guess was wrong.</summary>
 public sealed record MoodChoice(MusicMood Mood, bool IsCurrent)
 {
@@ -50,6 +58,7 @@ public sealed class PetsViewModel : LocalizedObject
         RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); });
         ExchangeCommand = new RelayCommand(_ => OpenExchange());
         ShowCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetShowPet = true; s.ShowKeyWidget = true; } });
+        ResetNightsCommand = new RelayCommand(_ => { if (Dialogs.ConfirmDanger(Localizer.T("pets.nights.resetAsk"), Localizer.T("pets.nights.reset"), Localizer.T("pets.nights.reset"))) _care.ResetNights(DateTime.UtcNow); });
         _care.Changed += UpdateCare;
         ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
         DismissTroubleCommand = new RelayCommand(_ => _care.DismissTrouble());
@@ -234,10 +243,15 @@ public sealed class PetsViewModel : LocalizedObject
     {
         foreach (var card in Mine) card.Status?.Update();
         foreach (var shelf in Shelves) shelf.Update();
-        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(SupplyCountdownText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(SupplyCountdownText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged), nameof(NightsText), nameof(HasNights) }) OnPropertyChanged(name);
     }
 
     public RelayCommand UseCommand { get; }
+    public RelayCommand ResetNightsCommand { get; }
+    private NightLog Nights => _care.Household.Nights;
+    public bool HasNights => Nights.Late + Nights.AllNighters > 0;
+    public string NightsText => Localizer.Format("pets.nights.count", Nights.Late, Nights.AllNighters)
+        + (Nights.LastOn is { } last ? "\n" + Localizer.Format("pets.nights.last", last.ToString("d", System.Globalization.CultureInfo.GetCultureInfo(Localizer.Current))) : "");
     public RelayCommand InstallCommand { get; }
     public RelayCommand RemoveCommand { get; }
     public RelayCommand CopyCommand { get; }
@@ -273,9 +287,28 @@ public sealed class PetsViewModel : LocalizedObject
     /// <summary>What the pet hears right now.</summary>
     public string Hearing { get => _hearing; private set => Set(ref _hearing, value); }
 
+    public DailyTasks? Tasks { get; set; }
+    /// <summary>Opens the page with this key.</summary>
+    public Action<string>? OpenPage { get; set; }
+    private RelayCommand? _openTask;
+    public RelayCommand OpenTaskCommand => _openTask ??= new(p => { if (p is TaskRow row) OpenPage?.Invoke(row.Task.PageKey); });
+    public IReadOnlyList<TaskRow> TaskRows { get; private set; } = Array.Empty<TaskRow>();
+    public bool ShowTasks => Tasks?.IsActive == true;
+    public bool HasNoTasks => TaskRows.Count == 0;
+
+    private void UpdateTasks()
+    {
+        var rows = Tasks?.Today().Select(t => new TaskRow(t.Task, t.IsDone, Localizer.T(t.Task.TextKey))).ToList() ?? new();
+        // Only when something differs, so that the keyboard focus stays where it is.
+        if (!rows.SequenceEqual(TaskRows)) { TaskRows = rows; OnPropertyChanged(nameof(TaskRows)); }
+        OnPropertyChanged(nameof(ShowTasks));
+        OnPropertyChanged(nameof(HasNoTasks));
+    }
+
     /// <summary>Called every second while the page is on screen.</summary>
     public void Listen()
     {
+        UpdateTasks();
         var on = _settings?.KeyWidgetMusic == true && !IsHidden;
         // The ones that rest recover without anything being written.
         foreach (var card in Mine) card.Status?.Update();

@@ -36,6 +36,27 @@ public static class Arp
         return list;
     }
 
+    /// <summary>One entry from the values of its registry key, or null when it has no name.</summary>
+    internal static ArpEntry? Entry(Func<string, object?> value)
+    {
+        if (value("DisplayName") is not string name || string.IsNullOrWhiteSpace(name)) return null;
+        return new ArpEntry
+        {
+            DisplayName = name,
+            DisplayVersion = value("DisplayVersion") as string,
+            Publisher = value("Publisher") as string,
+            InstallDate = value("InstallDate") as string,
+            Homepage = (value("URLInfoAbout") as string) ?? (value("HelpLink") as string),
+            // Some installers write it with quotes, which no path lookup accepts.
+            InstallLocation = (value("InstallLocation") as string)?.Trim().Trim('"').Trim(),
+            DisplayIcon = value("DisplayIcon") as string,
+            EstimatedSizeKb = value("EstimatedSize") is int sz ? sz : 0,
+        };
+    }
+
+    /// <summary>Stands in for the registry until the next <see cref="Refresh"/>. For tests.</summary>
+    internal static void Use(params ArpEntry[] entries) => _cache = entries.ToList();
+
     private static void Scan(RegistryKey root, string path, List<ArpEntry> list)
     {
         try
@@ -45,19 +66,7 @@ public static class Arp
             foreach (var sub in key.GetSubKeyNames())
             {
                 using var e = key.OpenSubKey(sub);
-                var name = e?.GetValue("DisplayName") as string;
-                if (string.IsNullOrWhiteSpace(name)) continue;
-                list.Add(new ArpEntry
-                {
-                    DisplayName = name,
-                    DisplayVersion = e!.GetValue("DisplayVersion") as string,
-                    Publisher = e.GetValue("Publisher") as string,
-                    InstallDate = e.GetValue("InstallDate") as string,
-                    Homepage = (e.GetValue("URLInfoAbout") as string) ?? (e.GetValue("HelpLink") as string),
-                    InstallLocation = e.GetValue("InstallLocation") as string,
-                    DisplayIcon = e.GetValue("DisplayIcon") as string,
-                    EstimatedSizeKb = e.GetValue("EstimatedSize") is int sz ? sz : 0,
-                });
+                if (e != null && Entry(e.GetValue) is { } entry) list.Add(entry);
             }
         }
         catch { /* skip unreadable hives */ }

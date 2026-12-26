@@ -43,17 +43,12 @@
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
 
-                  <!-- Done checkbox -->
-                  <CheckBox AutomationProperties.Name="{DynamicResource S.launcher.done.tip}" Grid.Column="0" IsChecked="{Binding Done, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
-                            ToolTip="{DynamicResource S.launcher.done.tip}" />
-
                   <!-- Real app icon when available, else the kind glyph -->
-                  <Grid Grid.Column="1" Width="24" Height="24" Margin="0,0,10,0" VerticalAlignment="Center">
+                  <Grid Grid.Column="0" Width="24" Height="24" Margin="0,0,10,0" VerticalAlignment="Center">
                     <Image Source="{Binding Icon}" SnapsToDevicePixels="True"
                            Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Text="{Binding KindGlyph}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -61,7 +56,7 @@
                   </Grid>
 
                   <!-- Title + target -->
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center">
                         <TextBlock.Style>
@@ -86,13 +81,23 @@
                     </StackPanel>
                     <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
                                Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{DynamicResource S.launcher.missing}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource FailFg}"
+                               Margin="0,3,0,0" TextWrapping="Wrap" Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}" />
                   </StackPanel>
 
                   <!-- Actions -->
-                  <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="{DynamicResource S.launcher.open}" Style="{StaticResource InfoButton}" MinWidth="56"
                             Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
+                    <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.done.tip}"
+                            Command="{Binding DataContext.ToggleDoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding DoneLabel}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBlock Text="{Binding DoneLabel}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                     <Button AutomationProperties.Name="{DynamicResource S.launcher.moveUp}" Content="▲" Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.moveUp}"
                             Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />

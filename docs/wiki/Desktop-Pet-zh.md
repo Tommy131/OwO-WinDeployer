@@ -17,7 +17,11 @@
 - **日记**：每只宠物各记各的，都有一本用自己口吻写的日记，按页面高度自动分页、点日期可打开月历跳转，长期记录自动按月归档保存。
 - **零食仓库**：每只宠物有自己的零食柜，只放它这个物种吃的东西，每种食物按热量恢复 6%–30% 饱腹、上限 20 份（还可在宠物之间按饱腹价值互换）。猫头鹰吃肉和昆虫，虎皮鹦鹉吃草籽和蔬果，仓鼠以谷物种子为主，小橘猫吃鱼和肉。每天第一次见面桌面上那只得 3 份；每 3 小时还会定时补 1–3 份（最多攒 2 次）；它陪你每打 1500 下字得 1 份；完成一次打字测速得 1 份。只数次数，不记录按了什么；数据保存在 `data/pet-care.json`，不上传。
 - **跟着音乐动**：默认关闭。电脑播放音乐约 5 秒后，它会戴上耳机跳舞；再过几秒会猜出这首歌是欢快、激昂、平静、感伤还是悲伤，换上不同的动作和台词，宠物小窝里也能看到结果。它听不懂歌词，有时会猜错；猜错时在宠物小窝或右键面板点正确的情绪，它会记住这首歌（只存指纹，不存歌名）。只读取系统输出的声音，不用麦克风，不保存、不上传。
-- **到点就睡**：默认开启。23:30 到 6:00 它戴上睡帽睡觉，什么都叫不醒；你还没睡时，它会隔一阵说句梦话催你。在「宠物小窝 → 桌宠设置」里关闭或改时间。
+- **到点就睡**：默认开启。23:30 到 6:00 它戴上睡帽睡觉，拎着使劲摇才会吵醒它；你还没睡时，它会隔一阵说句梦话催你。在「宠物小窝 → 桌宠设置」里关闭或改时间。
+- **熬夜时叫我去睡觉**：默认关闭。打开后，就寝时间里连续用电脑半小时，它会惊醒、满屏飞着催你睡，之后越催越勤。右键可以选“今晚别催了”。全屏时不出现。
+- **熬夜记录**：就寝时间里用满半小时记一次熬夜；整晚没离开过 2 小时记一次熬穿。只存在本机，可以清零。
+- **做梦和出门**：它夜里会做和当天有关的梦，早上写进日记。出门回来可能带回食物，也可能淋了雨。
+- **今日任务**：宠物小窝里每天最多三个小任务，例如做一次备份。完成后自动打勾，桌面上的宠物得一份零食；不做也没关系。
 - **存档**：在 `data/pet-care.json`，每天自动备份一份到 `data/pet-backups/`，留 7 份。读不出来时会用最近的备份，并在宠物小窝里告诉你。
 - **导入同名的宠物**：可以两只都留，或替换；被替换的那只留在 `pets/replaced/`。
 - **右键面板**：中间 6 个快捷方式可以换。长按后拖动排序、点 ✕ 删除；搜索页面或已安装的软件，点 + 加入。
@@ -135,14 +139,15 @@
 
 `lines` 里按场合写，每种语言最多 20 条，每条最多 80 字。一个场合写了两条以上，就只说你写的；没写的场合用通用台词。
 
-`hello` 打招呼、`giggle` 怕痒、`annoyed` 生气、`dizzy` 晕倒、`wake` 被叫醒、`busy` 正在打字、`forgive` 原谅、`night` 深夜、`bedtime` 就寝时间催你睡（可写 `{time}`，会换成当前时间）、`caps` 大写锁定、`spin` 被绕晕、`bored` 无聊、`dream` 梦话、`leave` 出门、`trip` 散步、`found` 被发现、`back` 回来、`music` 音乐响起、`musichappy` 欢快的歌、`musicwild` 激昂的歌、`musiccalm` 平静的歌、`musictender` 感伤的歌、`musicsad` 悲伤的歌、`musicover` 音乐停止、`lifted` 被拎起来、`landed` 落地、`meal` 吃东西、`treat` 吃到最爱、`yuck` 不爱吃、`full` 吃不下了、`drink` 喝水、`stroked` 被抚摸、`hungry` 饿了、`thirsty` 渴了、`glum` 心情不好、`whee` 转圈圈玩得开心、`fast` 你打字很快（可写 `{speed}`，会换成速度）、`bye` 退出程序时告别、`quotalow` AI 额度快不够、`quotagone` AI 额度用完、`quotaback` AI 额度恢复（账号、数字和重置时间由程序接着说）。从 `lifted` 开始的都需要 1.6.3 之后的版本，更早的版本会拒绝包含它们的文件。
+`hello` 打招呼、`giggle` 怕痒、`annoyed` 生气、`dizzy` 晕倒、`wake` 被叫醒、`busy` 正在打字、`forgive` 原谅、`night` 深夜、`bedtime` 就寝时间催你睡（可写 `{time}`，会换成当前时间）、`caps` 大写锁定、`spin` 被绕晕、`bored` 无聊、`dream` 梦话、`leave` 出门、`trip` 散步、`found` 被发现、`back` 回来、`music` 音乐响起、`musichappy` 欢快的歌、`musicwild` 激昂的歌、`musiccalm` 平静的歌、`musictender` 感伤的歌、`musicsad` 悲伤的歌、`musicover` 音乐停止、`lifted` 被拎起来、`landed` 落地、`meal` 吃东西、`treat` 吃到最爱、`yuck` 不爱吃、`full` 吃不下了、`drink` 喝水、`stroked` 被抚摸、`hungry` 饿了、`thirsty` 渴了、`glum` 心情不好、`whee` 转圈圈玩得开心、`fast` 你打字很快（可写 `{speed}`，会换成速度）、`bye` 退出程序时告别、`quotalow` AI 额度快不够、`quotagone` AI 额度用完、`quotaback` AI 额度恢复（账号、数字和重置时间由程序接着说）、`gotobed` 熬夜时飞起来催你睡（可写 `{time}`）、`woken` 就寝时间被摇醒。从 `lifted` 开始的都需要 1.6.3 之后的版本，更早的版本会拒绝包含它们的文件。
 
 ### 日记
 
 `diary` 写它自己的日记，用第一人称，每种语言一句（或写多句数组轮换），最多 200 字；没写的用通用内容。例如：`"diary": { "met": { "zh": "今天收了一个新仆人。" } }`
 
-- 发生过的事：`met` 初次见面、`firstLift` 第一次被拎起来、`firstStroke` 第一次被摸头、`firstDrink` 第一次喝水、`loves` 吃到最爱、`dislikes` 遇到不吃的、`firstTry` 第一次吃到某种喜欢的零食、`mealGood` 平时吃饭开心、`boredOfFood` 连吃几天同一种零食腻了、`missedFav` 很久没吃到最爱、`levelUp` 升了一级、`bondKnown`、`bondClose`、`bondTrusting`、`bondInseparable` 关系更进一步、`days` 在一起的天数。食物相关条目和 `days` 里的 `{0}` 会换成零食名或天数。
+- 发生过的事：`met` 初次见面、`firstLift` 第一次被拎起来、`firstStroke` 第一次被摸头、`firstDrink` 第一次喝水、`loves` 吃到最爱、`dislikes` 遇到不吃的、`firstTry` 第一次吃到某种喜欢的零食、`mealGood` 平时吃饭开心、`boredOfFood` 连吃几天同一种零食腻了、`missedFav` 很久没吃到最爱、`levelUp` 升了一级、`woken` 就寝时间被摇醒、`bondKnown`、`bondClose`、`bondTrusting`、`bondInseparable` 关系更进一步、`days` 在一起的天数。食物相关条目和 `days` 里的 `{0}` 会换成零食名或天数。
 - 当天的心事：`hungry` 饿了、`thirsty` 渴了、`glum` 心情低落、`annoyed` 被惹烦了、`stuffed` 吃撑了还在喂、`dizzy` 被摇晕了、`ride` 转圈圈很开心、`typing` 你打字破了纪录（`{0}` 换成速度）。
+- 睡着和出门时：`dream` 夜里做的梦（早上写进日记）、`outing` 出门遇到的事。`{0}` 换成梦或事情的内容（通用文字）。
 - 此刻的心里话：`thoughtHungry` 饿、`thoughtThirsty` 渴、`thoughtGlum` 闷、`thoughtHappy` 开心、`thoughtFine` 平常、`thoughtResting` 在小窝休息。
 
 ## 分享给大家

@@ -82,6 +82,8 @@
   "install.showUpdates": "„Update“-Kennzeichen einblenden",
   "install.startBtn": "Installieren ({0})",
   "install.status.checking": "Wird geprüft…",
+  "install.method.auto": "Ein Klick",
+  "install.method.manual": "Manuell laden",
   "install.status.installed": "Installiert",
   "install.status.notInstalled": "Nicht installiert",
   "install.stopProcTip": "Stoppen (Prozess beenden)",

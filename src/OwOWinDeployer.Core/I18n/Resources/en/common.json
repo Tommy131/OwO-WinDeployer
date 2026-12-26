@@ -42,5 +42,16 @@
   "common.labelled": "{0}: {1}",
   "common.paren": "{0} ({1})",
   "common.listSep": "; ",
-  "common.nameSep": ", "
+  "common.nameSep": ", ",
+  "path.browse": "Browse…",
+  "path.browse.title": "Choose a folder",
+  "path.notAbsolute": "Enter a full path, for example D:\\Tools.",
+  "path.invalid": "The path contains characters that Windows does not allow.",
+  "path.noDrive": "That drive does not exist.",
+  "path.isFile": "A file is in the way, so this cannot be used as a folder.",
+  "path.notWritable": "You do not have permission to write there.",
+  "path.unreachable": "This location cannot be reached right now.",
+  "path.notSaved": "“{0}” was not saved: {1}",
+  "path.restSaved": "The other settings have been saved.",
+  "path.notSet": "The install path was not set to {0}: {1}"
 }

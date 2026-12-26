@@ -59,7 +59,7 @@ public enum Taste { Fine, Loved, Disliked }
 public enum Serving { Eaten, Loved, Pushed, Full, Pestered, None }
 
 /// <summary>What is written into the diary. The names are also the topics of <see cref="PetDesign.DiaryTopics"/>.</summary>
-public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp }
+public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken }
 
 /// <param name="Detail">The snack, the stage, the level, the number of days or the keys per minute, depending on the kind.</param>
 /// <param name="At">Local time.</param>
@@ -69,7 +69,7 @@ public sealed record DiaryEntry(DateOnly Day, DiaryKind Kind, string Detail = ""
 public enum PetNeed { Hungry, Thirsty, Glum }
 
 /// <summary>Why the friendship grew or suffered. The names are also the keys of the text (<c>pets.why.&lt;name&gt;</c>).</summary>
-public enum BondCause { Day, Friend, Meal, Treat, Drink, Stroke, Greet, Carry, Ride, Poked, Overpoked, Grabbed, Overstroked, Sick, Pestered }
+public enum BondCause { Day, Friend, Meal, Treat, Drink, Stroke, Greet, Carry, Ride, Poked, Overpoked, Grabbed, Overstroked, Sick, Pestered, Woken }
 
 /// <param name="At">Local time.</param>
 /// <param name="Detail">The snack or the friend, depending on the cause.</param>
@@ -113,6 +113,8 @@ public sealed class PetRecord
     public List<DiaryEntry> Diary { get; set; } = new();
     /// <summary>What has happened for the first time. Kept apart from the diary, whose old months move to the archive.</summary>
     public List<DiaryKind> Firsts { get; set; } = new();
+    /// <summary>The last night it slept on the desktop.</summary>
+    public PetDreamNight? Dreams { get; set; }
     /// <summary>What a later version wrote. It goes back into the file as it was.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
@@ -139,11 +141,14 @@ public sealed class PetHousehold
     public int KeysTowardsSnack { get; set; }
     /// <summary>Keys per minute.</summary>
     public double FastestTyping { get; set; }
+    private NightLog _nights = new();
+    public NightLog Nights { get => _nights; set => _nights = value ?? new(); }
     public string? Current { get; set; }
     public Dictionary<string, string> Names { get; set; } = new();
     public Dictionary<string, PetRecord> Pets { get; set; } = new();
     /// <summary>For the user to read, until it is dismissed.</summary>
     public PetTrouble? Trouble { get; set; }
+    public DailyTaskState? Tasks { get; set; }
     /// <summary>Entries that could not be read, such as a snack of a later version. Each start tries them again.</summary>
     public List<KeptValue>? Kept { get; set; }
     /// <inheritdoc cref="PetRecord.More" />
@@ -153,7 +158,7 @@ public sealed class PetHousehold
 /// <summary>How the pets feel and what is in their pantries. Only the pet on the desktop gets hungry, only while the user is
 /// at the computer, and never so much that it suffers; the others rest and recover. Nothing here ever punishes an absence:
 /// friendship is only lost by annoying a pet, with a limit for each day and never back into an earlier stage.</summary>
-public sealed class PetCare
+public sealed partial class PetCare
 {
     /// <summary>Below this a pet shows that it would like something.</summary>
     public const double Wants = 40;
@@ -182,6 +187,7 @@ public sealed class PetCare
         [BondCause.Stroke] = new(1.5, Minutes(30)), [BondCause.Greet] = new(0.5, Minutes(30)), [BondCause.Carry] = new(0.5, Minutes(30)), [BondCause.Ride] = new(1, Minutes(30)),
         [BondCause.Poked] = new(-1.5, Minutes(1)), [BondCause.Overpoked] = new(-2), [BondCause.Grabbed] = new(-1.5, Minutes(1)), [BondCause.Overstroked] = new(-0.5, Minutes(1)),
         [BondCause.Sick] = new(-2, Minutes(0.3)), [BondCause.Pestered] = new(-1, Minutes(0.3)),
+        [BondCause.Woken] = new(-2, Minutes(1)),
     };
     /// <summary>From here on somebody types fast, in keys per minute.</summary>
     public const double FastTyping = 300;
@@ -487,6 +493,30 @@ public sealed class PetCare
         Upset(design, pet, cause, 7, utc, today, skipBond: pokeGrace);
     }
 
+    /// <summary>It was shaken out of its sleep at bedtime. A pet that has just met the user does not hold it against them.</summary>
+    public void Rouse(DateTime utc, DateOnly today)
+    {
+        if (_pet is not { } design) return;
+        var pet = Of(design.Id);
+        OnceToday(pet, utc, today, DiaryKind.Woken);
+        var grace = pet.MetOn is { } met && today.DayNumber - met.DayNumber < 3;
+        Upset(design, pet, BondCause.Woken, 7, utc, today, skipBond: grace);
+    }
+
+    // ── late nights ──────────────────────────────────────────────────────────
+    private readonly NightWatch _watch = new();
+
+    /// <summary>Called again and again while bedtime is switched on, with or without a pet.</summary>
+    public void WatchNight(DateTimeOffset now, TimeSpan idle, int from, int to)
+    {
+        var changed = _watch.Step(Household.Nights, now, idle, from, to);
+        if (changed || Household.Nights.Open != null && now.UtcDateTime - _savedAt >= SaveEvery) Done(now.UtcDateTime);
+    }
+
+    public void Nagged(DateTime utc) { NightWatch.Nagged(Household.Nights); Done(utc); }
+    public void MuteNight(DateTime utc) { NightWatch.Mute(Household.Nights); Done(utc); }
+    public void ResetNights(DateTime utc) { Household.Nights = new(); Done(utc); }
+
     /// <summary>It was whirled around until it was dizzy. A daredevil and a good friend take the first time as a ride;
     /// everybody else, and everybody who has just had one, is sick.</summary>
     /// <returns>Whether it was fun.</returns>
@@ -529,6 +559,9 @@ public sealed class PetCare
         Household.KeysTowardsSnack = 0;
         return Earn(pet, utc);
     }
+
+    /// <summary>Saves what somebody else put into <see cref="Household"/>.</summary>
+    public void Keep(DateTime utc) => Done(utc);
 
     /// <summary>A snack for this pet, whatever for. Every way to get one ends here, so another one is easy to add.</summary>
     public Snack? Earn(PetDesign pet, DateTime utc)

@@ -99,6 +99,7 @@
   "nettools.perf.hint": "Parameter einstellen und starten; hier erscheint das Protokoll.",
   "nettools.perf.running": "Test läuft…",
   "nettools.perf.log": "Protokoll",
+  "nettools.perf.leaveStops": "Der Test endet, sobald du die Seite „Netzwerk-Tools“ verlässt.",
   "nettools.empty.title": "Noch keine Ergebnisse",
   "nettools.empty.ping": "Adresse eingeben, um Verbindung und Verzögerung zu prüfen.",
   "nettools.empty.port": "Adresse eingeben, um offene Ports zu finden.",

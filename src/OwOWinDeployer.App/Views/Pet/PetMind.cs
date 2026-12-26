@@ -48,7 +48,7 @@ public static class Bedtime
     }
 }
 
-public enum Trip { FlyOff, Walk, Peek }
+public enum Trip { FlyOff, Walk, Peek, Rouse }
 
 /// <summary>Plans how the pet passes the time while the user does nothing: first small antics, then naps and trips in
 /// random order, and in the end a long sleep. Any input starts over with a new plan.</summary>

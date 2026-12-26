@@ -15,7 +15,8 @@ namespace OwOWinDeployer.App.Services.Infra;
 /// </summary>
 public sealed class WindowFrame
 {
-    private const double CaptionHeight = 34, MostWidth = 1440;
+    private const double CaptionHeight = 34;
+    internal const double MostWidth = 1440;
     private readonly Window _window;
     private readonly FrameworkElement _root, _maximize;
     private IntPtr _handle;

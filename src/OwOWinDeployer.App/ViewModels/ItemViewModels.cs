@@ -53,6 +53,7 @@ public sealed class NavItemViewModel : LocalizedObject
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+    public bool IsPinned { get; init; }
 
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
@@ -85,6 +86,8 @@ public sealed class NavGroupViewModel : LocalizedObject
 
     /// <summary>Whether any item in the group is currently visible (drives the whole group's visibility).</summary>
     public bool HasVisibleItems => Items.Any(i => i.IsVisible);
+    /// <summary>What scrolls with the group; pinned entries stand at the foot of the rail instead.</summary>
+    public IEnumerable<NavItemViewModel> ScrollingItems => Items.Where(i => !i.IsPinned);
     public void RaiseVisibility() => OnPropertyChanged(nameof(HasVisibleItems));
 }
 
@@ -142,7 +145,11 @@ public sealed class AppItemViewModel : LocalizedObject
     public string Id => Model.Id;
     public string Name => Model.NameFor(Localizer.Current);
     public string Summary => Model.SummaryFor(Localizer.Current) ?? "";
-    public string Method => Model.Install.Method;
+    public string Method => MethodText(Model.Install.Method, UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic);
+
+    /// <summary>The badge of a tile: everyday use reads plain words instead of the name of the install method.</summary>
+    internal static string MethodText(string method, UsageLevel level)
+        => level > UsageLevel.Basic ? method : Localizer.T(method == "manual" ? "install.method.manual" : "install.method.auto");
     public string Badge => Name.Length > 0 ? Name[..1].ToUpperInvariant() : "?";
     public Brush ChipBackground { get; }
     public Brush ChipForeground { get; }
@@ -260,11 +267,13 @@ public sealed class AppItemViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(Method));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(UpdateHint));
     }
 
     // Right-click context-menu gating.
+    public void RefreshMethod() => OnPropertyChanged(nameof(Method));
     public bool NotInstalled => _installed == false;
     public bool CanUpdate => IsInstalled && (OwOWinDeployer.Core.Engine.Updater.CanUpdate(Model) || _releaseTag != null);
     public bool CanUninstall => IsInstalled && Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
@@ -282,7 +291,8 @@ public sealed class AppItemViewModel : LocalizedObject
             OnPropertyChanged(nameof(ShowStop));
         }
     }
-    public bool ShowLaunch => IsInstalled && !_hasRunningProc;   // ▶ 启动
+    public bool CanLaunch => IsInstalled && !Model.NoLaunch;
+    public bool ShowLaunch => CanLaunch && !_hasRunningProc;   // ▶ 启动
     public bool ShowStop => IsInstalled && _hasRunningProc;      // ■ 停止
 
     private bool _hasUpdate;

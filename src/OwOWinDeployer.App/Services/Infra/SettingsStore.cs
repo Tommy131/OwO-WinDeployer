@@ -65,6 +65,11 @@ public sealed class AppSettings
     public int FtpTab { get; set; }
 
     /// <summary>在桌面显示「快速启动」毛玻璃小组件（类 Win7 桌面 gadget）。默认关闭（opt-in）。</summary>
+    /// <summary>The main window as it was last closed; the corner is in screen pixels, the size in WPF units.</summary>
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public ScreenSpot? WindowSpot { get; set; }
+    public bool WindowMaximized { get; set; }
     public bool ShowDesktopWidget { get; set; }
     /// <summary>小组件在屏幕上的位置（物理像素）。null 表示用默认位置（工作区右上角）。</summary>
     public ScreenSpot? WidgetSpot { get; set; }
@@ -130,6 +135,8 @@ public sealed class AppSettings
     public bool KeyWidgetBedtime { get; set; } = true;
     public int KeyWidgetBedtimeFrom { get; set; } = 23 * 60 + 30;
     public int KeyWidgetBedtimeTo { get; set; } = 6 * 60;
+    /// <summary>After half an hour at the computer within bedtime, the pet wakes up and sends the user to bed.</summary>
+    public bool KeyWidgetBedtimeWake { get; set; }
     /// <summary>桌宠面板中间的快捷方式（页面 nav.*，软件 app:&lt;id&gt;），最多 6 个；null 为默认。</summary>
     public List<string>? PanelShortcuts { get; set; }
     /// <summary>桌宠跟着电脑正在播放的音乐动。默认关闭：需要读取系统的声音输出（只在本机计算节拍，不保存）。</summary>

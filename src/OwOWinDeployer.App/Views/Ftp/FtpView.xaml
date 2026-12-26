@@ -24,7 +24,7 @@
                     IsChecked="{Binding IsClientTab, Mode=OneWay}" Command="{Binding ShowClientCommand}" />
     </StackPanel>
 
-    <ContentControl Grid.Row="2" Content="{Binding Current}" Margin="0,14,0,0"
+    <ContentControl Grid.Row="2" Content="{Binding Current}" Focusable="False" Margin="0,14,0,0"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
   </Grid>
 </UserControl>

@@ -25,6 +25,16 @@ public sealed class LaunchCenterViewModel : LocalizedObject
     public RelayCommand MoveDownCommand { get; }
     public RelayCommand ClearDoneCommand { get; }
     public RelayCommand OpenWidgetCommand { get; }
+    public RelayCommand ToggleDoneCommand { get; }
+
+    /// <summary>The installed programs an item can be picked from: name and how to find what starts it.</summary>
+    public Func<IReadOnlyList<(string Name, Func<string?> Target)>> Programs { get; set; } = () => [];
+
+    /// <summary>Looks again which targets are there, for when the page is shown.</summary>
+    public void CheckTargets()
+    {
+        foreach (var r in Items) _ = r.CheckTargetAsync();
+    }
 
     /// <summary>Raised when the user clicks 打开桌面组件; the owner (MainViewModel) turns the widget setting on.</summary>
     public event Action? OpenWidgetRequested;
@@ -67,6 +77,7 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         MoveUpCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) Move(r, -1); });
         MoveDownCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) Move(r, +1); });
         ClearDoneCommand = new RelayCommand(_ => ClearDone());
+        ToggleDoneCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) r.Done = !r.Done; });
         OpenWidgetCommand = new RelayCommand(_ => OpenWidgetRequested?.Invoke(), _ => !_isWidgetOpen);
     }
 
@@ -79,24 +90,26 @@ public sealed class LaunchCenterViewModel : LocalizedObject
     private LaunchItemViewModel Wrap(LaunchItem m)
     {
         var vm = new LaunchItemViewModel(m);
-        vm.Changed += Save;   // persist the Done checkbox toggle
+        vm.Changed += Save;   // persist the Done toggle
+        _ = vm.CheckTargetAsync();
         return vm;
     }
 
     private void Add()
     {
-        var dlg = new LaunchEditDialog(null) { Owner = Application.Current.MainWindow };
+        var dlg = new LaunchEditDialog(null, Programs()) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result is not { } item) return;
         if (IsDuplicate(item)) { WarnDuplicate(item); return; }
         _config.Items.Add(item);
         Items.Add(Wrap(item));
         Save();
         AuditLog.Action($"快速启动：新增「{item.Title}」→ {item.Target}");
+        AppEvents.Report(AppEvent.QuickEntryAdded);
     }
 
     private void Edit(LaunchItemViewModel row)
     {
-        var dlg = new LaunchEditDialog(row.Model) { Owner = Application.Current.MainWindow };
+        var dlg = new LaunchEditDialog(row.Model, Programs()) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true || dlg.Result is not { } edited) return;
         if (IsDuplicate(edited, exceptId: row.Model.Id)) { WarnDuplicate(edited); return; }
         row.Model.CopyEditableFrom(edited);   // commit the working copy onto the live model

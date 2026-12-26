@@ -22,15 +22,17 @@ public sealed class PhysDiskRowViewModel
     public string Name { get; init; } = "";
     public string Detail { get; init; } = "";
     public string Health { get; init; } = "";
+    /// <summary>The word Windows reports, which decides the colour; <see cref="Health"/> is what is shown.</summary>
+    public string RawHealth { get; init; } = "";
     public bool Healthy { get; init; }
     public string HealthKind
     {
         get
         {
             if (Healthy) return "ok";
-            if (Health.Contains("Unhealthy", StringComparison.OrdinalIgnoreCase)
-                || Health.Contains("Fail", StringComparison.OrdinalIgnoreCase)
-                || Health.Contains("Critical", StringComparison.OrdinalIgnoreCase))
+            if (RawHealth.Contains("Unhealthy", StringComparison.OrdinalIgnoreCase)
+                || RawHealth.Contains("Fail", StringComparison.OrdinalIgnoreCase)
+                || RawHealth.Contains("Critical", StringComparison.OrdinalIgnoreCase))
                 return "crit";
             return "warn";
         }
@@ -460,8 +462,9 @@ public sealed class SystemOverviewViewModel : LocalizedObject
             {
                 Name = p.Name,
                 Detail = $"{PhysDiskRowViewModel.Classify(p.Media, p.Bus)} · {p.SizeGb} GB",
-                Health = string.IsNullOrWhiteSpace(p.Health) ? Localizer.T("common.unknown") : p.Health,
+                Health = DiskHealth.Text(p.Health),
                 Healthy = string.Equals(p.Health, "Healthy", StringComparison.OrdinalIgnoreCase),
+                RawHealth = p.Health ?? "",
                 DeviceId = p.DeviceId,
                 Bus = p.Bus,
             });
@@ -516,4 +519,17 @@ public sealed class SystemOverviewViewModel : LocalizedObject
 
     private static string Gb(long bytes) => bytes >= 1024L * 1024 * 1024
         ? $"{bytes / 1024.0 / 1024 / 1024:0.0} GB" : $"{bytes / 1024.0 / 1024:0.0} MB";
+}
+
+/// <summary>Windows names the state of a disk in English.</summary>
+internal static class DiskHealth
+{
+    public static string Text(string? reported) => reported?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "unknown" => Localizer.T("common.unknown"),
+        "healthy" => Localizer.T("sysov.disk.healthy"),
+        "warning" => Localizer.T("sysov.disk.warning"),
+        "unhealthy" => Localizer.T("sysov.disk.unhealthy"),
+        _ => reported!,
+    };
 }

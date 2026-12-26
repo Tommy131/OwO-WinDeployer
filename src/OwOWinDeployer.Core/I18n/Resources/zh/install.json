@@ -82,6 +82,8 @@
   "install.showUpdates": "显示「可更新」标记",
   "install.startBtn": "开始安装 ({0})",
   "install.status.checking": "检测中…",
+  "install.method.auto": "一键安装",
+  "install.method.manual": "手动下载",
   "install.status.installed": "已装",
   "install.status.notInstalled": "未装",
   "install.stopProcTip": "停止（结束进程）",

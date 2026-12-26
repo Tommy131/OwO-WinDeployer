@@ -19,14 +19,16 @@ public sealed class StatusBarViewModel : LocalizedObject
     private readonly ProgressViewModel _progress;
     private readonly FtpViewModel _ftp;
     private readonly CloudflareDdnsViewModel _ddns;
-    private readonly RelayCommand _openProgress, _openTransfers, _openServer, _openDdns, _openTemperature;
+    private readonly ClipSyncViewModel _clip;
+    private readonly RelayCommand _openProgress, _openTransfers, _openServer, _openClip, _openDdns, _openTemperature;
     private readonly Dictionary<string, OverheatInfo> _hot = new();
     private bool _refreshQueued;
 
     public StatusBarViewModel(ProgressViewModel progress, FtpViewModel ftp, CloudflareDdnsViewModel ddns,
-        object temperaturePage, Action<object> navigate)
+        ClipSyncViewModel clip, object temperaturePage, Action<object> navigate)
     {
-        (_progress, _ftp, _ddns) = (progress, ftp, ddns);
+        (_progress, _ftp, _ddns, _clip) = (progress, ftp, ddns, clip);
+        _openClip = new RelayCommand(_ => { clip.ShowPeersCommand.Execute(null); navigate(clip); });
         _openProgress = new RelayCommand(_ => navigate(progress));
         _openTransfers = new RelayCommand(_ => { ftp.ShowClientCommand.Execute(null); navigate(ftp); });
         _openServer = new RelayCommand(_ => { ftp.ShowServerCommand.Execute(null); navigate(ftp); });
@@ -37,6 +39,7 @@ public sealed class StatusBarViewModel : LocalizedObject
         ftp.Client.PropertyChanged += OnSourceChanged;
         ftp.Server.PropertyChanged += OnSourceChanged;
         ddns.PropertyChanged += OnSourceChanged;
+        clip.Peers.PropertyChanged += OnSourceChanged;
         TempMonitor.Overheat += info => OnUi(() => { _hot[info.Key] = info; QueueRefresh(); });
         TempMonitor.Resolved += key => OnUi(() => { _hot.Remove(key); QueueRefresh(); });
         Refresh();
@@ -94,6 +97,8 @@ public sealed class StatusBarViewModel : LocalizedObject
             yield return new("\uE7BA", $"FTP · {client.TransferSummary}", StatusTone.Warn, _openTransfers);
         if (_ftp.Server.Running)
             yield return new("\uE968", Localizer.T("shell.status.ftpServer"), StatusTone.Ok, _openServer);
+        if (_clip.IsRunning)
+            yield return new("\uE8C8", Localizer.T("shell.status.clipboard"), StatusTone.Ok, _openClip);
         if (_ddns.MonitorRunning)
             yield return new("\uE753", Localizer.T("shell.status.ddns"), StatusTone.Ok, _openDdns);
     }

@@ -70,7 +70,7 @@ public static class Skin
         ("CardFill",      "#FFFFFF", "#2A2A2A"),   // a card on the page; what floats above it uses CardBg
         ("CardEdge",      "#E6E6E1", "#3A3A38"),
         ("FieldBg",       "#FFFFFF", "#2A2A2A"),
-        ("FieldEdge",     "#D6D6D0", "#4A4A47"),
+        ("FieldEdge",     "#8A8A84", "#7A7A75"),   // at least 3:1, so that an empty field is seen
         ("HeadBg",        "#F5F5F2", "#1E1E1E"),
         ("ColumnLine",    "#E6E6E1", "#3A3A38"),
         ("TileBg",        "#E6F1FB", "#14324A"),

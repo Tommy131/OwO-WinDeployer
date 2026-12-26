@@ -151,6 +151,8 @@ public sealed class TypingTestViewModel : LocalizedObject
         OnPropertyChanged(nameof(CanType));
         OnPropertyChanged(nameof(BestText));
         Finished?.Invoke(text);
+        // After the line about the speed, so that the pet's thanks for the task is not spoken over.
+        AppEvents.Report(AppEvent.TypingTestFinished);
     }
 
     private void RaiseText() => OnPropertyChanged(nameof(Pieces));

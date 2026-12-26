@@ -176,7 +176,7 @@
                     IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
         <ToggleButton.Template>
           <ControlTemplate TargetType="ToggleButton">
-            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}"
+            <Border Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource FieldEdge}"
                     BorderThickness="1" CornerRadius="6">
               <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
                     Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource TextSecondary}" />

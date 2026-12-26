@@ -89,6 +89,16 @@
       "en": ["Even the owl is asleep. What are you trying to prove?", "It’s {time}. Will you understand this tomorrow?", "Where does all the time saved by staying up go?", "Zzz… knowledge can wait, your body can’t…"],
       "de": ["Sogar die Eule schläft. Was willst du beweisen?", "Es ist {time}. Verstehst du das morgen noch?", "Wo bleibt die Zeit, die du durchs Wachbleiben sparst?", "Zzz… Wissen kann warten, dein Körper nicht…"]
     },
+    "gotobed": {
+      "zh": ["合上吧，{time} 了，该睡了。", "猫头鹰劝你睡觉，这话有分量吧？"],
+      "en": ["Close it. It’s {time}: bed.", "An owl telling you to sleep. Think about that."],
+      "de": ["Klapp zu. Es ist {time}: ab ins Bett.", "Eine Eule schickt dich schlafen. Denk mal nach."]
+    },
+    "woken": {
+      "zh": ["摇晃不是叫醒学者的办法。", "我正读到梦里最要紧的一页！"],
+      "en": ["Shaking is no way to wake a scholar.", "I was on the best page of my dream!"],
+      "de": ["So weckt man keine Gelehrte.", "Ich war auf der besten Seite meines Traums!"]
+    },
     "caps": {
       "zh": ["大写锁定开着呢，是在写标题吗？", "小声点，图书馆里不能喊"],
       "en": ["Caps Lock is on. Writing a headline?", "Quiet, no shouting in the library"],
@@ -296,9 +306,18 @@
     "days": { "zh": "翻了翻日记，原来已经 {0} 天了。每一天我都没跳过。",
       "en": "I leafed back: {0} days already. I have not skipped a single one.",
       "de": "Zurückgeblättert: schon {0} Tage. Keinen einzigen habe ich übersprungen." },
+    "dream": { "zh": "夜读笔记·梦境篇：{0}。醒来书签还夹在原处。",
+      "en": "Night notes, chapter dream: {0}. My bookmark never moved.",
+      "de": "Nachtnotizen, Kapitel Traum: {0}. Das Lesezeichen lag noch da." },
+    "outing": { "zh": "田野考察记录：{0}。值得写进书里。",
+      "en": "Field notes: {0}. Worth a footnote.",
+      "de": "Feldnotiz: {0}. Das verdient eine Fußnote." },
     "levelUp": { "zh": "在扉页写下：{0} 级。了解一个人，和读一本好书一样慢。",
       "en": "Written on the flyleaf: level {0}. Knowing someone is as slow as reading a good book.",
       "de": "Vorne eingetragen: Stufe {0}. Jemanden kennenlernen dauert wie ein gutes Buch." },
+    "woken": { "zh": "夜里被人摇醒。结论：此人该睡觉了，而且手劲不小。",
+      "en": "Shaken awake at night. Conclusion: this person needs sleep, and has a strong grip.",
+      "de": "Nachts wachgeschüttelt. Fazit: Dieser Mensch braucht Schlaf und hat einen festen Griff." },
     "thoughtHungry": { "zh": "书里写到一桌好菜，我读得很慢，肚子叫得很快。",
       "en": "The book describes a feast. I read slowly; my stomach does not.",
       "de": "Im Buch steht ein Festmahl. Ich lese langsam, mein Magen knurrt schnell." },

@@ -46,5 +46,14 @@
   "launcher.edit.hint.url": "A web address, e.g. https://github.com (the https:// may be omitted).",
   "launcher.edit.hint.command": "The command to run, e.g. npm run dev. It starts in the working folder above.",
   "launcher.empty.title": "Nothing here yet",
-  "launcher.widget.windowTitle": "Quick launch"
+  "launcher.widget.windowTitle": "Quick launch",
+  "launcher.kind.folder": "Folder",
+  "launcher.done.mark": "Mark done",
+  "launcher.done.undo": "Not done",
+  "launcher.missing": "The target was not found; it may have been moved or deleted.",
+  "launcher.edit.missingAsk": "{0} was not found. Save it anyway?",
+  "launcher.edit.pick": "Pick an installed program (optional)",
+  "launcher.edit.pick.none": "No file to start {0} was found; choose it with “Browse”.",
+  "launcher.edit.target.folder": "Target (folder path)",
+  "launcher.edit.hint.folder": "Opens this folder in Explorer."
 }

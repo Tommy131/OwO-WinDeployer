@@ -78,7 +78,7 @@ public sealed class RemoteDeployDialog : Window
         _pass = new PasswordBox
         {
             Margin = new Thickness(0, 4, 0, 4), Padding = new Thickness(7, 5, 7, 5), FontSize = 13,
-            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
         AddRow(form, r++, "remote.password", _pass);
         _dir = MakeBox("owo-win-deployer");
@@ -112,7 +112,7 @@ public sealed class RemoteDeployDialog : Window
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             FontFamily = new FontFamily("Consolas"), FontSize = 12,
-            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_output, Localizer.T("remote.output"));
         root.Children.Add(At(_output, 3));
@@ -198,7 +198,7 @@ public sealed class RemoteDeployDialog : Window
     private TextBox MakeBox(string initial) => new()
     {
         Text = initial, FontSize = 13, Padding = new Thickness(7, 5, 7, 5), Margin = new Thickness(0, 4, 0, 4),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
     };
 
     private Button MakeButton(string key, string styleKey)

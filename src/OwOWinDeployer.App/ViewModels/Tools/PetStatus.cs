@@ -279,6 +279,21 @@ public sealed class PetStatus : ObservableObject
     public static string Speed(double keysPerMinute)
         => Services.Sys.TypingUnits.CountsCharacters(Localizer.Current) ? Localizer.Format("pets.speed.keys", Math.Round(keysPerMinute)) : Localizer.Format("pets.speed.words", Math.Round(keysPerMinute / 5));
 
+    /// <summary>A dream or an outing in words. <paramref name="detail"/> is <c>kind.variant[:snack or speed]</c>.</summary>
+    public static string Phrase(string what, string detail)
+    {
+        var parts = detail.Split(':', 2);
+        // A later version may know more kinds.
+        var key = $"pets.{what}.{parts[0]}";
+        if (!Localizer.Has(key)) key = $"pets.{what}.{(what == "dream" ? "computer" : "fun")}.1";
+        var text = Localizer.T(key);
+        if (parts.Length < 2) return text;
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var value = double.TryParse(parts[1], System.Globalization.NumberStyles.Float, culture, out var keys) ? Speed(keys)
+            : Enum.TryParse<Snack>(parts[1], out var snack) ? SnackNames.Of(snack) : "";
+        return text.Replace("{0}", value);
+    }
+
     private DiaryNote Note(DiaryEntry entry) => Drawn(entry) with { Time = entry.At?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "" };
 
     private DiaryNote Drawn(DiaryEntry entry)
@@ -298,6 +313,9 @@ public sealed class PetStatus : ObservableObject
                 return new(Design.Diary(foodTopic, SnackNames.Of(food), entry.Variant), food);
             case DiaryKind.FirstDrink: return new(Design.Diary("firstDrink", "", entry.Variant), Snack.Water);
             case DiaryKind.Bond when Enum.TryParse<BondStage>(entry.Detail, out var stage) && stage > BondStage.New: return new(Design.Diary("bond" + stage, "", entry.Variant), Symbol: "♥");
+            case DiaryKind.Dream: return new(Design.Diary("dream", Phrase("dream", entry.Detail), entry.Variant), Symbol: "☾");
+            case DiaryKind.Outing:
+                return new(Design.Diary("outing", Phrase("outing", entry.Detail), entry.Variant), Enum.TryParse<Snack>(entry.Detail.Split(':').Last(), out var brought) ? brought : null, "✿");
             case DiaryKind.LevelUp: return new(Design.Diary("levelUp", entry.Detail, entry.Variant), Symbol: "▲");
             case DiaryKind.Days: return new(Design.Diary("days", entry.Detail, entry.Variant), Symbol: "★");
             case DiaryKind.FirstLift: return new(Design.Diary("firstLift", "", entry.Variant), Symbol: "!");
@@ -308,6 +326,7 @@ public sealed class PetStatus : ObservableObject
             case DiaryKind.Annoyed: return new(Design.Diary("annoyed", "", entry.Variant), Symbol: "✖");
             case DiaryKind.Stuffed: return new(Design.Diary("stuffed", "", entry.Variant), Food);
             case DiaryKind.Dizzy: return new(Design.Diary("dizzy", "", entry.Variant), Symbol: "★");
+            case DiaryKind.Woken: return new(Design.Diary("woken", "", entry.Variant), Symbol: "✖");
             case DiaryKind.Ride: return new(Design.Diary("ride", "", entry.Variant), Symbol: "♪");
             case DiaryKind.Typing: return new(Design.Diary("typing", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var keys) ? Speed(keys) : "", entry.Variant), Symbol: "⚡");
             default: return new(Design.Diary("met", "", entry.Variant), Symbol: "✿");

@@ -34,6 +34,7 @@
   "shell.status.task": "{0} · {1}%",
   "shell.status.hot": "{0} 温度过高：{1} °C",
   "shell.status.ftpServer": "FTP 服务端运行中",
+  "shell.status.clipboard": "剪贴板共享中",
   "shell.status.ddns": "DDNS 监听中",
   "shell.status.admin": "管理员",
   "shell.status.adminTip": "程序正以管理员权限运行。此时无法从资源管理器拖入文件。",

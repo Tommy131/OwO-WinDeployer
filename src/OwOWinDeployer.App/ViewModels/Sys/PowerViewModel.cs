@@ -127,8 +127,14 @@ public sealed class PowerViewModel : LocalizedObject
         _activeGuid = PowerPlans.ActiveGuid() ?? plans.FirstOrDefault(p => p.Active)?.Guid ?? "";
         var hasUltimate = plans.Any(p => Same(p.Guid, PowerPlans.UltimatePerformance));
 
-        Plans.Clear();
-        foreach (var p in plans) Plans.Add(new PowerPlanRowViewModel(p, Same(p.Guid, _activeGuid)));
+        // Rebuilding the list after a switch would move the page under the pointer.
+        if (Plans.Select(p => (p.Plan.Guid, p.Plan.Name)).SequenceEqual(plans.Select(p => (p.Guid, p.Name))))
+            foreach (var row in Plans) row.IsActive = Same(row.Guid, _activeGuid);
+        else
+        {
+            Plans.Clear();
+            foreach (var p in plans) Plans.Add(new PowerPlanRowViewModel(p, Same(p.Guid, _activeGuid)));
+        }
 
         foreach (var preset in Presets)
         {

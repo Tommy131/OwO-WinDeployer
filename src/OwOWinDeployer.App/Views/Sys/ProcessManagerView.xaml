@@ -14,26 +14,48 @@
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}"
+    <WrapPanel Grid.Row="1" Margin="0,12,0,0">
+      <Button Style="{StaticResource RefreshButton}" Margin="0,0,8,6" Command="{Binding RefreshCommand}"
               ToolTip="{DynamicResource S.proc.refresh.tip}"
               AutomationProperties.Name="{DynamicResource S.proc.refresh.tip}" />
-      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource InfoButton}" Command="{Binding ToggleAllCommand}" Margin="8,0,0,0"
+      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource InfoButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6"
               ToolTip="{DynamicResource S.proc.toggle.tip}" />
-      <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="8,0,0,0"
+      <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="0,0,8,6"
               ToolTip="{DynamicResource S.proc.expandAll.tip}" />
-      <Button Content="{DynamicResource S.proc.openTaskMgr}" Style="{StaticResource MiniButton}" Command="{Binding OpenTaskManagerCommand}" Margin="8,0,0,0"
+      <Button Content="{DynamicResource S.proc.openTaskMgr}" Style="{StaticResource MiniButton}" Command="{Binding OpenTaskManagerCommand}" Margin="0,0,8,6"
               ToolTip="{DynamicResource S.proc.openTaskMgr.tip}" />
-      <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                 VerticalAlignment="Center" Margin="16,0,0,0" />
-    </StackPanel>
+      <Grid Width="200" Margin="0,0,8,6">
+        <TextBox AutomationProperties.Name="{DynamicResource S.proc.search}" VerticalContentAlignment="Center" Padding="8,0"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Text="{DynamicResource S.proc.search}" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0"
+                   VerticalAlignment="Center" IsHitTestVisible="False">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding SearchText}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </Grid>
+      <ComboBox SelectedIndex="{Binding SortIndex}" Margin="0,0,8,6" MinWidth="200" AutomationProperties.Name="{DynamicResource S.proc.sort}" ToolTip="{DynamicResource S.proc.sort}">
+        <ComboBoxItem Content="{DynamicResource S.proc.sort.mem}" />
+        <ComboBoxItem Content="{DynamicResource S.proc.sort.cpu}" />
+        <ComboBoxItem Content="{DynamicResource S.proc.sort.name}" />
+      </ComboBox>
+    </WrapPanel>
+
+    <TextBlock Grid.Row="2" Text="{DynamicResource S.proc.noMatch}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="2,16,0,0"
+               TextWrapping="Wrap" Visibility="{Binding HasNoMatch, Converter={StaticResource BoolToVis}}" />
 
     <!-- Margin right -24 / Padding right 24: scrollbar flush at the page's outer edge, content unchanged. -->
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,12,-24,0" Padding="0,0,24,0">
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,12,-24,0" Padding="0,0,24,0"
+                  MouseEnter="List_MouseEnter" MouseLeave="List_MouseLeave">
       <ItemsControl ItemsSource="{Binding Groups}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-           <StackPanel>
+           <StackPanel Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
             <!-- Task-Manager-style section divider (用户进程 / 系统进程), shown on the first group of each section -->
             <TextBlock Text="{Binding SectionLabel}" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextTertiary}" Margin="2,6,0,6"
@@ -62,6 +84,7 @@
                           <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{DynamicResource S.proc.menu.endAll}" Style="{StaticResource ThemedMenuItem}"
+                                  Visibility="{Binding CanEnd, Converter={StaticResource BoolToVis}}"
                                   Command="{Binding PlacementTarget.Tag.EndAllCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                           <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
@@ -96,6 +119,8 @@
                       <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
                       <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                                  Margin="10,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding TotalText}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                                 Margin="10,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                   </Border>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -104,6 +129,7 @@
                             Command="{Binding DataContext.RestartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
                     <Button Style="{StaticResource MiniButton}" Margin="8,0,0,0" Padding="8,0" Click="GroupMenu_Click"
+                            Visibility="{Binding CanEnd, Converter={StaticResource BoolToVis}}"
                             ToolTip="{DynamicResource S.proc.endAll}" AutomationProperties.Name="{DynamicResource S.proc.endAll}">
                       <Button.ContextMenu>
                         <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -151,6 +177,7 @@
                           <Grid.ContextMenu>
                             <ContextMenu Style="{StaticResource ThemedContextMenu}">
                               <MenuItem Header="{DynamicResource S.proc.menu.endTask}" Style="{StaticResource ThemedMenuItem}"
+                                        Visibility="{Binding PlacementTarget.DataContext.CanEnd, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"
                                         Command="{Binding PlacementTarget.Tag.EndProcessCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                         CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                 <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
@@ -175,6 +202,7 @@
                           <TextBlock Grid.Column="3" Text="{Binding MemText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
                                      HorizontalAlignment="Right" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular" />
                           <Button Grid.Column="4" Width="28" Height="28" Padding="0" Cursor="Hand"
+                                  Visibility="{Binding CanEnd, Converter={StaticResource BoolToVis}}"
                                   Command="{Binding DataContext.EndProcessCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                   CommandParameter="{Binding}"
                                   ToolTip="{DynamicResource S.proc.row.endBtn}" AutomationProperties.Name="{DynamicResource S.proc.row.endBtn}">

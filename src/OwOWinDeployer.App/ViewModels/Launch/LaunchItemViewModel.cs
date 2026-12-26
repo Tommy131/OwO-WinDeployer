@@ -23,6 +23,7 @@ public sealed class LaunchItemViewModel : ObservableObject
 
     public string KindLabel => Model.Kind switch
     {
+        LaunchKind.App when Model.IsFolder => Localizer.T("launcher.kind.folder"),
         LaunchKind.Url => Localizer.T("launcher.kind.url"),
         LaunchKind.Command => Localizer.T("launcher.kind.command"),
         _ => Localizer.T("launcher.kind.app"),
@@ -30,6 +31,7 @@ public sealed class LaunchItemViewModel : ObservableObject
 
     public string KindGlyph => Model.Kind switch
     {
+        LaunchKind.App when Model.IsFolder => "📁",
         LaunchKind.Url => "🌐",
         LaunchKind.Command => "⌨",
         _ => "🚀",
@@ -51,7 +53,7 @@ public sealed class LaunchItemViewModel : ObservableObject
     {
         if (_iconResolved) return;
         _iconResolved = true;
-        if (Model.Kind != LaunchKind.App) return;
+        if (Model.Kind != LaunchKind.App || Model.IsFolder) return;
         try
         {
             var target = Environment.ExpandEnvironmentVariables(Model.Target ?? "").Trim();
@@ -62,6 +64,14 @@ public sealed class LaunchItemViewModel : ObservableObject
 
     public bool RunAsAdmin => Model.RunAsAdmin;
 
+    public string DoneLabel => Localizer.T(Model.Done ? "launcher.done.undo" : "launcher.done.mark");
+
+    private bool _isMissing;
+    /// <summary>The file or folder is not there; the row says so.</summary>
+    public bool IsMissing { get => _isMissing; private set => Set(ref _isMissing, value); }
+
+    public async Task CheckTargetAsync() => IsMissing = await LaunchRunner.IsMissingAsync(Model);
+
     public bool Done
     {
         get => Model.Done;
@@ -70,6 +80,7 @@ public sealed class LaunchItemViewModel : ObservableObject
             if (Model.Done == value) return;
             Model.Done = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DoneLabel));
             Changed?.Invoke();
         }
     }
@@ -81,5 +92,6 @@ public sealed class LaunchItemViewModel : ObservableObject
         _iconResolved = false;
         _icon = null;
         RaiseAllPropertiesChanged();
+        _ = CheckTargetAsync();
     }
 }

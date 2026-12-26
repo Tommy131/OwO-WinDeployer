@@ -81,5 +81,6 @@
   "ops.uninstall.withConfig": "卸载并删除配置",
   "ops.web.running": "运行中 · PID {0}",
   "ops.web.stopped": "已停止",
-  "ops.web.unknown": "未知"
+  "ops.web.unknown": "未知",
+  "ops.step.killFail": "没能结束 {0} (PID {1})：{2}"
 }

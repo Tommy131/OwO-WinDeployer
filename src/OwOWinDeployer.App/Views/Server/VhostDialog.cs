@@ -116,7 +116,7 @@ public sealed class VhostDialog : Window
     private static TextBox Tb(string placeholder) => new()
     {
         FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         Tag = placeholder,
     };
 

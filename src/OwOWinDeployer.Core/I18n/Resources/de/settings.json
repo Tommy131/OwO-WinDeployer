@@ -97,7 +97,7 @@
   "settings.tempmon.note": "Grenzwerte 40–110 °C. Manche Laufwerke und AMD-Prozessoren sind nur als Administrator lesbar.",
   "settings.paths.title": "Pfadvariablen",
   "settings.paths.desc": "Ablageort für portable Software. Gilt nach einem Neustart.",
-  "settings.paths.devRoot": "DevRoot (git / Flutter usw.)",
+  "settings.paths.devRoot": "Ordner für Entwicklerwerkzeuge (git, Flutter usw.)",
   "settings.paths.toolsDir": "Werkzeugordner (ToolsDir)",
   "settings.paths.downloadDir": "Download-Ordner (DownloadDir)",
   "settings.repo.title": "Repository & Downloads",

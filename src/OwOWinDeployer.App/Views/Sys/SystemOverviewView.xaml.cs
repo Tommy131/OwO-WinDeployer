@@ -8,7 +8,7 @@ public partial class SystemOverviewView : UserControl
     public SystemOverviewView()
     {
         InitializeComponent();
-        Loaded += (_, _) => (DataContext as SystemOverviewViewModel)?.StartLive();
+        Loaded += (_, _) => { (DataContext as SystemOverviewViewModel)?.StartLive(); AppEvents.Report(AppEvent.OverviewOpened); };
         Unloaded += (_, _) => (DataContext as SystemOverviewViewModel)?.StopLive();
     }
 }

@@ -32,6 +32,10 @@ public sealed class ProcRowViewModel : ObservableObject
     public bool HasPath => !string.IsNullOrEmpty(Path);
 
     public long MemBytes { get; private set; }
+    public double Cpu { get; private set; }
+    public ProcLevel Level { get; init; }
+    /// <summary>False for what Windows cannot run without; ending it is not offered.</summary>
+    public bool CanEnd => Level != ProcLevel.Critical;
 
     private string _mem = "—";
     public string MemText { get => _mem; private set => Set(ref _mem, value); }
@@ -42,6 +46,7 @@ public sealed class ProcRowViewModel : ObservableObject
     public void Update(long memBytes, double cpu)
     {
         MemBytes = memBytes;
+        Cpu = cpu;
         MemText = memBytes > 0 ? $"{memBytes / 1024.0 / 1024:0.0} MB" : "—";
         CpuText = $"{cpu:0.0}%";
     }
@@ -88,7 +93,20 @@ public sealed class AppProcGroupViewModel : ObservableObject
     public string ExpandMenuLabel => _isExpanded ? Localizer.T("proc.group.collapse") : Localizer.T("proc.group.expand");
 
     public string CountText => Localizer.Format("proc.count", Processes.Count);
-    public void RaiseCount() => OnPropertyChanged(nameof(CountText));
+    public double TotalCpu => Processes.Sum(p => p.Cpu);
+    public long TotalMem => Processes.Sum(p => p.MemBytes);
+    public string TotalText => Localizer.Format("proc.total", $"{TotalCpu:0.0}%", $"{TotalMem / 1024.0 / 1024:0.0} MB");
+    public bool CanEnd => Processes.Any(p => p.CanEnd);
+    public void RaiseCount()
+    {
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(CanEnd));
+    }
+
+    private bool _isShown = true;
+    /// <summary>False while the search leaves this group out.</summary>
+    public bool IsShown { get => _isShown; set => Set(ref _isShown, value); }
 
     /// <summary>True when this group's processes all run outside the interactive session (services / SYSTEM)
     /// — used to place it in the 系统进程 section. Only meaningful in 全部进程 mode.</summary>
@@ -149,6 +167,26 @@ public sealed class ProcessManagerViewModel : LocalizedObject
     private bool _scanning;
 
     public ObservableCollection<AppProcGroupViewModel> Groups { get; } = new();
+
+    // Stand-ins so that tests end no process and show no window.
+    internal Func<int, KillResult> Kill { get; set; } = ProcessControl.Kill;
+    internal Func<string, string, bool> Confirm { get; set; } = (body, title) => Dialogs.ConfirmDanger(body, title, title);
+    internal Action<string, string> Tell { get; set; } = (body, title) => Dialogs.Show(body, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    private string _search = "";
+    public string SearchText
+    {
+        get => _search;
+        set { if (Set(ref _search, value)) { OnPropertyChanged(nameof(HasNoMatch)); Arrange(); } }
+    }
+    public bool HasNoMatch => Groups.Count > 0 && !Groups.Any(g => g.IsShown);
+
+    private int _sort;
+    /// <summary>0 memory, 1 CPU (both largest first), 2 name.</summary>
+    public int SortIndex { get => _sort; set { if (Set(ref _sort, value)) Arrange(resort: true); } }
+
+    /// <summary>Set while the mouse is over the list: rows then stay where they are, so that a click hits what was aimed at.</summary>
+    public bool HoldOrder { get; set; }
     public RelayCommand RefreshCommand { get; }
     public RelayCommand EndProcessCommand { get; }
     public RelayCommand EndAllCommand { get; }
@@ -175,7 +213,8 @@ public sealed class ProcessManagerViewModel : LocalizedObject
     public ProcessManagerViewModel()
     {
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync(resolveTargets: true));
-        EndProcessCommand = new RelayCommand(p => { if (p is ProcRowViewModel r) EndOne(r); });
+        EndProcessCommand = new RelayCommand(p => { if (p is ProcRowViewModel r) EndOne(r); },
+                                             p => p is not ProcRowViewModel { CanEnd: false });
         EndAllCommand = new RelayCommand(p => { if (p is AppProcGroupViewModel g) EndAll(g); });
         RestartCommand = new RelayCommand(p => { if (p is AppProcGroupViewModel { Model: { } m }) OperationRequested?.Invoke(m, "restart"); });
         OpenTaskManagerCommand = new RelayCommand(_ => OpenTaskManager());
@@ -192,6 +231,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
         {
             ShowAll = !ShowAll;
             Groups.Clear(); _groups.Clear(); _prevCpu.Clear();
+            OnPropertyChanged(nameof(HasNoMatch));
             _ = RefreshAsync(resolveTargets: true);
         });
         ExpandCollapseAllCommand = new RelayCommand(_ =>
@@ -257,7 +297,6 @@ public sealed class ProcessManagerViewModel : LocalizedObject
                 grouped = flat
                     .GroupBy(x => x.Name)
                     .Select(g => (Key: g.Key, Name: g.Key, Model: (CatalogItem?)null, Procs: g.ToList()))
-                    .OrderByDescending(t => t.Procs.Sum(p => p.MemBytes))
                     .ToList();
             }
             else
@@ -296,7 +335,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
         finally { _scanning = false; }
     }
 
-    private void ApplySample(List<(string Key, string Name, CatalogItem? Model, List<ProcItem> Procs)> sampled)
+    internal void ApplySample(List<(string Key, string Name, CatalogItem? Model, List<ProcItem> Procs)> sampled)
     {
         var now = DateTime.Now;
         var seen = new HashSet<string>();
@@ -333,7 +372,8 @@ public sealed class ProcessManagerViewModel : LocalizedObject
                 newCpu[p.Pid] = (p.CpuTime, now);
 
                 var row = g.Processes.FirstOrDefault(r => r.Pid == p.Pid);
-                if (row == null) g.Processes.Add(new ProcRowViewModel(p.Pid, p.Name, p.MemBytes, cpu, p.Path));
+                if (row == null) g.Processes.Add(new ProcRowViewModel(p.Pid, p.Name, p.MemBytes, cpu, p.Path)
+                    { Level = ProcessControl.Level(p.Pid, p.Name, p.Path, p.SessionId) });
                 else { row.Update(p.MemBytes, cpu); row.EnsurePath(p.Path); }
             }
             g.RaiseCount();
@@ -342,7 +382,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
         foreach (var id in _groups.Keys.ToList())
             if (!seen.Contains(id)) { Groups.Remove(_groups[id]); _groups.Remove(id); }
 
-        ApplySections();
+        Arrange();
 
         _prevCpu.Clear();
         foreach (var kv in newCpu) _prevCpu[kv.Key] = kv.Value;
@@ -360,42 +400,61 @@ public sealed class ProcessManagerViewModel : LocalizedObject
                                  : Localizer.Format("proc.summary.lib", Groups.Count, procCount));
     }
 
-    /// <summary>In 全部进程 mode, lay groups out Task-Manager style: all user-level groups first, then a
-    /// 系统进程 divider, then all system-level groups. A stable partition (preserving each section's existing
-    /// order) so live memory churn doesn't reshuffle the list. No sections in 软件库 mode.</summary>
-    private void ApplySections()
+    /// <summary>Sorts, filters and (in 全部进程 mode) divides the groups Task-Manager style: user processes first.
+    /// While <see cref="HoldOrder"/> is on, only a changed sort order moves anything.</summary>
+    private void Arrange(bool resort = false)
     {
-        if (!_showAll)
+        if (resort || !HoldOrder)
         {
-            foreach (var g in Groups) g.SetSection(false, "");
-            return;
+            var groups = Sorted(Groups, g => g.Name, g => g.TotalCpu, g => g.TotalMem);
+            if (_showAll) groups = groups.OrderBy(g => g.IsSystemGroup);   // stable: keeps the order within each section
+            Reorder(Groups, groups.ToList());
+            foreach (var g in Groups) Reorder(g.Processes, Sorted(g.Processes, p => p.Name, p => p.Cpu, p => p.MemBytes).ToList());
         }
 
-        // Stable partition: user groups (in current order) before system groups (in current order).
-        var desired = Groups.Where(g => !g.IsSystemGroup).Concat(Groups.Where(g => g.IsSystemGroup)).ToList();
-        for (var i = 0; i < desired.Count; i++)
-        {
-            var cur = Groups.IndexOf(desired[i]);
-            if (cur != i) Groups.Move(cur, i);
-        }
-
+        var text = _search.Trim();
         bool userHeader = false, sysHeader = false;
         foreach (var g in Groups)
         {
-            if (!g.IsSystemGroup && !userHeader) { g.SetSection(true, Localizer.T("proc.section.user")); userHeader = true; }
-            else if (g.IsSystemGroup && !sysHeader) { g.SetSection(true, Localizer.T("proc.section.system")); sysHeader = true; }
+            g.IsShown = text.Length == 0 || g.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                || g.Processes.Any(p => p.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || p.Pid.ToString() == text);
+            if (_showAll && g.IsShown && !g.IsSystemGroup && !userHeader) { g.SetSection(true, Localizer.T("proc.section.user")); userHeader = true; }
+            else if (_showAll && g.IsShown && g.IsSystemGroup && !sysHeader) { g.SetSection(true, Localizer.T("proc.section.system")); sysHeader = true; }
             else g.SetSection(false, "");
+        }
+        OnPropertyChanged(nameof(HasNoMatch));
+    }
+
+    private IEnumerable<T> Sorted<T>(IEnumerable<T> items, Func<T, string> name, Func<T, double> cpu, Func<T, long> mem) => _sort switch
+    {
+        1 => items.OrderByDescending(cpu),
+        2 => items.OrderBy(name, StringComparer.CurrentCultureIgnoreCase),
+        _ => items.OrderByDescending(mem),
+    };
+
+    private static void Reorder<T>(ObservableCollection<T> list, List<T> desired)
+    {
+        for (var i = 0; i < desired.Count; i++)
+        {
+            var at = list.IndexOf(desired[i]);
+            if (at != i) list.Move(at, i);
         }
     }
 
     private void EndAll(AppProcGroupViewModel g)
     {
         if (g.Model is { } m) { OperationRequested?.Invoke(m, "stop"); return; }
-        if (g.Processes.Count == 0) return;
-        if (!Dialogs.ConfirmDanger(Localizer.Format("proc.endAll.confirm", g.Name, g.Processes.Count), Localizer.T("proc.endAll.title"), Localizer.T("proc.endAll.title"))) return;
-        var n = 0;
-        foreach (var r in g.Processes.ToList()) if (ProcessControl.Kill(r.Pid)) n++;
-        AuditLog.Action($"结束全部进程：{g.Name} — 结束 {n} 个");
+        var rows = g.Processes.Where(r => r.CanEnd).ToList();
+        if (rows.Count == 0) return;
+        var body = Localizer.Format("proc.endAll.confirm", g.Name, rows.Count);
+        if (rows.Any(r => r.Level == ProcLevel.System)) body = Localizer.Format("proc.system.warn", body);
+        var title = Localizer.T("proc.endAll.title");
+        if (!Confirm(body, title)) return;
+        var results = rows.Select(r => Kill(r.Pid))
+            .Concat(g.Processes.Where(r => !r.CanEnd).Select(_ => KillResult.Protected)).ToList();
+        var n = results.Count(ProcessControl.IsDone);
+        AuditLog.Action($"结束全部进程：{g.Name} — 结束 {n}/{results.Count} 个");
+        if (n < results.Count) Tell(Localizer.Format("proc.partial", n, results.Count, ProcessControl.DescribeFailures(results)), title);
         _ = RefreshAsync(resolveTargets: false);
     }
 
@@ -405,9 +464,14 @@ public sealed class ProcessManagerViewModel : LocalizedObject
 
     private void EndOne(ProcRowViewModel r)
     {
-        if (!Dialogs.ConfirmDanger(Localizer.Format("proc.endOne.confirm", r.Name, r.Pid), Localizer.T("proc.endOne.title"), Localizer.T("proc.endOne.title"))) return;
-        var ok = ProcessControl.Kill(r.Pid);
-        AuditLog.Action($"结束进程 {r.Name} (PID {r.Pid})：{(ok ? "成功" : "失败")}");
+        if (!r.CanEnd) return;
+        var body = Localizer.Format("proc.endOne.confirm", r.Name, r.Pid);
+        if (r.Level == ProcLevel.System) body = Localizer.Format("proc.system.warn", body);
+        var title = Localizer.T("proc.endOne.title");
+        if (!Confirm(body, title)) return;
+        var result = Kill(r.Pid);
+        AuditLog.Action($"结束进程 {r.Name} (PID {r.Pid})：{(result == KillResult.Ended ? "成功" : $"失败（{result}）")}");
+        if (result != KillResult.Ended) Tell(Localizer.Format("proc.endOne.failed", r.Name, ProcessControl.Describe(result)), title);
         _ = RefreshAsync(resolveTargets: false);
     }
 

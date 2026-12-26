@@ -105,6 +105,16 @@
       "en": ["Still up? Still up? Still up?", "Chirp… even I stopped talking. Close your eyes!", "It’s {time}! It’s {time}! Did you hear me?", "Who’ll listen to me tomorrow? Can you get up?"],
       "de": ["Noch wach? Noch wach? Noch wach?", "Piep… sogar ich bin still. Mach die Augen zu!", "Es ist {time}! Es ist {time}! Hast du gehört?", "Wer hört mir morgen früh zu? Kommst du aus dem Bett?"]
     },
+    "gotobed": {
+      "zh": ["睡觉睡觉睡觉！都 {time} 啦！", "你不睡我就一直飞，一直飞！"],
+      "en": ["Bed, bed, bed! It’s {time}!", "I’ll keep flying until you go to sleep!"],
+      "de": ["Bett, Bett, Bett! Es ist {time}!", "Ich fliege, bis du schlafen gehst!"]
+    },
+    "woken": {
+      "zh": ["啾啾啾！摇什么摇！", "我的羽毛！全乱啦！"],
+      "en": ["Chirp chirp! Stop shaking me!", "My feathers! Look at them!"],
+      "de": ["Piep piep! Hör auf zu schütteln!", "Meine Federn! Ganz zerzaust!"]
+    },
     "caps": {
       "zh": ["大写！大写！大写！好大声！", "你也喜欢大声说话！我也是！"],
       "en": ["CAPS! CAPS! CAPS! So loud!", "You like being loud! ME TOO!"],
@@ -312,9 +322,18 @@
     "days": { "zh": "{0} 天了！{0} 天！我说的话加起来可以绕地球一圈！",
       "en": "{0} days! {0}! All my words together go around the world!",
       "de": "{0} Tage! {0}! Alle meine Wörter zusammen reichen einmal um die Welt!" },
+    "dream": { "zh": "做梦啦做梦啦！{0}！你信不信！",
+      "en": "I dreamed, I dreamed! {0}! Would you believe it!",
+      "de": "Geträumt, geträumt! {0}! Glaubst du das!" },
+    "outing": { "zh": "快听快听，外面的大新闻：{0}！",
+      "en": "Listen, listen, big news from outside: {0}!",
+      "de": "Hör zu, große Neuigkeit von draußen: {0}!" },
     "levelUp": { "zh": "{0} 级！{0} 级！我要大声告诉全世界！",
       "en": "Level {0}! Level {0}! I am telling the whole world!",
       "de": "Stufe {0}! Stufe {0}! Das erzähle ich der ganzen Welt!" },
+    "woken": { "zh": "大半夜被摇醒！我要说三遍：过分！过分！过分！",
+      "en": "Shaken awake in the middle of the night! I’ll say it three times: rude, rude, rude!",
+      "de": "Mitten in der Nacht wachgeschüttelt! Dreimal sage ich es: frech, frech, frech!" },
     "thoughtHungry": { "zh": "肚子在唱歌，我也在唱歌，我们是二重唱！快来喂合唱团！",
       "en": "My tummy sings, I sing, it’s a duet! Please feed the choir!",
       "de": "Mein Bauch singt, ich singe, das ist ein Duett! Bitte den Chor füttern!" },

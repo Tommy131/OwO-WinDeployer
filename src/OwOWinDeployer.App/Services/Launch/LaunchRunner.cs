@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Launch;
 
@@ -23,7 +25,7 @@ public static class LaunchRunner
         }
     }
 
-    private static ProcessStartInfo? Build(LaunchItem item)
+    internal static ProcessStartInfo? Build(LaunchItem item)
     {
         var target = Expand(item.Target);
         if (string.IsNullOrWhiteSpace(target)) return null;
@@ -51,13 +53,35 @@ public static class LaunchRunner
                 psi.Arguments = $"{(item.KeepOpen ? "/k" : "/c")} {cd}{target}{tail}";
                 break;
 
-            default: // App / file / shortcut
+            default: // App / file / shortcut / folder
+                target = PathCheck.Clean(target);
+                if (item.IsFolder)
+                {
+                    if (!Directory.Exists(target)) throw new DirectoryNotFoundException(Localizer.T("launcher.missing"));
+                    // The closing backslash keeps ShellExecute from picking a "name.exe" beside the folder "name".
+                    psi.FileName = Path.TrimEndingDirectorySeparator(target) + Path.DirectorySeparatorChar;
+                    psi.Verb = "";
+                    break;
+                }
                 psi.FileName = target;
                 if (!string.IsNullOrWhiteSpace(item.Args)) psi.Arguments = item.Args;
                 break;
         }
         return psi;
     }
+
+    /// <summary>True when the item points at a file or folder that is not there. Addresses, commands, and names that
+    /// Windows looks up by itself ("notepad", "shell:…") cannot be told and count as there.</summary>
+    public static bool IsMissing(LaunchItem item)
+    {
+        if (item.Kind != LaunchKind.App) return false;
+        var target = PathCheck.Clean(Expand(item.Target));
+        if (!Path.IsPathFullyQualified(target)) return false;
+        return !Directory.Exists(target) && (item.IsFolder || !File.Exists(target));
+    }
+
+    /// <summary>Off the UI thread; an unanswering network path counts as "cannot tell".</summary>
+    public static Task<bool> IsMissingAsync(LaunchItem item) => PathCheck.Within(() => IsMissing(item), false);
 
     /// <summary>Prepend https:// when the user typed a bare host (no scheme), so the browser opens it.</summary>
     private static string NormalizeUrl(string url)

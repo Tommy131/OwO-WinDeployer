@@ -1,12 +1,19 @@
 using System.Diagnostics;
 using System.IO;
 using OwOWinDeployer.Core;
+using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Models;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
 /// <summary>One running process belonging to a catalog item.</summary>
 public sealed record ProcItem(int Pid, string Name, long MemBytes, string? Path, TimeSpan CpuTime, int SessionId = -1);
+
+/// <summary>What ending a process may do to Windows: nothing special; sign-out, restart or lost work; or a crash.</summary>
+public enum ProcLevel { Normal, System, Critical }
+
+/// <summary>How an attempt to end a process went.</summary>
+public enum KillResult { Ended, Gone, AccessDenied, Protected, StillRunning, Failed }
 
 /// <summary>Finds and controls the processes of a catalog item. Resolving the target exe (process name +
 /// install dir) is split out so the live process page can resolve once and sample cheaply each tick.</summary>
@@ -173,24 +180,68 @@ public static class ProcessControl
         return result;
     }
 
-    public static bool Kill(int pid)
+    // Windows stops with a blue screen or restarts when one of these ends.
+    private static readonly HashSet<string> CriticalNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Idle", "System", "Secure System", "Registry", "Memory Compression",
+        "smss", "csrss", "wininit", "winlogon", "services", "lsass", "LsaIso", "svchost", "fontdrvhost",
+    };
+    // Parts of the desktop, for when their path cannot be read.
+    private static readonly HashSet<string> DesktopNames = new(StringComparer.OrdinalIgnoreCase) { "explorer", "dwm", "sihost", "ctfmon" };
+    // Under the Windows folder, but ordinary programs that the user starts.
+    private static readonly HashSet<string> EverydayNames = new(StringComparer.OrdinalIgnoreCase) { "cmd", "powershell", "notepad" };
+
+    private static readonly string WindowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+    public static ProcLevel Level(int pid, string name, string? path, int sessionId)
+    {
+        var fromWindows = path != null && path.StartsWith(WindowsDir + "\\", StringComparison.OrdinalIgnoreCase);
+        // A program of the same name somewhere else is not the Windows one.
+        if (pid is 0 or 4 || (CriticalNames.Contains(name) && (path == null || fromWindows))) return ProcLevel.Critical;
+        if (fromWindows) return EverydayNames.Contains(name) ? ProcLevel.Normal : ProcLevel.System;
+        return path == null && (sessionId != CurrentSessionId || DesktopNames.Contains(name)) ? ProcLevel.System : ProcLevel.Normal;
+    }
+
+    /// <summary>Ends one process, with what it started when it is an ordinary program. A system process goes alone: ending
+    /// Explorer's tree would end everything started from the desktop.</summary>
+    public static KillResult Kill(int pid)
     {
         try
         {
             using var p = Process.GetProcessById(pid);
-            p.Kill(entireProcessTree: true);
-            p.WaitForExit(3000);
-            return true;
+            string? path = null;
+            try { path = p.MainModule?.FileName; } catch { /* access denied */ }
+            var level = Level(pid, p.ProcessName, path, SafeSessionId(p));
+            if (level == ProcLevel.Critical) return KillResult.Protected;
+            p.Kill(entireProcessTree: level == ProcLevel.Normal);
+            return p.WaitForExit(3000) ? KillResult.Ended : KillResult.StillRunning;
         }
-        catch { return false; }
+        catch (Exception e) { return Why(e, AppInfo.IsAdministrator); }
     }
 
-    /// <summary>Kill every process of the item. Returns how many were killed.</summary>
-    public static int KillAll(CatalogItem item, PathResolver pr)
+    /// <summary>Refused although the app already runs as administrator means Windows protects the process.</summary>
+    internal static KillResult Why(Exception e, bool elevated) => e switch
     {
-        var n = 0;
-        foreach (var p in Find(item, pr))
-            if (Kill(p.Pid)) n++;
-        return n;
-    }
+        ArgumentException => KillResult.Gone,   // GetProcessById: no such process
+        System.ComponentModel.Win32Exception { NativeErrorCode: 5 } => elevated ? KillResult.Protected : KillResult.AccessDenied,
+        AggregateException { InnerExceptions: [var first, ..] } => Why(first, elevated),
+        _ => KillResult.Failed,
+    };
+
+    /// <summary>Not running any more, however that came about.</summary>
+    public static bool IsDone(KillResult r) => r is KillResult.Ended or KillResult.Gone;
+
+    public static string Describe(KillResult r) => Localizer.T(r switch
+    {
+        KillResult.Gone => "proc.why.gone",
+        KillResult.AccessDenied => "proc.why.denied",
+        KillResult.Protected => "proc.why.protected",
+        KillResult.StillRunning => "proc.why.running",
+        _ => "proc.why.failed",
+    });
+
+    /// <summary>"Access denied (2), protected by Windows (1)" for the attempts that did not work.</summary>
+    public static string DescribeFailures(IEnumerable<KillResult> results)
+        => string.Join(Localizer.T("proc.why.separator"), results.Where(r => !IsDone(r)).GroupBy(r => r)
+            .Select(g => Localizer.Format("proc.why.counted", Describe(g.Key), g.Count())));
 }

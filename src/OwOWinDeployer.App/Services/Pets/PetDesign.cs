@@ -49,7 +49,7 @@ public sealed class PetDesign
     public static readonly string[] Occasions =
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
-        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback",
+        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback", "gotobed", "woken",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>
@@ -59,9 +59,9 @@ public sealed class PetDesign
     /// A <c>{0}</c> becomes the snack, the number of days or the typing speed.</summary>
     public static readonly string[] DiaryTopics =
     {
-        "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "firstTry", "mealGood", "boredOfFood", "missedFav", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days", "levelUp",
+        "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "firstTry", "mealGood", "boredOfFood", "missedFav", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days", "levelUp", "woken",
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
-        "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing",
+        "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing", "dream", "outing",
     };
     private const int MaxDiaryLength = 200, MaxHabitLength = 160, MaxDiaryVariants = 12;
     private readonly Dictionary<(string Topic, string Language), IReadOnlyList<string>> _diary = new();

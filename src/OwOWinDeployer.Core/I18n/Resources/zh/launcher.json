@@ -46,5 +46,14 @@
   "launcher.edit.hint.url": "网址，如 https://github.com（省略 https:// 也可）。",
   "launcher.edit.hint.command": "要执行的命令，例如 npm run dev。会先进入上面的工作目录。",
   "launcher.empty.title": "还没有项目",
-  "launcher.widget.windowTitle": "快速启动"
+  "launcher.widget.windowTitle": "快速启动",
+  "launcher.kind.folder": "文件夹",
+  "launcher.done.mark": "标记完成",
+  "launcher.done.undo": "取消完成",
+  "launcher.missing": "找不到这个目标，它可能已被移动或删除。",
+  "launcher.edit.missingAsk": "找不到 {0}。仍要保存吗？",
+  "launcher.edit.pick": "从已装软件里选（可选）",
+  "launcher.edit.pick.none": "没找到 {0} 的启动文件，请用“浏览”选择。",
+  "launcher.edit.target.folder": "目标（文件夹路径）",
+  "launcher.edit.hint.folder": "在资源管理器中打开这个文件夹。"
 }

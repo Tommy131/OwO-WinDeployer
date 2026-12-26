@@ -11,7 +11,7 @@ public static class LaunchStore
     private static readonly string DirPath = AppPaths.DataRoot;
     private static readonly string ConfigPath = Path.Combine(DirPath, "launcher.json");
 
-    private static readonly JsonSerializerOptions Opt = new()
+    internal static readonly JsonSerializerOptions Opt = new()
     {
         WriteIndented = true,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,

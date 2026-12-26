@@ -54,8 +54,32 @@ public sealed class SftpRemoteClient : IFtpRemoteClient
         {
             throw new FtpLoginException(Localizer.Format("ftp.client.loginRefused", ex.Message), ex);
         }
-        catch (Exception ex) when (IsServerError(ex)) { throw new IOException(ex.Message, ex); }
+        catch (Exception ex) when (IsServerError(ex))
+        {
+            // SSH waits for an SSH greeting and only reports that none came; what did come says more.
+            if (await GreetsAsFtpAsync(c.Host, c.Port, ct).ConfigureAwait(false))
+                throw new FtpLoginException(Localizer.T("ftp.client.portIsFtp"), ex);
+            throw new IOException(ex.Message, ex);
+        }
         Log?.Invoke($"SFTP {c.Host}:{c.Port} · {info.ServerVersion} · {info.CurrentServerEncryption} · {CurrentDir}");
+    }
+
+    private static async Task<bool> GreetsAsFtpAsync(string host, int port, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync(host, port, limit.Token).ConfigureAwait(false);
+            var start = new byte[3];
+            await tcp.GetStream().ReadExactlyAsync(start, limit.Token).ConfigureAwait(false);
+            return start.AsSpan().SequenceEqual("220"u8);
+        }
+        catch (Exception ex) when (ex is IOException or System.Net.Sockets.SocketException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private AuthenticationMethod[] LoginMethods(FtpConnectionSnapshot c)

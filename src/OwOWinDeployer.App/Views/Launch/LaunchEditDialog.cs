@@ -36,7 +36,7 @@ public sealed class LaunchEditDialog : Window
         @"^(?:https?://)?(?:localhost|(?:\d{1,3}\.){3}\d{1,3}|(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,})(?::\d{1,5})?(?:[/?#]\S*)?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    public LaunchEditDialog(LaunchItem? existing)
+    public LaunchEditDialog(LaunchItem? existing, IReadOnlyList<(string Name, Func<string?> Target)>? programs = null)
     {
         // Edit a detached working copy (carrying Id/Done); the caller commits only if it's not a duplicate.
         _item = existing?.Clone() ?? new LaunchItem();
@@ -59,16 +59,31 @@ public sealed class LaunchEditDialog : Window
         root.Children.Add(Label("launcher.edit.kind"));
         _kind = new ComboBox { Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6, 4, 6, 4) };
         System.Windows.Automation.AutomationProperties.SetName(_kind, Localizer.T("launcher.edit.kind"));
-        foreach (var (kind, key) in new[]
+        foreach (var (kind, folder, key) in new[]
                  {
-                     (LaunchKind.App, "launcher.kind.app"),
-                     (LaunchKind.Url, "launcher.kind.url"),
-                     (LaunchKind.Command, "launcher.kind.command"),
+                     (LaunchKind.App, false, "launcher.kind.app"),
+                     (LaunchKind.App, true, "launcher.kind.folder"),
+                     (LaunchKind.Url, false, "launcher.kind.url"),
+                     (LaunchKind.Command, false, "launcher.kind.command"),
                  })
-            _kind.Items.Add(new ComboBoxItem { Content = Localizer.T(key), Tag = kind });
-        _kind.SelectedIndex = (int)_item.Kind;
+        {
+            var choice = new ComboBoxItem { Content = Localizer.T(key), Tag = (kind, folder) };
+            _kind.Items.Add(choice);
+            if (kind == _item.Kind && folder == (_item.IsFolder && kind == LaunchKind.App)) _kind.SelectedItem = choice;
+        }
         _kind.SelectionChanged += (_, _) => UpdateHints();
         root.Children.Add(_kind);
+
+        // Pick an installed program (apps only): fills in the target and, when still empty, the name.
+        _programs = new ComboBox { Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6, 4, 6, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(_programs, Localizer.T("launcher.edit.pick"));
+        foreach (var (name, find) in programs ?? [])
+            _programs.Items.Add(new ComboBoxItem { Content = name, Tag = find });
+        _programs.SelectionChanged += async (_, _) => await PickProgramAsync();
+        _programsPanel = new StackPanel();
+        _programsPanel.Children.Add(Label("launcher.edit.pick"));
+        _programsPanel.Children.Add(_programs);
+        root.Children.Add(_programsPanel);
 
         // Target + Browse (the label + the file picker both adapt to the kind in UpdateHints — for a
         // command the "target" is the command line, not a file, so the picker is hidden there).
@@ -131,24 +146,45 @@ public sealed class LaunchEditDialog : Window
 
     private readonly TextBlock _targetHint;
 
-    private LaunchKind SelectedKind => (LaunchKind)(((ComboBoxItem)_kind.SelectedItem).Tag);
+    private readonly ComboBox _programs;
+    private readonly StackPanel _programsPanel;
+
+    private (LaunchKind Kind, bool Folder) Selected => ((LaunchKind, bool))((ComboBoxItem)_kind.SelectedItem).Tag;
+    private LaunchKind SelectedKind => Selected.Kind;
+
+    private async Task PickProgramAsync()
+    {
+        if (_programs.SelectedItem is not ComboBoxItem { Content: string name, Tag: Func<string?> find } chosen) return;
+        // Looking for the program's file reads the registry and folders.
+        var target = await Task.Run(find);
+        if (!ReferenceEquals(chosen, _programs.SelectedItem)) return;
+        if (target == null)
+        {
+            Dialogs.Show(Localizer.Format("launcher.edit.pick.none", name), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        _target.Text = target;
+        if (string.IsNullOrWhiteSpace(_title.Text)) _title.Text = name;
+    }
 
     private void UpdateHints()
     {
-        var kind = SelectedKind;
+        var (kind, folder) = Selected;
+        _programsPanel.Visibility = kind == LaunchKind.App && !folder && _programs.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _admin.Visibility = folder ? Visibility.Collapsed : Visibility.Visible;
 
         // The "target" means different things per kind — relabel it so it's unambiguous.
         _targetLabel.Text = Localizer.T(kind switch
         {
             LaunchKind.Url => "launcher.edit.target.url",
             LaunchKind.Command => "launcher.edit.target.command",
-            _ => "launcher.edit.target.app",
+            _ => folder ? "launcher.edit.target.folder" : "launcher.edit.target.app",
         });
         _targetHint.Text = kind switch
         {
             LaunchKind.Url => Localizer.T("launcher.edit.hint.url"),
             LaunchKind.Command => Localizer.T("launcher.edit.hint.command"),
-            _ => Localizer.T("launcher.edit.hint.app"),
+            _ => Localizer.T(folder ? "launcher.edit.hint.folder" : "launcher.edit.hint.app"),
         };
 
         // The file picker only makes sense when the target is a file/app — a URL or command is typed.
@@ -156,7 +192,7 @@ public sealed class LaunchEditDialog : Window
         _targetBrowse.Visibility = kind == LaunchKind.App ? Visibility.Visible : Visibility.Collapsed;
 
         // Arguments are hidden for a website (a URL takes none).
-        var showArgs = kind != LaunchKind.Url ? Visibility.Visible : Visibility.Collapsed;
+        var showArgs = kind != LaunchKind.Url && !folder ? Visibility.Visible : Visibility.Collapsed;
         _argsLabel.Visibility = showArgs;
         _args.Visibility = showArgs;
 
@@ -171,6 +207,14 @@ public sealed class LaunchEditDialog : Window
 
     private void BrowseTarget()
     {
+        if (Selected.Folder)
+        {
+            var pick = new OpenFolderDialog { Title = Localizer.T("launcher.edit.target.folder") };
+            if (pick.ShowDialog(this) != true) return;
+            _target.Text = pick.FolderName;
+            if (string.IsNullOrWhiteSpace(_title.Text)) _title.Text = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(pick.FolderName));
+            return;
+        }
         var dlg = new OpenFileDialog { Title = Localizer.T("launcher.edit.target.app"), CheckFileExists = false };
         if (dlg.ShowDialog(this) == true)
         {
@@ -186,9 +230,10 @@ public sealed class LaunchEditDialog : Window
         if (dlg.ShowDialog(this) == true) _workDir.Text = dlg.FolderName;
     }
 
-    private void Accept()
+    private async void Accept()
     {
-        var target = _target.Text.Trim();
+        var (kind, folder) = Selected;
+        var target = kind == LaunchKind.App ? PathCheck.Clean(_target.Text) : _target.Text.Trim();
         if (target.Length == 0)
         {
             Dialogs.Show(Localizer.T("launcher.edit.needTarget"), Title,
@@ -204,13 +249,18 @@ public sealed class LaunchEditDialog : Window
             _target.SelectAll();
             return;
         }
+        if (await LaunchRunner.IsMissingAsync(new LaunchItem { Kind = kind, IsFolder = folder, Target = target })
+            && Dialogs.Show(Localizer.Format("launcher.edit.missingAsk", target), Title,
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!IsVisible) return;   // closed while the target was looked for
         _item.Title = _title.Text.Trim();
+        _item.IsFolder = folder;
         _item.Kind = SelectedKind;
         _item.Target = target;
         // Only persist fields the kind actually uses, so a hidden box's stale text never leaks onto the item.
-        _item.Args = SelectedKind == LaunchKind.Url ? null : Blank(_args.Text);
+        _item.Args = SelectedKind == LaunchKind.Url || folder ? null : Blank(_args.Text);
         _item.WorkingDir = SelectedKind == LaunchKind.Command ? Blank(_workDir.Text) : null;
-        _item.RunAsAdmin = _admin.IsChecked == true;
+        _item.RunAsAdmin = !folder && _admin.IsChecked == true;
         _item.KeepOpen = SelectedKind == LaunchKind.Command && _keepOpen.IsChecked == true;
         Result = _item;
         DialogResult = true;
@@ -234,7 +284,7 @@ public sealed class LaunchEditDialog : Window
     private static TextBox Field(string initial) => new()
     {
         Text = initial, FontSize = 13, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 10),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
     };
 
     /// <summary>A text field with a trailing Browse button, returned via <paramref name="row"/>; the button
@@ -247,7 +297,7 @@ public sealed class LaunchEditDialog : Window
         var box = new TextBox
         {
             Text = initial, FontSize = 13, Padding = new Thickness(8, 6, 8, 6),
-            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("BorderStrong"),
+            Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
         Grid.SetColumn(box, 0);
         var btn = new Button { Content = Localizer.T(browseKey), MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };

@@ -67,6 +67,14 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <DataTemplate x:Key="NavEntry">
+      <Button Cursor="Hand" Margin="0,1,0,1" HorizontalContentAlignment="Stretch" Style="{StaticResource RailItem}"
+              AutomationProperties.Name="{Binding Label}"
+              Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
+              Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+              CommandParameter="{Binding}">
+      </Button>
+    </DataTemplate>
     <!-- Caption buttons of the Clear look. The size is the one Windows uses. -->
     <Style x:Key="CaptionButton" TargetType="Button">
       <Setter Property="Width" Value="46" />
@@ -166,6 +174,11 @@
           </StackPanel>
         </Button>
 
+        <!-- Always in reach, however long the list above is. -->
+        <ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}" Focusable="False">
+          <ItemsControl ItemsSource="{Binding PinnedNav}" ItemTemplate="{StaticResource NavEntry}" />
+        </ScrollViewer>
+
         <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
           <ItemsControl x:Name="NavGroupsList" ItemsSource="{Binding NavGroups}">
             <ItemsControl.ItemTemplate>
@@ -182,7 +195,7 @@
                           Visibility="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
 
                   <!-- group items (collapsible; the icon rail has no header to reopen a group with, so it shows all) -->
-                  <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl ItemsSource="{Binding ScrollingItems}" ItemTemplate="{StaticResource NavEntry}">
                     <ItemsControl.Style>
                       <Style TargetType="ItemsControl">
                         <Style.Triggers>
@@ -191,16 +204,6 @@
                         </Style.Triggers>
                       </Style>
                     </ItemsControl.Style>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Button Cursor="Hand" Margin="0,1,0,1" HorizontalContentAlignment="Stretch" Style="{StaticResource RailItem}"
-                                AutomationProperties.Name="{Binding Label}"
-                                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
-                                Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                CommandParameter="{Binding}">
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </StackPanel>
               </DataTemplate>
@@ -211,7 +214,7 @@
     </Border>
 
     <!-- Content -->
-    <ContentControl x:Name="Page" Grid.Column="1" Content="{Binding Current}" MaxWidth="1680" Margin="{DynamicResource Shell.PageMargin}" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
+    <ContentControl x:Name="Page" Focusable="False" Grid.Column="1" Content="{Binding Current}" MaxWidth="1680" Margin="{DynamicResource Shell.PageMargin}" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
 
     <!-- Caption buttons; the classic look has those of Windows -->
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{DynamicResource Shell.Caption}">

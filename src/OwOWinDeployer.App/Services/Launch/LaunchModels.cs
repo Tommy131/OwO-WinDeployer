@@ -32,6 +32,11 @@ public sealed class LaunchItem
 
     public LaunchKind Kind { get; set; } = LaunchKind.App;
 
+    /// <summary>A folder, opened in Explorer. A flag beside <see cref="LaunchKind.App"/> rather than a kind of its own:
+    /// an older version drops an entry with a kind it does not know, but opens this one as before.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsFolder { get; set; }
+
     /// <summary>Launch elevated (ShellExecute verb "runas"); triggers a UAC prompt.</summary>
     public bool RunAsAdmin { get; set; }
 
@@ -46,14 +51,14 @@ public sealed class LaunchItem
     public LaunchItem Clone() => new()
     {
         Id = Id, Title = Title, Target = Target, Args = Args,
-        WorkingDir = WorkingDir, Kind = Kind, RunAsAdmin = RunAsAdmin, KeepOpen = KeepOpen, Done = Done,
+        WorkingDir = WorkingDir, Kind = Kind, IsFolder = IsFolder, RunAsAdmin = RunAsAdmin, KeepOpen = KeepOpen, Done = Done,
     };
 
     /// <summary>Copy the editable fields from another item into this one (Id/Done are preserved).</summary>
     public void CopyEditableFrom(LaunchItem o)
     {
         Title = o.Title; Target = o.Target; Args = o.Args;
-        WorkingDir = o.WorkingDir; Kind = o.Kind; RunAsAdmin = o.RunAsAdmin; KeepOpen = o.KeepOpen;
+        WorkingDir = o.WorkingDir; Kind = o.Kind; IsFolder = o.IsFolder; RunAsAdmin = o.RunAsAdmin; KeepOpen = o.KeepOpen;
     }
 
     /// <summary>Duplicate key for the "no repeated items" rule: same kind + same target + same args

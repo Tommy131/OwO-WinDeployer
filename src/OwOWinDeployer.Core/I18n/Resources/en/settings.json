@@ -97,7 +97,7 @@
   "settings.tempmon.note": "Limits can be 40–110°C. Some drives and AMD processors can only be read as administrator.",
   "settings.paths.title": "Path Variables",
   "settings.paths.desc": "Where portable software goes. Applies after a restart.",
-  "settings.paths.devRoot": "DevRoot (git / Flutter, etc.)",
+  "settings.paths.devRoot": "Folder for developer tools (git, Flutter etc.)",
   "settings.paths.toolsDir": "Tools folder (ToolsDir)",
   "settings.paths.downloadDir": "Download folder (DownloadDir)",
   "settings.repo.title": "Repository & Downloads",

@@ -122,6 +122,8 @@ public partial class DeskPet : UserControl
     public bool CapsLock { get; set; }
     /// <summary>Whether it is time to sleep. The pet then ignores everything; now and then it asks why the user is still up.</summary>
     public Func<bool> IsBedtime { get; set; } = () => false;
+    /// <summary>Asked while it sleeps for the night: the bubble of a dream that comes now.</summary>
+    public Func<string?> Dream { get; set; } = () => null;
     /// <summary>Whether it may talk by itself right now, for example not during a presentation.</summary>
     public Func<bool> MayTalk { get; set; } = () => true;
     /// <summary>The music that plays right now, if the pet may listen.</summary>
@@ -241,7 +243,15 @@ public partial class DeskPet : UserControl
         EndReport();
         _dust = 0;
         Bubble.Hush();
-        if (_night) return;
+        if (_night)
+        {
+            // Carried gently it sleeps on.
+            if (!carried.IsShaken) return;
+            _nextQuestion = DateTime.UtcNow + AskEvery;
+            Play(PetActs.Woken, Lines.Pick("woken"), 0.7);
+            Felt?.Invoke(BondCause.Woken);
+            return;
+        }
         if (carried.IsShaken)
         {
             _pokes.MakeDizzy(DateTime.UtcNow);
@@ -270,7 +280,8 @@ public partial class DeskPet : UserControl
     /// <summary>Shows for a moment how much closer or further apart they are now.</summary>
     public void Show(BondChange change)
     {
-        if (!IsVisible || IsAway || _night) return;
+        // Asleep it shows nothing, unless that is what woke it.
+        if (!IsVisible || IsAway || _night && change.Cause != BondCause.Woken) return;
         ChangeText.Text = PetStatus.Signed(change.By) + (change.By > 0 ? " ♥" : " ♡");
         ChangeText.SetResourceReference(TextBlock.ForegroundProperty, change.By > 0 ? "Rose" : "TextSecondary");
         Change.Visibility = Visibility.Visible;
@@ -327,8 +338,9 @@ public partial class DeskPet : UserControl
             Carry?.Invoke(_liftedFor > 0.3 ? gap : gap * Step(ms, 45));
         }
         if (_later.TryPeek(out var line) && _liftedFor >= line.At) { _later.Dequeue(); Say(line.Words); }
-        var pose = _night ? PetActs.DanglingAsleep(_seconds) : PetActs.Dangling(_liftedFor, IsFedUp ? 1 : Nerves, dangle.Speed, Design.Flies);
-        if (IsFedUp && !_night && pose.Face == PetFace.Scared && _liftedFor > 0.6) pose.Face = PetFace.Annoyed;
+        var asleep = _night && !dangle.IsShaken;
+        var pose = asleep ? PetActs.DanglingAsleep(_seconds) : PetActs.Dangling(_liftedFor, IsFedUp ? 1 : Nerves, dangle.Speed, Design.Flies);
+        if ((_night ? !asleep : IsFedUp) && pose.Face == PetFace.Scared && _liftedFor > 0.6) pose.Face = PetFace.Annoyed;
         return pose with { Swing = dangle.Angle };
     }
 
@@ -454,13 +466,13 @@ public partial class DeskPet : UserControl
 
     // ── leaving and coming back ──────────────────────────────────────────────
     /// <summary>The trip is over and the pet sits at its desk again.</summary>
-    public void ComeHome(bool welcome)
+    public void ComeHome(bool welcome, string? news = null)
     {
         if (!IsAway) return;
         SetAway(false);
-        if (!welcome) return;
-        Play(PetActs.Land);
-        Say(Lines.Pick("back"));
+        if (welcome) Play(PetActs.Land);
+        if (news != null && !_night && MayTalk()) Say(news);
+        else if (welcome) Say(Lines.Pick("back"));
     }
 
     /// <summary>Sent out by the user: a trip that typing does not interrupt.</summary>
@@ -470,6 +482,34 @@ public partial class DeskPet : UserControl
         _sentOutUntil = DateTime.UtcNow.AddSeconds(50);
         SetAway(true);
         Leaving?.Invoke((Trip)_random.Next(1, 3));   // one that can be watched
+    }
+
+    /// <summary>It wakes with a start and flies about to send the user to bed; where it may not move, it only says so.
+    /// False while it cannot.</summary>
+    public bool Rouse(bool mayFly)
+    {
+        if (!IsVisible || !IsLive || IsAway || IsLifted || !_night) return false;
+        _nextQuestion = DateTime.UtcNow + AskEvery;
+        Bubble.Hush();
+        if (!mayFly || !Animate)
+        {
+            if (Animate) Play(PetActs.WakeUp);
+            Say(Lines.Pick("gotobed"));
+            return true;
+        }
+        _sentOutUntil = DateTime.UtcNow.AddSeconds(30);
+        SetAway(true);
+        Leaving?.Invoke(Trip.Rouse);
+        return true;
+    }
+
+    /// <summary>Back from that: it says what it came to say, and sleeps on.</summary>
+    public void BackToBed()
+    {
+        if (!IsAway) return;
+        SetAway(false);
+        Play(PetActs.Land);
+        Say(Lines.Pick("gotobed"));
     }
 
     public void Cheer(string words)
@@ -569,6 +609,12 @@ public partial class DeskPet : UserControl
         if (Doing == Doing.Awake && _typing == TypingMood.None && !_night) Wish();
         if (_night)
         {
+            if (MayTalk() && Dream() is { } dream)
+            {
+                _nextQuestion = _now + AskEvery;
+                Say(dream);
+                return;
+            }
             // Only somebody who is still up needs to hear it.
             if (_now < _nextQuestion || idle > StillUp || !MayTalk()) return;
             _nextQuestion = _now + AskEvery + TimeSpan.FromMinutes(_random.Next(5));
@@ -681,7 +727,8 @@ public partial class DeskPet : UserControl
         if ((look - _gaze).Length > 0.05) _gaze += (look - _gaze) * (Animate ? Step(ms, 60) : 1);
         Figure.Frowning = CapsLock;
         Figure.Listening = _scene.Headphones;
-        Figure.WearsNightcap = _night && _act == null;
+        Figure.Ruffled = _night && (_act == PetActs.Woken || _dangle is { IsShaken: true });
+        Figure.WearsNightcap = _night && _act == null || Figure.Ruffled;
         Figure.ShowFeet = _shown.Rise > 18;
         Figure.Blushing = _typing == TypingMood.Excited;
         Figure.Display(pose, _gaze, IsLifted ? _liftedFor : _act != null ? _actTime : _seconds);

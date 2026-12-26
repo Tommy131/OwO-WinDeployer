@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
+        vm.Tasks.Cheered += line => _keyWidget?.Cheer(Localizer.T(line));
         vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet }.Pick("hungry"));
         // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
         var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
@@ -54,6 +55,9 @@ public partial class MainWindow : Window
         _quotaTimer.Tick += (_, _) => _ = guard.TickAsync(DateTime.Now, Services.Sys.UserPresence.Idle, Services.Sys.UserPresence.MayDisturb);
         Loaded += (_, _) => _quotaTimer.Start();
         Closed += (_, _) => _quotaTimer.Stop();
+        _nightTimer.Tick += (_, _) => WatchNight();
+        Loaded += (_, _) => _nightTimer.Start();
+        Closed += (_, _) => _nightTimer.Stop();
         vm.Pets.Taker = () => _keyWidget is { CanTake: true } widget ? widget : null;
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
@@ -87,6 +91,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += OnHistoryKey;
         PreviewMouseDown += OnHistoryMouse;
         Closing += OnClosing;
+        WindowPlacement.Restore(this);
         Application.Current.SessionEnding += (_, _) => _sessionEnds = true;
         Closed += (_, _) =>
         {
@@ -279,6 +284,7 @@ public partial class MainWindow : Window
             actions.Insert(actions.Count - 2, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
             actions.Insert(actions.Count - 2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
         }
+        if (!widget.IsPaused && widget.CanMuteTonight) actions.Insert(0, new("\uE708", Localizer.T("panel.muteTonight"), widget.MuteTonight));
         _ = vm.Quota.RefreshAsync(force: false);
         new PetPanelWindow(vm.CreatePetPanel(RestoreFromTray, actions, widget.CanTake ? widget : null), pointer, DesktopWindow.WorkArea(widget), DesktopWindow.ScaleOf(widget)).Show();
     }
@@ -288,6 +294,15 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm) return;
         ToastService.TryShow(PetCare.Shared.DisplayName(pet), words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
+    }
+
+    /// <summary>Counts the late nights, whether or not a pet is on the desktop.</summary>
+    private readonly System.Windows.Threading.DispatcherTimer _nightTimer = new() { Interval = TimeSpan.FromSeconds(20) };
+
+    private static void WatchNight()
+    {
+        var s = SettingsStore.Load();
+        if (s.KeyWidgetBedtime) PetCare.Shared.WatchNight(DateTimeOffset.Now, Services.Sys.UserPresence.Idle, s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo);
     }
 
     private readonly System.Windows.Threading.DispatcherTimer _quotaTimer = new() { Interval = TimeSpan.FromSeconds(15) };
@@ -374,6 +389,7 @@ public partial class MainWindow : Window
     /// <summary>Close-button behavior: ask (default) → prompt; tray → minimize to tray; exit → really quit.</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        WindowPlacement.Save(this);
         if (_exiting) return;   // exit already chosen — let it close
 
         var action = SettingsStore.Load().CloseAction ?? "ask";

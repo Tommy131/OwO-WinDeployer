@@ -102,6 +102,16 @@
       "en": ["Still up? Are you after my seeds?", "It’s {time}. Got enough sleep in store?", "Zzz… you can’t eat work. Can’t it wait?", "Squeak… did a panda lend you those eyes?"],
       "de": ["Noch wach? Willst du etwa meine Kerne klauen?", "Es ist {time}. Hast du genug Schlaf gehamstert?", "Zzz… Arbeit kann man nicht essen. Geht das nicht morgen?", "Quiek… hat dir ein Panda die Augenringe geliehen?"]
     },
+    "gotobed": {
+      "zh": ["{time} 了……睡饱了明天才有力气吃。", "快睡吧，晚上的零食我帮你看着。"],
+      "en": ["It’s {time}… sleep now, so you can eat well tomorrow.", "Go to bed. I’ll guard the night snacks."],
+      "de": ["Es ist {time} … schlaf, damit du morgen gut essen kannst.", "Geh ins Bett. Ich bewache die Nachtsnacks."]
+    },
+    "woken": {
+      "zh": ["地震啦？！我的瓜子呢？", "别、别摇了，颊囊要掉出来啦！"],
+      "en": ["Earthquake?! Where are my seeds?", "S-stop, my cheek pouches will empty!"],
+      "de": ["Erdbeben?! Wo sind meine Kerne?", "H-hör auf, meine Backen leeren sich!"]
+    },
     "caps": {
       "zh": ["吱！字好大，别凶我", "大写的瓜子，会更大颗吗？"],
       "en": ["Squeak! Big letters. Don’t yell at me", "Are capital SEEDS bigger?"],
@@ -309,9 +319,18 @@
     "days": { "zh": "库存盘点：已经一起 {0} 天。这个不能吃，但我也想存着。",
       "en": "Inventory: {0} days together. Not edible, but I am keeping them anyway.",
       "de": "Inventur: {0} gemeinsame Tage. Nicht essbar, aber ich hebe sie trotzdem auf." },
+    "dream": { "zh": "梦里的事要赶紧藏进腮帮子：{0}。",
+      "en": "Quick, stuff the dream into my cheeks: {0}.",
+      "de": "Schnell den Traum in die Backen stopfen: {0}." },
+    "outing": { "zh": "小短腿跑了一趟：{0}。",
+      "en": "My little legs did a whole tour: {0}.",
+      "de": "Meine kurzen Beine waren unterwegs: {0}." },
     "levelUp": { "zh": "{0} 级！要是亲密也能塞进腮帮子，我现在肯定鼓鼓的。",
       "en": "Level {0}! If closeness fit in my cheeks, they would be bulging.",
       "de": "Stufe {0}! Passte Nähe in die Backen, wären meine jetzt prall." },
+    "woken": { "zh": "睡着时整个窝都在晃。醒来先数瓜子，还好一颗没少。",
+      "en": "My whole nest shook while I slept. I counted the seeds first: all there.",
+      "de": "Mein ganzes Nest bebte im Schlaf. Zuerst die Kerne gezählt: alle noch da." },
     "thoughtHungry": { "zh": "红色警报。腮帮空了，左边空，右边也空。",
       "en": "Red alert. Cheeks empty. Left one empty. Right one empty.",
       "de": "Alarmstufe Rot. Backen leer. Links leer. Rechts leer." },

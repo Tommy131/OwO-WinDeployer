@@ -414,6 +414,7 @@ public sealed class BackupViewModel : LocalizedObject
                 _ => reason,
             }));
         AuditLog.Action($"备份配置：{report.Manifest.Files.Count} 个文件 → {report.File}" + (IncludeSecrets ? "（含密钥）" : ""));
+        AppEvents.Report(AppEvent.BackupMade);
         Screen = BackupScreen.Done;
     });
 

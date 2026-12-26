@@ -34,6 +34,7 @@
   "shell.status.task": "{0} · {1}%",
   "shell.status.hot": "{0} is too hot: {1} °C",
   "shell.status.ftpServer": "FTP server running",
+  "shell.status.clipboard": "Sharing the clipboard",
   "shell.status.ddns": "DDNS monitor running",
   "shell.status.admin": "Administrator",
   "shell.status.adminTip": "The app is running with administrator rights. Files cannot be dragged in from Explorer.",

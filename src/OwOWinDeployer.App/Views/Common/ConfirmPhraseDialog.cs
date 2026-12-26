@@ -77,7 +77,7 @@ public sealed class ConfirmPhraseDialog : Window
             Padding = new Thickness(8, 7, 8, 7),
             Background = Brush("CardBg"),
             Foreground = Brush("TextPrimary"),
-            BorderBrush = Brush("BorderStrong"),
+            BorderBrush = Brush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.Format("settings.reset.confirm.typePrompt", requiredPhrase));
         root.Children.Add(_box);

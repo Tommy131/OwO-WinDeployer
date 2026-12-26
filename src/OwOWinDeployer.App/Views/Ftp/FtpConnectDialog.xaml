@@ -101,7 +101,7 @@
           <TextBlock Text="{Binding PasswordLabel}" Style="{StaticResource FieldLabel}" />
           <PasswordBox x:Name="PwBox" Height="32" Padding="8,0" VerticalContentAlignment="Center" FontSize="13" AutomationProperties.Name="{Binding PasswordLabel}"
                        Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}"
-                       BorderBrush="{DynamicResource BorderStrong}">
+                       BorderBrush="{DynamicResource FieldEdge}">
             <PasswordBox.Template>
               <ControlTemplate TargetType="PasswordBox">
                 <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource R.6}">

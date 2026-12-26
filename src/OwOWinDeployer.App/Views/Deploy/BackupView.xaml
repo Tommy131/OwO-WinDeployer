@@ -265,7 +265,7 @@
                             Visibility="{Binding NeedsLocation, Converter={StaticResource BoolToVis}}"
                             Command="{Binding DataContext.LocateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Path}" FontFamily="{DynamicResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                      <b:PathTextBlock Path="{Binding Path, Mode=OneWay}" FontFamily="{DynamicResource MonoFont}" FontSize="12" />
                       <TextBlock x:Name="Times" Text="{Binding Times}" Style="{StaticResource Muted}" />
                       <TextBlock x:Name="Note" Text="{Binding Note}" Style="{StaticResource Muted}" />
                     </StackPanel>
