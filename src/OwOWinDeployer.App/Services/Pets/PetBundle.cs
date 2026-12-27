@@ -6,14 +6,19 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
-public enum PetBundleProblem { Invalid, TooLarge, NewerVersion, ReadFailed }
+public enum PetBundleProblem { Invalid, TooLarge, NewerVersion, ReadFailed, ActiveDesignUnavailable }
 
 public sealed record PetBundleBackup(string File, DateTimeOffset Time, IReadOnlyList<string> PetNames);
 
 public sealed class PetBundleException(PetBundleProblem reason) : IOException(reason.ToString())
 {
     public PetBundleProblem Reason { get; } = reason;
-    public string? MessageKey => Reason == PetBundleProblem.NewerVersion ? "pets.err.format" : null;
+    public string? MessageKey => Reason switch
+    {
+        PetBundleProblem.NewerVersion => "pets.err.format",
+        PetBundleProblem.ActiveDesignUnavailable => "pets.follow.activeDesignUnavailable",
+        _ => null,
+    };
     public override string Message => MessageKey is { } key ? Localizer.T(key) : base.Message;
 }
 
@@ -36,12 +41,14 @@ public static class PetBundle
         return Encode(files, keyWidgetPet);
     }
 
-    internal static byte[] PackForFollow(string file, byte[] snapshot, string selected, out bool partial)
+    internal static byte[] PackForFollow(string file, byte[] snapshot, string selected, out bool partial, bool keepActiveDesign = false)
     {
-        var files = PetBundleStorage.Capture(file, out var skipped);
+        var files = PetBundleStorage.Capture(file, out var skipped, skipUnreadableDesigns: true);
         var ids = files.Where(f => f.Key.StartsWith("pets\\", StringComparison.OrdinalIgnoreCase) && f.Key.Count(c => c == '\\') == 1)
             .Select(f => ReadDesign(f.Value!).Id).Concat(PetLibrary.BuiltInIds).ToHashSet(StringComparer.Ordinal);
         var household = PetCare.ParseBundleHousehold(DecodeText(snapshot));
+        if (keepActiveDesign && (!ids.Contains(selected) || household.Current is { } active && !ids.Contains(active)))
+            throw new PetBundleException(PetBundleProblem.ActiveDesignUnavailable);
         partial = skipped.Count != 0;
         if (!ids.Contains(selected)) { selected = "owl"; partial = true; }
         if (household.Current is { } current && !ids.Contains(current))

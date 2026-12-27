@@ -34,13 +34,17 @@ internal interface IPetLink
 // Inputs, timers and PetCare all run on the same thread.
 public sealed partial class PetFollow
 {
-    internal enum Kind : byte { Hello = 1, Choose, Want, Seed, Offer, Saved, Mine, Yours, Recovered, CopyPlease, Copy, Rejected, CopyPartial }
+    internal enum Kind : byte
+    {
+        Hello = 1, Choose, Want, Seed, Offer, Saved, Mine, Yours, Recovered, CopyPlease, Copy, Rejected, CopyPartial,
+        SeedPartial, OfferPartial, Repair, RepairPartial, Probe, Ready,
+    }
     private const int Header = 25;
     private static readonly TimeSpan ActiveFor = TimeSpan.FromSeconds(12), Recent = TimeSpan.FromSeconds(4),
         Cooldown = TimeSpan.FromSeconds(60), OfferTimeout = TimeSpan.FromSeconds(45), Retry = TimeSpan.FromSeconds(4);
 
-    private sealed record Transfer(PetHome Home, bool Seed, long Started);
-    private sealed record Stage(string Peer, Kind Kind, long Number, Guid Ticket, byte[] Bundle);
+    private sealed record Transfer(PetHome Home, bool Seed, long Started, bool Waiting = false, bool Partial = false);
+    private sealed record Stage(string Peer, Kind Kind, long Number, Guid Ticket, byte[] Bundle, bool Partial = false);
 
     private readonly IPetLink _link;
     private readonly PetCare _care;
@@ -60,9 +64,13 @@ public sealed partial class PetFollow
     private long? _lastPoll;
     private long? _lastFailure, _lastLoadFailure;
     private long? _lastCopyRequest, _lastInstall;
-    private string? _ignoredPeer, _promptedPeer;
+    private string? _promptedPeer, _resetAwaitingPeer;
     private int _failures;
     private bool _io, _writing;
+    private bool _rechoose;
+    private PetHome? _repairOwner;
+    private (long Number, Guid Ticket, long Started)? _readyOffer;
+    private (string Selected, string? Active)? _blockedDesign;
     internal string? ErrorKey { get; private set; }
 
     internal PetFollow(IPetLink link, PetCare care, Func<string> selected, Action<string> select,
@@ -89,13 +97,14 @@ public sealed partial class PetFollow
             if (PetBundleStorage.ReadFollowChoice(_root) is { } choice)
             {
                 var saved = JsonSerializer.Deserialize<PetHome>(choice, PetCare.BundleJson) ?? throw PetBundle.Invalid();
-                if (saved.Partner != _home?.Partner && saved.Number == (_home?.Number ?? 0)
+                if (saved.Number == (_home?.Number ?? 0)
                     && saved.Ticket == (_home?.Ticket ?? Guid.Empty)) _choice = saved;
             }
             if (PetBundleStorage.ReadFollowStage(_root) is { } bytes)
             {
                 _stage = ReadStage(bytes);
-                if (_home is { } home && home.Partner == _stage.Peer && home.Number >= _stage.Number) ForgetStage();
+                if (_home is { } home && home.Partner == _stage.Peer
+                    && (_stage.Kind == Kind.Seed ? home.Ticket == _stage.Ticket : home.Number >= _stage.Number)) ForgetStage();
             }
             if (_home != null)
             {
@@ -114,15 +123,17 @@ public sealed partial class PetFollow
         });
     }
 
-    internal bool Owns => _loaded && !_faulted && _stage?.Kind != Kind.Seed && !IsAway;
+    internal bool Owns => _loaded && !_faulted && _stage?.Kind != Kind.Seed && _resetAwaitingPeer == null
+        && (_home != null || _repairOwner == null) && !IsAway;
     internal bool CanReset => _faulted && !_care.IsWaiting && !_io;
-    internal bool ClaimChoicePrompt()
+    internal bool ClaimChoicePrompt(bool active = true, bool mayDisturb = true)
     {
-        if (!CanChoose || _peer is not { } peer || _promptedPeer == peer.Id) return false;
+        if (!active || !mayDisturb || !CanChoose || _peer is not { } peer || _promptedPeer == peer.Id) return false;
         _promptedPeer = peer.Id;
         return true;
     }
-    internal bool CanChoose => !_faulted && _peer is { } peer && NeedsChoice(peer) && _heard && _peerUninitialized
+    internal bool CanChoose => !_faulted && _repairOwner == null && _resetAwaitingPeer == null
+        && _peer is { } peer && NeedsChoice(peer) && _heard && _peerUninitialized
         && IsChooser(peer) && _choice == null && _outgoing == null && _stage == null;
     internal bool ChoiceOnPeer => _peer is { } peer && NeedsChoice(peer) && _heard && _peerUninitialized
         && !IsChooser(peer) && _outgoing == null && _stage == null;
@@ -136,7 +147,8 @@ public sealed partial class PetFollow
         || _stage?.Kind == Kind.Seed;
     private bool _canRecover, _partnerRemoved;
 
-    private bool NeedsChoice(PetPeer peer) => _home?.Partner != peer.Id;
+    private bool NeedsChoice(PetPeer peer) => _rechoose || _home?.Partner != peer.Id
+        || _stage is { Kind: Kind.Seed } seed && seed.Peer == peer.Id;
     private bool BoundTo(string? partner, PetPeer peer) => partner != null && partner != peer.Id && _link.IsPaired(partner);
 
     private long Now => _clock.GetTimestamp();
@@ -146,7 +158,7 @@ public sealed partial class PetFollow
     {
         _canRecover = CanRecover;
         _partnerRemoved = PartnerRemoved;
-        _care.FollowChanged(Owns && _outgoing == null && !_writing);
+        _care.FollowChanged(Owns && _outgoing is not { Waiting: false } && !_writing);
     }
     private string Selection() => _care.PendingKeyWidgetPet ?? _selected();
     private bool SaveReady => _loaded && !_faulted && !_writing && !_care.IsWaiting && !_care.BundleRecoveryPending;
@@ -156,7 +168,7 @@ public sealed partial class PetFollow
     private void Open(PetPeer peer)
     {
         if (!_loaded && !_faulted) { _waitingPeer = peer; return; }
-        if (_faulted || _io || peer.Id == _ignoredPeer || peer.Id == _link.Id || _peer != null || !_link.IsOpen(peer.Id)
+        if (_faulted || _io || peer.Id == _link.Id || _peer != null || !_link.IsOpen(peer.Id)
             || BoundTo(_home?.Partner, peer) || BoundTo(_stage?.Peer, peer)
             || IsAway && NeedsChoice(peer)) return;
         Try(() =>
@@ -174,6 +186,8 @@ public sealed partial class PetFollow
     private void OpenChannel(PetPeer peer)
     {
         _peer = peer;
+        _rechoose = false;
+        _readyOffer = null;
         _heard = _peerUninitialized = false;
         _lastSend = _lastWant = _lastPoll = _activeSince = _lastStage = _lastCopy = null;
         _lastCopyRequest = null;
@@ -184,11 +198,11 @@ public sealed partial class PetFollow
 
     private void Close(PetPeer peer)
     {
-        if (_ignoredPeer == peer.Id) _ignoredPeer = null;
         if (_waitingPeer?.Id == peer.Id) _waitingPeer = null;
         if (_peer?.Id != peer.Id) return;
         _peer = null;
         _outgoing = null;
+        _readyOffer = null;
         _wants = false;
         // A staged initial save keeps this device on hold until the first decision is settled.
         Refresh();
@@ -196,7 +210,17 @@ public sealed partial class PetFollow
 
     internal void Poll()
     {
-        if (_ignoredPeer is { } ignored && !_link.IsOpen(ignored)) _ignoredPeer = null;
+        if (_promptedPeer is { } prompted && !_link.IsPaired(prompted)) _promptedPeer = null;
+        if (_resetAwaitingPeer is { } pending && !_link.IsPaired(pending))
+        {
+            _resetAwaitingPeer = null;
+            Refresh();
+        }
+        if (_repairOwner?.Partner is { } repairPeer && !_link.IsPaired(repairPeer))
+        {
+            _repairOwner = null;
+            Refresh();
+        }
         if (!_loaded && !_faulted && !_care.BundleRecoveryPending && Since(_lastLoadFailure) >= Retry)
         {
             Load();
@@ -259,9 +283,10 @@ public sealed partial class PetFollow
         Try(() =>
         {
             PetBundleStorage.ArchiveFollowMetadata(_root);
-            _ignoredPeer = _link.OpenPeer?.Id;
+            _resetAwaitingPeer = _link.OpenPeer?.Id;
             _home = _choice = null;
             _stage = null;
+            _repairOwner = null;
             _faulted = false;
             ErrorKey = null;
             Load();
@@ -335,42 +360,69 @@ public sealed partial class PetFollow
 
     private void Start(PetPeer peer, bool seed)
     {
-        if (_outgoing != null || _io || !SaveReady || !RetryOffer) return;
+        if (_outgoing != null || _io || !SaveReady || !RetryOffer || _blockedDesign == DesignSelection()) return;
         Try(() =>
         {
-            if (!seed)
-            {
-                if (_presence().WaitForDizziness) return;
-                _care.PrepareDeparture();
-            }
+            if (!seed && _presence().WaitForDizziness) return;
             var next = seed ? new PetHome(_link.Id, 1) : _home!.TransferTo(peer.Id);
             next = next with { Partner = peer.Id, PartnerName = peer.Name, Ticket = Guid.NewGuid() };
+            if (!seed && _presence().State == PetTravelState.Out)
+            {
+                _outgoing = new(next, seed, Now, Waiting: true);
+                Send(peer, Kind.Probe, next.Number, next.Ticket);
+                return;
+            }
+            PackOffer(peer, new(next, seed, Now));
+        }, failure: _ => FailOffer());
+    }
+
+    internal void DesignsChanged() => _blockedDesign = null;
+    private (string Selected, string? Active) DesignSelection() => (Selection(), _care.Household.Current);
+
+    private void PackOffer(PetPeer peer, Transfer plan)
+    {
+        if (!plan.Seed)
+        {
+            // Settle an outing only after the receiver reserved this handoff.
+            _outgoing = null;
+            _care.PrepareDeparture();
+        }
+        Try(() =>
+        {
             var file = _care.BundleFile;
             var selected = Selection();
             var snapshot = _care.BundleHousehold();
             var local = _care.Snapshot();
-            var offer = _outgoing = new(next, seed, Now);
+            var design = DesignSelection();
+            var offer = _outgoing = plan with { Waiting = false };
             BeginWrite();
             Refresh();
             RunIo(() =>
             {
-                var bundle = PetBundle.PackForFollow(file, snapshot, selected, out var partial);
-                if (partial) throw PetBundle.Invalid();
+                var bundle = PetBundle.PackForFollow(file, snapshot, selected, out var partial, keepActiveDesign: true);
                 PetBundleStorage.WriteFollowCare(file, local);
-                return bundle;
-            }, bundle =>
+                return (bundle, partial);
+            }, packed =>
             {
                 EndWrite();
                 if (!ReferenceEquals(_outgoing, offer) || !_link.IsOpen(peer.Id)) { Refresh(); return; }
                 if (!local.AsSpan().SequenceEqual(_care.Snapshot()) || selected != Selection()
-                    || !seed && !_presence().CanGive(ActiveFor))
+                    || !plan.Seed && !_presence().CanGive(ActiveFor))
                 {
                     FailOffer();
                     _care.Save();
                     return;
                 }
-                Send(peer, seed ? Kind.Seed : Kind.Offer, next.Number, next.Ticket, bundle);
-            }, _ => { EndWrite(); FailOffer(); });
+                _outgoing = offer with { Partial = packed.partial };
+                if (packed.partial) ReportPartial();
+                var kind = plan.Seed ? packed.partial ? Kind.SeedPartial : Kind.Seed : packed.partial ? Kind.OfferPartial : Kind.Offer;
+                Send(peer, kind, offer.Home.Number, offer.Home.Ticket, packed.bundle);
+            }, error =>
+            {
+                EndWrite();
+                if (error is PetBundleException { Reason: PetBundleProblem.ActiveDesignUnavailable }) _blockedDesign = design;
+                FailOffer();
+            });
         }, failure: _ => FailOffer());
     }
 
@@ -379,7 +431,8 @@ public sealed partial class PetFollow
         if (_faulted || peer.Id != _peer?.Id || !_link.IsOpen(peer.Id)
             || bytes.Length < Header || bytes.Length > Header + PetBundle.MaxBytes) return;
         var kind = (Kind)bytes[0];
-        var hasBundle = kind is Kind.Seed or Kind.Offer or Kind.Copy or Kind.CopyPartial;
+        var hasBundle = kind is Kind.Seed or Kind.Offer or Kind.SeedPartial or Kind.OfferPartial
+            or Kind.Copy or Kind.CopyPartial or Kind.Repair or Kind.RepairPartial;
         if (hasBundle != (bytes.Length > Header)) return;
         var number = BinaryPrimitives.ReadInt64LittleEndian(bytes.AsSpan(1));
         var ticket = new Guid(bytes.AsSpan(9, 16));
@@ -390,12 +443,7 @@ public sealed partial class PetFollow
             switch (kind)
             {
                 case Kind.Hello:
-                    var first = !_heard;
-                    _heard = true;
-                    _peerUninitialized = NeedsChoice(peer);
-                    if (first) Refresh();
-                    if (!NeedsChoice(peer) && Since(_lastSend) >= Retry) Report();
-                    else if (first && _peerUninitialized) ContinueChoice(peer);
+                    HearHello(peer);
                     break;
                 case Kind.Choose:
                     if (NeedsChoice(peer) && !IsChooser(peer) && _heard && _peerUninitialized && _stage == null)
@@ -407,7 +455,36 @@ public sealed partial class PetFollow
                     break;
                 case Kind.Seed:
                 case Kind.Offer:
-                    if (!StageOffer(peer, kind, number, ticket, bytes)) Send(peer, Kind.Rejected, number, ticket);
+                case Kind.SeedPartial:
+                case Kind.OfferPartial:
+                    var partial = kind is Kind.SeedPartial or Kind.OfferPartial;
+                    var canonical = kind is Kind.Seed or Kind.SeedPartial ? Kind.Seed : Kind.Offer;
+                    if (!StageOffer(peer, canonical, number, ticket, bytes, partial)) Send(peer, Kind.Rejected, number, ticket);
+                    break;
+                case Kind.Probe:
+                    if (CanStage(peer, Kind.Offer, number) && !_io && _stage?.Ticket != ticket)
+                    {
+                        _readyOffer = (number, ticket, Now);
+                        Send(peer, Kind.Ready, number, ticket);
+                    }
+                    else Send(peer, Kind.Rejected, number, ticket);
+                    break;
+                case Kind.Ready:
+                    if (_outgoing is { Waiting: true } reserved && reserved.Home.Number == number && reserved.Home.Ticket == ticket
+                        && Since(reserved.Started) < OfferTimeout && SaveReady && _presence().CanGive(ActiveFor))
+                        PackOffer(peer, reserved);
+                    break;
+                case Kind.Repair:
+                case Kind.RepairPartial:
+                    if (NeedsChoice(peer) && _repairOwner is { } known && known.Number == number && known.Ticket == ticket)
+                        Replace(bytes[Header..], known, keep: true, arrive: false, completed: () =>
+                        {
+                            _repairOwner = _choice = null;
+                            _resetAwaitingPeer = null;
+                            _rechoose = false;
+                            if (_stage != null) ForgetStage();
+                            if (kind == Kind.RepairPartial) ReportPartial(); else Refresh();
+                        });
                     break;
                 case Kind.Rejected:
                     if (_outgoing is { } plan && plan.Home.Number == number && plan.Home.Ticket == ticket) FailOffer();
@@ -448,25 +525,73 @@ public sealed partial class PetFollow
                     }
                     break;
             }
-        }, failure: _ => { if (kind is Kind.Seed or Kind.Offer) Send(peer, Kind.Rejected, number, ticket); });
+        }, failure: _ => { if (kind is Kind.Seed or Kind.Offer or Kind.SeedPartial or Kind.OfferPartial) Send(peer, Kind.Rejected, number, ticket); });
+    }
+
+    private void HearHello(PetPeer peer)
+    {
+        var first = !_heard || !_peerUninitialized;
+        _heard = true;
+        if (!NeedsChoice(peer) && _home is { } home)
+        {
+            if (home.IsOwnedBy(_link.Id))
+            {
+                if (!_io && _outgoing == null && Since(_lastCopy) >= Retry)
+                {
+                    _lastCopy = Now;
+                    Report();
+                    var file = _care.BundleFile;
+                    var snapshot = _care.BundleHousehold();
+                    var selected = Selection();
+                    RunIo(() => (PetBundle.PackForFollow(file, snapshot, selected, out var partial), partial), copy =>
+                    {
+                        if (_home != home || _peer != peer || !snapshot.AsSpan().SequenceEqual(_care.BundleHousehold())
+                            || selected != Selection()) return;
+                        if (copy.partial) ReportPartial();
+                        Send(peer, copy.partial ? Kind.RepairPartial : Kind.Repair, home.Number, home.Ticket, copy.Item1);
+                    });
+                }
+                return;
+            }
+            // A mirror keeps its record until the fresh choice actually commits.
+            _rechoose = true;
+            Report();
+        }
+        _peerUninitialized = true;
+        if (first)
+        {
+            _repairOwner = null;
+            _resetAwaitingPeer = null;
+            Refresh();
+            ContinueChoice(peer);
+        }
     }
 
     private void ReportPartial()
     {
+        if (ErrorKey == "pets.follow.partial") return;
         ErrorKey = "pets.follow.partial";
         Refresh();
     }
 
-    private bool StageOffer(PetPeer peer, Kind kind, long number, Guid ticket, byte[] bytes)
+    private bool CanStage(PetPeer peer, Kind kind, long number)
     {
-        if (!SaveReady || _io) return false;
+        if (!SaveReady) return false;
         if (kind == Kind.Seed)
-        {
-            if (!NeedsChoice(peer) || number != 1 || !_peerUninitialized || _outgoing != null
-                || IsChooser(peer) && _choice?.Owner != peer.Id) return false;
-        }
-        else if (!_wants || !CanMove || !_presence().CanReceive || _presence().Idle > Recent || _home is not { Number: < long.MaxValue } home || !home.IsOwnedBy(peer.Id)
-            || number != home.Number + 1) return false;
+            return NeedsChoice(peer) && number == 1 && _peerUninitialized && _outgoing == null
+                && (!IsChooser(peer) || _choice?.Owner == peer.Id);
+        return _wants && CanMove && _presence().CanReceive && _presence().Idle <= Recent
+            && ExpectedOffer(peer, number);
+    }
+
+    private bool ExpectedOffer(PetPeer peer, long number) => _home is { Number: < long.MaxValue } home
+        && home.IsOwnedBy(peer.Id) && number == home.Number + 1;
+
+    private bool StageOffer(PetPeer peer, Kind kind, long number, Guid ticket, byte[] bytes, bool partial)
+    {
+        var reserved = kind == Kind.Offer && _readyOffer is { } ready && ready.Number == number
+            && ready.Ticket == ticket && Since(ready.Started) < OfferTimeout && SaveReady && ExpectedOffer(peer, number);
+        if (_io || !reserved && !CanStage(peer, kind, number)) return false;
         if (Since(_lastStage) < TimeSpan.FromSeconds(2)) return false;
         _lastStage = Now;
         if (_stage is { } existing && existing.Ticket == ticket && existing.Number == number && existing.Kind == kind)
@@ -483,14 +608,14 @@ public sealed partial class PetFollow
             writer.Write(peer.Id);
             writer.Write(bytes);
             PetBundleStorage.WriteFollowStage(_root, stage.ToArray());
-            return new Stage(peer.Id, kind, number, ticket, bundle);
+            return new Stage(peer.Id, kind, number, ticket, bundle, partial);
         }, saved =>
         {
             // Only a durable, complete staging file earns an acknowledgement.
             _stage = saved;
             if (kind == Kind.Seed) Refresh();
             if (_peer != peer || !_link.IsOpen(peer.Id)) return;
-            if (kind == Kind.Offer && (!_wants || !_presence().CanReceive || _presence().Idle > Recent))
+            if (kind == Kind.Offer && !reserved && (!_wants || !_presence().CanReceive || _presence().Idle > Recent))
                 Send(peer, Kind.Rejected, number, ticket);
             else Send(peer, Kind.Saved, number, ticket);
         }, _ => Send(peer, Kind.Rejected, number, ticket));
@@ -518,17 +643,19 @@ public sealed partial class PetFollow
         var peer = reader.ReadString();
         _ = new PetHome(peer);
         var kind = (Kind)reader.ReadByte();
+        var partial = kind is Kind.SeedPartial or Kind.OfferPartial;
+        if (partial) kind = kind == Kind.SeedPartial ? Kind.Seed : Kind.Offer;
         var number = reader.ReadInt64();
         var ticket = new Guid(reader.ReadBytes(16));
         var size = bytes.Length - (int)reader.BaseStream.Position;
         if (kind is not (Kind.Seed or Kind.Offer) || number <= 0 || ticket == Guid.Empty || size is <= 0 or > PetBundle.MaxBytes)
             throw PetBundle.Invalid();
-        return new(peer, kind, number, ticket, reader.ReadBytes(size));
+        return new(peer, kind, number, ticket, reader.ReadBytes(size), partial);
     }
 
     private void Commit(PetPeer peer, long number, Guid ticket)
     {
-        if (_outgoing is not { } plan || plan.Home.Number != number || plan.Home.Ticket != ticket
+        if (_outgoing is not { Waiting: false } plan || plan.Home.Number != number || plan.Home.Ticket != ticket
             || Since(plan.Started) >= OfferTimeout) return;
         if (!plan.Seed && (!SaveReady || !_presence().CanGive(ActiveFor)))
         {
@@ -539,12 +666,12 @@ public sealed partial class PetFollow
         // A lost commit leaves an inactive receiver. The durable owner record is replayed on reconnect.
         plan.Home.Save(_root);
         _home = plan.Home;
-        if (plan.Seed) _choice = null;
+        if (plan.Seed) { _choice = null; _rechoose = false; _repairOwner = null; }
         _lastMove = Now;
         _outgoing = null;
         _failures = 0;
         _lastFailure = null;
-        ErrorKey = null;
+        ErrorKey = plan.Partial ? "pets.follow.partial" : null;
         if (!plan.Seed) _care.Crossed(PetCrossing.Depart);
         Refresh();
         Report();
@@ -555,7 +682,16 @@ public sealed partial class PetFollow
         if (_io) return;
         var setup = NeedsChoice(peer);
         if (setup && (kind != Kind.Mine || _stage is not { Kind: Kind.Seed } seed
-            || seed.Peer != peer.Id || seed.Number != number || seed.Ticket != ticket)) return;
+            || seed.Peer != peer.Id || seed.Number != number || seed.Ticket != ticket))
+        {
+            if (kind is Kind.Mine or Kind.Recovered && _repairOwner?.Ticket != ticket
+                && (_home == null || _choice?.Owner == peer.Id || !_peerUninitialized))
+            {
+                _repairOwner = new(peer.Id, number) { Partner = peer.Id, PartnerName = peer.Name, Ticket = ticket, Recovered = kind == Kind.Recovered };
+                Refresh();
+            }
+            return;
+        }
         _heard = true;
         if (_peerUninitialized) { _peerUninitialized = false; Refresh(); }
         if (_stage is { } stage && stage.Number == number && stage.Ticket == ticket && stage.Peer == peer.Id
@@ -569,9 +705,9 @@ public sealed partial class PetFollow
             };
             Replace(stage.Bundle, next, keep: stage.Kind == Kind.Seed, arrive: stage.Kind == Kind.Offer, completed: () =>
             {
-                if (stage.Kind == Kind.Seed) _choice = null;
+                if (stage.Kind == Kind.Seed) { _choice = null; _rechoose = false; _repairOwner = null; _resetAwaitingPeer = null; }
                 ForgetStage();
-                Refresh();
+                if (stage.Partial) ReportPartial(); else Refresh();
             });
         }
         else if (kind == Kind.Recovered && _home is { } home && RecoveryFollows(home, peer, number, ticket))

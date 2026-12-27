@@ -9,6 +9,147 @@ namespace OwOWinDeployer.App.Tests;
 
 public sealed class PetFollowTests : IDisposable
 {
+    [Fact]
+    public void ResettingTheOwnerRecordLetsBothDevicesChooseAgain()
+    {
+        var pair = Start();
+        pair.Link.Disconnect();
+        pair.A.Care.Rename("owl", "Owner progress", Noon);
+        File.WriteAllText(Path.Combine(pair.A.Root, "pet-home.json"), "broken");
+        pair.A.Restart();
+        pair.Connect();
+        Assert.True(pair.A.Follow.CanReset);
+        pair.A.Follow.ResetDamaged();
+        pair.Tick(9);
+        Assert.True(pair.A.Follow.CanChoose);
+        Assert.True(pair.A.Care.CanCare);
+        Assert.False(pair.B.Care.CanCare);
+        pair.A.Follow.Choose(keepHere: true);
+        pair.Link.Drain();
+        Assert.True(pair.A.Care.CanCare);
+        Assert.False(pair.B.Care.CanCare);
+        Assert.Equal("Owner progress", pair.B.Care.Household.Names["owl"]);
+        Assert.NotEmpty(PetBundle.Backups(pair.B.Root));
+    }
+
+    [Fact]
+    public void CommittedSeedWithLostStageIsRepairedFromTheOwner()
+    {
+        var pair = NewPair();
+        pair.Connect();
+        pair.A.Follow.Choose(keepHere: true);
+        pair.Link.Pass(PetFollow.Kind.Seed);
+        pair.Link.Pass(PetFollow.Kind.Saved);
+        pair.Link.Disconnect();
+        File.Delete(Path.Combine(pair.B.Root, "pet-follow.stage"));
+        pair.B.Restart();
+        pair.A.Care.Rename("owl", "Committed owner", Noon);
+        pair.Connect();
+        pair.Tick(9);
+        Assert.True(pair.A.Care.CanCare);
+        Assert.False(pair.B.Care.CanCare);
+        Assert.Equal("Committed owner", pair.B.Care.Household.Names["owl"]);
+        Assert.Contains(PetBundle.Backups(pair.B.Root), b => b.PetNames.Contains("Other owl"));
+        Assert.Equal(PetHome.Load(pair.A.Root)!.Ticket, PetHome.Load(pair.B.Root)!.Ticket);
+    }
+
+    [Fact]
+    public void ResettingTheMirrorWhileTheOwnerIsOnlineDoesNotActivateBoth()
+    {
+        var pair = Start();
+        pair.Link.Disconnect();
+        File.WriteAllText(Path.Combine(pair.B.Root, "pet-home.json"), "broken");
+        pair.B.Restart();
+        pair.Connect();
+        pair.B.Follow.ResetDamaged();
+        Assert.False(pair.B.Care.CanCare);
+        Assert.True(pair.A.Care.CanCare);
+        pair.Tick(9);
+        Assert.False(pair.B.Follow.CanChoose);
+        Assert.False(pair.B.Care.CanCare);
+        Assert.True(pair.A.Care.CanCare);
+        Assert.Equal(PetHome.Load(pair.A.Root)!.Ticket, PetHome.Load(pair.B.Root)!.Ticket);
+        CheckSave(pair.B);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void BrokenSpareDesignIsOmittedButBrokenActiveDesignStaysHome(bool active, bool unreadable)
+    {
+        var pair = Start();
+        var designs = Directory.CreateDirectory(Path.Combine(pair.A.Root, "pets"));
+        var path = Path.Combine(designs.FullName, "missing.pet.json");
+        File.WriteAllText(path, "{}");
+        using var locked = unreadable ? File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None) : null;
+        if (active) pair.A.Selected = "missing";
+        pair.Use(pair.B, 75);
+        if (active)
+        {
+            Assert.True(pair.A.Care.CanCare);
+            Assert.Equal("pets.follow.activeDesignUnavailable", pair.A.Follow.ErrorKey);
+            pair.Deliver = false;
+            pair.Use(pair.B, 125);
+            pair.Link.Pass(PetFollow.Kind.Want);
+            Assert.False(pair.Link.Has(PetFollow.Kind.Offer));
+        }
+        else
+        {
+            Assert.True(pair.B.Care.CanCare);
+            Assert.Equal("pets.follow.partial", pair.A.Follow.ErrorKey);
+            Assert.Equal("pets.follow.partial", pair.B.Follow.ErrorKey);
+            CheckSave(pair.B);
+        }
+    }
+
+    [Fact]
+    public void ActivatingTheMainWindowCanClaimAPreviouslyDeferredChoiceOnlyOnce()
+    {
+        var pair = NewPair();
+        pair.Connect();
+        Assert.False(pair.A.Follow.ClaimChoicePrompt(active: false));
+        Assert.False(pair.A.Follow.ClaimChoicePrompt(active: true, mayDisturb: false));
+        Assert.True(pair.A.Follow.ClaimChoicePrompt(active: true));
+        Assert.False(pair.A.Follow.ClaimChoicePrompt(active: true));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOutingSettlesOnlyAfterTheReceiverIsReady(bool accept)
+    {
+        var pair = Start();
+        pair.A.Travel = PetTravelState.Out;
+        var settled = 0;
+        pair.A.Care.PreparingDeparture += () =>
+        {
+            settled++;
+            pair.A.Care.Of("owl").Diary.Add(new(Day, DiaryKind.Outing, "Accepted outing"));
+        };
+        pair.Deliver = false;
+        pair.Use(pair.B, 75);
+        pair.Link.Pass(PetFollow.Kind.Want);
+        Assert.Equal(0, settled);
+        Assert.True(pair.A.Care.CanCare);
+        pair.B.Ready = accept;
+        pair.Link.Pass(PetFollow.Kind.Probe);
+        Assert.Equal(0, settled);
+        if (!accept)
+        {
+            pair.Link.Pass(PetFollow.Kind.Rejected);
+            Assert.Equal(0, settled);
+            return;
+        }
+        pair.Link.Pass(PetFollow.Kind.Ready);
+        pair.Link.Pass(PetFollow.Kind.Offer);
+        pair.Link.Pass(PetFollow.Kind.Saved);
+        pair.Link.Pass(PetFollow.Kind.Yours, sender: "A");
+        Assert.Equal(1, settled);
+        Assert.True(pair.B.Care.CanCare);
+        Assert.Single(pair.B.Care.AllDiary("owl"), d => d.Detail == "Accepted outing");
+    }
     private readonly string _root = Directory.CreateTempSubdirectory("pet-follow-").FullName;
     private static readonly DateOnly Day = new(2026, 12, 27);
     private static readonly DateTime Noon = new(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
@@ -733,6 +874,7 @@ public sealed class PetFollowTests : IDisposable
         public Endpoint Link = null!;
         public bool Ready = true;
         public bool Locked;
+        public PetTravelState Travel;
         public TimeSpan Idle = TimeSpan.FromMinutes(1);
         public string Selected = "owl";
         public List<PetCrossing> Crossings = [];
@@ -752,7 +894,7 @@ public sealed class PetFollowTests : IDisposable
             {
                 Selected = s;
                 Care.AcknowledgeKeyWidgetPet(s);
-            }, () => new(Ready, Idle, Locked), time, post);
+            }, () => new(Ready, Idle, Locked, State: Travel), time, post);
         }
     }
 

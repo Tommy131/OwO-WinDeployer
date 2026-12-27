@@ -1,4 +1,5 @@
 {
+  "pets.follow.activeDesignUnavailable": "Das Haustier bleibt hier, weil sein Design nicht gelesen werden kann. Reparieren Sie das Design oder wählen Sie ein anderes Haustier.",
   "pets.follow.damaged": "Die Verbindungsdateien des Haustiers sind beschädigt.",
   "pets.follow.partial": "Ein eigenes Design konnte nicht kopiert werden. Der übrige Spielstand wurde übertragen.",
   "pets.follow.useLocal": "Haustier dieses Computers nutzen",
