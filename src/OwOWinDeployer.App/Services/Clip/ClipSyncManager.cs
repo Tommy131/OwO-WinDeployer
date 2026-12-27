@@ -14,6 +14,7 @@ public sealed class ClipSyncManager : IDisposable
     private readonly PeerDiscovery _discovery;
     private readonly ClipboardMonitor _monitor = new();
     private readonly List<ClipLink> _links = new();
+    private readonly HashSet<ClipLink> _clockReady = new();
     private readonly string _root;
     private readonly ClipBoardSync _board;
     private readonly object _gate = new();
@@ -29,6 +30,7 @@ public sealed class ClipSyncManager : IDisposable
     public int MaxLinks => ClipEdition.MaxLinks;
     public int MaxPeers => ClipEdition.MaxPeers;
     public bool HistoryCleanupFailed { get; private set; }
+    private bool _canSaveSettings, _historyPolicyKnown;
     internal Action? BeforeAdmission { get; set; }
     internal Action<bool>? BeforeLinkAdded { get; set; }
 
@@ -53,9 +55,12 @@ public sealed class ClipSyncManager : IDisposable
     {
         _root = root;
         _discovery = discovery ?? new();
-        _config = ClipConfigStore.Load(root);
+        var settings = ClipConfigStore.LoadSettings(root);
+        _config = settings.Config;
+        _canSaveSettings = settings.Writable;
+        _historyPolicyKnown = settings.CleanupAllowed || (settings.Writable && settings.Config.PersistHistory);
         _board = new ClipBoardSync(root);
-        HistoryCleanupFailed = !_board.Load(_config);
+        HistoryCleanupFailed = !_board.Load(_config, settings.CleanupAllowed, settings.Writable);
         _discovery.SetIdentity(_config.InstanceId);
         _discovery.PeersChanged += () => PeersChanged?.Invoke();
         _discovery.Log += m => Log?.Invoke(m);
@@ -74,7 +79,7 @@ public sealed class ClipSyncManager : IDisposable
         ReportHistoryCleanup();
         if (string.IsNullOrWhiteSpace(_config.InstanceId))
         {
-            _config = ClipConfigStore.RenewIdentity(_root, _config) ?? _config;
+            if (_canSaveSettings) _config = ClipConfigStore.RenewIdentity(_root, _config, !_historyPolicyKnown) ?? _config;
             if (string.IsNullOrWhiteSpace(_config.InstanceId)) _config.InstanceId = Guid.NewGuid().ToString("N");
         }
         _monitor.MaxImageBytes = _config.MaxImageBytes;
@@ -109,6 +114,7 @@ public sealed class ClipSyncManager : IDisposable
             try { _cts?.Cancel(); } catch { }
             links = _links.ToArray();
             _links.Clear();
+            _clockReady.Clear();
             _board.Stop();
         }
         foreach (var link in links) link.Dispose();
@@ -170,29 +176,31 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Wire up a freshly paired link, start its pump, announce it, and exchange the current board.</summary>
     internal void AdoptLink(ClipLink link, CancellationToken ct)
     {
-        IEnumerable<ClipWire> history;
         BeforeAdmission?.Invoke();
         lock (_gate)
         {
             try { CheckAdmission(link.PeerId, ct); }
             catch { link.Dispose(); throw; }
             BeforeLinkAdded?.Invoke(Monitor.IsEntered(_gate));
-            history = _board.CatchUp();
             link.MessageReceived += OnLinkMessage;
             link.Closed += OnLinkClosed;
             link.Log += m => Log?.Invoke(m);
+            _ = SafeSend(link, _board.ClockMessage());
             _links.Add(link);
             link.StartPump();
         }
         LinksChanged?.Invoke();
         Log?.Invoke(Localizer.Format("clip.log.linkEstablished", link.PeerName));
-        _ = SendHistoryAsync(link, history);
     }
 
     private void OnLinkClosed(ClipLink link)
     {
         bool removed;
-        lock (_gate) removed = _links.Remove(link);
+        lock (_gate)
+        {
+            removed = _links.Remove(link);
+            _clockReady.Remove(link);
+        }
         link.Dispose();
         if (removed) { LinksChanged?.Invoke(); Log?.Invoke(Localizer.Format("clip.log.linkClosed", link.PeerName)); }
     }
@@ -200,7 +208,11 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Disconnect one peer link (user-initiated from the UI).</summary>
     public void Disconnect(ClipLink link)
     {
-        lock (_gate) _links.Remove(link);
+        lock (_gate)
+        {
+            _links.Remove(link);
+            _clockReady.Remove(link);
+        }
         link.Close();
         link.Dispose();
         LinksChanged?.Invoke();
@@ -217,11 +229,22 @@ public sealed class ClipSyncManager : IDisposable
     private void OnLinkMessage(ClipLink from, ClipWire wire)
     {
         (bool Changed, ClipEntry? Apply) result;
+        IEnumerable<ClipWire>? history = null;
         lock (_gate)
         {
             if (!_links.Contains(from)) return;
-            result = _board.Receive(wire);
+            if (!_clockReady.Contains(from))
+            {
+                if (!ClipBoardSync.IsClockMessage(wire)) return;
+                _clockReady.Add(from);
+                // Take the snapshot after both clocks are on the wire and the peer clock has been applied.
+                _board.Receive(wire);
+                history = _board.CatchUp().Skip(1);
+                result = default;
+            }
+            else result = _board.Receive(wire);
         }
+        if (history != null) _ = SendHistoryAsync(from, history);
         if (result.Apply is { } entry) ApplyToLocalClipboard(entry, from);
         if (result.Changed) BoardChanged?.Invoke();
     }
@@ -235,7 +258,7 @@ public sealed class ClipSyncManager : IDisposable
             entry.OriginId = _config.InstanceId;
             entry.OriginName = _config.DeviceName;
             if (!_board.AddLocal(entry)) return;
-            links = _links.ToArray();
+            links = _clockReady.ToArray();
         }
         Broadcast(links, new ClipWire { Kind = ClipWireKind.Entry, Entry = entry });
         BoardChanged?.Invoke();
@@ -257,7 +280,7 @@ public sealed class ClipSyncManager : IDisposable
         lock (_gate)
         {
             removed = _board.Delete(entryId);
-            links = _links.ToArray();
+            links = _clockReady.ToArray();
         }
         Broadcast(links, new ClipWire { Kind = ClipWireKind.Delete, EntryId = entryId });
         if (removed) BoardChanged?.Invoke();
@@ -266,7 +289,11 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Clear this device's board view only (does not delete on peers).</summary>
     public void ClearLocal()
     {
-        lock (_gate) HistoryCleanupFailed = !_board.ClearLocal();
+        lock (_gate)
+        {
+            HistoryCleanupFailed = !_board.ClearLocal();
+            Broadcast(_links, _board.ClockMessage());
+        }
         ReportHistoryCleanup();
         BoardChanged?.Invoke();
     }
@@ -336,7 +363,7 @@ public sealed class ClipSyncManager : IDisposable
         lock (_gate)
         {
             _config.DiscoveryInterface = ip ?? "";
-            ClipConfigStore.Save(_root, _config);
+            if (_canSaveSettings) ClipConfigStore.Save(_root, _config, !_historyPolicyKnown);
         }
         if (!Running) return;
         _discovery.Stop();
@@ -356,9 +383,12 @@ public sealed class ClipSyncManager : IDisposable
         {
             edited.InstanceId = string.IsNullOrWhiteSpace(_config.InstanceId) ? Guid.NewGuid().ToString("N") : _config.InstanceId;
             edited.DiscoveryInterface = _config.DiscoveryInterface;
+            var policyChanged = edited.PersistHistory != _config.PersistHistory;
             _config = edited;
-            ClipConfigStore.Save(_root, _config);
-            historyRemoved = _board.UpdateConfig(_config);
+            _historyPolicyKnown |= policyChanged;
+            if (_canSaveSettings || policyChanged)
+                _canSaveSettings = ClipConfigStore.Save(_root, _config, !_historyPolicyKnown);
+            historyRemoved = _board.UpdateConfig(_config, policyChanged, _canSaveSettings);
             HistoryCleanupFailed = !historyRemoved;
         }
 
@@ -373,8 +403,8 @@ public sealed class ClipSyncManager : IDisposable
     {
         lock (_gate)
         {
-            if (_cts is { IsCancellationRequested: true } || _config.InstanceId != previousId) return null;
-            if (ClipConfigStore.RenewIdentity(_root, _config) is not { } renewed) return null;
+            if (!_canSaveSettings || _cts is { IsCancellationRequested: true } || _config.InstanceId != previousId) return null;
+            if (ClipConfigStore.RenewIdentity(_root, _config, !_historyPolicyKnown) is not { } renewed) return null;
             _config = renewed;
             return renewed.InstanceId;
         }

@@ -10,44 +10,57 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
     private readonly Queue<string> _deletionOrder = new();
     private readonly HashSet<string> _legacyLocalRemovals = new(StringComparer.Ordinal);
     private ClipSyncConfig _config = new();
-    private long _clock, _clearedThrough;
+    private bool _cleanupAllowed, _settingsTrusted;
+    private long _clock, _wireClock, _clearedThrough, _sequence;
+    private const long MaxSequence = long.MaxValue / 2;
+    private static readonly long MaxStamp = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
 
     public ClipEntry[] Snapshot() => _board.ToArray();
     public bool Contains(ClipEntry entry) => _board.Contains(entry);
 
-    public bool Load(ClipSyncConfig config)
+    public bool Load(ClipSyncConfig config, bool cleanupAllowed = false, bool settingsTrusted = true)
     {
         _config = config;
+        _cleanupAllowed = cleanupAllowed;
+        _settingsTrusted = settingsTrusted;
         _board.Clear();
         _deleted.Clear();
         _deletionOrder.Clear();
         _legacyLocalRemovals.Clear();
         var state = ClipConfigStore.LoadBoardState(root);
-        _clock = ValidStoredStamp(state.Clock) ? state.Clock : 0;
-        _clearedThrough = ValidStoredStamp(state.ClearedThrough) ? state.ClearedThrough : 0;
-        _clock = Math.Max(_clock, _clearedThrough);
+        _clock = ClampClock(state.Clock);
+        _clearedThrough = Math.Clamp(state.ClearedThrough, 0, MaxStamp);
+        _wireClock = Math.Max(_clock, _clearedThrough);
+        _sequence = Math.Clamp(state.Sequence, 0, MaxSequence);
         foreach (var id in state.DeletedIds.TakeLast(MaxRemovedIds)) RememberDeletion(id);
         // Old records mixed local clears and deletes, so they must stay private.
         foreach (var id in ClipConfigStore.LoadRemovedIds(root).Where(ValidId).TakeLast(MaxRemovedIds))
             _legacyLocalRemovals.Add(id);
-        if (!config.PersistHistory) return RetryHistoryCleanup();
+        if (!config.PersistHistory)
+        {
+            if (state.Clock != _clock) SaveState();
+            return RetryHistoryCleanup();
+        }
         foreach (var entry in ClipConfigStore.LoadHistory(root))
         {
-            if (entry.OrderStamp == 0) entry.OrderStamp = Math.Max(1, entry.CreatedAtUnix);
+            entry.OrderStamp = Math.Clamp(entry.OrderStamp == 0 ? entry.CreatedAtUnix : entry.OrderStamp, 1, MaxStamp);
             if (Observe(entry)) Insert(entry);
         }
+        SaveState();
         return true;
     }
 
-    public bool UpdateConfig(ClipSyncConfig config)
+    public bool UpdateConfig(ClipSyncConfig config, bool policyChanged, bool settingsTrusted)
     {
         _config = config;
+        _settingsTrusted = settingsTrusted;
+        if (policyChanged) _cleanupAllowed = !config.PersistHistory;
         Trim();
         Persist();
         return RetryHistoryCleanup();
     }
 
-    public bool RetryHistoryCleanup() => _config.PersistHistory || ClipConfigStore.ClearHistory(root);
+    public bool RetryHistoryCleanup() => !_cleanupAllowed || _config.PersistHistory || ClipConfigStore.ClearHistory(root);
 
     public void Stop()
     {
@@ -58,14 +71,22 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
     {
         var deletions = _deletionOrder.ToArray();
         var entries = Snapshot();
-        return deletions.Chunk(DeleteBatchSize).Select(ids => new ClipWire { Kind = ClipWireKind.DeleteBatch, DeletedIds = ids })
+        return new[] { ClockMessage() }.Concat(deletions.Chunk(DeleteBatchSize).Select(ids => new ClipWire { Kind = ClipWireKind.DeleteBatch, DeletedIds = ids }))
             .Concat(entries.Select(entry => new ClipWire { Kind = ClipWireKind.HistoryEntry, Entry = entry }));
     }
+
+    public ClipWire ClockMessage()
+        => new() { Kind = ClipWireKind.Clock, ClockStamp = Math.Max(Now, _wireClock), ClockSequence = _sequence };
+
+    public static bool IsClockMessage(ClipWire wire)
+        => wire.Kind == ClipWireKind.Clock && wire is { ClockStamp: >= 0, ClockSequence: >= 0 and <= MaxSequence };
 
     public bool AddLocal(ClipEntry entry)
     {
         if (!CanInsert(entry.Id)) return false;
-        entry.OrderStamp = _clock = Math.Max(Now, _clock + 1);
+        entry.OrderStamp = _wireClock = Math.Min(MaxStamp, Math.Max(Now, Math.Max(ClampClock(_clock), _wireClock) + 1));
+        _clock = ClampClock(entry.OrderStamp);
+        entry.OrderSequence = _sequence = Math.Min(MaxSequence, _sequence + 1);
         SaveState();
         Insert(entry);
         Persist();
@@ -74,15 +95,24 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
 
     public (bool Changed, ClipEntry? Apply) Receive(ClipWire wire)
     {
+        if (wire.Kind == ClipWireKind.Clock)
+        {
+            if (IsClockMessage(wire))
+            {
+                AdvanceClock(wire.ClockStamp.GetValueOrDefault(), wire.ClockSequence.GetValueOrDefault());
+                SaveState();
+            }
+            return (false, null);
+        }
         if (wire.Kind == ClipWireKind.Delete) return (Delete(wire.EntryId), null);
         if (wire.Kind == ClipWireKind.DeleteBatch)
             return (wire.DeletedIds is { Length: > 0 and <= DeleteBatchSize } ids && DeleteMany(ids), null);
         if (wire.Kind is not (ClipWireKind.Entry or ClipWireKind.HistoryEntry) || wire.Entry is not { } entry)
             return (false, null);
 
-        var before = _clock;
+        var before = (_clock, _sequence);
         if (!Observe(entry)) return (false, null);
-        if (before != _clock) SaveState();
+        if (before != (_clock, _sequence)) SaveState();
         if (!Insert(entry)) return (false, null);
         Persist();
         return (true, wire.Kind == ClipWireKind.Entry && _config.AutoApplyToLocal ? entry : null);
@@ -106,7 +136,9 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
 
     public bool ClearLocal()
     {
-        _clearedThrough = _clock;
+        // While disconnected, wall-clock skew can make an unseen copy look newer or older than the clear.
+        _clearedThrough = Math.Max(Now, Math.Max(ClampClock(_clock), _wireClock));
+        _wireClock = _clearedThrough;
         SaveState();
         _board.Clear();
         return ClipConfigStore.ClearHistory(root);
@@ -122,9 +154,17 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
 
     private bool Observe(ClipEntry entry)
     {
-        if (!ValidId(entry.Id) || !ValidStamp(entry.OrderStamp)) return false;
-        _clock = Math.Max(_clock, entry.OrderStamp);
+        if (!ValidId(entry.Id) || entry.OrderSequence is < 0 or > MaxSequence) return false;
+        if (entry.OrderStamp < 1 || entry.OrderStamp > MaxStamp) entry.OrderStamp = Math.Max(1, ClampClock(entry.OrderStamp));
+        AdvanceClock(entry.OrderStamp, entry.OrderSequence);
         return true;
+    }
+
+    private void AdvanceClock(long stamp, long sequence)
+    {
+        _wireClock = Math.Max(_wireClock, stamp > MaxStamp ? ClampClock(stamp) : Math.Max(0, stamp));
+        _clock = ClampClock(Math.Max(_clock, stamp));
+        _sequence = Math.Max(_sequence, sequence);
     }
 
     private bool Insert(ClipEntry entry)
@@ -141,8 +181,7 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
         && !_legacyLocalRemovals.Contains(id!) && !_board.Any(e => e.Id == id);
     private static bool ValidId(string? id) => id is { Length: > 0 and <= 128 };
     private long Now => (timeProvider ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds();
-    private static bool ValidStoredStamp(long stamp) => stamp > 0 && stamp <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
-    private bool ValidStamp(long stamp) => ValidStoredStamp(stamp) && stamp <= Math.Max(_clock, Now + MaxClockLead);
+    private long ClampClock(long stamp) => Math.Clamp(stamp, 0, Math.Min(MaxStamp, Now + MaxClockLead));
     private int Limit => Math.Clamp(_config.HistoryLimit, 1, MaxRemovedIds);
 
     private void Trim()
@@ -150,21 +189,22 @@ internal sealed class ClipBoardSync(string root, TimeProvider? timeProvider = nu
         if (_board.Count > Limit) _board.RemoveRange(Limit, _board.Count - Limit);
     }
 
-    // Break logical-clock ties the same way on every device.
+    // Modern copies use a causal sequence. Legacy entries retain timestamp order across devices.
     private static readonly Comparer<ClipEntry> NewestFirst = Comparer<ClipEntry>.Create((a, b) =>
     {
-        var order = b.OrderStamp.CompareTo(a.OrderStamp);
+        var order = b.OrderSequence.CompareTo(a.OrderSequence);
+        if (order == 0) order = b.OrderStamp.CompareTo(a.OrderStamp);
         return order != 0 ? order : StringComparer.Ordinal.Compare(a.Id, b.Id);
     });
 
     // Save metadata before history so a crash cannot resurrect a cleared or deleted entry.
     private void SaveState() => ClipConfigStore.SaveBoardState(root, new ClipBoardState
     {
-        Clock = _clock, ClearedThrough = _clearedThrough, DeletedIds = _deletionOrder.ToArray(),
+        Clock = ClampClock(_clock), Sequence = _sequence, ClearedThrough = _clearedThrough, DeletedIds = _deletionOrder.ToArray(),
     });
 
     private void Persist()
     {
-        if (_config.PersistHistory) ClipConfigStore.SaveHistory(root, _board);
+        if (_settingsTrusted && _config.PersistHistory) ClipConfigStore.SaveHistory(root, _board);
     }
 }
