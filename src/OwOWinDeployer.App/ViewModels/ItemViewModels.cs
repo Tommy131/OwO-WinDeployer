@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Models;
 
@@ -171,14 +170,7 @@ public sealed class AppItemViewModel : LocalizedObject
                 if (!File.Exists(cache)) return;   // keep the letter fallback
                 path = cache;
             }
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;          // don't lock the file
-            bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bmp.UriSource = new Uri(path);
-            bmp.EndInit();
-            bmp.Freeze();
-            SetIcon(bmp);
+            if (SmallImage.Load(path) is { } icon) SetIcon(icon);
         }
         catch { /* keep the letter fallback */ }
     }

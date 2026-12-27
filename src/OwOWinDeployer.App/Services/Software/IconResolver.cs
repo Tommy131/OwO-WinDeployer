@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using OwOWinDeployer.Core.Models;
 
 namespace OwOWinDeployer.App.Services.Software;
@@ -32,7 +31,7 @@ public static class IconResolver
     }
 
     /// <summary>The bundled cache icon for a known catalog id, or null.</summary>
-    public static ImageSource? FromCatalogId(string id) => LoadPng(PngPath(id));
+    public static ImageSource? FromCatalogId(string id, int side = SmallImage.IconSide) => LoadPng(PngPath(id), side);
 
     /// <summary>Cache icon if the name or exe maps to a catalog item; otherwise the exe's real icon.</summary>
     public static ImageSource? Resolve(string? name, string? exePath)
@@ -49,21 +48,9 @@ public static class IconResolver
 
     private static string PngPath(string id) => Path.Combine(_repoRoot, "assets", "icons", id + ".png");
 
-    private static ImageSource? LoadPng(string path)
+    private static ImageSource? LoadPng(string path, int side = SmallImage.IconSide)
     {
-        try
-        {
-            if (string.IsNullOrEmpty(_repoRoot) || !File.Exists(path)) return null;
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bmp.UriSource = new Uri(path);
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp;
-        }
-        catch { return null; }
+        return string.IsNullOrEmpty(_repoRoot) || !File.Exists(path) ? null : SmallImage.Load(path, side);
     }
 
     private static string Norm(string? s)

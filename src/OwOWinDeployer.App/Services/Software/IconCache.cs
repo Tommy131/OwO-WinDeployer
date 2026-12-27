@@ -1,7 +1,6 @@
 using System.IO;
 using System.Net.Http;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace OwOWinDeployer.App.Services.Software;
 
@@ -134,18 +133,6 @@ public static class IconCache
     public static ImageSource? Load(string id)
     {
         var path = PathFor(id);
-        if (!File.Exists(path)) return null;
-        try
-        {
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;          // don't lock the file
-            bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bmp.UriSource = new Uri(path);
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp;
-        }
-        catch { return null; }
+        return File.Exists(path) ? SmallImage.Load(path) : null;
     }
 }

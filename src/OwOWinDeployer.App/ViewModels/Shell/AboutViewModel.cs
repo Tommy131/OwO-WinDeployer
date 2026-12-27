@@ -38,7 +38,7 @@ public sealed class AboutViewModel : ObservableObject
     public string DonationUrl => AppInfo.DonationUrl;
     public string ServiceUrl => AppInfo.ServiceUrl;
     public string BlogUrl => AppInfo.BlogUrl;
-    public ImageSource? AuthorAvatar => IconResolver.FromCatalogId("author");
+    public ImageSource? AuthorAvatar => IconResolver.FromCatalogId("author", side: 256);
 
     public string SettingsPath { get; } = SettingsStore.FilePath;
 
