@@ -13,6 +13,9 @@ public sealed class ClipEntry
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public ClipKind Kind { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid ShareGrant { get; set; }
+
     /// <summary>Text payload (Kind == Text). Rich text is captured as its plain-text projection.</summary>
     public string? Text { get; set; }
 

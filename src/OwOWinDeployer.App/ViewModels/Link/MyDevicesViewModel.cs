@@ -27,16 +27,16 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
         ShowCodeCommand = new RelayCommand(_ => ShowCode(), _ => CanPair && !_busy && !HasCode);
-        CloseCodeCommand = new RelayCommand(_ => Hub.ClosePairing());
+        CloseCodeCommand = new RelayCommand(_ => Hub?.ClosePairing());
         PairCommand = new RelayCommand(async _ => await PairAsync(), _ => CanPair && !_busy);
         UnpairCommand = new RelayCommand(_ => Unpair(), _ => HasPeer);
         RetryCommand = new RelayCommand(_ => Apply(), _ => CanRetry);
         FirewallCommand = new RelayCommand(async _ => await AllowFirewallAsync(), _ => !_firewallBusy);
-        Hub.Changed += OnHubChanged;
+        _devices.HubCreated += hub => hub.Changed += OnHubChanged;
         Refresh();
     }
 
-    private DeviceHub Hub => _devices.Hub;
+    private DeviceHub? Hub => _devices.Hub;
     public RelayCommand ShowCodeCommand { get; }
     public RelayCommand CloseCodeCommand { get; }
     public RelayCommand PairCommand { get; }
@@ -79,7 +79,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public bool Busy => _busy;
     public string? Code => _code;
     public bool HasCode => _code != null;
-    public string Remaining => Localizer.Format("devices.remaining", (int)Math.Ceiling(Hub.PairingRemaining.TotalSeconds));
+    public string Remaining => Localizer.Format("devices.remaining", (int)Math.Ceiling((Hub?.PairingRemaining ?? TimeSpan.Zero).TotalSeconds));
     public string LocalAddresses => string.Join(Environment.NewLine, ToType(Adapters()));
 
     /// <summary>The addresses worth typing at the other computer. Adapters of virtual machines have no gateway; the port
@@ -112,6 +112,10 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _startKey = null;
         try { _devices.Apply(Enabled); }
         catch (SocketException) { _startKey = "devices.startFailed"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            _startKey = "devices.identityUnavailable";
+        }
         Refresh();
     }
 
@@ -123,8 +127,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
     public void Refresh()
     {
-        _peer = Hub.Devices.FirstOrDefault();
-        var next = Hub.Discovered;
+        _peer = Hub?.Devices.FirstOrDefault();
+        var next = Hub?.Discovered ?? [];
         var selected = Selected?.Fingerprint;
         if (!Candidates.SequenceEqual(next))
         {
@@ -142,7 +146,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     {
         try
         {
-            _code = Hub.OpenPairing();
+            _code = Hub?.OpenPairing();
             SetMessage(null);
             _countdown.Start();
             RefreshCode();
@@ -154,7 +158,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     private void RefreshCode()
     {
         if (_code == null) return;
-        var state = Hub.PairingState;
+        var state = Hub?.PairingState;
         if (state == PairingStatus.Open)
         {
             OnPropertyChanged(nameof(Remaining));
@@ -197,6 +201,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
             return;
         }
 
+        if (Hub is not { } hub) return;
         _busy = true;
         SetMessage(null);
         OnPropertyChanged(nameof(Busy));
@@ -204,7 +209,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         try
         {
             var (result, addressSaved) = ip != null ? await _devices.PairAddressAsync(ip, port, code)
-                : (await Hub.PairWithResultAsync(Selected!, code), true);
+                : (await hub.PairWithResultAsync(Selected!, code), true);
             if (result == PairResult.Done) Input = "";
             SetMessage(result switch
             {
@@ -248,14 +253,21 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
     internal bool IsAllowed(string feature) => _peer?.Allowed.Contains(feature) == true;
 
-    internal string RemoteConsent(string feature) => Localizer.T(_peer?.Online != true ? "devices.consentUnknown"
-        : _peer.RemoteAllowed.Contains(feature) ? "devices.consentYes" : "devices.consentNo");
+    internal string RemoteConsent(string feature) => Localizer.T(ConsentKey(IsAllowed(feature),
+        _peer?.Online == true ? _peer.RemoteAllowed.Contains(feature) : null));
+
+    internal static string ConsentKey(bool local, bool? remote) => !local ? "devices.consentOff" : remote switch
+    {
+        true => "devices.consentYes",
+        false => "devices.consentNo",
+        null => "devices.consentUnknown",
+    };
 
     internal void Allow(string feature, bool allowed)
     {
         if (_peer is { } peer && allowed != IsAllowed(feature))
         {
-            ChangeTrust(() => Hub.Allow(peer.Fingerprint, feature, allowed));
+            ChangeTrust(() => Hub?.Allow(peer.Fingerprint, feature, allowed) == true);
             Refresh();
         }
     }

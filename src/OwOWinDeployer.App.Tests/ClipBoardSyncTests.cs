@@ -254,6 +254,44 @@ public sealed class ClipBoardSyncTests : IDisposable
         Assert.True(File.Exists(main + ".unrelated"));
     }
 
+    [Fact]
+    public void NewGrantCannotDeleteOrResendHistoryFromAnOlderGrant()
+    {
+        var board = Open(A, persist: true);
+        var previous = Guid.NewGuid();
+        var next = Guid.NewGuid();
+        var item = Entry("previous", 1);
+        item.ShareGrant = previous;
+        Assert.True(board.AddLocal(item));
+        Assert.False(board.Receive(new ClipWire { Kind = ClipWireKind.Delete, EntryId = item.Id }, next).Changed);
+        Assert.Single(board.Snapshot());
+        Assert.Empty(board.CatchUp(next).Skip(1));
+        Assert.Single(board.CatchUp(previous).Skip(1));
+        var packet = new ClipWire { Kind = ClipWireKind.Entry, Entry = item };
+        Assert.Equal(Guid.Empty, ClipProtocol.FromJson<ClipWire>(ClipProtocol.ToJson(packet))!.Entry!.ShareGrant);
+    }
+
+    [Fact]
+    public void OversizeEntriesAreRejectedAndHistoryEvictsOldestByBytes()
+    {
+        var board = Open(A, persist: true);
+        ClipEntry Image(string id, int size) => new()
+        {
+            Id = id, Kind = ClipKind.Image, Image = new byte[size], ImageW = 1, ImageH = 1, CreatedAtUnix = 1,
+        };
+        bool Receive(ClipEntry item) => board.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = item }).Changed;
+        Assert.False(Receive(Image("too-big", 4 * 1024 * 1024 + 1)));
+        var text = Entry("long-text", 1);
+        text.Text = new string('x', ClipBoardSync.MaxTextLength + 1);
+        Assert.False(Receive(text));
+        for (var i = 0; i < 7; i++)
+            Assert.True(board.AddLocal(Image($"image-{i}", 4 * 1024 * 1024)));
+        Assert.DoesNotContain(board.Snapshot(), e => e.Id == "image-0");
+        Assert.Equal("image-6", board.Snapshot()[0].Id);
+        Assert.InRange(new FileInfo(Path.Combine(A, "clipsync-history.json")).Length, 1, ClipBoardSync.MaxBoardBytes);
+        Assert.Equal(board.Snapshot().Select(e => e.Id), Open(A, persist: true).Snapshot().Select(e => e.Id));
+    }
+
     private sealed class TestClock(TimeSpan offset = default) : TimeProvider
     {
         private readonly DateTimeOffset _now = DateTimeOffset.UtcNow + offset;

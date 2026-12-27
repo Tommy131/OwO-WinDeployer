@@ -699,6 +699,43 @@ public sealed class LinkTests : IDisposable
     }
 
     [Fact]
+    public async Task RevokingClipboardAbortsItsStreamAndPendingSendWhileMusicContinues()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        var transfer = a.SendAsync(identity.Fingerprint, "clipboard", new byte[LinkEdition.MaxMessage]);
+        byte[]? packet;
+        do { packet = await wire.ReadPacketAsync(_stop.Token); }
+        while (packet != null && packet[0] != (byte)LinkKind.Chunk);
+        Assert.NotNull(packet);
+        var stream = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1));
+        var pending = a.SendAsync(identity.Fingerprint, "clipboard", new byte[1]);
+        Assert.True(a.Allow(identity.Fingerprint, "clipboard", false));
+        var music = a.SendAsync(identity.Fingerprint, "music", new byte[3]);
+        var aborted = false;
+        var heard = false;
+        var bytes = packet.Length - 5;
+        while (!aborted || !heard)
+        {
+            packet = await wire.ReadPacketAsync(_stop.Token);
+            Assert.NotNull(packet);
+            if (packet[0] == (byte)LinkKind.Abort)
+                aborted = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1)) == stream;
+            if (packet[0] != (byte)LinkKind.Chunk) continue;
+            if (BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1)) == stream) bytes += packet.Length - 5;
+            else heard = true;
+        }
+        Assert.True(bytes < LinkEdition.MaxMessage);
+        Assert.False(await transfer.WaitAsync(_stop.Token));
+        Assert.False(await pending.WaitAsync(_stop.Token));
+        Assert.True(await music.WaitAsync(_stop.Token));
+        Assert.True(Online(a));
+    }
+
+    [Fact]
     public async Task ReceiveDeadlineTracksChunkProgressInsteadOfTotalDuration()
     {
         using var identity = LinkIdentity.Open(Dir("raw"));

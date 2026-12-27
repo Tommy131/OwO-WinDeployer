@@ -30,12 +30,23 @@ public sealed class MyDevicesTests : IDisposable
     [Fact]
     public void MasterSwitchDefaultsOffAndStartsAndStopsBeforeOpeningAPage()
     {
-        var devices = new MyDevices(A, new SilentDiscovery());
-        using var hub = devices.Hub;
+        var created = 0;
+        var ownerThread = Environment.CurrentManagedThreadId;
+        using var devices = new MyDevices(A, new SilentDiscovery(), hub =>
+        {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+            Assert.Equal(0, hub.Port);
+            created++;
+        });
         devices.Apply(new AppSettings().MyDevicesEnabled, port: 0);
         Assert.False(devices.Running);
+        Assert.Null(devices.Hub);
+        Assert.False(Directory.Exists(A));
+        devices.Apply(true, port: 0);
+        var hub = Assert.IsType<DeviceHub>(devices.Hub);
         devices.Apply(true, port: 0);
         Assert.Same(hub, devices.Hub);
+        Assert.Equal(1, created);
         Assert.True(devices.Running);
         devices.Apply(false);
         Assert.False(devices.Running);
@@ -74,19 +85,19 @@ public sealed class MyDevicesTests : IDisposable
     {
         var devices = new MyDevices(A, new SilentDiscovery());
         int port;
-        using (var a = devices.Hub)
+        devices.Apply(true, port: 0);
+        using (var a = Assert.IsType<DeviceHub>(devices.Hub))
         using (var b = Start(B, "Second"))
         {
-            a.Start(0, IPAddress.Loopback);
             port = b.Port;
             Assert.Equal((PairResult.Done, true), await devices.PairAddressAsync(IPAddress.Loopback, port, b.OpenPairing()));
             await Until(() => a.Devices.Single().Online);
         }
         var reopened = new MyDevices(A, new SilentDiscovery());
-        using var aAgain = reopened.Hub;
+        reopened.Apply(true, port: 0);
+        using var aAgain = Assert.IsType<DeviceHub>(reopened.Hub);
         using var bAgain = new DeviceHub(B, "Second", new SilentDiscovery());
         bAgain.Start(port, IPAddress.Loopback);
-        aAgain.Start(0, IPAddress.Loopback);
         await Until(() => aAgain.Devices.Single().Online);
         Assert.True(reopened.Unpair(bAgain.Fingerprint));
         Assert.False(File.Exists(Path.Combine(A, "devices-address.json")));
@@ -108,12 +119,16 @@ public sealed class MyDevicesTests : IDisposable
         Assert.Equal("clipboard", Assert.Single(b.Devices.Single().RemoteAllowed));
         Assert.False(first.Connected);
         Assert.Empty(b.Devices.Single().Active);
-        first.AddText("history");
+        first.AddText("before consent");
+        Assert.Empty(first.Board);
         Assert.Empty(second.Board);
         Assert.True(b.Allow(a.Fingerprint, "pets", true));
         Assert.True(b.Allow(a.Fingerprint, "music", true));
         Assert.True(b.Allow(a.Fingerprint, "clipboard", true));
+        await Until(() => first.Running && second.Running);
+        first.AddText("history");
         await Until(() => second.Board.Any(e => e.Text == "history"));
+        Assert.DoesNotContain(second.Board, entry => entry.Text == "before consent");
         Assert.Equal(new[] { "clipboard" }, a.Devices.Single().Active);
         first.AddText("live");
         await Until(() => second.Board.Any(e => e.Text == "live"));
@@ -129,24 +144,96 @@ public sealed class MyDevicesTests : IDisposable
         Assert.Equal("after clear", Assert.Single(second.Board).Text);
     }
 
-    [Fact]
-    public async Task CatchupSendsLargeImagesIndividuallyOverTheHub()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RePairNeverSharesPreviousBoardAndKeepsSavedHistory(bool persist)
     {
-        ClipConfigStore.Save(A, new ClipSyncConfig { PersistHistory = true });
-        ClipConfigStore.SaveHistory(A, new[] { "a", "b" }.Select(id => new ClipEntry
-        {
-            Id = id, Kind = ClipKind.Image, Image = new byte[13 * 1024 * 1024],
-            ImageW = 1, ImageH = 1, CreatedAtUnix = 1,
-        }));
+        ClipConfigStore.Save(A, new ClipSyncConfig { PersistHistory = persist });
         using var a = Start(A, "First");
         using var b = Start(B, "Second");
+        using var c = Start(Path.Combine(_root, "c"), "Third");
         using var first = new ClipSyncManager(A, a);
+        using var third = new ClipSyncManager(Path.Combine(_root, "board-c"), c);
+        await Agree(a, b);
+        await Until(() => first.Running);
+        first.AddText("previous");
+        Assert.True(a.Allow(b.Fingerprint, "clipboard", false));
+        await Until(() => !first.Running && first.Board.Count == (persist ? 1 : 0));
+        Assert.True(a.Unpair(b.Fingerprint));
+        await Agree(a, c);
+        await Until(() => first.Running && third.Running);
+        first.AddText("new");
+        await Until(() => third.Board.Any(e => e.Text == "new"));
+        Assert.Equal("new", Assert.Single(third.Board).Text);
+        if (persist)
+        {
+            using var reloaded = new ClipSyncManager(A);
+            Assert.Contains(reloaded.Board, e => e.Text == "previous");
+        }
+    }
+
+    [Fact]
+    public async Task AgreedClipboardCapturesAcrossRestartWhilePeerIsOffline()
+    {
+        using var devices = new MyDevices(A, new SilentDiscovery());
+        devices.Apply(true, port: 0);
+        var a = Assert.IsType<DeviceHub>(devices.Hub);
+        using var b = Start(B, "Second");
+        var port = b.Port;
+        Assert.Equal((PairResult.Done, true), await devices.PairAddressAsync(IPAddress.Loopback, port, b.OpenPairing()));
+        Assert.True(a.Allow(b.Fingerprint, "clipboard", true));
+        Assert.True(b.Allow(a.Fingerprint, "clipboard", true));
+        await Until(() => a.Devices.Single().ClipboardGrant != Guid.Empty && b.Devices.Single().ClipboardGrant != Guid.Empty);
+        b.Stop();
+        devices.Dispose();
+
+        using var restarted = new MyDevices(A, new SilentDiscovery());
+        restarted.Apply(true, port: 0);
+        using var first = new ClipSyncManager(A, restarted.Hub);
         using var second = new ClipSyncManager(B, b);
+        Assert.True(first.Running);
+        Assert.False(first.Connected);
+        first.AddText("offline copy");
+        b.Start(port, IPAddress.Loopback);
+        await Until(() => second.Board.Any(e => e.Text == "offline copy"));
+    }
+
+    [Fact]
+    public void IdentityFailureLeavesHubUncreatedAndCanBeRetried()
+    {
+        var blocked = Path.Combine(A, "devices.dat");
+        Directory.CreateDirectory(blocked);
+        using var devices = new MyDevices(A, new SilentDiscovery());
+        devices.Apply(false);
+        Assert.Null(devices.Hub);
+        Assert.Throws<UnauthorizedAccessException>(() => devices.Apply(true, port: 0));
+        Assert.Null(devices.Hub);
+        Directory.Delete(blocked);
+        devices.Apply(true, port: 0);
+        Assert.True(devices.Running);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void DisabledFeatureShowsNeutralTextRegardlessOfPeer(bool? remote)
+        => Assert.Equal("devices.consentOff", ViewModels.Link.MyDevicesViewModel.ConsentKey(false, remote));
+
+    [Fact]
+    public void FirewallScriptDoublesStraightAndSmartApostrophes()
+    {
+        const string quotes = "'\u2018\u2019\u201A\u201B";
+        var script = MyDevices.FirewallScript(@"C:\Test" + quotes + @"\OwO.exe");
+        Assert.Contains("$program='C:\\Test" + string.Concat(quotes.Select(c => new string(c, 2))) + "\\OwO.exe';", script);
+    }
+
+    private async Task Agree(DeviceHub a, DeviceHub b)
+    {
         Assert.Equal(PairResult.Done, await a.PairAddressAsync(IPAddress.Loopback, b.Port, b.OpenPairing(), _deadline.Token));
         Assert.True(a.Allow(b.Fingerprint, "clipboard", true));
         Assert.True(b.Allow(a.Fingerprint, "clipboard", true));
-        await Until(() => second.Board.Count == 2);
-        Assert.All(second.Board, entry => Assert.Equal(13 * 1024 * 1024, entry.Image!.Length));
     }
 
     [Fact]

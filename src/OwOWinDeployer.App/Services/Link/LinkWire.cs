@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -131,7 +131,7 @@ internal sealed class LinkWire : IDisposable
         if (length is < 1 or > ChunkBytes + 5) throw new IOException("Invalid device frame size");
         var packet = new byte[length];
         await _tls.ReadExactlyAsync(packet, limit.Token);
-        if (packet[0] != (byte)LinkKind.Chunk && length > HeaderBytes + 4)
+        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 64 : HeaderBytes + 4))
             throw new IOException("Invalid device header size");
         return packet;
     }
@@ -146,9 +146,10 @@ internal sealed class LinkWire : IDisposable
         return ClipProtocol.WriteFrameAsync(_tls, header, ct);
     }
 
-    public Task WritePermissionsAsync(int mask, CancellationToken ct)
+    public Task WritePermissionsAsync(int mask, CancellationToken ct, Guid offer = default)
     {
         var features = string.Join(',', LinkFeatures.List(mask));
+        if (offer != Guid.Empty) features += $",g{offer:N}";
         var header = new byte[1 + features.Length];
         header[0] = (byte)LinkKind.Permissions;
         Encoding.ASCII.GetBytes(features, header.AsSpan(1));

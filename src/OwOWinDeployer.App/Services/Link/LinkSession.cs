@@ -1,4 +1,4 @@
-﻿using System.Threading.Channels;
+using System.Threading.Channels;
 
 using System.Collections.Concurrent;
 
@@ -10,6 +10,8 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
         TaskCompletionSource<bool>? Done)
     {
         public int Stream, Offset;
+        public Guid Offer;
+        public CancellationToken Permission;
     }
 
     private readonly Channel<Write> _out = Channel.CreateBounded<Write>(new BoundedChannelOptions(16) { SingleReader = true });
@@ -23,10 +25,25 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public bool Credits { get; } = credits;
     public int RemoteAllowed { get; set; }
     public int Open { get; set; }
+    public Guid RemoteOffer { get; set; }
+    private readonly CancellationTokenSource?[] _permissions = new CancellationTokenSource?[LinkFeatures.Names.Length];
+    public CancellationToken Permission(int index) => _permissions[index]!.Token;
+
+    public void SetPermission(int index, bool open)
+    {
+        if (open) _permissions[index] = new();
+        else
+        {
+            _permissions[index]?.Cancel();
+            _permissions[index]?.Dispose();
+            _permissions[index] = null;
+        }
+    }
     public int[] Epochs { get; } = new int[LinkFeatures.Names.Length];
 
     public SemaphoreSlim Sending(int index) => _sending[index];
-    public bool Permissions(int allowed) => _out.Writer.TryWrite(new(LinkKind.Permissions, allowed, null, default, null));
+    public bool Permissions(int allowed, Guid offer)
+        => _out.Writer.TryWrite(new(LinkKind.Permissions, allowed, null, default, null) { Offer = offer });
     public bool Pong(int nonce) => _out.Writer.TryWrite(new(LinkKind.Pong, nonce, null, default, null));
 
     public void ReturnCredit(int stream)
@@ -34,10 +51,11 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
         if (Credits && !_out.Writer.TryWrite(new(LinkKind.Credit, stream, null, default, null))) Close();
     }
 
-    public async Task<bool> WaitForCreditAsync(int index)
+    public async Task<bool> WaitForCreditAsync(int index, CancellationToken permission)
     {
         if (!Credits) return true;
-        try { await _credits[index].WaitAsync(_closed.Token).ConfigureAwait(false); return true; }
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(_closed.Token, permission);
+        try { await _credits[index].WaitAsync(wait.Token).ConfigureAwait(false); return true; }
         catch (OperationCanceledException) { return false; }
     }
 
@@ -83,13 +101,13 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
             }
     }
 
-    public Task<bool> SendAsync(string feature, ReadOnlyMemory<byte> bytes) => Queue(LinkKind.Data, feature, bytes);
+    public Task<bool> SendAsync(string feature, ReadOnlyMemory<byte> bytes, CancellationToken permission) => Queue(LinkKind.Data, feature, bytes, permission);
     public Task<bool> RevokeAsync() => Queue(LinkKind.Unpair, null, default);
 
-    private Task<bool> Queue(LinkKind kind, string? feature, ReadOnlyMemory<byte> bytes)
+    private Task<bool> Queue(LinkKind kind, string? feature, ReadOnlyMemory<byte> bytes, CancellationToken permission = default)
     {
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (_out.Writer.TryWrite(new(kind, 0, feature, bytes, done))) return done.Task;
+        if (_out.Writer.TryWrite(new(kind, 0, feature, bytes, done) { Permission = permission })) return done.Task;
         if (feature != null) ReleaseCredit(Array.IndexOf(LinkFeatures.Names, feature));
         return Task.FromResult(false);
     }
@@ -110,13 +128,24 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                     try
                     {
                         using var timeout = Timeout(ct);
-                        await Wire.WriteControlAsync(entry.Kind, entry.Value, timeout.Token);
+                        if (entry.Kind == LinkKind.Permissions)
+                            await Wire.WritePermissionsAsync(entry.Value, timeout.Token, entry.Offer);
+                        else await Wire.WriteControlAsync(entry.Kind, entry.Value, timeout.Token);
                         sent = true;
                     }
                     finally { entry.Done?.TrySetResult(sent); }
                 }
                 if (!pending.TryPeek(out var write)) continue;
                 using var deadline = Timeout(ct);
+                if (write.Permission.IsCancellationRequested)
+                {
+                    if (write.Stream != 0)
+                        await Wire.WriteControlAsync(LinkKind.Abort, write.Stream, deadline.Token);
+                    else ReleaseCredit(Array.IndexOf(LinkFeatures.Names, write.Feature));
+                    pending.Dequeue();
+                    write.Done?.TrySetResult(false);
+                    continue;
+                }
                 if (write.Stream == 0)
                 {
                     write.Stream = ++nextStream;

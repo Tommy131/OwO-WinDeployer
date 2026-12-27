@@ -5,7 +5,10 @@ using System.Net.Sockets;
 namespace OwOWinDeployer.App.Services.Link;
 
 public sealed record LinkDevice(string Fingerprint, string Name, bool Online,
-    IReadOnlyList<string> Allowed, IReadOnlyList<string> RemoteAllowed, IReadOnlyList<string> Active);
+    IReadOnlyList<string> Allowed, IReadOnlyList<string> RemoteAllowed, IReadOnlyList<string> Active)
+{
+    internal Guid ClipboardGrant { get; init; }
+}
 
 /// <summary>Device trust and transport. Events run on worker threads and are ordered within each peer feature.</summary>
 public sealed partial class DeviceHub : IDisposable
@@ -75,7 +78,7 @@ public sealed partial class DeviceHub : IDisposable
     {
         var link = _sessions.GetValueOrDefault(peer.Fingerprint);
         return new(peer.Fingerprint, peer.Name, link != null, LinkFeatures.List(peer.Allowed),
-            LinkFeatures.List(link?.RemoteAllowed ?? 0), LinkFeatures.List(link?.Open ?? 0));
+            LinkFeatures.List(link?.RemoteAllowed ?? 0), LinkFeatures.List(link?.Open ?? 0)) { ClipboardGrant = peer.ClipboardGrant };
     }
 
     public void Start(int port = LinkEdition.TcpPort, IPAddress? bindAddress = null)

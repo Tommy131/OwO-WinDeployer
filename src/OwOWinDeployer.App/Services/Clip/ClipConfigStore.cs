@@ -57,8 +57,29 @@ public static class ClipConfigStore
         return Save(root, renewed, omitHistoryPolicy) ? renewed : null;
     }
 
-    internal static List<ClipEntry> LoadHistory(string root)
-        => DataFile.Read<List<ClipEntry>>(Path.Combine(root, HistoryFile), Opt) ?? new();
+    internal static bool ReadHistory(string root, Action<ClipEntry> accept, Func<int> retained, out bool trimmed)
+    {
+        trimmed = false;
+        try
+        {
+            using var stream = File.OpenRead(Path.Combine(root, HistoryFile));
+            // Read old history one record at a time so an oversized file never becomes a second board in memory.
+            var entries = JsonSerializer.DeserializeAsyncEnumerable<ClipEntry>(stream, Opt).GetAsyncEnumerator();
+            var count = 0;
+            try
+            {
+                while (entries.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                {
+                    count++;
+                    if (entries.Current is { } entry) accept(entry);
+                }
+            }
+            finally { entries.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+            trimmed = retained() < count;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
+    }
 
     internal static void SaveHistory(string root, IEnumerable<ClipEntry> entries)
         => DataFile.Write(Path.Combine(root, HistoryFile), entries, Opt);
@@ -100,4 +121,5 @@ internal sealed class ClipBoardState
     public long ClearedThrough { get; set; }
     public long Sequence { get; set; }
     public string[] DeletedIds { get; set; } = [];
+    public Dictionary<string, Guid>? DeletionGrants { get; set; }
 }

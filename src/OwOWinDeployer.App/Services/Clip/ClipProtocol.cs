@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
@@ -74,6 +75,14 @@ public static class ClipProtocol
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { type =>
+            {
+                if (type.Type == typeof(ClipEntry))
+                    type.Properties.Single(p => p.Name == nameof(ClipEntry.ShareGrant)).ShouldSerialize = (_, _) => false;
+            } },
+        },
         Converters = { new JsonStringEnumConverter() },
     };
 

@@ -9,9 +9,11 @@ public sealed class ClipSyncViewModel : LocalizedObject
     private readonly ClipSyncManager _manager;
     private readonly Queue<string> _log = new();
 
-    public ClipSyncViewModel(DeviceHub hub)
+    public ClipSyncViewModel(MyDevices devices)
     {
-        _manager = new ClipSyncManager(AppPaths.DataRoot, hub);
+        _manager = new ClipSyncManager(AppPaths.DataRoot, devices.Hub);
+        devices.HubCreated += _manager.Attach;
+        devices.Stopped += _manager.OnHubChanged;
         Board = new ClipBoardViewModel(_manager);
         Board.Reload();
         Settings = new ClipSettingsViewModel(_manager);
@@ -26,6 +28,7 @@ public sealed class ClipSyncViewModel : LocalizedObject
             OnPropertyChanged(nameof(IsRunning));
             OnPropertyChanged(nameof(IsConnected));
             OnPropertyChanged(nameof(SharingStatus));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         });
         _manager.Log += line => OnUi(() =>
         {
