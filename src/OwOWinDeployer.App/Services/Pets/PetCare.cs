@@ -223,6 +223,8 @@ public sealed partial class PetCare
     private static readonly Lazy<PetCare> _shared = new(() =>
     {
         var care = new PetCare(Path.Combine(AppPaths.DataRoot, PetBundle.Care)) { _usesAppServices = true };
+        // A previously paired save must wait for the hub to identify this device.
+        care.CanCare = !PetBundleStorage.HasFollowState(AppPaths.DataRoot);
         care.StartRecoveryTimer();
         return care;
     });
@@ -266,6 +268,7 @@ public sealed partial class PetCare
 
     public void DismissTrouble()
     {
+        if (!CanCare) return;
         if (UsesBundleFile) PetBundleStorage.AcknowledgeJournalTrouble(_file!);
         Household.Trouble = null;
         Save();
@@ -281,6 +284,7 @@ public sealed partial class PetCare
     /// <summary>Set or clear (when null/whitespace) a custom name for a pet, capped at 24 characters.</summary>
     public void Rename(string id, string? name, DateTime utc)
     {
+        if (!CanCare) return;
         Household.Names ??= new();
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length == 0) Household.Names.Remove(id);
@@ -291,13 +295,14 @@ public sealed partial class PetCare
     /// <summary>What the pets call the user; nothing to go back to "you".</summary>
     public void CallUser(string? name, DateTime utc)
     {
+        if (!CanCare) return;
         var trimmed = name?.Trim() ?? "";
         Household.UserName = trimmed.Length == 0 ? null : trimmed.Length > PetWords.MostLetters ? trimmed[..PetWords.MostLetters] : trimmed;
         Done(utc);
     }
 
     // ── the pets ─────────────────────────────────────────────────────────────
-    public PetRecord Of(string id) => Household.Pets.TryGetValue(id, out var pet) ? pet : Household.Pets[id] = new PetRecord();
+    public PetRecord Of(string id) => Household.Pets.TryGetValue(id, out var pet) ? pet : CanCare ? Household.Pets[id] = new PetRecord() : new();
 
     /// <summary>How much of a snack this pet has.</summary>
     public int Left(string id, Snack snack) => Household.Pets.GetValueOrDefault(id)?.Pantry.TryGetValue(snack, out var left) == true ? left : FirstSnacks;
@@ -338,6 +343,7 @@ public sealed partial class PetCare
     /// <summary>This pet is on the desktop now. Returns the id of a pet that has told it about the user, when they meet for the first time.</summary>
     public string? Welcome(PetDesign pet, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return null;
         if (_pet?.Id != pet.Id) _refusals.Clear();
         _pet = pet;
         var record = Of(pet.Id);
@@ -362,6 +368,7 @@ public sealed partial class PetCare
     /// <summary>Time that the user spent at the computer with the pet on the desktop.</summary>
     public void Spend(TimeSpan time, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design || time <= TimeSpan.Zero) return;
         var pet = Of(design.Id);
         var hours = time.TotalHours;
@@ -434,6 +441,7 @@ public sealed partial class PetCare
     /// <summary>Offer something to the pet on the desktop.</summary>
     public Serving Feed(Snack snack, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return Serving.None;
         if (snack == Snack.Water) return Drink(utc, today);
         if (_pet is not { } design || !design.Menu.Contains(snack) || Left(design.Id, snack) <= 0) return Serving.None;
         var pet = Of(design.Id);
@@ -521,6 +529,7 @@ public sealed partial class PetCare
 
     public void Stroke(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         // Always nice, but it only counts now and then.
         if (Please(BondCause.Stroke, 6, utc, today) is not { } pet) return;
         if (!Once(pet, utc, today, DiaryKind.FirstStroke)) Daily(pet, utc, today, DiaryKind.FirstStroke, DiaryKind.Petted);
@@ -530,6 +539,7 @@ public sealed partial class PetCare
     /// <summary>A friendly click.</summary>
     public void Greet(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (Please(BondCause.Greet, 2, utc, today) is not { } pet) return;
         OnceToday(pet, utc, today, DiaryKind.Greeted);
         Done(utc);
@@ -538,6 +548,7 @@ public sealed partial class PetCare
     /// <summary>It was carried somewhere and set down gently.</summary>
     public void Carry(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (Please(BondCause.Carry, 2, utc, today) is not { } pet) return;
         Daily(pet, utc, today, DiaryKind.FirstLift, DiaryKind.Carried);
         Done(utc);
@@ -545,6 +556,7 @@ public sealed partial class PetCare
 
     public void Lift(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design || !Once(Of(design.Id), utc, today, DiaryKind.FirstLift)) return;
         Done(utc);
     }
@@ -552,6 +564,7 @@ public sealed partial class PetCare
     /// <summary>It was annoyed: poked, grabbed or stroked too much. During the first 3 days together, poking does not reduce bond.</summary>
     public void Annoy(BondCause cause, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design) return;
         var pet = Of(design.Id);
         OnceToday(pet, utc, today, DiaryKind.Annoyed);
@@ -562,6 +575,7 @@ public sealed partial class PetCare
     /// <summary>It was shaken out of its sleep at bedtime. A pet that has just met the user does not hold it against them.</summary>
     public void Rouse(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design) return;
         var pet = Of(design.Id);
         OnceToday(pet, utc, today, DiaryKind.Woken);
@@ -575,19 +589,21 @@ public sealed partial class PetCare
     /// <summary>Called again and again while bedtime is switched on, with or without a pet.</summary>
     public void WatchNight(DateTimeOffset now, TimeSpan idle, int from, int to)
     {
+        if (!CanCare) return;
         var changed = _watch.Step(Household.Nights, now, idle, from, to);
         if (changed || Household.Nights.Open != null && now.UtcDateTime - _savedAt >= SaveEvery) Done(now.UtcDateTime);
     }
 
-    public void Nagged(DateTime utc) { NightWatch.Nagged(Household.Nights); Done(utc); }
-    public void MuteNight(DateTime utc) { NightWatch.Mute(Household.Nights); Done(utc); }
-    public void ResetNights(DateTime utc) { Household.Nights = new(); Done(utc); }
+    public void Nagged(DateTime utc) { if (!CanCare) return; NightWatch.Nagged(Household.Nights); Done(utc); }
+    public void MuteNight(DateTime utc) { if (!CanCare) return; NightWatch.Mute(Household.Nights); Done(utc); }
+    public void ResetNights(DateTime utc) { if (!CanCare) return; Household.Nights = new(); Done(utc); }
 
     /// <summary>It was whirled around until it was dizzy. A daredevil and a good friend take the first time as a ride;
     /// everybody else, and everybody who has just had one, is sick.</summary>
     /// <returns>Whether it was fun.</returns>
     public bool Whirl(DateTime utc, DateOnly today)
     {
+        if (!CanCare) return false;
         if (_pet is not { } design) return false;
         var pet = Of(design.Id);
         var justNow = new[] { BondCause.Ride, BondCause.Sick }.Any(c => Since(pet, c, utc) < Rules[BondCause.Ride].Pause);
@@ -606,6 +622,7 @@ public sealed partial class PetCare
     /// <summary>The user types fast, and it looks up. A new record is worth a line in the diary.</summary>
     public void Admire(double keysPerMinute, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design || keysPerMinute < FastTyping) return;
         var pet = Of(design.Id);
         Cheer(design, pet, 3);
@@ -625,6 +642,7 @@ public sealed partial class PetCare
     /// day bring anything, so that nobody hammers on the keys for it.</summary>
     public (FaintGift Gift, Snack? Snack) Faint(double keysPerMinute, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return (FaintGift.None, null);
         if (_pet is not { } design || keysPerMinute < FastTyping) return default;
         var pet = Of(design.Id);
         Clock(pet, keysPerMinute, utc, today);
@@ -657,6 +675,7 @@ public sealed partial class PetCare
     /// <returns>Whether anything changed; the list has room for <see cref="MostSongs"/>.</returns>
     public bool LoveSong(string id, string song, bool love, DateTime utc)
     {
+        if (!CanCare) return false;
         song = Shortened(song);
         if (song.Length == 0 || LikesSong(id, song) == love) return false;
         var songs = Of(id).Songs;
@@ -671,6 +690,7 @@ public sealed partial class PetCare
     /// a day, so that a song on repeat brings nothing.</summary>
     public void HearFavourite(string song, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return;
         if (_pet is not { } design || !LikesSong(design.Id, song)) return;
         var pet = Of(design.Id);
         var first = OnceToday(pet, utc, today, DiaryKind.Song, Shortened(song));
@@ -683,17 +703,19 @@ public sealed partial class PetCare
     /// <returns>Whether that earned a snack.</returns>
     public Snack? Type(DateTime utc)
     {
+        if (!CanCare) return null;
         if (_pet is not { } pet || ++Household.KeysTowardsSnack < KeysForSnack) return null;
         Household.KeysTowardsSnack = 0;
         return Earn(pet, utc);
     }
 
     /// <summary>Saves what somebody else put into <see cref="Household"/>.</summary>
-    public void Keep(DateTime utc) => Done(utc);
+    public void Keep(DateTime utc) { if (CanCare) Done(utc); }
 
     /// <summary>A snack for this pet, whatever for. Every way to get one ends here, so another one is easy to add.</summary>
     public Snack? Earn(PetDesign pet, DateTime utc)
     {
+        if (!CanCare) return null;
         var snack = Stock(pet);
         Done(utc);
         return snack;
@@ -716,6 +738,7 @@ public sealed partial class PetCare
     /// wait again, and the time that had food already is not paid for a second time once the clock is right.</summary>
     public int CheckSupply(DateTime utc)
     {
+        if (!CanCare) return 0;
         if (_pet is not { } pet) return 0;
         if (Household.LastSupplyUtc is not { } last)
         {
@@ -772,6 +795,7 @@ public sealed partial class PetCare
 
     public ExchangeResult Exchange(string fromPetId, Snack fromSnack, int giveCount, string toPetId, Snack toSnack, DateTime utc)
     {
+        if (!CanCare) return new(false, 0, 0, "notEnough");
         var preview = PreviewExchange(fromPetId, fromSnack, giveCount, toPetId, toSnack);
         if (!preview.Ok) return preview;
         Of(fromPetId).Pantry[fromSnack] = Left(fromPetId, fromSnack) - giveCount;
@@ -1047,6 +1071,7 @@ public sealed partial class PetCare
             if (Open(tries: 1) is not { } read) return;
             Household = read;
         }
+        if (!CanCare) return;
         KeepBackup();
         DataFile.Write(_file, Household, Json);
     }

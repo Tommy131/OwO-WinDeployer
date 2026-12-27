@@ -1,0 +1,501 @@
+﻿using System.Buffers.Binary;
+using System.Text.Json;
+using System.Windows;
+using OwOWinDeployer.App.Services.Pets;
+using OwOWinDeployer.App.Views.Pet;
+using Xunit;
+
+namespace OwOWinDeployer.App.Tests;
+
+public sealed class PetFollowTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("pet-follow-").FullName;
+    private static readonly DateOnly Day = new(2026, 12, 27);
+    private static readonly DateTime Noon = new(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly PetDesign Owl = PetLibrary.FindBuiltIn("owl")!;
+
+    [Fact]
+    public void CrossingUsesTheNearestScreenEdgeAndHonorsReducedMotion()
+    {
+        var leftMonitor = new Rect(-1200, 0, 1200, 800);
+        Assert.Equal(-1400, PetTripWindow.CrossingEdge(leftMonitor, -1000, 200));
+        Assert.Equal(200, PetTripWindow.CrossingEdge(leftMonitor, -200, 200));
+        Assert.True(KeyWidgetWindow.AnimateCrossing(true, true, true, false));
+        Assert.False(KeyWidgetWindow.AnimateCrossing(false, true, true, false));
+        Assert.False(KeyWidgetWindow.AnimateCrossing(true, true, true, true));
+    }
+
+    [Fact]
+    public void TwentyCrossingsKeepLevelFoodAndDiaryAndRefreshTheSave()
+    {
+        var pair = Start();
+        var source = pair.A;
+        var target = pair.B;
+        for (var i = 0; i < 20; i++)
+        {
+            var old = target.Care.Household;
+            var replaced = 0;
+            void Changed() => replaced++;
+            target.Care.BundleReplaced += Changed;
+            pair.Use(target, 75);
+            target.Care.BundleReplaced -= Changed;
+            Assert.NotSame(old, target.Care.Household);
+            Assert.Equal(1, replaced);
+            Assert.Equal(PetCrossing.Depart, source.Crossings.Last());
+            Assert.Equal(PetCrossing.Arrive, target.Crossings.Last());
+            Assert.Single(new[] { source, target }, n => n.Follow.Owns);
+            Assert.True(target.Care.CanCare);
+            Assert.False(source.Care.CanCare);
+            CheckSave(target);
+            (source, target) = (target, source);
+        }
+        Assert.Equal(21, PetHome.Load(source.Root)!.Number);
+        Assert.Equal(21, PetHome.Load(target.Root)!.Number);
+        Assert.Equal(20, pair.A.Crossings.Count);
+        Assert.Equal(20, pair.B.Crossings.Count);
+        Assert.Single(PetBundle.Backups(pair.B.Root), b => Path.GetFileName(b.File).StartsWith("kept-"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void DisconnectAtEveryHandoffBoundaryThenRestart(int delivered)
+    {
+        var pair = Start();
+        pair.Deliver = false;
+        pair.Use(pair.B, 75);
+        pair.Link.Pass(PetFollow.Kind.Want);
+        if (delivered >= 1) pair.Link.Pass(PetFollow.Kind.Offer);
+        if (delivered >= 2) pair.Link.Pass(PetFollow.Kind.Saved);
+        if (delivered >= 3) pair.Link.Pass(PetFollow.Kind.Yours, sender: "A");
+        pair.Link.Disconnect();
+        Assert.Equal(delivered < 2, pair.A.Follow.Owns);
+        Assert.Equal(delivered == 3, pair.B.Follow.Owns);
+        Assert.True(new[] { pair.A, pair.B }.Count(n => n.Care.CanCare) <= 1);
+
+        pair.A.Restart();
+        pair.B.Restart();
+        pair.Deliver = true;
+        pair.Connect();
+        Assert.Equal(delivered < 2, pair.A.Follow.Owns);
+        Assert.Equal(delivered >= 2, pair.B.Follow.Owns);
+        CheckSave(delivered < 2 ? pair.A : pair.B);
+    }
+
+    [Fact]
+    public void StayPutUntilContinuousUseAndBothPetsAreReady()
+    {
+        var pair = Start();
+        pair.Use(pair.B, 8);
+        Assert.True(pair.A.Follow.Owns);
+        pair.Use(pair.A, 5);
+        pair.Use(pair.B, 8);
+        Assert.True(pair.A.Follow.Owns);
+
+        pair.A.Ready = false;
+        pair.Use(pair.B, 75);
+        Assert.True(pair.A.Follow.Owns);
+        pair.B.Ready = false;
+        pair.A.Ready = true;
+        pair.Use(pair.B, 75);
+        Assert.True(pair.A.Follow.Owns);
+
+        pair.B.Ready = true;
+        pair.A.Idle = pair.B.Idle = TimeSpan.Zero;
+        pair.Tick(75);
+        Assert.True(pair.A.Follow.Owns);
+        pair.Use(pair.B, 20);
+        Assert.True(pair.B.Follow.Owns);
+
+        pair.Use(pair.A, 25);
+        Assert.True(pair.B.Follow.Owns);
+        pair.Use(pair.A, 50);
+        Assert.True(pair.A.Follow.Owns);
+    }
+
+    [Fact]
+    public void MirrorCannotCareAndUnpairedCareStillWorks()
+    {
+        var pair = NewPair();
+        pair.A.Care.Rename("owl", "Before pairing", Noon);
+        Assert.Equal("Before pairing", pair.A.Care.Household.Names["owl"]);
+        pair.Connect();
+        pair.A.Follow.Choose(keepHere: true);
+        pair.Link.Drain();
+        var mirror = pair.B.Care;
+        var snapshot = JsonSerializer.Serialize(mirror.Household);
+        Assert.Equal(Serving.None, mirror.Feed(Snack.Water, Noon, Day));
+        mirror.Stroke(Noon, Day);
+        mirror.Spend(TimeSpan.FromHours(2), Noon, Day);
+        mirror.Rename("owl", "Away", Noon);
+        mirror.Welcome(Owl, Noon, Day);
+        mirror.Dawn(Noon, null);
+        mirror.Dream(Noon, Day);
+        mirror.Outing(TimeSpan.FromHours(1), Noon, Day);
+        mirror.Earn(Owl, Noon);
+        mirror.Of("cat");
+        using var tasks = new DailyTasks(mirror, () => Owl, () => new(_ => true, 0, 0, 0, false));
+        Assert.False(tasks.IsActive);
+        Assert.Empty(tasks.Today());
+        Assert.Equal(snapshot, JsonSerializer.Serialize(mirror.Household));
+        Assert.True(pair.B.Follow.IsAway);
+        Assert.Equal("A", pair.B.Follow.PeerName);
+    }
+
+    [Fact]
+    public void KeepTheOtherPetAndPreserveLocalPreferences()
+    {
+        var pair = NewPair();
+        pair.B.Selected = "cat";
+        pair.B.Care.Rename("cat", "B's cat", Noon);
+        const string preferences = """{"KeyWidgetBedtime":true,"KeyWidgetBedtimeFrom":1220,"KeyWidgetMusic":false,"KeyWidgetReminders":true}""";
+        var settings = Path.Combine(pair.A.Root, "settings.json");
+        File.WriteAllText(settings, preferences);
+        pair.Connect();
+        Assert.True(pair.A.Follow.CanChoose);
+        pair.A.Follow.Choose(keepHere: false);
+        pair.Link.Drain();
+
+        Assert.True(pair.B.Follow.Owns);
+        Assert.False(pair.A.Follow.Owns);
+        Assert.Equal("cat", pair.A.Selected);
+        Assert.Equal("B's cat", pair.A.Care.Household.Names["cat"]);
+        Assert.Equal(preferences, File.ReadAllText(settings));
+        var backup = Assert.Single(PetBundle.Backups(pair.A.Root));
+        var (files, _) = PetBundleStorage.ReadBackup(pair.A.Root, backup.File, detailsOnly: false);
+        Assert.Equal(259, PetCare.ParseBundleHousehold(PetBundle.DecodeText(files[PetBundle.Care]!)).Pets["owl"].Bond);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InitialChoiceSurvivesRestartBeforeCommit(bool keepHere)
+    {
+        var pair = NewPair();
+        pair.Connect();
+        pair.A.Follow.Choose(keepHere);
+        if (!keepHere) pair.Link.Pass(PetFollow.Kind.Choose);
+        pair.Link.Pass(PetFollow.Kind.Seed);
+        pair.Link.Disconnect();
+        pair.A.Restart();
+        pair.B.Restart();
+        pair.Connect();
+        Assert.Equal(keepHere, pair.A.Follow.Owns);
+        Assert.Equal(!keepHere, pair.B.Follow.Owns);
+        Assert.Single(PetBundle.Backups((keepHere ? pair.B : pair.A).Root));
+    }
+
+    [Fact]
+    public void OfflineRecoveryBacksUpTheOlderOwnersDivergentSaveAndResyncs()
+    {
+        var pair = Start();
+        pair.A.Care.Rename("owl", "Offline progress", Noon);
+        Assert.False(pair.B.Follow.CanRecover);
+        pair.Link.Disconnect();
+        Assert.True(pair.B.Follow.CanRecover);
+        Assert.False(pair.B.Care.CanCare);
+        pair.B.Follow.Recover();
+        pair.B.Care.Rename("owl", "Recovered", Noon);
+
+        pair.Connect();
+        pair.Tick(6);
+        Assert.False(pair.A.Follow.Owns);
+        Assert.True(pair.B.Follow.Owns);
+        Assert.Equal("Recovered", pair.A.Care.Household.Names["owl"]);
+        var backup = Assert.Single(PetBundle.Backups(pair.A.Root), b => Path.GetFileName(b.File).StartsWith("kept-"));
+        Assert.Contains("Offline progress", backup.PetNames);
+        pair.Link.Disconnect();
+        Assert.True(pair.A.Follow.CanRecover);
+    }
+
+    [Fact]
+    public void MalformedUnsolicitedAndUnpermittedFramesCannotChangeTheSave()
+    {
+        var pair = Start();
+        pair.B.Idle = TimeSpan.Zero;
+        pair.A.Idle = TimeSpan.FromMinutes(1);
+        pair.Tick(75);
+        // Stop transfer before testing forged acknowledgements and recovery claims.
+        pair.A.Ready = false;
+        pair.Use(pair.A, 75);
+        var source = pair.B;
+        var mirror = pair.A;
+        var before = File.ReadAllBytes(Path.Combine(mirror.Root, "pet-care.json"));
+        pair.Link.Inject(mirror, Packet(PetFollow.Kind.Recovered, long.MaxValue, Guid.NewGuid()));
+        pair.Link.Inject(source, Packet(PetFollow.Kind.Saved, 3, Guid.NewGuid()));
+        pair.Link.Inject(mirror, [255, 0]);
+        Assert.True(source.Follow.Owns);
+        Assert.False(mirror.Follow.Owns);
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(mirror.Root, "pet-care.json")));
+
+        pair.Link.Disconnect();
+        pair.Link.Inject(mirror, Packet(PetFollow.Kind.Recovered, 3, Guid.NewGuid()));
+        Assert.False(mirror.Follow.Owns);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InvalidBundleOrFailedStageWriteDoesNotEarnAnAck(bool corruptPayload)
+    {
+        var pair = Start();
+        pair.Deliver = false;
+        pair.Use(pair.B, 75);
+        pair.Link.Pass(PetFollow.Kind.Want);
+        if (!corruptPayload) Directory.CreateDirectory(Path.Combine(pair.B.Root, "pet-follow.stage"));
+        pair.Link.Pass(PetFollow.Kind.Offer, edit: corruptPayload ? bytes => bytes[25] ^= 0xff : null);
+        Assert.False(pair.Link.Has(PetFollow.Kind.Saved));
+        Assert.True(pair.A.Follow.Owns);
+        Assert.False(pair.B.Follow.Owns);
+        Assert.NotNull(pair.B.Follow.ErrorKey);
+        pair.Link.Disconnect();
+        Assert.True(pair.A.Care.CanCare);
+        CheckSave(pair.A);
+        CheckSave(pair.B);
+    }
+
+    [Fact]
+    public void OfflineRecoveryCanUseAnAcknowledgedCopyBeforeTheCommitArrives()
+    {
+        var pair = Start();
+        pair.A.Care.Rename("owl", "Last copy received", Noon);
+        pair.Deliver = false;
+        pair.Use(pair.B, 75);
+        pair.Link.Pass(PetFollow.Kind.Want);
+        pair.Link.Pass(PetFollow.Kind.Offer);
+        pair.Link.Pass(PetFollow.Kind.Saved);
+        pair.Link.Disconnect();
+        pair.B.Follow.Recover();
+        Assert.True(pair.B.Care.CanCare);
+        Assert.False(pair.A.Care.CanCare);
+        Assert.Equal("Last copy received", pair.B.Care.Household.Names["owl"]);
+        pair.Deliver = true;
+        pair.Connect();
+        pair.Tick(6);
+        Assert.Equal(PetHome.Load(pair.A.Root)!.Ticket, PetHome.Load(pair.B.Root)!.Ticket);
+        CheckSave(pair.B);
+    }
+
+    [Fact]
+    public void SenderCanTakeItsPetBackWhenTheCommitWasLost()
+    {
+        var pair = Start();
+        pair.Deliver = false;
+        pair.Use(pair.B, 75);
+        pair.Link.Pass(PetFollow.Kind.Want);
+        pair.Link.Pass(PetFollow.Kind.Offer);
+        pair.Link.Pass(PetFollow.Kind.Saved);
+        pair.Link.Disconnect();
+        pair.A.Follow.Recover();
+        Assert.True(pair.A.Follow.Owns);
+        Assert.False(pair.B.Follow.Owns);
+
+        pair.Deliver = true;
+        pair.Connect();
+        pair.Use(pair.B, 90);
+        Assert.False(pair.A.Follow.Owns);
+        Assert.True(pair.B.Follow.Owns);
+        Assert.Equal(4, PetHome.Load(pair.B.Root)!.Number);
+        CheckSave(pair.B);
+    }
+
+    [Fact]
+    public void InterruptedReplacementRollsBackOwnershipWithTheSave()
+    {
+        var pair = Start();
+        var originalHome = PetHome.Load(pair.B.Root)!;
+        var next = originalHome.TransferTo("B") with { Partner = "A", Ticket = Guid.NewGuid() };
+        pair.A.Care.Rename("owl", "New copy", Noon);
+        var bytes = PetBundle.Pack(pair.A.Care, pair.A.Selected, out _);
+        Assert.Throws<PowerCut>(() => pair.B.Care.ReplaceBundle(bytes, pair.B.Selected, _ =>
+        {
+            if (PetHome.Load(pair.B.Root) == next) throw new PowerCut();
+        }, home: next));
+        Assert.Equal(next, PetHome.Load(pair.B.Root));
+
+        pair.Link.Disconnect();
+        pair.B.Restart();
+        Assert.Equal(originalHome, PetHome.Load(pair.B.Root));
+        Assert.False(pair.B.Care.CanCare);
+        Assert.False(pair.B.Care.Household.Names.ContainsKey("owl"));
+        Assert.Null(pair.B.Care.PendingKeyWidgetPet);
+        CheckSave(pair.B);
+    }
+
+    private sealed class PowerCut : Exception;
+
+    private static byte[] Packet(PetFollow.Kind kind, long number, Guid ticket)
+    {
+        var bytes = new byte[25];
+        bytes[0] = (byte)kind;
+        BinaryPrimitives.WriteInt64LittleEndian(bytes.AsSpan(1), number);
+        ticket.TryWriteBytes(bytes.AsSpan(9));
+        return bytes;
+    }
+
+    private static void CheckSave(Node node)
+    {
+        var care = node.Care;
+        Assert.Equal(PetCare.LevelOf(259), care.Level("owl"));
+        Assert.Equal(259, care.Of("owl").Bond);
+        Assert.Equal(9, care.Left("owl", Snack.Seeds));
+        Assert.Equal(["Older", "Today"], care.AllDiary("owl").Select(d => d.Detail).Where(d => d is "Older" or "Today"));
+        Assert.Equal("owl", node.Selected);
+    }
+
+    private Pair NewPair()
+    {
+        var pair = new Pair(_root);
+        var pet = pair.A.Care.Of("owl");
+        pet.Bond = 259;
+        pet.Pantry[Snack.Seeds] = 9;
+        pet.Diary.Add(new(Day, DiaryKind.Musing, "Today"));
+        pair.A.Care.Save();
+        var archive = Directory.CreateDirectory(Path.Combine(pair.A.Root, "pet-diary", "owl")).FullName;
+        File.WriteAllText(Path.Combine(archive, "2026-11.json"), """[{"Day":"2026-11-01","Kind":"Musing","Detail":"Older"}]""");
+        pair.B.Care.Rename("owl", "Other owl", Noon);
+        return pair;
+    }
+
+    private Pair Start()
+    {
+        var pair = NewPair();
+        pair.Connect();
+        pair.A.Follow.Choose(keepHere: true);
+        pair.Link.Drain();
+        Assert.True(pair.A.Follow.Owns);
+        Assert.False(pair.B.Follow.Owns);
+        return pair;
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private sealed class Clock : TimeProvider
+    {
+        public long Ticks;
+        public override long GetTimestamp() => Ticks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+    }
+
+    private sealed class Pair
+    {
+        private readonly Clock _time = new();
+        public readonly Wire Link = new();
+        public readonly Node A, B;
+        public bool Deliver = true;
+
+        public Pair(string root)
+        {
+            A = new Node(root, "A", Link, _time);
+            B = new Node(root, "B", Link, _time);
+            A.Restart();
+            B.Restart();
+            Link.A = A;
+            Link.B = B;
+        }
+
+        public void Connect()
+        {
+            Link.Connected = true;
+            A.Link.Open(B.Link.Peer);
+            B.Link.Open(A.Link.Peer);
+            Link.Drain();
+        }
+
+        public void Use(Node here, int seconds)
+        {
+            A.Idle = A == here ? TimeSpan.Zero : TimeSpan.FromMinutes(1);
+            B.Idle = B == here ? TimeSpan.Zero : TimeSpan.FromMinutes(1);
+            Tick(seconds);
+        }
+
+        public void Tick(int seconds)
+        {
+            for (var i = 0; i < seconds; i++)
+            {
+                _time.Ticks += TimeSpan.TicksPerSecond;
+                A.Follow.Poll();
+                B.Follow.Poll();
+                if (Deliver) Link.Drain();
+            }
+        }
+    }
+
+    private sealed class Node(string root, string id, Wire wire, Clock time)
+    {
+        public readonly string Root = Directory.CreateDirectory(Path.Combine(root, id)).FullName;
+        public PetCare Care = null!;
+        public PetFollow Follow = null!;
+        public Endpoint Link = null!;
+        public bool Ready = true;
+        public TimeSpan Idle = TimeSpan.FromMinutes(1);
+        public string Selected = "owl";
+        public List<PetCrossing> Crossings = [];
+
+        public void Restart()
+        {
+            Link = new(id, wire);
+            Care = new(Path.Combine(Root, "pet-care.json"));
+            Care.Crossing += Crossings.Add;
+            Follow = new(Link, Care, () => Selected, s =>
+            {
+                Selected = s;
+                Care.AcknowledgeKeyWidgetPet(s);
+            }, () => new(Ready, Idle), time);
+        }
+    }
+
+    private sealed class Wire
+    {
+        public Node A = null!, B = null!;
+        public bool Connected;
+        private readonly List<(string Sender, byte[] Bytes)> _frames = [];
+        public void Send(string sender, byte[] bytes) { if (Connected) _frames.Add((sender, bytes)); }
+        public void Disconnect()
+        {
+            Connected = false;
+            _frames.Clear();
+            A.Link.Close(B.Link.Peer);
+            B.Link.Close(A.Link.Peer);
+        }
+        public void Inject(Node target, byte[] bytes) => target.Link.Receive((target == A ? B : A).Link.Peer, bytes);
+        public void Drain()
+        {
+            for (var i = 0; _frames.Count != 0; i++)
+            {
+                Assert.True(i < 100);
+                PassAt(0);
+            }
+        }
+        public bool Has(PetFollow.Kind kind) => _frames.Exists(f => f.Bytes[0] == (byte)kind);
+        public void Pass(PetFollow.Kind kind, string? sender = null, Action<byte[]>? edit = null) =>
+            PassAt(_frames.FindIndex(f => f.Bytes[0] == (byte)kind && (sender == null || f.Sender == sender)), edit);
+        private void PassAt(int index, Action<byte[]>? edit = null)
+        {
+            Assert.True(index >= 0);
+            var (sender, bytes) = _frames[index];
+            _frames.RemoveAt(index);
+            edit?.Invoke(bytes);
+            Inject(sender == A.Link.Id ? B : A, bytes);
+        }
+    }
+
+    private sealed class Endpoint(string id, Wire wire) : IPetLink
+    {
+        public string Id => id;
+        public PetPeer Peer => new(id, id);
+        public string NameOf(string id) => id;
+        public bool Online(string id) => wire.Connected;
+        public bool IsOpen(string id) => wire.Connected;
+        public event Action<PetPeer>? Opened;
+        public event Action<PetPeer>? Closed;
+        public event Action<PetPeer, byte[]>? Received;
+        public void Open(PetPeer peer) => Opened?.Invoke(peer);
+        public void Close(PetPeer peer) => Closed?.Invoke(peer);
+        public void Receive(PetPeer peer, byte[] bytes) => Received?.Invoke(peer, bytes);
+        public void Send(PetPeer peer, byte[] bytes) => wire.Send(id, bytes);
+    }
+}
+

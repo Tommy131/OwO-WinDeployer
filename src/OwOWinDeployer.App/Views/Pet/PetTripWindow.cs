@@ -44,6 +44,8 @@ public sealed partial class PetTripWindow : Window
     private PetAct? _act;
     private double _actTime;
     private Vector _gaze;
+    private bool _closed;
+    internal PetCrossing? Crossing { get; init; }
 
     /// <param name="home">Where the feet belong at the desk, in screen pixels; asked again until landing, as the desk may move.</param>
     public PetTripWindow(PetDesign design, Trip trip, double scale, double dpi, Func<Point> home, Rect ground, PetLines lines, bool clickThrough)
@@ -77,10 +79,11 @@ public sealed partial class PetTripWindow : Window
             // may be on another one.
             DesktopWindow.Enter(this, ground);
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.DpiChanged += (_, e) => e.Handled = true;
+            if (Crossing == PetCrossing.Arrive) _feet = new Point(Edge, ground.Bottom);
             MoveWindow();
         };
         Loaded += (_, _) => _ = RunAsync();
-        Closed += (_, _) => _loop.Rate = FrameRate.Off;
+        Closed += (_, _) => { _closed = true; _loop.Rate = FrameRate.Off; _nextFrame?.TrySetCanceled(); };
     }
 
     public Point Feet => _feet;
@@ -102,6 +105,15 @@ public sealed partial class PetTripWindow : Window
         _loop.Rate = FrameRate.Full;
         try
         {
+            if (Crossing is { } crossing)
+            {
+                _returning = true;
+                Draw(default, 0);
+                if (crossing == PetCrossing.Arrive) await RunHomeAsync();
+                else { await JumpDownAsync(); await RunToAsync(Edge); }
+                Close();
+                return;
+            }
             if (Farewell is { } how)
             {
                 _returning = true;   // nobody calls it back from this one
@@ -117,18 +129,25 @@ public sealed partial class PetTripWindow : Window
                 await PlayAsync(_trip == Trip.Rouse ? PetActs.WakeUp : PetActs.Hop);
                 await (_trip switch { Trip.Walk => WalkAsync(), Trip.Peek => PeekAsync(), Trip.Rouse => RouseAsync(), _ => FlyOffAsync() });
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) when (!_closed) { }
             if (_standing) await LookWhoIsThereAsync();
             _returning = true;
             Visibility = Visibility.Visible;
             _loop.Rate = FrameRate.Full;
             if (_flies) await FlyAsync(_home); else await RunHomeAsync();
         }
+        catch (OperationCanceledException) when (_closed) { return; }
         catch (Exception e) { AuditLog.App("桌面宠物外出动画出错：" + e.Message); }
+        if (_closed) return;
         if (Farewell != null) { Close(); return; }
         Landed?.Invoke(_called);
         Close();
     }
+
+    private double Edge => CrossingEdge(_ground, _home().X, StageWidth * _pixels);
+
+    internal static double CrossingEdge(Rect ground, double homeX, double width) =>
+        homeX < ground.Left + ground.Width / 2 ? ground.Left - width : ground.Right + width;
 
     private async Task FlyOffAsync()
     {
@@ -391,6 +410,7 @@ public sealed partial class PetTripWindow : Window
     /// <summary>Waits for the next frame and returns its length in milliseconds. A recall ends the wait, except on the way home.</summary>
     private async Task<double> FrameAsync()
     {
+        if (_closed) throw new OperationCanceledException();
         if (!_returning) _outing.Token.ThrowIfCancellationRequested();
         var next = _nextFrame = new TaskCompletionSource<double>();
         var ms = await next.Task;

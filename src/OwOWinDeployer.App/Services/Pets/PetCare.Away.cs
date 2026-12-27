@@ -9,6 +9,7 @@ public sealed partial class PetCare
     /// <summary>Call while the pet on the desktop sleeps in bedtime. Returns the dream that comes now, for the bubble.</summary>
     public string? Dream(DateTime utc, DateOnly morning)
     {
+        if (!CanCare) return null;
         if (_pet is not { } design) return null;
         var pet = Of(design.Id);
         if (pet.Dreams is not { } night || morning > night.Morning)
@@ -34,6 +35,7 @@ public sealed partial class PetCare
     /// <summary>Writes down the dreams of every night that is over. <paramref name="night"/> is the one that still goes on.</summary>
     public void Dawn(DateTime utc, DateOnly? night)
     {
+        if (!CanCare) return;
         var written = false;
         foreach (var pet in Household.Pets.Values)
         {
@@ -49,6 +51,7 @@ public sealed partial class PetCare
     /// <summary>The pet is back after this long. Returns what it has to tell, as <c>kind.variant[:snack]</c>.</summary>
     public string? Outing(TimeSpan away, DateTime utc, DateOnly today)
     {
+        if (!CanCare) return null;
         if (_pet is not { } design || away < PetOutings.Shortest) return null;
         // Days after today count too, so that setting the clock back pays nothing again.
         if (Household.Pets.Values.Sum(p => p.Diary.Count(d => d.Kind == DiaryKind.Outing && d.Day >= today)) >= PetOutings.MostADay) return null;

@@ -59,7 +59,10 @@ public sealed class PetExchangeDialog : Window
         FillSnacks(_toPet, _toSnack, isTarget: true);
         // The pet on the desktop goes on earning and eating while this is open.
         _care.Changed += Recount;
-        Closed += (_, _) => _care.Changed -= Recount;
+        _care.BundleReplaced += Close;
+        _care.HomeChanged += CheckHome;
+        Closed += (_, _) => { _care.Changed -= Recount; _care.BundleReplaced -= Close; _care.HomeChanged -= CheckHome; };
+        void CheckHome() { if (!_care.CanCare) Close(); }
 
         var root = new StackPanel { Margin = new Thickness(20) };
         root.Children.Add(Label(Localizer.T("pets.exchange.from")));

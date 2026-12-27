@@ -331,6 +331,16 @@ public partial class DeskPet : UserControl
     /// <summary>Free to watch the typing, and allowed to talk about it.</summary>
     public bool CanWatch => CanEat && _act == null && _offered == null && MayTalk();
 
+    internal bool CanCross => !IsAway && !_night && !IsLifted && _offered == null && _act == null
+        && !_pokes.IsDizzy(DateTime.UtcNow) && Doing is not (Doing.Drowsy or Doing.Asleep);
+
+    internal void Rekindle(PetDesign design)
+    {
+        SetAway(false);
+        (_held, _level, _levelUntil, _nextThought, LovesSong) = (null, 0, default, default, false);
+        Design = design;
+    }
+
     /// <summary>The typing was too much for it. What it says afterwards tells what it brought along.</summary>
     public void Faint(string speed, FaintGift gift, Snack? snack)
     {

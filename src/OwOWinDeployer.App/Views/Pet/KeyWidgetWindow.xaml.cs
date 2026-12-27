@@ -107,7 +107,17 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PetLibrary.Changed += ApplySettings;
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop(); };
+        _care.BundleReplaced += ReloadPet;
+        _care.HomeChanged += FollowChanged;
+        _care.Crossing += Cross;
+        Closed += (_, _) =>
+        {
+            _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp;
+            _care.BundleReplaced -= ReloadPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
+            Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings;
+            _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _crossing?.Close();
+            _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop();
+        };
         ApplySettings();
     }
 
@@ -115,16 +125,16 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     public void ApplySettings()
     {
         var s = SettingsStore.Load();
-        var design = PetLibrary.Get(s.KeyWidgetPet);
+        var design = PetLibrary.Get(_care.PendingKeyWidgetPet ?? s.KeyWidgetPet);
         if (!ReferenceEquals(design, Buddy.Design)) { EndTrip(); Buddy.PutDown(); Buddy.Design = design; }
-        if (s.KeyWidgetShowPet && _here != design.Id)
+        if (s.KeyWidgetShowPet && _care.CanCare && _here != design.Id)
         {
             _here = design.Id;
             // The two may only just have changed places on the screen.
             if (_care.Welcome(design, DateTime.UtcNow, Today) is { } friend)
                 Dispatcher.BeginInvoke(() => Buddy.Tell(Localizer.Format("pet.introduce", PetLibrary.Get(friend).Name)), DispatcherPriority.ApplicationIdle);
         }
-        Buddy.Visibility = s.KeyWidgetShowPet ? Visibility.Visible : Visibility.Collapsed;
+        ShowHome(s);
         if (!s.KeyWidgetShowPet || !s.KeyWidgetTrips) EndTrip();
         // Beside the pet there is room for the buttons; without it they take the row above.
         TopRow.Height = s.KeyWidgetShowPet ? 46 : 32;
@@ -145,6 +155,64 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private readonly PetCare _care = PetCare.Shared;
     private string? _here;       // the pet that has been welcomed
     private DateTime _spentAt;
+    private PetTripWindow? _crossing;
+
+    internal bool CanCross => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet
+        && _trip == null && _crossing == null && (_care.Following?.IsAway == true || Buddy.CanCross);
+
+    private void ReloadPet()
+    {
+        EndTrip();
+        _crossing?.Close();
+        _here = _heard = _enjoyed = null;
+        Buddy.Rekindle(PetLibrary.Get(_care.PendingKeyWidgetPet ?? SettingsStore.Load().KeyWidgetPet));
+    }
+
+    private void FollowChanged()
+    {
+        var settings = SettingsStore.Load();
+        if (_care.CanCare && settings.KeyWidgetShowPet && _here != Buddy.Design.Id) ApplySettings();
+        else
+        {
+            ShowHome(settings);
+            ShowLocks();
+            Listen();
+        }
+    }
+
+    private void ShowHome(AppSettings settings)
+    {
+        var ours = _care.Following?.Owns ?? _care.CanCare;
+        Buddy.Visibility = settings.KeyWidgetShowPet && ours
+            ? _crossing == null ? Visibility.Visible : Visibility.Hidden
+            : Visibility.Collapsed;
+        Buddy.IsHitTestVisible = _care.CanCare && _crossing == null;
+        FollowText.Text = PetFollowText.Status(_care.Following);
+        FollowChip.Visibility = settings.KeyWidgetShowPet && FollowText.Text.Length != 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!ours) EndTrip();
+    }
+
+    private void Cross(PetCrossing direction)
+    {
+        var settings = SettingsStore.Load();
+        if (!AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)) return;
+        _crossing?.Close();
+        EndTrip();
+        Buddy.Visibility = Visibility.Hidden;
+        UpdateLayout();
+        var feet = Buddy.FeetOnScreen;
+        var trip = _crossing = new PetTripWindow(Buddy.Design, Trip.Walk, Math.Clamp(settings.KeyWidgetScale, 0.5, 2),
+            DesktopWindow.ScaleOf(this), () => direction == PetCrossing.Depart ? feet : Buddy.FeetOnScreen,
+            DesktopWindow.WorkArea(this), Buddy.Lines, clickThrough: true)
+        {
+            Crossing = direction,
+        };
+        trip.Closed += (_, _) => { _crossing = null; ShowHome(SettingsStore.Load()); };
+        trip.Show();
+    }
+
+    internal static bool AnimateCrossing(bool systemAnimations, bool visible, bool showPet, bool paused) =>
+        systemAnimations && visible && showPet && !paused;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
@@ -155,7 +223,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         var passed = now - _spentAt;
         _spentAt = now;
         // A long gap was no time together: the computer slept, or the widget was hidden.
-        if (passed > TimeSpan.FromSeconds(5) || passed < TimeSpan.Zero || !SettingsStore.Load().KeyWidgetShowPet || Bedtime.IsNow || UserPresence.Idle > AtWork) return;
+        if (!_care.CanCare || passed > TimeSpan.FromSeconds(5) || passed < TimeSpan.Zero || !SettingsStore.Load().KeyWidgetShowPet || Bedtime.IsNow || UserPresence.Idle > AtWork) return;
         _care.Spend(passed, now, Today);
         Admire(now);
         Remind(now);
@@ -182,7 +250,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         if (Buddy.Rouse(mayFly: s.KeyWidgetTrips)) _care.Nagged(utc);
     }
 
-    public bool CanMuteTonight => SettingsStore.Load() is { KeyWidgetBedtimeWake: true, KeyWidgetShowPet: true } && Bedtime.IsNow && NightWatch.CanMute(_care.Household.Nights, DateTime.UtcNow);
+    public bool CanMuteTonight => _care.CanCare && SettingsStore.Load() is { KeyWidgetBedtimeWake: true, KeyWidgetShowPet: true } && Bedtime.IsNow && NightWatch.CanMute(_care.Household.Nights, DateTime.UtcNow);
     public void MuteTonight() => _care.MuteNight(DateTime.UtcNow);
 
     private void OnFelt(BondCause cause)
@@ -247,7 +315,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         return Buddy.Report(act, alert.Spoken(DateTime.Now).Prepend(alert.Occasion.Length > 0 ? Buddy.Lines.Pick(alert.Occasion) : ""));
     }
 
-    public bool CanTake => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
+    public bool CanTake => _care.CanCare && IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
     public Serving Serve(Snack snack)
     {
@@ -264,7 +332,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void Listen()
     {
         var s = SettingsStore.Load();
-        _ear.IsOn = IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+        _ear.IsOn = _care.CanCare && IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
     }
 
     /// <summary>How long it listens at most before it shows that it knows the song: by then the mood is usually clear.</summary>
@@ -339,14 +407,14 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     public bool IsPaused => _paused;
     public void TogglePause() { _paused = !_paused; Watch(); }
-    public void SendOut() => Buddy.SendOut();
-    public void Cheer(string words) => Buddy.Cheer(words);
+    public void SendOut() { if (_care.CanCare) Buddy.SendOut(); }
+    public void Cheer(string words) { if (_care.CanCare) Buddy.Cheer(words); }
 
     private void ShowLocks()
     {
         var listen = SettingsStore.Load().KeyWidgetListenKeys;
         var keysLive = listen && _keyboard.IsRunning;
-        var petLive = !_paused && (!listen || _keyboard.IsRunning);
+        var petLive = _care.CanCare && !_paused && (!listen || _keyboard.IsRunning);
         var now = _keyboard.Locks;
         Buddy.CapsLock = keysLive && now.Caps;
         Buddy.IsLive = petLive;
@@ -368,7 +436,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         }
     }
 
-    private void OnCultureChanged() => Dispatcher.BeginInvoke(Watch);
+    private void OnCultureChanged() => Dispatcher.BeginInvoke(() => { Watch(); ShowHome(SettingsStore.Load()); });
 
     // ── trips ────────────────────────────────────────────────────────────────
     private PetTripWindow? _trip;
@@ -402,7 +470,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     public Task? Farewell()
     {
         var s = SettingsStore.Load();
-        if (!s.KeyWidgetFarewell || !s.KeyWidgetShowPet || !IsVisible || _paused || !SystemParameters.ClientAreaAnimation || !UserPresence.MayDisturb) return null;
+        if (!_care.CanCare || !s.KeyWidgetFarewell || !s.KeyWidgetShowPet || !IsVisible || _paused || !SystemParameters.ClientAreaAnimation || !UserPresence.MayDisturb) return null;
         // From wherever it is, even from a walk.
         var from = _trip?.Feet ?? Buddy.FeetOnScreen;
         _trip?.Close();

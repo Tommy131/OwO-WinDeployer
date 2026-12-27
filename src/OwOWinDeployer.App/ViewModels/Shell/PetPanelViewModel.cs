@@ -93,9 +93,17 @@ public sealed class PetPanelViewModel : ObservableObject
     private readonly PanelShortcuts _shortcuts;
     private readonly PanelTile _first, _last;
     private readonly Dictionary<string, SearchEntry> _entries;
+    internal PetCare? Care { get; }
 
     public PetPanelViewModel(Func<IEnumerable<SearchEntry>> collect, Action showMainWindow, PanelShortcuts shortcuts, PanelTile first, PanelTile last, IReadOnlyList<PanelTile> petActions, QuotaViewModel quota, string moodText = "", IReadOnlyList<PanelTile>? moods = null, ITreatTaker? taker = null, PetCare? care = null, PetDesign? pet = null)
     {
+        Care = care;
+        if (care?.CanCare == false)
+        {
+            petActions = petActions.Where(a => a.Glyph is not ("\uE805" or "\uEA92" or "\uEB51" or "\uE708")).ToList();
+            moods = null;
+            taker = null;
+        }
         (_shortcuts, _first, _last, PetActions, Quota) = (shortcuts, first, last, petActions, quota);
         (MoodText, Moods) = (moodText, moods ?? Array.Empty<PanelTile>());
         Taker = taker;
@@ -121,12 +129,27 @@ public sealed class PetPanelViewModel : ObservableObject
         BackCommand = new RelayCommand(p => Step(p, -1), p => CanStep(p, -1));
         ForwardCommand = new RelayCommand(p => Step(p, 1), p => CanStep(p, 1));
         DoneCommand = new RelayCommand(_ => IsEditing = false);
+        ChooseHomeCommand = new RelayCommand(_ => { Closed?.Invoke(); PetFollowText.Choose(Care?.Following, pet == null ? null : Care?.DisplayName(pet)); });
+        RecoverPetCommand = new RelayCommand(_ => { Closed?.Invoke(); PetFollowText.Recover(Care?.Following); });
         ShowTiles();
         Search.Open();
     }
 
     /// <summary>The panel is done and should disappear.</summary>
     public event Action? Closed;
+
+    public string FollowStatus => PetFollowText.Status(Care?.Following);
+    public bool CanChooseHome => Care?.Following?.CanChoose == true;
+    public bool CanRecoverPet => Care?.Following?.CanRecover == true;
+    public RelayCommand ChooseHomeCommand { get; }
+    public RelayCommand RecoverPetCommand { get; }
+
+    internal void UpdateHome()
+    {
+        OnPropertyChanged(nameof(FollowStatus));
+        OnPropertyChanged(nameof(CanChooseHome));
+        OnPropertyChanged(nameof(CanRecoverPet));
+    }
 
     public GlobalSearchViewModel Search { get; }
     /// <summary>The fixed first one, the user's, and the fixed last one.</summary>
