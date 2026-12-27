@@ -35,24 +35,19 @@ public sealed partial class PetCare
     internal event Action? HomeChanged;
     internal event Action? BundleReplaced;
     internal event Action<PetCrossing>? Crossing;
+    internal event Action? PreparingDeparture;
+    internal Func<bool> AnimateFollow { get; set; } = () => true;
     internal void Crossed(PetCrossing direction) => Crossing?.Invoke(direction);
+    internal void PrepareDeparture() => PreparingDeparture?.Invoke();
+    private bool _followWrite;
+    internal void FollowWrite(bool writing) => _followWrite = writing;
+    internal byte[] Snapshot() => JsonSerializer.SerializeToUtf8Bytes(Household, Json);
 
     internal void FollowChanged(bool canCare)
     {
         CanCare = canCare;
         HomeChanged?.Invoke();
     }
-
-    internal byte[] SaveForFollow(string selected)
-    {
-        var bundle = PetBundle.Pack(this, selected, out var skipped);
-        if (skipped.Count != 0) throw PetBundle.Invalid();
-        PetBundleStorage.WriteFollowCare(BundleFile, JsonSerializer.SerializeToUtf8Bytes(Household, Json));
-        return bundle;
-    }
-
-    internal void KeepFollowConflict(string selected, PetHome home) =>
-        PetBundleStorage.KeepFollowConflict(BundleFile, JsonSerializer.SerializeToUtf8Bytes(Household, Json), selected, home);
 
     internal byte[] BundleHousehold()
     {
@@ -157,6 +152,19 @@ public sealed partial class PetCare
             Changed?.Invoke();
             throw;
         }
+        PublishBundle(household, active);
+        return selected;
+    }
+
+    internal void FollowWriteFailed()
+    {
+        if (!HasPendingBundle) return;
+        WaitForBundle(holdingLiveSave: true);
+        Changed?.Invoke();
+    }
+
+    internal void PublishBundle(PetHousehold household, PetDesign? active)
+    {
         Household = household;
         (_pet, _untilIdea, _savedAt, _damaged, IsWaiting) = (active, null, default, false, false);
         _watch = new();
@@ -165,7 +173,6 @@ public sealed partial class PetCare
         RefreshBundleServices();
         BundleReplaced?.Invoke();
         Changed?.Invoke();
-        return selected;
     }
 
     private void RefreshBundleServices()

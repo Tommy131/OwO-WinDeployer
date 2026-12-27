@@ -59,6 +59,8 @@
                   Command="{Binding ChooseHomeCommand}" Visibility="{Binding CanChooseHome, Converter={StaticResource BoolToVis}}" />
           <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.recover}" HorizontalAlignment="Left"
                   Command="{Binding RecoverPetCommand}" Visibility="{Binding CanRecoverPet, Converter={StaticResource BoolToVis}}" />
+          <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.useLocal}" HorizontalAlignment="Left"
+                  Command="{Binding ResetPetHomeCommand}" Visibility="{Binding CanResetPetHome, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Border>
       <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.10}" Padding="14,10" Margin="0,14,0,0" Visibility="{Binding HasTrouble, Converter={StaticResource BoolToVis}}">

@@ -322,6 +322,19 @@ internal static class PetBundleStorage
         Read(Target(root, FollowStage), PetBundle.MaxBytes + 256);
 
     internal static void ClearFollowStage(string root) => Put(root, Target(root, FollowStage), null);
+    internal static void ClearFollowChoice(string root) => Put(root, Target(root, FollowChoice), null);
+
+    internal static void ArchiveFollowMetadata(string root)
+    {
+        foreach (var name in new[] { PetHome.FileName, FollowStage, FollowChoice })
+        {
+            var file = Target(root, name);
+            if (Exists(file)) Move(file, Target(root, $"{name}.damaged-{Guid.NewGuid():N}"));
+        }
+    }
+
+    internal static void ArchiveFollowStage(string root) =>
+        Move(Target(root, FollowStage), Target(root, $"pet-follow-abandoned-{Guid.NewGuid():N}.stage"));
 
     internal static void WriteFollowChoice(string root, byte[] content) =>
         Put(root, Target(root, FollowChoice), content, "pet-choice.tmp");

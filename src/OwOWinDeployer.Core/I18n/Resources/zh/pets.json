@@ -1,4 +1,9 @@
 {
+  "pets.follow.damaged": "宠物连接文件已损坏。",
+  "pets.follow.partial": "有一个自制外观没能复制，其余存档已共享。",
+  "pets.follow.useLocal": "使用本机的宠物",
+  "pets.follow.useLocalAsk": "要把损坏的宠物连接文件另存起来，然后使用本机存档吗？",
+  "pets.follow.pairAgain": "配对另一台设备后，宠物就能继续跟着你。",
   "pets.follow.chooseThere": "请在「{0}」上选择要留下的宠物。",
   "pets.follow.other": "另一台设备",
   "pets.follow.away": "宠物现在在「{0}」。",

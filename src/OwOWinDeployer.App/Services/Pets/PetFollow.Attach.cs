@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using OwOWinDeployer.App.Services.Link;
 using OwOWinDeployer.App.Views.Pet;
 
@@ -9,7 +10,7 @@ public sealed partial class PetFollow
 {
     private static DeviceHub? _hub;
 
-    /// <summary>Call once on the UI thread, before starting the hub or opening the pet widget.</summary>
+    /// <summary>Call on the UI thread. An already open pet channel is picked up immediately.</summary>
     public static void Attach(DeviceHub hub)
     {
         if (ReferenceEquals(_hub, hub)) return;
@@ -19,21 +20,37 @@ public sealed partial class PetFollow
 
         var care = PetCare.Shared;
         var settings = SettingsStore.Load();
+        var locked = false;
+        SessionSwitchEventHandler sessionSwitch = (_, e) =>
+        {
+            if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)
+                Volatile.Write(ref locked, e.Reason == SessionSwitchReason.SessionLock);
+        };
+        SystemEvents.SessionSwitch += sessionSwitch;
         var follow = new PetFollow(new HubLink(hub, app.Dispatcher), care, () => PetLibrary.Get(settings.KeyWidgetPet).Id, selected =>
         {
             settings.KeyWidgetPet = selected;
             if (DataFile.Write(SettingsStore.FilePath, settings, new() { WriteIndented = true }))
                 care.AcknowledgeKeyWidgetPet(selected);
-        }, () =>
+        }, ReadPresence, post: action => app.Dispatcher.BeginInvoke(action, DispatcherPriority.Background));
+        PetPresence ReadPresence()
         {
             var widget = app.Windows.OfType<KeyWidgetWindow>().FirstOrDefault();
-            return new(UserPresence.MayDisturb && !Bedtime.IsNow && widget?.CanCross == true, UserPresence.Idle);
-        });
+            return new(UserPresence.MayDisturb, UserPresence.Idle, Volatile.Read(ref locked), Bedtime.IsNow,
+                widget?.CanReceivePet == true, widget?.TravelState ?? PetTravelState.Awake);
+        }
+        care.AnimateFollow = () => ReadPresence().Animate;
+        care.HomeChanged += () => app.Dispatcher.BeginInvoke(() =>
+        {
+            if (app.MainWindow is not { IsActive: true } || !UserPresence.MayDisturb || !follow.ClaimChoicePrompt()) return;
+            var pet = PetLibrary.Get(settings.KeyWidgetPet);
+            PetFollowText.Choose(follow, care.DisplayName(pet));
+        }, DispatcherPriority.Background);
         _hub = hub;
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) => follow.Poll();
         timer.Start();
-        app.Exit += (_, _) => timer.Stop();
+        app.Exit += (_, _) => { timer.Stop(); SystemEvents.SessionSwitch -= sessionSwitch; };
     }
 
     private sealed class HubLink : IPetLink
@@ -53,8 +70,9 @@ public sealed partial class PetFollow
 
         public string Id => _hub.Fingerprint;
         public string? NameOf(string id) => Device(id)?.Name;
-        public bool Online(string id) => Device(id)?.Online == true;
+        public bool IsPaired(string id) => Device(id) != null;
         public bool IsOpen(string id) => Device(id)?.Active.Contains(Feature) == true;
+        public PetPeer? OpenPeer => _hub.Devices.FirstOrDefault(d => d.Active.Contains(Feature)) is { } peer ? Peer(peer) : null;
         public event Action<PetPeer>? Opened;
         public event Action<PetPeer>? Closed;
         public event Action<PetPeer, byte[]>? Received;

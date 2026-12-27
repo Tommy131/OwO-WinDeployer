@@ -1,4 +1,9 @@
 {
+  "pets.follow.damaged": "The pet connection files are damaged.",
+  "pets.follow.partial": "A custom design could not be copied. The rest of the save was shared.",
+  "pets.follow.useLocal": "Use this computer’s pet",
+  "pets.follow.useLocalAsk": "Set the damaged pet-link files aside and use the save on this computer?",
+  "pets.follow.pairAgain": "Pair another device to use pet follow again.",
   "pets.follow.chooseThere": "Choose which pet to keep on {0}.",
   "pets.follow.other": "the other device",
   "pets.follow.away": "Your pet is on {0}.",
