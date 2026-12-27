@@ -87,6 +87,22 @@ public sealed class FtpServerBehaviourTests
     }
 
     [Fact]
+    public void AFileIsClosedWhenTheServerSaysItIsDone()
+    {
+        using var site = new FtpTestSite();
+        var file = Path.Combine(site.Home, "f.txt");
+        using var ftp = RawFtp.Login(site);
+        // The reply used to overtake the last write now and then, so once is not enough.
+        for (var i = 0; i < 300; i++)
+        {
+            Assert.StartsWith("226", ftp.Store("STOR f.txt", "done"u8.ToArray()));
+            Assert.Equal("done", File.ReadAllText(file));
+            Assert.StartsWith("226", ftp.Receive("RETR f.txt").Reply);
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void FailedLoginsExpire()
     {
         using var server = new FtpServer();

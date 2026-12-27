@@ -603,10 +603,14 @@ internal sealed class FtpSession
         var disposed = false;
         try
         {
-            await using var fs = new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (_restOffset > 0) fs.Seek(_restOffset, SeekOrigin.Begin);
-            _restOffset = 0;
-            var sent = await PumpAsync(fs, data, down: true);
+            long sent;
+            // Closed before the client hears that it is done: it may delete or rename the file at once.
+            await using (var fs = new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                if (_restOffset > 0) fs.Seek(_restOffset, SeekOrigin.Begin);
+                _restOffset = 0;
+                sent = await PumpAsync(fs, data, down: true);
+            }
             await ShutdownStreamAsync(data);
             data.Dispose();
             disposed = true;
@@ -663,9 +667,13 @@ internal sealed class FtpSession
         try
         {
             FileMode mode = append ? FileMode.Append : offset > 0 ? FileMode.Open : FileMode.Create;
-            await using var fs = new FileStream(real, mode, FileAccess.Write, FileShare.None);
-            if (offset > 0) { fs.SetLength(offset); fs.Position = offset; }
-            var got = await PumpAsync(data, fs, down: false);
+            long got;
+            // Closing writes the last part. Only then is the upload complete, and a full disk still gets reported.
+            await using (var fs = new FileStream(real, mode, FileAccess.Write, FileShare.None))
+            {
+                if (offset > 0) { fs.SetLength(offset); fs.Position = offset; }
+                got = await PumpAsync(data, fs, down: false);
+            }
             await ShutdownStreamAsync(data);
             data.Dispose();
             disposed = true;
