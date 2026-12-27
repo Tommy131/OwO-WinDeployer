@@ -27,7 +27,18 @@ public sealed class LanLinkDiscovery : ILinkDiscovery
                 using var udp = new UdpClient(AddressFamily.InterNetwork);
                 udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
                 udp.Client.Bind(new IPEndPoint(IPAddress.Any, LinkEdition.DiscoveryPort));
-                await Task.WhenAll(ListenAsync(udp, seen, ct), AnnounceAsync(udp, self, ct));
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var listen = ListenAsync(udp, seen, lifetime.Token);
+                var announce = AnnounceAsync(udp, self, lifetime.Token);
+                // Reopen the socket if either loop fails, instead of leaving half of discovery alive.
+                await Task.WhenAny(listen, announce);
+                lifetime.Cancel();
+                try { await Task.WhenAll(listen, announce); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    if (listen.IsFaulted) await listen;
+                    if (announce.IsFaulted) await announce;
+                }
             }
             catch (SocketException) { await Task.Delay(TimeSpan.FromSeconds(2), ct); }
         }
@@ -46,7 +57,11 @@ public sealed class LanLinkDiscovery : ILinkDiscovery
                     && LinkIdentity.ValidFingerprint(b.Fingerprint))
                     seen(new(b.Fingerprint, LinkState.CleanName(b.Name), packet.RemoteEndPoint.Address, b.Port));
             }
-            catch (Exception ex) when (ex is SocketException or JsonException) { }
+            catch (JsonException) { }
+            catch (SocketException ex) when (ex.SocketErrorCode is not (SocketError.NotSocket or SocketError.OperationAborted))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), ct);
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Buffers.Binary;
 using System.Net;
+using System.Net.Sockets;
 using OwOWinDeployer.App.Services.Clip;
 using OwOWinDeployer.App.Services.Fleet;
 using OwOWinDeployer.App.Services.Infra;
@@ -19,6 +21,7 @@ public sealed class LinkTests : IDisposable
     {
         private readonly ConcurrentDictionary<string, LinkPeer> _listeners = new();
         public Func<LinkPeer, LinkPeer, bool> Visible = (_, _) => true;
+        public Func<LinkPeer, IEnumerable<LinkPeer>> Extra = _ => [];
 
         public async Task RunAsync(LinkPeer self, Action<LinkPeer> seen, CancellationToken ct)
         {
@@ -29,6 +32,7 @@ public sealed class LinkTests : IDisposable
                 {
                     foreach (var peer in _listeners.Values)
                         if (peer != self && Visible(self, peer)) seen(peer);
+                    foreach (var peer in Extra(self)) seen(peer);
                     await Task.Delay(25, ct);
                 }
             }
@@ -102,16 +106,18 @@ public sealed class LinkTests : IDisposable
         var code = b.OpenPairing();
         Assert.Matches("^[0-9]{6}$", code);
         var wrong = code == "000000" ? "999999" : "000000";
-        for (var i = 0; i < LinkEdition.PairLimit; i++)
+        for (var i = 0; i <= LinkEdition.PairAddressLimit; i++)
             Assert.False(await a.PairAsync(Peer(b), wrong, _stop.Token));
-        Assert.False(b.PairingOpen);
+        Assert.True(b.PairingOpen);
         Assert.False(await a.PairAsync(Peer(b), code, _stop.Token));
         Assert.Empty(a.Devices);
         Assert.Empty(b.Devices);
         var expired = b.OpenPairing();
         clock.Advance(LinkEdition.PairLifetime);
         Assert.False(await a.PairAsync(Peer(b), expired, _stop.Token));
+        Assert.Equal(PairingStatus.Expired, b.PairingState);
         await Pair(a, b);
+        Assert.Equal(PairingStatus.Done, b.PairingState);
     }
 
     [Theory]
@@ -234,7 +240,13 @@ public sealed class LinkTests : IDisposable
         Assert.Single(b.Devices);
         Assert.Equal(LinkEdition.MaxDevices, b.Devices.Count + 1);
         Assert.Single(candidates.Where(a => a.Devices.Count != 0));
-        Assert.False(await candidates.Last().PairAsync(Peer(b), code, _stop.Token));
+        var paired = candidates[Array.IndexOf(result, true)];
+        var spare = candidates.First(c => c != paired);
+        Assert.Throws<InvalidOperationException>(() => b.OpenPairing());
+        var fresh = spare.OpenPairing();
+        Assert.False(await b.PairAsync(Peer(spare), fresh, _stop.Token));
+        Assert.True(spare.PairingOpen);
+        Assert.Equal(paired.Fingerprint, Assert.Single(b.Devices).Fingerprint);
     }
 
     [Fact]
@@ -252,6 +264,191 @@ public sealed class LinkTests : IDisposable
         await wire.WriteHelloAsync(new(LinkKind.PairProof), _stop.Token);
         await Rejected(wire.ExpectAsync(LinkKind.PairConfirm, _stop.Token));
         await Pair(a, b);
+    }
+
+    [Fact]
+    public async Task AbandonedPairRepliesCountAcrossAddressesAndReleaseTheSlot()
+    {
+        var b = Hub("b");
+        var code = b.OpenPairing();
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        for (var i = 0; i < LinkEdition.PairLimit; i++)
+        {
+            var source = IPAddress.Parse($"127.0.0.{1 + i / LinkEdition.PairAddressLimit}");
+            using var wire = await LinkWire.DialAsync(Peer(b), identity, _stop.Token, source);
+            var pake = new ClipPake(true, identity.Fingerprint, code);
+            await wire.WriteHelloAsync(new(LinkKind.PairStart, Round1: pake.Round1()), _stop.Token);
+            await wire.ExpectAsync(LinkKind.PairReply, _stop.Token);
+            if (i == 0)
+            {
+                using var limit = new CancellationTokenSource(LinkEdition.PairExchangeTimeout + TimeSpan.FromSeconds(3));
+                await Rejected(wire.ExpectAsync(LinkKind.PairConfirm, limit.Token));
+            }
+        }
+        await Until(() => b.PairingState == PairingStatus.TooManyAttempts);
+        Assert.False(b.PairingOpen);
+        b.OpenPairing();
+        b.ClosePairing();
+        Assert.Equal(PairingStatus.ClosedByUser, b.PairingState);
+    }
+
+    [Fact]
+    public async Task FullPeerCanRepairOneSidedTrustAfterOfflineUnpair()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        await Pair(a, b);
+        Assert.True(b.Allow(a.Fingerprint, "pets", true));
+        b.Stop();
+        Assert.True(a.Unpair(b.Fingerprint));
+        b.Start(0, IPAddress.Loopback);
+        Assert.True(await a.PairAsync(Peer(b), b.OpenPairing(a.Fingerprint), _stop.Token));
+        Assert.Empty(Assert.Single(b.Devices).Allowed);
+        await Until(() => Online(a) && Online(b));
+        var code = a.OpenPairing(b.Fingerprint);
+        Assert.True(await b.PairAsync(Peer(a), code, _stop.Token));
+        Assert.Equal(a.Fingerprint, Assert.Single(b.Devices).Fingerprint);
+    }
+
+    [Fact]
+    public async Task PairingCanBeRetriedAfterOneSideFailsToSave()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        var blocked = Path.Combine(Dir("a"), "devices.json");
+        Directory.CreateDirectory(blocked);
+        Assert.False(await a.PairAsync(Peer(b), b.OpenPairing(), _stop.Token));
+        Assert.Empty(a.Devices);
+        Assert.Equal(a.Fingerprint, Assert.Single(b.Devices).Fingerprint);
+        Directory.Delete(blocked);
+        Assert.True(await a.PairAsync(Peer(b), b.OpenPairing(a.Fingerprint), _stop.Token));
+        await Until(() => Online(a) && Online(b));
+    }
+
+    private async Task<LinkWire> RawConnect(DeviceHub hub, LinkIdentity identity)
+    {
+        var wire = await LinkWire.DialAsync(Peer(hub), identity, _stop.Token);
+        try
+        {
+            await wire.WriteHelloAsync(new(LinkKind.Connect), _stop.Token);
+            await wire.ExpectAsync(LinkKind.Ready, _stop.Token);
+            return wire;
+        }
+        catch { wire.Dispose(); throw; }
+    }
+
+    private DeviceHub TrustRaw(string name, LinkIdentity identity)
+    {
+        using var self = LinkIdentity.Open(Dir(name));
+        LinkState.Save(Path.Combine(Dir(name), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
+        return Hub(name);
+    }
+
+    [Fact]
+    public async Task SilentSocketsDoNotLockOutTheTrustedPeer()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var receiver = TrustRaw("receiver", identity);
+        var idle = new List<TcpClient>();
+        try
+        {
+            for (var i = 0; i < 16; i++)
+            {
+                var client = new TcpClient();
+                idle.Add(client);
+                await client.ConnectAsync(IPAddress.Loopback, receiver.Port, _stop.Token);
+            }
+            using var trusted = await RawConnect(receiver, identity);
+            Assert.True(Online(receiver));
+            Assert.Equal(0, await idle[0].GetStream().ReadAsync(new byte[1], _stop.Token));
+        }
+        finally { foreach (var client in idle) client.Dispose(); }
+    }
+
+    [Fact]
+    public async Task SilentTrustedSessionIsProbedBeforeReplacement()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var receiver = TrustRaw("receiver", identity);
+        using var old = await RawConnect(receiver, identity);
+        var replacement = RawConnect(receiver, identity);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        limit.CancelAfter(TimeSpan.FromSeconds(8));
+        byte[]? packet;
+        do { packet = await old.ReadPacketAsync(limit.Token); }
+        while (packet != null && packet[0] != (byte)LinkKind.Ping);
+        Assert.NotNull(packet);
+        Assert.False(replacement.IsCompleted);
+        using var ready = await replacement.WaitAsync(limit.Token);
+        Assert.True(Online(receiver));
+        try { Assert.Null(await old.ReadPacketAsync(limit.Token)); }
+        catch (IOException) { /* A closed TLS socket can report EOF or a reset. */ }
+    }
+
+    [Fact]
+    public async Task ForgedCandidatesAreBoundedAndTheLastWorkingEndpointSurvives()
+    {
+        var clock = new Clock();
+        var a = Hub("a", clock);
+        var b = Hub("b");
+        // Pair in the direction that gives a an authenticated outbound address to remember.
+        await Pair(a, b);
+        var real = Peer(b);
+        using var marker = LinkIdentity.Open(Dir("marker"));
+        var advertised = new LinkPeer(marker.Fingerprint, "marker", IPAddress.Loopback, 61234);
+        _discovery.Visible = (_, _) => false;
+        var sent = 0;
+        _discovery.Extra = self => self.Fingerprint != a.Fingerprint ? []
+            : Interlocked.Exchange(ref sent, 1) != 0 ? [advertised]
+            : Enumerable.Range(61000, 70).Select(port => real with { Port = port }).Append(advertised);
+        clock.Advance(TimeSpan.FromSeconds(11));
+        await Until(() => a.Discovered.Any(p => p == advertised));
+        Assert.Equal(61069, a.Discovered.Single(p => p.Fingerprint == b.Fingerprint).Port);
+        a.Stop();
+        a.Start(0, IPAddress.Loopback);
+        await Until(() => Online(a) && Online(b));
+    }
+
+    [Fact]
+    public async Task DialRejectsDiscoveryEndpointWithTheWrongCertificate()
+    {
+        using var trusted = LinkIdentity.Open(Dir("trusted"));
+        using var other = LinkIdentity.Open(Dir("other"));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var endpoint = new LinkPeer(trusted.Fingerprint, "claimed", IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
+        _discovery.Extra = _ => [endpoint];
+        var a = TrustRaw("a", trusted);
+        var deliveries = 0;
+        a.Received += (_, _, _) => Interlocked.Increment(ref deliveries);
+        using var tcp = await listener.AcceptTcpClientAsync(_stop.Token);
+        await Rejected(Task.Run(async () =>
+        {
+            using var wire = await LinkWire.AcceptAsync(tcp, other, _stop.Token);
+            await wire.ExpectAsync(LinkKind.Connect, _stop.Token);
+        }));
+        Assert.False(Online(a));
+        Assert.Equal(0, Volatile.Read(ref deliveries));
+        Assert.Equal(trusted.Fingerprint, Assert.Single(a.Devices).Fingerprint);
+    }
+
+    [Fact]
+    public async Task PairingTriesOtherAddressesAfterTheSelectedAddressFails()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        var real = Peer(b);
+        await Until(() => a.Discovered.Any(p => p.Fingerprint == b.Fingerprint));
+        using var wrong = new TcpListener(IPAddress.Loopback, 0);
+        wrong.Start();
+        var selected = real with { Port = ((IPEndPoint)wrong.LocalEndpoint).Port };
+        var reject = Task.Run(async () =>
+        {
+            using var tcp = await wrong.AcceptTcpClientAsync(_stop.Token);
+        });
+        Assert.True(await a.PairAsync(selected, b.OpenPairing(), _stop.Token));
+        await reject.WaitAsync(_stop.Token);
+        await Until(() => Online(a) && Online(b));
     }
 
     [Theory]
@@ -355,8 +552,117 @@ public sealed class LinkTests : IDisposable
         Assert.Equal(new[] { "pets" }, received);
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
             () => a.SendAsync(b.Fingerprint, "pets", new byte[LinkEdition.MaxMessage + 1]));
+    }
+
+    [Fact]
+    public async Task ValidButOversizedFirstDataHeaderIsRejectedBeforeAnyChunk()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+        await Until(() => a.Devices.Single().Active.Contains("pets"));
         await wire.BeginDataAsync("pets", LinkEdition.MaxMessage + 1, _stop.Token);
         await Until(() => !Online(a));
+    }
+
+    [Fact]
+    public async Task BeatPassesAnInProgressSixtyMegabyteClipboardTransfer()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        var clipboard = a.SendAsync(identity.Fingerprint, "clipboard", new byte[60 * 1024 * 1024]);
+        byte[]? packet;
+        do { packet = await wire.ReadPacketAsync(_stop.Token); }
+        while (packet != null && packet[0] != (byte)LinkKind.Chunk);
+        Assert.NotNull(packet);
+        var large = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1));
+        var beat = a.SendAsync(identity.Fingerprint, "music", new byte[37]);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        var largeBytes = packet.Length - 5;
+        do
+        {
+            packet = await wire.ReadPacketAsync(limit.Token);
+            Assert.NotNull(packet);
+            if (packet[0] != (byte)LinkKind.Chunk) continue;
+            if (BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1)) == large) largeBytes += packet.Length - 5;
+            else break;
+        } while (true);
+        Assert.Equal(42, packet.Length);
+        Assert.True(largeBytes < 60 * 1024 * 1024);
+        Assert.True(await beat.WaitAsync(limit.Token));
+        while (largeBytes < 60 * 1024 * 1024)
+        {
+            packet = await wire.ReadPacketAsync(_stop.Token);
+            Assert.NotNull(packet);
+            largeBytes += packet.Length - 5;
+        }
+        Assert.True(await clipboard.WaitAsync(_stop.Token));
+    }
+
+    [Fact]
+    public async Task ReceiveDeadlineTracksChunkProgressInsteadOfTotalDuration()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        using var self = LinkIdentity.Open(Dir("a"));
+        LinkState.Save(Path.Combine(Dir("a"), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
+        var clock = new Clock();
+        var a = Hub("a", clock);
+        using var wire = await RawConnect(a, identity);
+        await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        await wire.BeginDataAsync("clipboard", 3, _stop.Token, 1);
+        var notifications = new SemaphoreSlim(0);
+        a.Received += (_, _, _) => notifications.Release();
+        // A separate stream acts as a barrier so the prior chunk has been consumed.
+        for (var i = 0; i < 3; i++)
+        {
+            await wire.WriteChunkAsync(1, new byte[1], _stop.Token);
+            await wire.WriteDataAsync("music", new byte[37], _stop.Token, stream: 2);
+            await notifications.WaitAsync(_stop.Token);
+            if (i < 2) clock.Advance(TimeSpan.FromSeconds(20));
+        }
+        await notifications.WaitAsync(_stop.Token);
+        Assert.True(Online(a));
+    }
+
+    [Fact]
+    public async Task IncompleteStreamsAreBoundedEvenForUnknownFeatures()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        for (var i = 1; i <= LinkFeatures.Names.Length + 2; i++)
+            await wire.BeginDataAsync("future", 1, _stop.Token, i);
+        await Until(() => !Online(a));
+    }
+
+    [Fact]
+    public async Task SlowChangedHandlerDoesNotBlockPayloadDelivery()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        a.Changed += () => { Interlocked.Increment(ref calls); entered.TrySetResult(); release.Wait(_stop.Token); };
+        a.Received += (_, _, _) => delivered.TrySetResult();
+        try
+        {
+            await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+            await entered.Task.WaitAsync(_stop.Token);
+            for (var i = 0; i < 6; i++) Assert.True(a.Allow(identity.Fingerprint, "pets", i % 2 == 0));
+            await wire.WriteDataAsync("music", new byte[37], _stop.Token);
+            await delivered.Task.WaitAsync(_stop.Token);
+            Assert.Equal(1, Volatile.Read(ref calls));
+        }
+        finally { release.Set(); }
+        await Until(() => Volatile.Read(ref calls) == 2);
     }
 
     public void Dispose()

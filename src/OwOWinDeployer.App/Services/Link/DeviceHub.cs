@@ -15,7 +15,7 @@ public sealed partial class DeviceHub : IDisposable
         private readonly CancellationTokenSource _stop = new();
         public CancellationToken Token => _stop.Token;
         public TcpListener Listener { get; } = listener;
-        public SemaphoreSlim Incoming { get; } = new(16, 16);
+        public List<(TcpClient Client, IPAddress Address)> Incoming { get; } = [];
         public Dictionary<string, Retry> Retries { get; } = new(StringComparer.Ordinal);
 
         public void Stop()
@@ -28,7 +28,7 @@ public sealed partial class DeviceHub : IDisposable
     private sealed class Retry
     {
         public bool Dialing;
-        public int Failures, Candidate;
+        public int Failures;
         public long Last;
     }
 
@@ -40,6 +40,7 @@ public sealed partial class DeviceHub : IDisposable
     private readonly Dictionary<string, LinkTrust> _trust;
     private readonly Dictionary<string, LinkSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<LinkPeer, long> _seen = new();
+    private readonly Dictionary<string, LinkPeer> _lastWorking = new(StringComparer.Ordinal);
     private Run? _run;
     private bool _disposed;
 
@@ -64,7 +65,10 @@ public sealed partial class DeviceHub : IDisposable
 
     public string Fingerprint => _identity.Fingerprint;
     public int Port { get { lock (_gate) return (_run?.Listener.LocalEndpoint as IPEndPoint)?.Port ?? 0; } }
-    public IReadOnlyList<LinkPeer> Discovered { get { lock (_gate) return _seen.Keys.DistinctBy(p => p.Fingerprint).ToArray(); } }
+    public IReadOnlyList<LinkPeer> Discovered
+    {
+        get { lock (_gate) return _seen.OrderByDescending(p => p.Value).Select(p => p.Key).DistinctBy(p => p.Fingerprint).ToArray(); }
+    }
     public IReadOnlyList<LinkDevice> Devices { get { lock (_gate) return _trust.Values.Select(Snapshot).ToArray(); } }
 
     private LinkDevice Snapshot(LinkTrust peer)
@@ -98,9 +102,11 @@ public sealed partial class DeviceHub : IDisposable
             var run = _run;
             if (run == null) return;
             _run = null;
-            ClosePairingCore();
+            ClosePairingCore(PairingStatus.ClosedByUser);
             _seen.Clear();
             run.Stop();
+            foreach (var incoming in run.Incoming) incoming.Client.Dispose();
+            run.Incoming.Clear();
             foreach (var session in _sessions.Values.ToArray())
             {
                 Detach(session, retry: false);
@@ -117,8 +123,20 @@ public sealed partial class DeviceHub : IDisposable
             try
             {
                 var client = await run.Listener.AcceptTcpClientAsync(run.Token);
-                if (run.Incoming.Wait(0)) _ = Task.Run(() => AcceptOneAsync(run, client));
-                else client.Dispose();
+                lock (_gate)
+                {
+                    if (_run != run) { client.Dispose(); return; }
+                    var address = ((IPEndPoint)client.Client.RemoteEndPoint!).Address;
+                    var same = run.Incoming.Where(p => p.Address.Equals(address)).Take(4).ToArray();
+                    var oldest = same.Length == 4 ? same[0] : run.Incoming.Count >= 16 ? run.Incoming[0] : default;
+                    if (oldest.Client != null)
+                    {
+                        run.Incoming.Remove(oldest);
+                        oldest.Client.Dispose();
+                    }
+                    run.Incoming.Add((client, address));
+                }
+                _ = Task.Run(() => AcceptOneAsync(run, client));
             }
             catch (InvalidOperationException) when (run.Token.IsCancellationRequested) { break; }
             catch (Exception ex) when (LinkWire.IsLinkError(ex))
@@ -143,17 +161,29 @@ public sealed partial class DeviceHub : IDisposable
                 await AnswerPairAsync(run, wire, hello, deadline.Token);
             else if (hello.Kind == LinkKind.Connect && Trusted(run, wire.PeerFingerprint) is { } trusted)
             {
-                await wire.WriteHelloAsync(new(LinkKind.Ready), deadline.Token);
-                session = Attach(run, wire, trusted);
+                session = await AttachAsync(run, wire, trusted, deadline.Token);
+                if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready), deadline.Token);
             }
         }
-        catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
+        catch (Exception ex) when (LinkWire.IsLinkError(ex))
+        {
+            if (session != null)
+            {
+                lock (_gate) Detach(session, retry: false);
+                session.Close();
+                session = null;
+            }
+        }
         finally
         {
-            run.Incoming.Release();
+            lock (_gate) run.Incoming.RemoveAll(p => p.Client == client);
             if (session == null) { wire?.Dispose(); client.Dispose(); }
         }
-        if (session != null) await RunSessionAsync(run, session);
+        if (session != null)
+        {
+            lock (_gate) MarkConnected(run, session, null);
+            await RunSessionAsync(run, session);
+        }
     }
 
     private async Task DiscoverAsync(Run run, LinkPeer self)
@@ -172,14 +202,14 @@ public sealed partial class DeviceHub : IDisposable
             var previous = _seen.Keys.FirstOrDefault(p => p.Fingerprint == peer.Fingerprint
                 && p.Address.Equals(peer.Address) && p.Port == peer.Port);
             if (previous != null) _seen.Remove(previous);
-            else if (_seen.Count >= 64)
+            else
             {
-                var oldest = _seen.Where(p => !_trust.ContainsKey(p.Key.Fingerprint)).MinBy(p => p.Value).Key;
-                if (oldest == null) return;
-                _seen.Remove(oldest);
+                var matching = _seen.Where(p => p.Key.Fingerprint == peer.Fingerprint).OrderBy(p => p.Value).ToArray();
+                if (matching.Length >= 4) _seen.Remove(matching[0].Key);
+                else if (_seen.Count >= 64) _seen.Remove(_seen.MinBy(p => p.Value).Key);
             }
             _seen[peer] = _clock.GetTimestamp();
-            if (previous != peer) NotifyChanged();
+            if (previous != peer) NotifyChanged(discovery: true);
         }
     }
 
@@ -196,23 +226,20 @@ public sealed partial class DeviceHub : IDisposable
                 lock (_gate)
                 {
                     if (_run != run) return;
-                    if (_window != null && WindowExpired(_window)) { ClosePairingCore(); NotifyChanged(); }
+                    if (_window != null && WindowExpired(_window)) ClosePairingCore(PairingStatus.Expired);
                     var expired = _seen.Where(p => _clock.GetElapsedTime(p.Value) > TimeSpan.FromSeconds(10)).Select(p => p.Key).ToArray();
                     foreach (var peer in expired) _seen.Remove(peer);
-                    if (expired.Length > 0) NotifyChanged();
+                    if (expired.Length > 0 || _discoveryChanged) NotifyChanged(discovery: true);
                     foreach (var trust in _trust.Values)
                     {
                         if (!ShouldDial(trust.Fingerprint)) continue;
                         if (!run.Retries.TryGetValue(trust.Fingerprint, out var retry))
                             run.Retries[trust.Fingerprint] = retry = new();
                         if (retry.Dialing || retry.Failures > 0 && _clock.GetElapsedTime(retry.Last) < RetryDelay(retry.Failures)) continue;
-                        var candidates = _seen.Keys.Where(p => p.Fingerprint == trust.Fingerprint)
-                            .OrderBy(p => p.Address.ToString(), StringComparer.Ordinal).ThenBy(p => p.Port).ToArray();
+                        var candidates = Candidates(trust.Fingerprint);
                         if (candidates.Length == 0) continue;
-                        retry.Candidate %= candidates.Length;
-                        var peer = candidates[retry.Candidate++];
                         retry.Dialing = true;
-                        _ = Task.Run(() => DialAsync(run, trust, peer, retry));
+                        _ = Task.Run(() => DialAsync(run, trust, candidates, retry));
                     }
                 }
             }
@@ -227,30 +254,58 @@ public sealed partial class DeviceHub : IDisposable
 
     private bool ShouldDial(string peer) => !_sessions.TryGetValue(peer, out var s) || !s.Preferred && PreferOutbound(peer);
 
-    private async Task DialAsync(Run run, LinkTrust trust, LinkPeer peer, Retry retry)
+    private LinkPeer[] Candidates(string fingerprint, LinkPeer? selected = null)
+        => new[] { _lastWorking.GetValueOrDefault(fingerprint), selected }.OfType<LinkPeer>()
+            .Concat(_seen.Where(p => p.Key.Fingerprint == fingerprint).OrderByDescending(p => p.Value).Select(p => p.Key))
+            .DistinctBy(p => (p.Address, p.Port)).ToArray();
+
+    private async Task<LinkWire> DialCandidateAsync(LinkPeer peer, CancellationToken ct)
+    {
+        using var limit = Deadline(ct, TimeSpan.FromSeconds(2));
+        return await LinkWire.DialAsync(peer, _identity, limit.Token);
+    }
+
+    private async Task DialAsync(Run run, LinkTrust trust, LinkPeer[] candidates, Retry retry)
     {
         LinkWire? wire = null;
         LinkSession? session = null;
         try
         {
-            using var deadline = Deadline(run.Token, LinkWire.HandshakeTimeout);
-            wire = await LinkWire.DialAsync(peer, _identity, deadline.Token);
-            if (!ReferenceEquals(Trusted(run, peer.Fingerprint), trust)) return;
-            await wire.WriteHelloAsync(new(LinkKind.Connect), deadline.Token);
-            await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
-            session = Attach(run, wire, trust);
+            foreach (var peer in candidates)
+            {
+                if (!ReferenceEquals(Trusted(run, peer.Fingerprint), trust)) return;
+                try
+                {
+                    using var deadline = Deadline(run.Token, LinkWire.HandshakeTimeout);
+                    wire = await DialCandidateAsync(peer, deadline.Token);
+                    await wire.WriteHelloAsync(new(LinkKind.Connect), deadline.Token);
+                    await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
+                    session = await AttachAsync(run, wire, trust, deadline.Token);
+                    if (session == null) continue;
+                    lock (_gate) MarkConnected(run, session, peer);
+                    break;
+                }
+                catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
+                finally { if (session == null) { wire?.Dispose(); wire = null; } }
+            }
         }
-        catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
         finally
         {
-            if (session == null) wire?.Dispose();
             lock (_gate)
             {
                 retry.Dialing = false;
-                if (session == null && ShouldDial(peer.Fingerprint)) BackOff(retry);
+                if (session == null && ShouldDial(trust.Fingerprint)) BackOff(retry);
             }
         }
         if (session != null) await RunSessionAsync(run, session);
+    }
+
+    private void MarkConnected(Run run, LinkSession session, LinkPeer? address)
+    {
+        if (_run != run || !Current(session)) return;
+        if (address != null) _lastWorking[session.Trust.Fingerprint] = address;
+        if (run.Retries.TryGetValue(session.Trust.Fingerprint, out var retry)) retry.Failures = 0;
+        NotifyChanged();
     }
 
     private void BackOff(Retry retry)

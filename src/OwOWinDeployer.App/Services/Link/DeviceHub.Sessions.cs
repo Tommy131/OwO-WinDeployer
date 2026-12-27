@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO;
 using System.Text;
 
 namespace OwOWinDeployer.App.Services.Link;
@@ -28,30 +29,65 @@ public sealed partial class DeviceHub
         });
     }
 
-    private void NotifyChanged() => Notify(() => Changed?.Invoke());
+    private bool _changing, _changedPending, _discoveryChanged;
+    private long? _lastDiscoveryChange;
+
+    private void NotifyChanged(bool discovery = false)
+    {
+        if (discovery)
+        {
+            _discoveryChanged = true;
+            if (_lastDiscoveryChange is { } last && _clock.GetElapsedTime(last) < TimeSpan.FromMilliseconds(500)) return;
+            _lastDiscoveryChange = _clock.GetTimestamp();
+        }
+        _discoveryChanged = false;
+        _changedPending = true;
+        if (_changing) return;
+        _changing = true;
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                lock (_gate)
+                {
+                    if (!_changedPending) { _changing = false; return; }
+                    _changedPending = false;
+                }
+                try { Changed?.Invoke(); } catch (Exception) { }
+            }
+        });
+    }
 
     private bool Current(LinkSession session) => _sessions.GetValueOrDefault(session.Trust.Fingerprint) == session;
 
-    private LinkSession? Attach(Run run, LinkWire wire, LinkTrust trust)
+    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, CancellationToken ct)
     {
-        lock (_gate)
+        var preferred = wire.Outbound == PreferOutbound(trust.Fingerprint);
+        LinkSession? stale = null;
+        while (true)
         {
-            if (_run != run || !ReferenceEquals(_trust.GetValueOrDefault(trust.Fingerprint), trust)) return null;
-            // Both ends prefer the socket dialed by the lower fingerprint. Keep the other direction
-            // usable when only the lower fingerprint's listener is reachable.
-            var preferred = wire.Outbound == PreferOutbound(trust.Fingerprint);
-            if (_sessions.TryGetValue(trust.Fingerprint, out var old))
+            LinkSession? old;
+            lock (_gate)
             {
-                if (!preferred || old.Preferred) return null;
-                Detach(old, retry: false);
-                old.Close();
+                if (ct.IsCancellationRequested || _run != run
+                    || !ReferenceEquals(_trust.GetValueOrDefault(trust.Fingerprint), trust)) return null;
+                old = _sessions.GetValueOrDefault(trust.Fingerprint);
+                // A preferred socket wins immediately. Otherwise replace only the exact socket we probed.
+                if (old == null || old == stale || preferred && !old.Preferred)
+                {
+                    if (old != null)
+                    {
+                        Detach(old, retry: false);
+                        old.Close();
+                    }
+                    var session = new LinkSession(wire, trust, preferred);
+                    session.Permissions(trust.Allowed);
+                    _sessions.Add(trust.Fingerprint, session);
+                    return session;
+                }
             }
-            var session = new LinkSession(wire, trust, preferred);
-            session.Permissions(trust.Allowed);
-            _sessions.Add(trust.Fingerprint, session);
-            if (run.Retries.TryGetValue(trust.Fingerprint, out var dial)) dial.Failures = 0;
-            NotifyChanged();
-            return session;
+            if (await old.IsAliveAsync(ct)) return null;
+            stale = old;
         }
     }
 
@@ -127,6 +163,7 @@ public sealed partial class DeviceHub
         if (!_trust.ContainsKey(fingerprint)) return false;
         LinkState.Save(_stateFile, Fingerprint, _trust.Values.Where(p => p.Fingerprint != fingerprint));
         _trust.Remove(fingerprint);
+        _lastWorking.Remove(fingerprint);
         _run?.Retries.Remove(fingerprint);
         return true;
     }
@@ -150,7 +187,8 @@ public sealed partial class DeviceHub
             session = _sessions.GetValueOrDefault(fingerprint);
             if (session == null || (session.Open & bit) == 0) return false;
         }
-        await session.Sending.WaitAsync().ConfigureAwait(false);
+        var sending = session.Sending(Array.IndexOf(LinkFeatures.Names, feature));
+        await sending.WaitAsync().ConfigureAwait(false);
         try
         {
             Task<bool> send;
@@ -161,16 +199,26 @@ public sealed partial class DeviceHub
             }
             return await send.ConfigureAwait(false);
         }
-        finally { session.Sending.Release(); }
+        finally { sending.Release(); }
     }
 
     private async Task RunSessionAsync(Run run, LinkSession session)
     {
         var writer = session.WriteAsync(run.Token);
+        var streams = new Dictionary<int, IncomingStream>();
         try
         {
-            while (await session.Wire.ReadHeaderAsync(run.Token) is { Length: > 0 } header)
+            while (true)
             {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+                if (streams.Count != 0)
+                {
+                    var remaining = LinkWire.TransferTimeout - _clock.GetElapsedTime(streams.Values.Min(s => s.Progress));
+                    if (remaining <= TimeSpan.Zero) throw new IOException("Device stream idle");
+                    deadline.CancelAfter(remaining);
+                }
+                var header = await session.Wire.ReadPacketAsync(deadline.Token);
+                if (header == null) break;
                 switch ((LinkKind)header[0])
                 {
                     case LinkKind.Permissions:
@@ -186,8 +234,17 @@ public sealed partial class DeviceHub
                             NotifyChanged();
                         }
                         break;
-                    case LinkKind.Data when header.Length >= 5:
-                        await ReceiveAsync(run, session, header);
+                    case LinkKind.Ping when header.Length == 5:
+                        if (!session.Pong(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1)))) return;
+                        break;
+                    case LinkKind.Pong when header.Length == 5:
+                        session.OnPong(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1)));
+                        break;
+                    case LinkKind.Data when header.Length >= 9:
+                        BeginReceive(session, streams, header);
+                        break;
+                    case LinkKind.Chunk when header.Length > 5:
+                        ReceiveChunk(session, streams, header);
                         break;
                     case LinkKind.Unpair when header.Length == 1:
                         lock (_gate)
@@ -205,36 +262,58 @@ public sealed partial class DeviceHub
         }
     }
 
-    private async Task ReceiveAsync(Run run, LinkSession session, byte[] header)
+    private sealed class IncomingStream(int length, int index, int epoch, long progress)
     {
-        var feature = Encoding.ASCII.GetString(header.AsSpan(5));
-        var index = Array.IndexOf(LinkFeatures.Names, feature);
+        public readonly int Length = length, Index = index, Epoch = epoch;
+        public readonly byte[]? Bytes = epoch < 0 ? null : new byte[length];
+        public int Offset;
+        public long Progress = progress;
+    }
+
+    private void BeginReceive(LinkSession session, Dictionary<int, IncomingStream> streams, byte[] header)
+    {
+        var id = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1));
+        var length = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(5));
+        var index = Array.IndexOf(LinkFeatures.Names, Encoding.ASCII.GetString(header.AsSpan(9)));
+        if (id == 0 || streams.ContainsKey(id) || length is < 0 or > LinkEdition.MaxMessage
+            || streams.Count >= LinkFeatures.Names.Length + 1
+            || streams.Values.Sum(s => (long)s.Length) + length > (long)LinkFeatures.Names.Length * LinkEdition.MaxMessage
+            || index >= 0 && streams.Values.Any(s => s.Index == index))
+            throw new IOException("Invalid device stream");
         var epoch = -1;
         lock (_gate)
             if (index >= 0 && Current(session) && (session.Open & (1 << index)) != 0)
                 epoch = session.Epochs[index];
 
-        using var deadline = Deadline(run.Token, LinkWire.TransferTimeout);
-        var bytes = await session.Wire.ReadDataAsync(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1)), epoch >= 0, deadline.Token);
-        if (bytes == null) return;
-        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stream = new IncomingStream(length, index, epoch, _clock.GetTimestamp());
+        if (length == 0) Deliver(session, stream);
+        else streams.Add(id, stream);
+    }
+
+    private void ReceiveChunk(LinkSession session, Dictionary<int, IncomingStream> streams, byte[] packet)
+    {
+        var id = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1));
+        var count = packet.Length - 5;
+        if (!streams.TryGetValue(id, out var stream) || count > stream.Length - stream.Offset)
+            throw new IOException("Unexpected device chunk");
+        if (stream.Bytes != null) packet.AsSpan(5).CopyTo(stream.Bytes.AsSpan(stream.Offset));
+        stream.Offset += count;
+        stream.Progress = _clock.GetTimestamp();
+        if (stream.Offset != stream.Length) return;
+        streams.Remove(id);
+        Deliver(session, stream);
+    }
+
+    private void Deliver(LinkSession session, IncomingStream stream)
+    {
+        if (stream.Bytes is not { } bytes) return;
+        LinkDevice peer;
         lock (_gate)
         {
-            Notify(() =>
-            {
-                try
-                {
-                    LinkDevice peer;
-                    lock (_gate)
-                    {
-                        if (!Current(session) || session.Epochs[index] != epoch) return;
-                        peer = Snapshot(session.Trust);
-                    }
-                    Received?.Invoke(peer, feature, bytes);
-                }
-                finally { delivered.TrySetResult(); }
-            });
+            if (!Current(session) || session.Epochs[stream.Index] != stream.Epoch) return;
+            peer = Snapshot(session.Trust);
         }
-        await delivered.Task.WaitAsync(run.Token);
+        try { Received?.Invoke(peer, LinkFeatures.Names[stream.Index], bytes); }
+        catch (Exception) { /* A subscriber cannot stop the reader. */ }
     }
 }

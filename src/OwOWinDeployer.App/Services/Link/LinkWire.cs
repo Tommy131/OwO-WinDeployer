@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
+using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -12,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair,
+    Permissions, Data, Unpair, Chunk, Ping, Pong,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -31,12 +32,14 @@ internal sealed class LinkWire : IDisposable
 
     public string PeerFingerprint { get; }
     public bool Outbound { get; }
+    public IPAddress RemoteAddress { get; }
 
     private LinkWire(TcpClient client, SslStream tls, bool outbound)
     {
         _client = client;
         _tls = tls;
         Outbound = outbound;
+        RemoteAddress = ((IPEndPoint)client.Client.RemoteEndPoint!).Address;
         PeerFingerprint = LinkIdentity.FingerprintOf(tls.RemoteCertificate!);
         client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
         client.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 30);
@@ -44,12 +47,17 @@ internal sealed class LinkWire : IDisposable
         client.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
     }
 
-    public static async Task<LinkWire> DialAsync(LinkPeer peer, LinkIdentity identity, CancellationToken ct)
+    public static async Task<LinkWire> DialAsync(LinkPeer peer, LinkIdentity identity, CancellationToken ct, IPAddress? local = null)
     {
         var client = new TcpClient(peer.Address.AddressFamily);
         try
         {
-            await client.ConnectAsync(peer.Address, peer.Port, ct);
+            if (local != null) client.Client.Bind(new IPEndPoint(local, 0));
+            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                connect.CancelAfter(TimeSpan.FromMilliseconds(750));
+                await client.ConnectAsync(peer.Address, peer.Port, connect.Token);
+            }
             return await SecureAsync(client, identity, peer.Fingerprint, ct);
         }
         catch { client.Dispose(); throw; }
@@ -64,6 +72,8 @@ internal sealed class LinkWire : IDisposable
         try
         {
             client.NoDelay = true;
+            // Keep the socket backlog small enough for a beat to follow a bulk chunk promptly.
+            client.SendBufferSize = ChunkBytes;
             tls = new SslStream(client.GetStream(), false);
             if (expected != null)
                 await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
@@ -110,7 +120,31 @@ internal sealed class LinkWire : IDisposable
         return hello.Kind == kind ? hello : throw new IOException("Unexpected device handshake message");
     }
 
-    public Task<byte[]?> ReadHeaderAsync(CancellationToken ct) => ClipProtocol.ReadFrameAsync(_tls, ct, HeaderBytes);
+    public async Task<byte[]?> ReadPacketAsync(CancellationToken ct)
+    {
+        var header = new byte[4];
+        if (await _tls.ReadAsync(header.AsMemory(0, 1), ct) == 0) return null;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TransferTimeout);
+        await _tls.ReadExactlyAsync(header.AsMemory(1), limit.Token);
+        var length = BinaryPrimitives.ReadInt32BigEndian(header);
+        if (length is < 1 or > ChunkBytes + 5) throw new IOException("Invalid device frame size");
+        var packet = new byte[length];
+        await _tls.ReadExactlyAsync(packet, limit.Token);
+        if (packet[0] != (byte)LinkKind.Chunk && length > HeaderBytes + 4)
+            throw new IOException("Invalid device header size");
+        return packet;
+    }
+
+    public Task WriteControlAsync(LinkKind kind, int value, CancellationToken ct)
+    {
+        if (kind == LinkKind.Permissions) return WritePermissionsAsync(value, ct);
+        if (kind == LinkKind.Unpair) return ClipProtocol.WriteFrameAsync(_tls, [(byte)kind], ct);
+        var header = new byte[5];
+        header[0] = (byte)kind;
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(1), value);
+        return ClipProtocol.WriteFrameAsync(_tls, header, ct);
+    }
 
     public Task WritePermissionsAsync(int mask, CancellationToken ct)
     {
@@ -121,42 +155,34 @@ internal sealed class LinkWire : IDisposable
         return ClipProtocol.WriteFrameAsync(_tls, header, ct);
     }
 
-    public Task WriteUnpairAsync(CancellationToken ct)
-        => ClipProtocol.WriteFrameAsync(_tls, [(byte)LinkKind.Unpair], ct);
-
-    public Task BeginDataAsync(string feature, int length, CancellationToken ct)
+    public Task BeginDataAsync(string feature, int length, CancellationToken ct, int stream = 1)
     {
-        var header = new byte[5 + feature.Length];
+        var header = new byte[9 + feature.Length];
         header[0] = (byte)LinkKind.Data;
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(1), length);
-        Encoding.ASCII.GetBytes(feature, header.AsSpan(5));
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(1), stream);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(5), length);
+        Encoding.ASCII.GetBytes(feature, header.AsSpan(9));
         return ClipProtocol.WriteFrameAsync(_tls, header, ct);
     }
 
-    public async Task WriteDataAsync(string feature, ReadOnlyMemory<byte> bytes, CancellationToken ct)
+    public Task WriteChunkAsync(int stream, ReadOnlyMemory<byte> bytes, CancellationToken ct)
     {
-        await BeginDataAsync(feature, bytes.Length, ct);
+        var packet = new byte[5 + bytes.Length];
+        packet[0] = (byte)LinkKind.Chunk;
+        BinaryPrimitives.WriteInt32BigEndian(packet.AsSpan(1), stream);
+        bytes.CopyTo(packet.AsMemory(5));
+        return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
+    }
+
+    public async Task WriteDataAsync(string feature, ReadOnlyMemory<byte> bytes, CancellationToken ct, int stream = 1)
+    {
+        await BeginDataAsync(feature, bytes.Length, ct, stream);
         for (var offset = 0; offset < bytes.Length;)
         {
             var size = Math.Min(ChunkBytes, bytes.Length - offset);
-            await ClipProtocol.WriteFrameAsync(_tls, bytes.Slice(offset, size).ToArray(), ct);
+            await WriteChunkAsync(stream, bytes.Slice(offset, size), ct);
             offset += size;
         }
-    }
-
-    public async Task<byte[]?> ReadDataAsync(int length, bool keep, CancellationToken ct)
-    {
-        if (length is < 0 or > LinkEdition.MaxMessage) throw new IOException("Device message too large");
-        var data = keep ? new byte[length] : null;
-        for (var offset = 0; offset < length;)
-        {
-            var size = Math.Min(ChunkBytes, length - offset);
-            var chunk = await ClipProtocol.ReadFrameAsync(_tls, ct, size);
-            if (chunk?.Length != size) throw new IOException("Incomplete device message");
-            if (data != null) chunk.CopyTo(data, offset);
-            offset += size;
-        }
-        return data;
     }
 
     // Close the socket first so closing TLS never waits for a silent peer.
