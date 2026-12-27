@@ -85,7 +85,7 @@ public static class Dialogs
 }
 
 /// <summary>A button of <see cref="Dialogs.Choose"/>. Enter presses the default one, Esc the cancelling one.</summary>
-public sealed record DialogChoice(string Caption, bool IsDefault = false, bool IsCancel = false, bool IsDanger = false);
+public sealed record DialogChoice(string Caption, bool IsDefault = false, bool IsCancel = false, bool IsDanger = false, bool IsPrimary = false);
 
 internal sealed class MessageDialogWindow : Window
 {
@@ -144,7 +144,7 @@ internal sealed class MessageDialogWindow : Window
         {
             var choice = choices[i];
             var b = new Button { Content = choice.Caption, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsDefault = choice.IsDefault, IsCancel = choice.IsCancel };
-            var styleKey = choice.IsDanger ? "DangerButton" : choice.IsDefault && (!choice.IsCancel || choices.Count == 1) ? "PrimaryButton" : "MiniButton";
+            var styleKey = choice.IsDanger ? "DangerButton" : choice.IsPrimary || choice.IsDefault && (!choice.IsCancel || choices.Count == 1) ? "PrimaryButton" : "MiniButton";
             if (Application.Current.TryFindResource(styleKey) is Style st) b.Style = st;
             if (choice.IsDanger) PaintDanger(b, choice.Caption, Brush("FailFg"), Brush("OnFail"));
             var picked = i;

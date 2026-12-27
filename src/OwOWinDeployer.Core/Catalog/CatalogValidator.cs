@@ -55,7 +55,7 @@ public static class CatalogValidator
                     issues.Add(new(IssueLevel.Warn, id, Localizer.Format("engine.validate.configSourceMissing", cs)));
             }
 
-            // An uninstall may delete the configuration. Without a file list that would be the whole folder.
+            // Only listed files can be captured, or deleted with an uninstall. In a shared folder they have to be named.
             if (it.Config is { Target: { Length: > 0 } target, Files: not { Count: > 0 } }
                 && !OwnFolder.IsDedicated(paths.Resolve(target), it, paths))
                 issues.Add(new(IssueLevel.Error, id, Localizer.Format("engine.validate.configTargetShared", target)));

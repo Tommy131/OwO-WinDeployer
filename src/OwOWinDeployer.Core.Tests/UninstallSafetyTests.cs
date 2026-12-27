@@ -56,12 +56,10 @@ public sealed class UninstallSafetyTests : IDisposable
         foreach (var item in catalog.Items.Where(i => i.Config?.Target != null))
         {
             seen++;
-            var target = Path.GetFullPath(paths.Resolve(item.Config!.Target!));
             foreach (var path in OwnFolder.ExistingConfig(item, paths))
             {
                 Assert.False(PathGuard.IsShared(path), $"{item.Id}: {path}");
-                if (item.Config.Files is { Count: > 0 }) Assert.True(File.Exists(path) && !Directory.Exists(path), $"{item.Id}: {path}");
-                else Assert.True(OwnFolder.IsDedicated(target, item, paths), $"{item.Id}: {path}");
+                Assert.True(File.Exists(path) && !Directory.Exists(path), $"{item.Id}: {path}");
             }
         }
         Assert.True(seen >= 9);
@@ -109,10 +107,9 @@ public sealed class UninstallSafetyTests : IDisposable
                 Assert.True(dir.StartsWith(_root, StringComparison.OrdinalIgnoreCase), $"{item.Id}: {dir}");
                 Surround(dir);
                 foreach (var f in item.Config.Files ?? new()) Put(Path.GetRelativePath(_root, Path.Combine(dir, f)));
-                if (item.Config.Files is { Count: > 0 }) strangers.Add(Put(Path.GetRelativePath(_root, Path.Combine(dir, "stranger.txt"))));
-                else Put(Path.GetRelativePath(_root, Path.Combine(dir, "own.json")));
+                strangers.Add(Put(Path.GetRelativePath(_root, Path.Combine(dir, "stranger.txt"))));
                 var found = OwnFolder.ExistingConfig(item, paths);
-                Assert.NotEmpty(found);
+                Assert.Equal(item.Config.Files?.Count ?? 0, found.Count);
                 Delete(found);
                 configs++;
             }
@@ -138,6 +135,16 @@ public sealed class UninstallSafetyTests : IDisposable
         Put("home/photo.jpg");
         Put("outside.txt");
         Assert.Equal(new[] { Path.GetFullPath(own) }, OwnFolder.ExistingConfig(item, Paths));
+    }
+
+    /// <summary>The folder has the name of the program, but there is more in it than settings.</summary>
+    [Fact]
+    public void Without_a_list_of_files_there_is_no_configuration_to_delete()
+    {
+        var item = new CatalogItem { Id = "lmstudio", Name = "LM Studio", Config = new() { Target = Path.Combine(_root, "home/.lmstudio") } };
+        Put("home/.lmstudio/settings.json");
+        Put("home/.lmstudio/conversations/chat.json");
+        Assert.Empty(OwnFolder.ExistingConfig(item, Paths));
     }
 
     [Theory]

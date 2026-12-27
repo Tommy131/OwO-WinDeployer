@@ -26,17 +26,15 @@ public static class OwnFolder
                && Path.GetDirectoryName(full) is { } parent && Names(Path.GetFileName(parent), item, displayName);
     }
 
-    /// <summary>The configuration an uninstall may delete on request: the files the catalog lists, or, when it lists
-    /// none, a folder only this program uses.</summary>
+    /// <summary>The configuration an uninstall may delete on request: the files the catalog lists and nothing else.
+    /// A folder of the program's own is no configuration: LM Studio keeps its chats, models and sign-ins in there.</summary>
     public static List<string> ExistingConfig(CatalogItem item, PathResolver pr)
     {
-        if (string.IsNullOrWhiteSpace(item.Config?.Target)) return new();
+        if (string.IsNullOrWhiteSpace(item.Config?.Target) || item.Config.Files is not { Count: > 0 } files) return new();
         var target = pr.Resolve(item.Config.Target);
         if (!Path.IsPathFullyQualified(target)) return new();
-        if (item.Config.Files is { Count: > 0 } files)
-            return files.Select(f => Path.GetFullPath(Path.Combine(target, f)))
-                .Where(f => PathGuard.IsSameOrUnder(f, target) && File.Exists(f)).ToList();
-        return Directory.Exists(target) && IsDedicated(target, item, pr) ? new() { target } : new();
+        return files.Select(f => Path.GetFullPath(Path.Combine(target, f)))
+            .Where(f => PathGuard.IsSameOrUnder(f, target) && File.Exists(f)).ToList();
     }
 
     /// <summary>Removes an unpacked or cloned program. The whole folder only goes when it is the program's own; else

@@ -26,8 +26,9 @@ public static class UninstallPrompt
         else if (ownPurge)
             body += "\n\n" + Localizer.T("ops.uninstall.ownPurge");
 
-        var only = new DialogChoice(Localizer.T("ops.uninstall.only"), IsDefault: true);
-        var cancel = new DialogChoice(Localizer.T("common.cancel"), IsCancel: true);
+        var only = new DialogChoice(Localizer.T("ops.uninstall.only"), IsPrimary: true);
+        // Enter must not start an uninstall.
+        var cancel = new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true);
         var title = Localizer.T("verb.uninstall");
         if (config.Count == 0 && !ownPurge)
             return Dialogs.Choose(body, title, MessageBoxImage.Warning, only, cancel) == 0 ? false : null;

@@ -37,7 +37,7 @@ Note: a first install checks SHA-256 only (it catches a damaged download or one 
 
 ## Uninstalling
 
-- **Uninstall only** removes the program and keeps your configuration. This is the default.
+- **Uninstall only** removes the program and keeps your configuration. Enter cancels, so nothing is removed by accident.
 - **Uninstall and delete the configuration** lists what goes; it ends up in the Recycle Bin. The button is missing when there is no configuration that can be deleted on its own.
 
 Only files that belong to the program are removed. A program in a shared folder without an install record is refused; open the folder and handle it yourself. Leftovers found afterwards have to be ticked one by one, and nothing is deleted by default.
