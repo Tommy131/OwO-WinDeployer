@@ -29,6 +29,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        Behaviors.TouchInput.Register();
+
         // Headless capture (used by the scheduled-export Task Scheduler job): capture configs and exit, WITHOUT
         // the single-instance guard (it must run even while the GUI is open) and without showing a window.
         if (e.Args.Length >= 1 && e.Args[0] == "--capture")

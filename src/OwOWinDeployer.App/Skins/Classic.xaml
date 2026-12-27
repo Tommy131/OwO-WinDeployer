@@ -8,6 +8,8 @@
   <FontFamily x:Key="MonoFont">Consolas</FontFamily>
   <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
   <sys:Double x:Key="TitleSize">20</sys:Double>
+  <!-- Least height of a row; TouchInput raises it while a finger is in use. -->
+  <sys:Double x:Key="Touch.Row">0</sys:Double>
   <sys:Double x:Key="Fs.10">10</sys:Double>
   <sys:Double x:Key="Fs.10h">10.5</sys:Double>
   <sys:Double x:Key="Fs.11">11</sys:Double>
@@ -415,4 +417,7 @@
       </DataTrigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
+  <Style TargetType="ListBoxItem">
+    <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
+  </Style>
 </ResourceDictionary>

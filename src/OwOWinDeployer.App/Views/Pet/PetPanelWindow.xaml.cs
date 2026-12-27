@@ -44,6 +44,7 @@ public partial class PetPanelWindow : Window
         Treats.PreviewMouseLeftButtonUp += OnTreatRelease;
         Treats.LostMouseCapture += (_, e) => { if (ReferenceEquals(e.OriginalSource, Treats)) PutBack(); };
         Shortcuts.ContextMenuOpening += OnMenu;
+        Shortcuts.AddHandler(Behaviors.TouchInput.LongPressEvent, new RoutedEventHandler((_, e) => e.Handled = ShowMenu(e.OriginalSource, PlacementMode.Bottom)));
         // Grows upwards from the pointer: the pet usually sits at the bottom of the screen.
         SizeChanged += (_, _) => { if (IsLoaded) Place(pointer, ground, dpi); };
     }
@@ -171,16 +172,19 @@ public partial class PetPanelWindow : Window
     }
 
     private void OnMenu(object sender, ContextMenuEventArgs e)
+        => e.Handled = ShowMenu(e.OriginalSource, e.CursorLeft < 0 ? PlacementMode.Bottom : PlacementMode.MousePoint);
+
+    private bool ShowMenu(object source, PlacementMode placement)
     {
-        if (Inside<Button>(e.OriginalSource) is not { DataContext: PanelTile { IsOwn: true } tile } button) return;
+        if (Inside<Button>(source) is not { DataContext: PanelTile { IsOwn: true } tile } button) return false;
         MenuItem Item(string key, RelayCommand command) => new() { Header = Localizer.T(key), Command = command, CommandParameter = tile, Style = (Style)FindResource("ThemedMenuItem") };
-        var menu = new ContextMenu { Style = (Style)FindResource("ThemedContextMenu"), PlacementTarget = button, Placement = e.CursorLeft < 0 ? PlacementMode.Bottom : PlacementMode.MousePoint };
+        var menu = new ContextMenu { Style = (Style)FindResource("ThemedContextMenu"), PlacementTarget = button, Placement = placement };
         menu.Items.Add(Item("panel.back", _vm.BackCommand));
         menu.Items.Add(Item("panel.forward", _vm.ForwardCommand));
         menu.Items.Add(new Separator { Style = (Style)FindResource("ThemedSeparator") });
         menu.Items.Add(Item("panel.remove", _vm.RemoveCommand));
         menu.IsOpen = true;
-        e.Handled = true;
+        return true;
     }
 
     private static T? Inside<T>(object element) where T : DependencyObject

@@ -12,6 +12,8 @@
   <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Noto Sans SC</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
   <sys:Double x:Key="TitleSize">26</sys:Double>
+  <!-- Least height of a row; TouchInput raises it while a finger is in use. -->
+  <sys:Double x:Key="Touch.Row">0</sys:Double>
   <sys:Double x:Key="Fs.10">11</sys:Double>
   <sys:Double x:Key="Fs.10h">11.5</sys:Double>
   <sys:Double x:Key="Fs.11">12</sys:Double>
@@ -581,6 +583,7 @@
     </Setter>
   </Style>
   <Style TargetType="ListBoxItem">
+    <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />

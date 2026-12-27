@@ -44,6 +44,7 @@
     <Style x:Key="Row" TargetType="ListBoxItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
       <Setter Property="ToolTip" Value="{Binding Name}" />
+      <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
       <Setter Property="ContextMenu" Value="{StaticResource SiteMenu}" />
       <Setter Property="Template">
         <Setter.Value>

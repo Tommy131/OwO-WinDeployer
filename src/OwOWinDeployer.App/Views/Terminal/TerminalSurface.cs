@@ -46,6 +46,7 @@ public sealed class TerminalSurface : FrameworkElement
         ClipToBounds = true;
         Cursor = Cursors.IBeam;
         SnapsToDevicePixels = true;
+        IsManipulationEnabled = true;
         Measure();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _timer.Tick += OnTick;
@@ -398,10 +399,52 @@ public sealed class TerminalSurface : FrameworkElement
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
-        _scrollOffset = Math.Max(0, _scrollOffset + (e.Delta > 0 ? 3 : -3));
+        ScrollHistory(e.Delta > 0 ? 3 : -3);
+        e.Handled = true;
+    }
+
+    private void ScrollHistory(int lines)
+    {
+        _scrollOffset = Math.Max(0, _scrollOffset + lines);
         if (_screen != null) _scrollOffset = Math.Min(_scrollOffset, _screen.Snapshot(_scrollOffset).Scrollback + 3);
         _lastVersion = _screen?.Version ?? _lastVersion;   // don't let the timer immediately snap us back this tick
         InvalidateVisual();
+    }
+
+    // ── a finger pulls the history ───────────────────────────────────────────
+    private double _pulled;
+    private bool _panned;
+
+    protected override void OnManipulationStarting(ManipulationStartingEventArgs e)
+    {
+        (_pulled, _panned) = (0, false);
+        e.ManipulationContainer = this;
+        e.Mode = ManipulationModes.TranslateY;
+        e.Handled = true;
+    }
+
+    protected override void OnManipulationDelta(ManipulationDeltaEventArgs e)
+    {
+        e.Handled = true;
+        _panned |= Math.Abs(e.CumulativeManipulation.Translation.Y) >= Behaviors.TouchGestures.Slop;
+        if (!_panned) return;
+        _pulled += e.DeltaManipulation.Translation.Y;
+        var lines = (int)(_pulled / _ch);
+        if (lines == 0) return;
+        _pulled -= lines * _ch;
+        ScrollHistory(lines);   // pulled down, older lines come into view
+    }
+
+    protected override void OnManipulationInertiaStarting(ManipulationInertiaStartingEventArgs e)
+    {
+        e.TranslationBehavior.DesiredDeceleration = 0.002;
+        e.Handled = true;
+    }
+
+    protected override void OnManipulationCompleted(ManipulationCompletedEventArgs e)
+    {
+        // A tap: hand it on as a click, which takes the focus.
+        if (!_panned && !e.IsInertial) e.Cancel();
         e.Handled = true;
     }
 

@@ -164,6 +164,19 @@
       <Style TargetType="ScrollViewer">
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <!-- Panning with a finger, only in the directions there is something to move to (TouchGestures.Panning). -->
+        <Setter Property="PanningMode" Value="Both" />
+        <Style.Triggers>
+          <Trigger Property="ScrollableWidth" Value="0"><Setter Property="PanningMode" Value="VerticalOnly" /></Trigger>
+          <Trigger Property="ScrollableHeight" Value="0"><Setter Property="PanningMode" Value="HorizontalOnly" /></Trigger>
+          <MultiTrigger>
+            <MultiTrigger.Conditions>
+              <Condition Property="ScrollableWidth" Value="0" />
+              <Condition Property="ScrollableHeight" Value="0" />
+            </MultiTrigger.Conditions>
+            <Setter Property="PanningMode" Value="None" />
+          </MultiTrigger>
+        </Style.Triggers>
       </Style>
 
       <!-- Small round icon button on cards (e.g. ▶ 启动) -->
@@ -219,6 +232,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="9,6" />
         <Setter Property="Template" Value="{DynamicResource T.ComboBoxItem}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
       </Style>
 
       <Style TargetType="ComboBox">
@@ -242,6 +256,7 @@
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderSoft}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource ColumnLine}" />
         <Setter Property="RowHeaderWidth" Value="0" />
+        <Setter Property="MinRowHeight" Value="{DynamicResource Touch.Row}" />
       </Style>
       <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="{DynamicResource HeadBg}" />
@@ -313,6 +328,7 @@
         <Setter Property="Cursor" Value="Hand" />
         <!-- Click the track to jump the thumb to that point (instead of a full-range page step). -->
         <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="b:TouchInput.OwnDrag" Value="True" />
         <Setter Property="SmallChange" Value="0.05" />
         <Setter Property="LargeChange" Value="0.1" />
         <Setter Property="Template" Value="{DynamicResource T.Slider}" />
@@ -335,6 +351,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="Template" Value="{DynamicResource T.MenuItem}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
       </Style>
 
       <Style x:Key="ThemedSeparator" TargetType="Separator">

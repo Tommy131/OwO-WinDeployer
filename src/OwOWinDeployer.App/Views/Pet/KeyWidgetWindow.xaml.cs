@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
+using OwOWinDeployer.App.Behaviors;
 using OwOWinDeployer.App.Services.Audio;
 using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.Services.Pets;
@@ -27,10 +28,12 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private readonly DispatcherTimer _showSpeed;
     private readonly KeyboardMonitor _keyboard = new();
     private readonly MusicEar _ear = MusicEar.Shared;
-    private readonly DispatcherTimer _hideKeys, _hideTools;
+    private readonly DispatcherTimer _hideKeys, _hideTools, _hideToolsAfterTouch;
     private bool _paused, _failed;
     private Point? _pressedAt;   // pointer position in the window when the button went down
     private bool _dragging, _onPet;
+    private bool _byFinger, _stroking;
+    private DateTime _pressedSince;
     private Vector _toMiddle;    // from the pointer to the middle of the window, in screen pixels
 
     public KeyWidgetWindow()
@@ -39,6 +42,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _hideKeys = OneShot(1200, () => KeyChip.Visibility = Visibility.Collapsed);
         // The gap between the pet and the buttons is see-through and does not count as "over the window".
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
+        _hideToolsAfterTouch = OneShot(5000, () => Tools.Visibility = Visibility.Collapsed);
 
         _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); SpendTime(); Dawn(); SendToBed(); };
@@ -68,11 +72,29 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PauseButton.Click += (_, _) => TogglePause();
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
-        MouseEnter += (_, _) => { _hideTools.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
-        MouseLeave += (_, _) => _hideTools.Start();
-        MouseLeftButtonDown += (_, e) => { (_pressedAt, _dragging, _onPet) = (e.GetPosition(this), false, Buddy.IsPet(e.OriginalSource)); CaptureMouse(); };
+        MouseEnter += (_, e) => { _hideTools.Stop(); if (e.StylusDevice == null) _hideToolsAfterTouch.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
+        // A lifted finger "leaves" at once; the timer for touch below hides the buttons then.
+        MouseLeave += (_, e) => { if (e.StylusDevice == null) _hideTools.Start(); };
+        MouseLeftButtonDown += (_, e) =>
+        {
+            (_pressedAt, _dragging, _onPet) = (e.GetPosition(this), false, Buddy.IsPet(e.OriginalSource));
+            (_byFinger, _stroking, _pressedSince) = (e.StylusDevice?.TabletDevice?.Type == TabletDeviceType.Touch, false, DateTime.UtcNow);
+            CaptureMouse();
+        };
         MouseMove += OnDrag;
-        MouseLeftButtonUp += (_, _) => { var click = _pressedAt != null && !_dragging && _onPet; EndDrag(); if (click) Buddy.Click(); };
+        MouseLeftButtonUp += (_, _) =>
+        {
+            // A finger that stroked or rested long did something else than click.
+            var click = _pressedAt != null && !_dragging && !_stroking && _onPet && !(_byFinger && DateTime.UtcNow - _pressedSince >= TouchGestures.LongAfter);
+            EndDrag();
+            if (click) Buddy.Click();
+        };
+        // A finger has no hover: a touch brings the buttons, and they stay long enough to be pressed.
+        PreviewTouchDown += (_, _) => { _hideTools.Stop(); Tools.Visibility = Visibility.Visible; };
+        PreviewTouchUp += (_, _) => { _hideToolsAfterTouch.Stop(); _hideToolsAfterTouch.Start(); };
+        // Otherwise Windows waits to see whether a drag is a flick, or a press is a right click.
+        Stylus.SetIsPressAndHoldEnabled(this, false);
+        Stylus.SetIsFlicksEnabled(this, false);
         LostMouseCapture += (_, _) => EndDrag();
 
         Topmost = SettingsStore.Load().KeyWidgetPinned;
@@ -83,7 +105,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PetLibrary.Changed += ApplySettings;
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
-        Closed += (_, _) => { _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _showSpeed.Stop(); };
+        Closed += (_, _) => { _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp; Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings; _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop(); };
         ApplySettings();
     }
 
@@ -382,8 +404,15 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         var (window, scale) = (DesktopWindow.Bounds(this), DesktopWindow.ScaleOf(this));
         if (!_dragging)
         {
+            if (_byFinger && _onPet)
+            {
+                var way = _stroking ? TouchGestures.OnPet.Stroke : TouchGestures.Judge(at - from);
+                _stroking = way == TouchGestures.OnPet.Stroke;
+                if (_stroking) Buddy.Touch(e.GetPosition(Buddy));
+                if (way != TouchGestures.OnPet.Lift) return;
+            }
             // A click with a slightly unsteady hand is still a click.
-            if (Math.Abs(at.X - from.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(at.Y - from.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            else if (Math.Abs(at.X - from.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(at.Y - from.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             _dragging = true;
             // Held by its body, it hangs from the pointer. By the keyboard, everything just moves.
             if (_onPet && Buddy.Lift())

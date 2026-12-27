@@ -1,6 +1,7 @@
 <Window x:Class="OwOWinDeployer.App.Views.Pet.PetPanelWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
         xmlns:pet="clr-namespace:OwOWinDeployer.App.Views.Pet"
         Title="{DynamicResource S.panel.title}" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
         ResizeMode="NoResize" Topmost="True" Width="372" SizeToContent="Height" MaxHeight="660">
@@ -129,7 +130,7 @@
 
           <StackPanel Visibility="{Binding HasTreats, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.panel.treats}" Style="{StaticResource Section}" />
-            <ItemsControl x:Name="Treats" ItemsSource="{Binding Treats}" Focusable="False" Margin="-3,0">
+            <ItemsControl x:Name="Treats" b:TouchInput.OwnDrag="True" ItemsSource="{Binding Treats}" Focusable="False" Margin="-3,0">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -178,7 +179,7 @@
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource S.shell.search.results}">
             <ListBox.ItemContainerStyle>
               <Style TargetType="ListBoxItem">
-                <Setter Property="Focusable" Value="False" /><Setter Property="Cursor" Value="Hand" /><Setter Property="AutomationProperties.Name" Value="{Binding Entry.Title}" />
+                <Setter Property="Focusable" Value="False" /><Setter Property="Cursor" Value="Hand" /><Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" /><Setter Property="AutomationProperties.Name" Value="{Binding Entry.Title}" />
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">

@@ -32,6 +32,7 @@ public sealed class PetCarousel : Canvas
 
     public PetCarousel()
     {
+        Behaviors.TouchInput.SetOwnDrag(this, true);
         Height = PetHeight + 14;
         Background = Brushes.Transparent;
         ClipToBounds = true;
