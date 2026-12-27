@@ -13,7 +13,6 @@ internal static class PetFollowText
         if (follow.IsAway) return Localizer.Format("pets.follow.away", peer);
         if (follow.CanChoose) return Localizer.T("pets.follow.setup");
         if (follow.ChoiceOnPeer) return Localizer.Format("pets.follow.chooseThere", peer);
-        if (follow.AwaitingNewPartner && !follow.Busy) return Localizer.T("pets.follow.pairAgain");
         return follow.Busy ? Localizer.T("pets.follow.wait") : "";
     }
 

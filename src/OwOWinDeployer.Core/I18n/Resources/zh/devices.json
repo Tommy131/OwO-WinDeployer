@@ -57,7 +57,7 @@
   "devices.firewallHint": "如果两台电脑在专用网络上找不到对方，可在 Windows 防火墙中放行设备连接。",
   "devices.firewall": "在防火墙中放行",
   "devices.firewallConfirm": "允许此程序在专用网络中接收同一子网内的连接，并停用此程序的入站阻止规则吗？Windows 会请求管理员权限。",
-  "devices.publicNetwork": "当前网络设为公用，Windows 会阻止其他电脑连接，家庭网络可改设为专用。",
+  "devices.publicNetwork": "当前是公用网络，Windows 会挡住其他电脑。如果这是家里的网络，可以改成专用。",
   "devices.networkSettings": "打开网络设置",
   "devices.networkSettingsFailed": "Windows 无法打开网络设置。",
   "devices.firewallDone": "专用网络的防火墙规则已生效，请重试配对。",

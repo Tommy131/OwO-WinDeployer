@@ -57,7 +57,7 @@
   "devices.firewallHint": "If the computers cannot see each other on a private network, allow device connections in Windows Firewall.",
   "devices.firewall": "Allow in firewall",
   "devices.firewallConfirm": "Allow this app on the local subnet of private networks and disable this app’s inbound block rules? Windows will ask for administrator permission.",
-  "devices.publicNetwork": "This network is set to Public, so Windows blocks connections from other computers here, and you can set a home network to Private.",
+  "devices.publicNetwork": "Windows blocks other computers on public networks like this one. If this is your home network, set it to Private.",
   "devices.networkSettings": "Open network settings",
   "devices.networkSettingsFailed": "Windows could not open network settings.",
   "devices.firewallDone": "Private-network firewall rules are ready. Try pairing again.",

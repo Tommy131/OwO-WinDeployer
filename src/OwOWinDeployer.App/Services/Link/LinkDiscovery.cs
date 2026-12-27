@@ -4,7 +4,11 @@ using System.Text.Json;
 
 namespace OwOWinDeployer.App.Services.Link;
 
-public sealed record LinkPeer(string Fingerprint, string Name, IPAddress Address, int Port);
+public sealed record LinkPeer(string Fingerprint, string Name, IPAddress Address, int Port)
+{
+    /// <summary>What a screen reader says for an entry of the list.</summary>
+    public override string ToString() => $"{Name} ({Address})";
+}
 
 /// <summary>Announcements supply addresses to try. Only TLS and pairing establish identity.</summary>
 public interface ILinkDiscovery

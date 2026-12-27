@@ -24,6 +24,8 @@ public sealed class ClipEntryRowVm : ObservableObject
     public string Id => _entry.Id;
     public bool IsImage => _entry.Kind == ClipKind.Image;
     public bool IsText => _entry.Kind == ClipKind.Text;
+    /// <summary>What a screen reader says for the row.</summary>
+    public override string ToString() => $"{TypeText}: {Preview}";
     public string OriginName => string.IsNullOrWhiteSpace(_entry.OriginName) ? "—" : _entry.OriginName;
     public string TimeText => _entry.CreatedAt.ToString("MM-dd HH:mm:ss");
     public string TypeText => IsImage ? Localizer.T("clip.kind.image") : Localizer.T("clip.kind.text");

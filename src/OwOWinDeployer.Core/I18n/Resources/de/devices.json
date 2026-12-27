@@ -57,7 +57,7 @@
   "devices.firewallHint": "Wenn sich die Computer im privaten Netzwerk nicht finden, erlauben Sie die Geräteverbindung in der Windows-Firewall.",
   "devices.firewall": "In der Firewall erlauben",
   "devices.firewallConfirm": "Möchten Sie Verbindungen aus dem lokalen Subnetz in privaten Netzwerken zulassen und eingehende Blockierregeln für diese App deaktivieren? Windows fragt nach Administratorrechten.",
-  "devices.publicNetwork": "Dieses Netzwerk ist als öffentlich eingestellt, daher blockiert Windows hier Verbindungen von anderen Computern, und ein Heimnetz können Sie auf „Privat“ umstellen.",
+  "devices.publicNetwork": "In öffentlichen Netzwerken wie diesem blockiert Windows andere Computer. Ist es Ihr Heimnetz, stellen Sie es auf „Privat“ um.",
   "devices.networkSettings": "Netzwerkeinstellungen öffnen",
   "devices.networkSettingsFailed": "Windows konnte die Netzwerkeinstellungen nicht öffnen.",
   "devices.firewallDone": "Die Firewallregeln für private Netzwerke sind aktiv. Versuchen Sie die Kopplung erneut.",
