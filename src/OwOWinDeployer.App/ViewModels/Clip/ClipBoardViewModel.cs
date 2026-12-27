@@ -74,7 +74,7 @@ public sealed class ClipBoardViewModel : LocalizedObject
     public ClipBoardViewModel(ClipSyncManager manager)
     {
         _manager = manager;
-        AddCommand = new RelayCommand(_ => Add(), _ => !string.IsNullOrWhiteSpace(NewText));
+        AddCommand = new RelayCommand(_ => Add(), _ => _manager.Running && !string.IsNullOrWhiteSpace(NewText));
         ClearCommand = new RelayCommand(_ => Clear(), _ => Entries.Count > 0);
     }
 

@@ -97,7 +97,9 @@ public sealed partial class DeviceHub
                         old.Close();
                     }
                     var session = new LinkSession(wire, trust, preferred, credits);
-                    session.Permissions(trust.Allowed);
+                    if ((trust.Allowed & ClipboardBit) != 0 && trust.ClipboardOffer == Guid.Empty)
+                        SavePermissions(trust, trust.Allowed, Guid.NewGuid(), default);
+                    session.Permissions(trust.Allowed, trust.ClipboardOffer);
                     _sessions.Add(trust.Fingerprint, session);
                     return session;
                 }
@@ -132,6 +134,7 @@ public sealed partial class DeviceHub
             var bit = 1 << i;
             if ((changed & bit) == 0) continue;
             session.Epochs[i]++;
+            session.SetPermission(i, (open & bit) != 0);
             var feature = LinkFeatures.Names[i];
             if ((open & bit) == 0) NotifyFeature(i, () => Closed?.Invoke(peer, feature), closing: true);
             else if (!NotifyFeature(i, () => Opened?.Invoke(peer, feature)))
@@ -150,17 +153,48 @@ public sealed partial class DeviceHub
             if (bit == 0 || !_trust.TryGetValue(fingerprint, out var peer)) return false;
             var permissions = allowed ? peer.Allowed | bit : peer.Allowed & ~bit;
             if (permissions == peer.Allowed) return true;
-            LinkState.Save(_stateFile, Fingerprint,
-                _trust.Values.Select(p => p == peer ? p with { Allowed = permissions } : p));
-            peer.Allowed = permissions;
-            if (_sessions.TryGetValue(fingerprint, out var session))
+            var session = _sessions.GetValueOrDefault(fingerprint);
+            var offer = bit == ClipboardBit ? allowed ? Guid.NewGuid() : Guid.Empty : peer.ClipboardOffer;
+            if (!allowed && session != null) Refresh(session, session.Open & ~bit);
+            try
             {
-                if (session.Permissions(permissions)) Refresh(session, permissions & session.RemoteAllowed);
+                SavePermissions(peer, permissions, offer, session?.RemoteOffer ?? (bit == ClipboardBit ? Guid.Empty : peer.ClipboardRemoteOffer));
+            }
+            catch
+            {
+                if (!allowed && session != null) Refresh(session, peer.Allowed & session.RemoteAllowed);
+                throw;
+            }
+            if (session != null)
+            {
+                if (session.Permissions(permissions, offer)) Refresh(session, permissions & session.RemoteAllowed);
                 else { Detach(session, retry: true); session.Close(); }
             }
             NotifyChanged();
             return true;
         }
+    }
+
+    private static readonly int ClipboardBit = LinkFeatures.Bit("clipboard");
+
+    private void SavePermissions(LinkTrust peer, int allowed, Guid offer, Guid remoteOffer)
+    {
+        var grant = offer != Guid.Empty && remoteOffer != Guid.Empty
+            ? peer.ClipboardOffer == offer && peer.ClipboardRemoteOffer == remoteOffer && peer.ClipboardGrant != Guid.Empty
+                ? peer.ClipboardGrant : Guid.NewGuid()
+            : Guid.Empty;
+        if (peer.Allowed == allowed && peer.ClipboardOffer == offer && peer.ClipboardRemoteOffer == remoteOffer && peer.ClipboardGrant == grant) return;
+        var updated = peer with { Allowed = allowed, ClipboardOffer = offer, ClipboardRemoteOffer = remoteOffer, ClipboardGrant = grant };
+        try { LinkState.Save(_stateFile, Fingerprint, _trust.Values.Select(p => p == peer ? updated : p)); }
+        catch
+        {
+            if (remoteOffer != peer.ClipboardRemoteOffer) peer.ClipboardGrant = Guid.Empty;
+            throw;
+        }
+        peer.Allowed = allowed;
+        peer.ClipboardOffer = offer;
+        peer.ClipboardRemoteOffer = remoteOffer;
+        peer.ClipboardGrant = grant;
     }
 
     public bool Unpair(string fingerprint)
@@ -198,31 +232,39 @@ public sealed partial class DeviceHub
 
     /// <summary>Sends in feature order, waiting for the peer's receive capacity when negotiated.
     /// Returns false if offline or not mutually allowed. Keep the bytes stable until it completes.</summary>
-    public async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes)
+    public Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes)
+        => SendAsync(fingerprint, feature, bytes, null);
+
+    internal async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes, Guid? clipboardGrant)
     {
         if (bytes.Length > LinkEdition.MaxMessage) throw new ArgumentOutOfRangeException(nameof(bytes));
         var bit = LinkFeatures.Bit(feature);
         LinkSession? session;
+        CancellationToken permission;
+        var index = Array.IndexOf(LinkFeatures.Names, feature);
         lock (_gate)
         {
             session = _sessions.GetValueOrDefault(fingerprint);
-            if (session == null || (session.Open & bit) == 0) return false;
+            if (session == null || (session.Open & bit) == 0
+                || clipboardGrant is { } grant && session.Trust.ClipboardGrant != grant) return false;
+            permission = session.Permission(index);
         }
-        var index = Array.IndexOf(LinkFeatures.Names, feature);
         var sending = session.Sending(index);
-        await sending.WaitAsync().ConfigureAwait(false);
+        try { await sending.WaitAsync(permission).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return false; }
         try
         {
-            if (!await session.WaitForCreditAsync(index).ConfigureAwait(false)) return false;
+            if (!await session.WaitForCreditAsync(index, permission).ConfigureAwait(false)) return false;
             Task<bool> send;
             lock (_gate)
             {
-                if (!Current(session) || (session.Open & bit) == 0)
+                if (!Current(session) || permission.IsCancellationRequested || (session.Open & bit) == 0
+                    || clipboardGrant is { } grant && session.Trust.ClipboardGrant != grant)
                 {
                     session.ReleaseCredit(index);
                     return false;
                 }
-                send = session.SendAsync(feature, bytes);
+                send = session.SendAsync(feature, bytes, permission);
             }
             return await send.ConfigureAwait(false);
         }
@@ -253,11 +295,29 @@ public sealed partial class DeviceHub
                         {
                             if (!Current(session)) return;
                             var remote = 0;
+                            var offer = Guid.Empty;
                             foreach (var feature in Encoding.ASCII.GetString(header.AsSpan(1)).Split(','))
+                            {
                                 remote |= LinkFeatures.Bit(feature);
-                            if (remote == session.RemoteAllowed) break;
-                            session.RemoteAllowed = remote;
-                            Refresh(session, session.Trust.Allowed & remote);
+                                if (feature.Length == 33 && feature[0] == 'g')
+                                    Guid.TryParseExact(feature.AsSpan(1), "N", out offer);
+                            }
+                            if ((remote & ClipboardBit) == 0) offer = Guid.Empty;
+                            if (remote != session.RemoteAllowed || offer != session.RemoteOffer)
+                            {
+                                var trust = session.Trust;
+                                if (offer != session.RemoteOffer && (session.Open & ClipboardBit) != 0)
+                                    Refresh(session, session.Open & ~ClipboardBit);
+                                SavePermissions(trust, trust.Allowed, trust.ClipboardOffer, offer);
+                                session.RemoteOffer = offer;
+                                session.RemoteAllowed = remote;
+                                Refresh(session, trust.Allowed & remote);
+                            }
+                            else if (session.Trust.ClipboardRemoteOffer != offer)
+                            {
+                                var trust = session.Trust;
+                                SavePermissions(trust, trust.Allowed, trust.ClipboardOffer, offer);
+                            }
                             NotifyChanged();
                         }
                         break;
@@ -272,6 +332,10 @@ public sealed partial class DeviceHub
                         break;
                     case LinkKind.Data when header.Length >= 9:
                         BeginReceive(session, streams, header);
+                        break;
+                    case LinkKind.Abort when header.Length == 5:
+                        var aborted = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1));
+                        if (streams.Remove(aborted)) session.ReturnCredit(aborted);
                         break;
                     case LinkKind.Chunk when header.Length > 5:
                         ReceiveChunk(session, streams, header);

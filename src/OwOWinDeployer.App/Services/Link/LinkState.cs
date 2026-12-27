@@ -59,6 +59,9 @@ internal sealed class LinkIdentity(X509Certificate2 certificate) : IDisposable
 internal sealed record LinkTrust(string Fingerprint, string Name, int Allowed)
 {
     public int Allowed { get; set; } = Allowed;
+    public Guid ClipboardOffer { get; set; }
+    public Guid ClipboardRemoteOffer { get; set; }
+    public Guid ClipboardGrant { get; set; }
 }
 
 internal static class LinkState
@@ -85,6 +88,8 @@ internal static class LinkState
             {
                 if (peer == null || peer.Fingerprint == self || !LinkIdentity.ValidFingerprint(peer.Fingerprint)
                     || peer.Name != CleanName(peer.Name) || (peer.Allowed & ~LinkFeatures.All) != 0
+                    || peer.ClipboardGrant != Guid.Empty && (peer.ClipboardOffer == Guid.Empty
+                        || peer.ClipboardRemoteOffer == Guid.Empty || (peer.Allowed & LinkFeatures.Bit("clipboard")) == 0)
                     || !trusted.TryAdd(peer.Fingerprint, peer)) return new();
             }
             return trusted;

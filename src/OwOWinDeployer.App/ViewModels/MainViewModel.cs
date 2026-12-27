@@ -82,7 +82,7 @@ public sealed class MainViewModel : LocalizedObject
     public MainViewModel()
     {
         var devices = MyDevices.Shared;
-        ClipSync = new(devices.Hub);
+        ClipSync = new(devices);
         Devices = new(devices);
         Settings.Devices = Devices;
         ClipSync.OpenDevicesCommand = new RelayCommand(_ => OpenDevicePage(Devices));
