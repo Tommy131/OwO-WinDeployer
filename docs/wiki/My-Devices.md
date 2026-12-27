@@ -64,7 +64,7 @@ The connection is encrypted and goes directly from computer to computer. Nothing
 Check these in order:
 
 1. **Private network**: make sure both computers use a Private network profile in Windows.
-2. **Firewall**: click **Allow in firewall** on the **My devices** page. Windows will ask for administrator rights.
+2. **Firewall**: click **Allow in firewall** on the **My devices** page. Windows will ask for administrator rights. The button also helps if you once chose **Cancel** in Windows' own firewall prompt.
 3. **Guest Wi-Fi**: guest networks often isolate devices from each other. Switch both computers to your regular network.
 4. **VPN**: a VPN can block local connections. Try turning it off briefly.
 5. **Version and limit**: confirm both computers run 2.0.0 and that neither is already paired with another computer.
