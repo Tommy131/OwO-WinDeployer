@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.IO.Compression;
 using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.Core.I18n;
 using Xunit;
@@ -65,8 +66,17 @@ public sealed class PetBundleTests : IDisposable
     [InlineData("PET-CARE.JSON")]
     public void UnsafeOrDuplicatePathsLeaveTheTargetAlone(string path)
     {
-        var files = new Dictionary<string, byte[]?> { ["pet-care.json"] = "{}"u8.ToArray(), [path] = "{}"u8.ToArray() };
-        Reject(PetBundle.Encode(files, "owl"), PetBundleProblem.Invalid);
+        var (good, content) = path.EndsWith(".pet.json", StringComparison.OrdinalIgnoreCase) || path.Contains(":stream")
+            ? (Custom, Encoding.UTF8.GetBytes(Design("mine")))
+            : path.StartsWith("pet-diary", StringComparison.Ordinal) ? (Month, "[]"u8.ToArray())
+            : (PetBundle.Care, "{}"u8.ToArray());
+        var files = new Dictionary<string, byte[]?> { [PetBundle.Care] = "{}"u8.ToArray(), [good] = content };
+        PetBundle.Validate(PetBundle.Decode(PetBundle.Encode(files, "owl")).Files, "owl");
+        if (good != PetBundle.Care) files.Remove(good);
+        files[path] = content;
+        var bytes = PetBundle.Encode(files, "owl");
+        Assert.Equal(PetBundleProblem.Invalid, Assert.Throws<PetBundleException>(() => PetBundle.Decode(bytes)).Reason);
+        Reject(bytes, PetBundleProblem.Invalid);
     }
 
     [Theory]
@@ -134,13 +144,12 @@ public sealed class PetBundleTests : IDisposable
             target.Of("owl").Bond = i;
             PetBundle.Restore(target, next, i == 0 ? "cat" : "mine");
             if (i != 0) continue;
-            var backup = File.ReadAllBytes(Assert.Single(BackupFiles()));
-            var (files, selected) = PetBundle.Decode(backup);
-            Assert.Equal("cat", selected);
-            Assert.Equal(0, PetBundle.Validate(files, selected).Household.Pets["owl"].Bond);
-            Assert.Equal(Design("mine"), PetBundle.DecodeText(files[Custom]!));
-            using var diary = JsonDocument.Parse(files[Month]!);
-            using var moods = JsonDocument.Parse(files[Moods]!);
+            using var backup = ZipFile.OpenRead(Assert.Single(BackupFiles()));
+            Assert.Equal("cat", ReadEntry(backup, "selection"));
+            Assert.Equal(0, PetCare.ParseBundleHousehold(ReadEntry(backup, "pet-care.json")).Pets["owl"].Bond);
+            Assert.Equal(Design("mine"), ReadEntry(backup, "before/" + Custom.Replace('\\', '/')));
+            using var diary = JsonDocument.Parse(ReadEntry(backup, "before/" + Month.Replace('\\', '/')));
+            using var moods = JsonDocument.Parse(ReadEntry(backup, "before/" + Moods));
             Assert.Equal("old", diary.RootElement[0].GetProperty("Detail").GetString());
             Assert.Equal("Sad", moods.RootElement.GetProperty("0123456789ABCDEF01234567").GetString());
         }
@@ -182,6 +191,138 @@ public sealed class PetBundleTests : IDisposable
         Assert.False(PetBundleStorage.IsPending(Care(Target)));
         Assert.Equal(previous, PetBundle.Pack(target, "cat"));
         Assert.Equal(previous, PetBundle.Pack(new PetCare(Care(Target)), "cat"));
+    }
+
+    [Fact]
+    public void LiveEditsSurviveLockedRollbackAndSaveRetries()
+    {
+        var (source, target) = Pair();
+        FileStream? held = null;
+        try
+        {
+            Assert.Throws<IOException>(() => target.ReplaceBundle(PetBundle.Pack(source, "mine"), "cat", written =>
+            {
+                if (written != 1) return;
+                held = new FileStream(Care(Target), FileMode.Open, FileAccess.Read, FileShare.Read);
+                throw new IOException();
+            }));
+            Assert.True(target.IsWaiting);
+            target.Of("owl").Bond = 77;
+            target.Save();
+            Assert.True(target.IsWaiting);
+            Assert.Equal(77, PetCare.ParseBundleHousehold(File.ReadAllText(Assert.Single(WaitingCopies()))).Pets["owl"].Bond);
+        }
+        finally { held?.Dispose(); }
+        target.Save();
+        Assert.False(target.IsWaiting);
+        Assert.Equal(77, new PetCare(Care(Target)).Of("owl").Bond);
+    }
+
+    [Fact]
+    public void StartupWaitsAndKeepsPlaceholderEditsBeforeLoadingRollback()
+    {
+        var (source, target) = Pair();
+        Assert.Throws<Interrupted>(() => target.ReplaceBundle(PetBundle.Pack(source, "mine"), "cat", _ => throw new Interrupted()));
+        PetCare waiting;
+        using (new FileStream(Care(Target), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.False(PetBundle.RecoverAtStart(Target));
+            waiting = new PetCare(Care(Target));
+            Assert.True(waiting.IsWaiting);
+            waiting.Of("owl").Bond = 81;
+            waiting.Save();
+            Assert.True(waiting.IsWaiting);
+        }
+        waiting.Save();
+        Assert.False(waiting.IsWaiting);
+        Assert.Equal(23, waiting.Of("owl").Bond);
+        Assert.Equal(81, PetCare.ParseBundleHousehold(File.ReadAllText(Assert.Single(WaitingCopies()))).Pets["owl"].Bond);
+        Assert.True(PetBundle.RecoverAtStart(Target));
+        Put(Target, PetBundle.Care, """{"DaysTogether":431}""");
+        Assert.Equal(431, new PetCare(Care(Target)).Household.DaysTogether);
+    }
+
+    [Fact]
+    public void RecoverySkipsUnchangedFilesThatDenyWrites()
+    {
+        var (source, target) = Pair();
+        Assert.Throws<Interrupted>(() => target.ReplaceBundle(PetBundle.Pack(source, "mine"), "cat", _ => throw new Interrupted()));
+        using var held = new FileStream(Path.Combine(Target, Moods), FileMode.Open, FileAccess.Read, FileShare.Read);
+        Assert.True(PetBundle.RecoverAtStart(Target));
+    }
+
+    [Fact]
+    public void TroubleIsLocalAndCannotBeRecreatedByKeptEntries()
+    {
+        var (source, target) = Pair();
+        const string unc = @"\\example.invalid\share\save.json";
+        source.Household.Trouble = new(PetTroubleKind.Lost, File: unc);
+        source.Household.Kept = [new("$.Trouble", JsonSerializer.SerializeToElement(new { Kind = "Lost", File = unc }))];
+        var files = PetBundle.Decode(PetBundle.Pack(source, "owl")).Files;
+        var exported = PetBundle.DecodeText(files[PetBundle.Care]!);
+        Assert.DoesNotContain("example.invalid", exported);
+        Assert.Equal(unc, source.Household.Trouble.File);
+        files[PetBundle.Care] = JsonSerializer.SerializeToUtf8Bytes(source.Household, PetCare.BundleJson);
+        PetBundle.Restore(target, PetBundle.Encode(files, "owl"), "cat");
+        Assert.Null(target.Household.Trouble);
+        Assert.Null(new PetCare(Care(Target)).Household.Trouble);
+        Assert.DoesNotContain("example.invalid", File.ReadAllText(Care(Target)));
+    }
+
+    [Fact]
+    public void BadLocalDesignsAreReportedOnPackAndCopiedVerbatimOnRestore()
+    {
+        var (source, target) = Pair();
+        const string broken = @"pets\broken.pet.json", large = @"pets\large.pet.json";
+        var huge = new string('x', PetBundle.MaxSaveBytes + 1);
+        foreach (var root in new[] { Source, Target })
+        {
+            Put(root, broken, "broken");
+            Put(root, large, huge);
+        }
+        var bytes = PetBundle.Pack(source, "mine", out var skipped);
+        Assert.Equal(new[] { broken, large }, skipped);
+        Assert.Equal("mine", PetBundle.Restore(target, bytes, "cat"));
+        using var backup = ZipFile.OpenRead(Assert.Single(BackupFiles()));
+        Assert.Equal("broken", ReadEntry(backup, "before/pets/broken.pet.json"));
+        Assert.Equal(huge, ReadEntry(backup, "before/pets/large.pet.json"));
+        Assert.False(File.Exists(Path.Combine(Target, large)));
+    }
+
+    [Fact]
+    public void FailedAndDuplicateAttemptsDoNotRotateGoodBackups()
+    {
+        var (source, target) = Pair();
+        var bytes = PetBundle.Pack(source, "mine");
+        for (var i = 0; i < 10; i++) PetBundle.Restore(target, bytes, "cat");
+        var stable = BackupFiles();
+        Assert.Equal(2, stable.Length);
+        for (var i = 0; i < 10; i++)
+            Assert.Throws<IOException>(() => target.ReplaceBundle(bytes, "cat", _ => throw new IOException()));
+        Assert.Equal(stable.Order(), BackupFiles().Order());
+    }
+
+    [Fact]
+    public void DailyBackupsMoveWithTheHandoffAndNewSaveHasAnImmediateBackup()
+    {
+        var (source, target) = Pair();
+        var old = Path.Combine(PetBundleStorage.DailyFolder, "pet-care-2024-01-01.json");
+        Put(Target, old, """{"Current":"cat"}""");
+        var today = Path.Combine(Target, PetBundleStorage.DailyFolder, PetBundleStorage.DailyFile);
+        var bytes = PetBundle.Pack(source, "mine");
+        Assert.Throws<Interrupted>(() => target.ReplaceBundle(bytes, "cat", written =>
+        {
+            if (written == 7) throw new Interrupted();
+        }));
+        Assert.False(File.Exists(Path.Combine(Target, old)));
+        Assert.True(File.Exists(today));
+        Assert.True(PetBundle.RecoverAtStart(Target));
+        Assert.True(File.Exists(Path.Combine(Target, old)));
+        PetBundle.Restore(target, bytes, "cat");
+        Assert.False(File.Exists(Path.Combine(Target, old)));
+        Assert.Equal(File.ReadAllBytes(Care(Target)), File.ReadAllBytes(today));
+        using var backup = ZipFile.OpenRead(Assert.Single(BackupFiles()));
+        Assert.Equal("""{"Current":"cat"}""", ReadEntry(backup, "before/" + old.Replace('\\', '/')));
     }
 
     [Fact]
@@ -243,7 +384,14 @@ public sealed class PetBundleTests : IDisposable
         File.WriteAllText(path, text);
     }
 
-    private string[] BackupFiles() => Directory.GetFiles(Path.Combine(Target, "pet-bundle-backups"), "*.petbundle");
+    private static string ReadEntry(ZipArchive zip, string name)
+    {
+        using var reader = new StreamReader(zip.GetEntry(name)!.Open());
+        return reader.ReadToEnd();
+    }
+
+    private string[] BackupFiles() => Directory.GetFiles(Path.Combine(Target, "pet-bundle-backups"), "*.zip");
+    private string[] WaitingCopies() => Directory.GetFiles(Target, "pet-care.waiting-*.json");
     public void Dispose() => Directory.Delete(_root, recursive: true);
     private sealed class Interrupted : Exception { }
 }

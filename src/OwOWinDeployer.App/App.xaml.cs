@@ -85,7 +85,7 @@ public partial class App : Application
         if (AppPaths.HasLegacyToMigrate() && !TryMigrateDataLocation()) { Shutdown(); return; }
 
         // A restore of the app's own data waits for this moment: nothing has read the files yet.
-        var restored = PendingRestore.ApplyAtStart(AppPaths.DataRoot);
+        var restored = PetBundle.RecoverAtStart(AppPaths.DataRoot) ? PendingRestore.ApplyAtStart(AppPaths.DataRoot) : null;
 
         // Set a stable AppUserModelID first, so tray balloons (shown as toasts on Win10/11) are attributed to
         // "OwO! Win Deployer" rather than an auto-generated "NotifyIconGeneratedAumid_…" id.

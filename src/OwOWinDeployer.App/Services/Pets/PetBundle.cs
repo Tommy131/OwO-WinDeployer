@@ -25,10 +25,13 @@ public static class PetBundle
     internal const int MaxJournalBytes = MaxBytes + 4 * 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    public static byte[] Pack(PetCare care, string keyWidgetPet)
+    public static byte[] Pack(PetCare care, string keyWidgetPet) => Pack(care, keyWidgetPet, out _);
+
+    public static byte[] Pack(PetCare care, string keyWidgetPet, out IReadOnlyList<string> skippedDesigns)
     {
-        var files = PetBundleStorage.Capture(care.BundleFile);
-        files[Care] = care.BundleHousehold();
+        var household = care.BundleHousehold();
+        var files = PetBundleStorage.Capture(care.BundleFile, out skippedDesigns);
+        files[Care] = household;
         Validate(files, keyWidgetPet);
         return Encode(files, keyWidgetPet);
     }
@@ -37,7 +40,9 @@ public static class PetBundle
         => care.ReplaceBundle(bytes, localKeyWidgetPet);
 
     /// <summary>Call before any startup operation that reads or replaces pet files.</summary>
-    public static void RecoverAtStart(string dataRoot) => PetBundleStorage.Recover(Path.Combine(dataRoot, Care));
+    public static bool RecoverAtStart(string dataRoot) => PetBundleStorage.TryRecover(Path.Combine(dataRoot, Care));
+
+    internal static PetDesign ReadDesign(byte[] content) => PetDesign.Parse(DecodeText(content));
 
     internal static (PetHousehold Household, PetDesign? Active) Validate(Dictionary<string, byte[]?> files, string selected)
     {
@@ -68,7 +73,7 @@ public static class PetBundle
             return (household, active);
         }
         catch (PetDesignException e) when (e.Reason == "format") { throw Newer(); }
-        catch (Exception e) when (e is JsonException or PetDesignException or DecoderFallbackException or FormatException or OverflowException)
+        catch (Exception e) when (e is JsonException or PetDesignException or ArgumentException or FormatException or OverflowException)
         {
             throw Invalid();
         }

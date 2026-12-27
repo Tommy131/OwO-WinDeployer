@@ -220,7 +220,12 @@ public sealed partial class PetCare
     // What an hour at the computer costs: hungry after about four hours, thirsty after two.
     private const double HungerPerHour = 15, ThirstPerHour = 28, MoodPerHour = 12, RestPerHour = 25;
 
-    private static readonly Lazy<PetCare> _shared = new(() => new PetCare(Path.Combine(AppPaths.DataRoot, PetBundle.Care)) { _usesAppServices = true });
+    private static readonly Lazy<PetCare> _shared = new(() =>
+    {
+        var care = new PetCare(Path.Combine(AppPaths.DataRoot, PetBundle.Care)) { _usesAppServices = true };
+        care.StartRecoveryTimer();
+        return care;
+    });
     /// <summary>The one of this computer.</summary>
     public static PetCare Shared => _shared.Value;
 
@@ -237,8 +242,12 @@ public sealed partial class PetCare
     public PetCare(string? file, Random? random = null)
     {
         (_file, _random) = (file == null ? null : Path.GetFullPath(file), random ?? new Random());
-        if (UsesBundleFile) PetBundleStorage.Recover(_file!);
-        Household = Open() ?? new();
+        Household = new();
+        if (UsesBundleFile && !PetBundleStorage.TryRecover(_file!)) IsWaiting = true;
+        else
+            try { Household = Open() ?? Household; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { IsWaiting = true; }
+        if (UsesBundleFile && IsWaiting) WaitForBundle(holdingLiveSave: false);
     }
 
     /// <summary>Something changed that is worth showing. Raised on the calling thread, which is the one of the UI.</summary>
@@ -1015,11 +1024,17 @@ public sealed partial class PetCare
 
     private const int MostBackups = 7;
     private bool _damaged;
-    private string BackupFolder => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_file!))!, "pet-backups");
+    private string BackupFolder => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_file!))!, PetBundleStorage.DailyFolder);
 
     public void Save()
     {
-        if (_file == null || HasPendingBundle) return;
+        if (_file == null) return;
+        if (_waitingForBundle || HasPendingBundle)
+        {
+            if (!_waitingForBundle) WaitForBundle(holdingLiveSave: true);
+            ResumeBundleSave();
+            return;
+        }
         if (IsWaiting)
         {
             // What happened since the start is little; what is in the file is everything.
@@ -1037,7 +1052,7 @@ public sealed partial class PetCare
         if (_damaged) { _damaged = false; return; }
         try
         {
-            var today = Path.Combine(BackupFolder, $"pet-care-{DateTime.Now:yyyy-MM-dd}.json");
+            var today = Path.Combine(BackupFolder, PetBundleStorage.DailyFile);
             if (!File.Exists(_file) || File.Exists(today)) return;
             Directory.CreateDirectory(BackupFolder);
             File.Copy(_file!, today);

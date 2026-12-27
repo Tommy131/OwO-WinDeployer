@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows.Threading;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
@@ -19,6 +21,10 @@ public sealed partial class PetCare
     }
 
     private bool _usesAppServices;
+    private bool _waitingForBundle, _holdingLiveSave;
+    private string? _waitingCopy;
+    private byte[]? _copiedWaiting;
+    private DispatcherTimer? _recoveryTimer;
     private bool UsesBundleFile => Path.GetFileName(_file)?.Equals(PetBundle.Care, StringComparison.OrdinalIgnoreCase) == true;
     private bool HasPendingBundle => UsesBundleFile && PetBundleStorage.IsPending(_file!);
     internal string BundleFile => UsesBundleFile ? _file! : throw new InvalidOperationException("A bundle needs a pet-care.json file.");
@@ -26,11 +32,81 @@ public sealed partial class PetCare
     internal byte[] BundleHousehold()
     {
         if (IsWaiting || HasPendingBundle) throw new IOException("The pet save is unavailable.");
-        return JsonSerializer.SerializeToUtf8Bytes(Household, Json);
+        var export = JsonSerializer.SerializeToNode(Household, Json)!.AsObject();
+        RemoveBundleTrouble(export);
+        return JsonSerializer.SerializeToUtf8Bytes(export, Json);
+    }
+
+    private static void RemoveBundleTrouble(JsonObject save)
+    {
+        save.Remove(nameof(PetHousehold.Trouble));
+        if (save[nameof(PetHousehold.Kept)] is not JsonArray kept) return;
+        for (var i = kept.Count - 1; i >= 0; i--)
+            if (kept[i] is JsonObject entry && entry[nameof(KeptValue.Path)] is JsonValue value && value.TryGetValue<string>(out var path)
+                && (path.StartsWith("$.Trouble", StringComparison.Ordinal) || path.StartsWith("$['Trouble']", StringComparison.Ordinal)))
+                kept.RemoveAt(i);
+    }
+
+    private void WaitForBundle(bool holdingLiveSave)
+    {
+        IsWaiting = _waitingForBundle = true;
+        _holdingLiveSave = holdingLiveSave;
+        StartRecoveryTimer();
+    }
+
+    private void StartRecoveryTimer()
+    {
+        if (!_usesAppServices || !_waitingForBundle || _recoveryTimer != null) return;
+        _recoveryTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(5) };
+        _recoveryTimer.Tick += (_, _) => Save();
+        _recoveryTimer.Start();
+    }
+
+    private bool KeepWaitingCopy()
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(Household, Json);
+        if (_copiedWaiting != null && bytes.AsSpan().SequenceEqual(_copiedWaiting)) return true;
+        if (!_holdingLiveSave && bytes.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(new PetHousehold(), Json))) return true;
+        try
+        {
+            _waitingCopy ??= $"pet-care.waiting-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json";
+            PetBundleStorage.KeepWaitingEdits(_file!, _waitingCopy, bytes);
+            _copiedWaiting = bytes;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private bool ResumeBundleSave()
+    {
+        if (!PetBundleStorage.TryRecover(_file!)) { KeepWaitingCopy(); return false; }
+        if (_holdingLiveSave)
+        {
+            if (!DataFile.Write(_file!, Household, Json)) { KeepWaitingCopy(); return false; }
+        }
+        else
+        {
+            if (!KeepWaitingCopy()) return false;
+            PetHousehold? read;
+            try { read = Open(tries: 1); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { IsWaiting = true; return false; }
+            if (IsWaiting) return false;
+            if (read != null) Household = read;
+        }
+
+        _waitingForBundle = _holdingLiveSave = IsWaiting = false;
+        _waitingCopy = null;
+        _copiedWaiting = null;
+        _recoveryTimer?.Stop();
+        _recoveryTimer = null;
+        _archiveCache.Clear();
+        RefreshBundleServices();
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>The selected pet from the last restore, until the caller has saved it in settings.</summary>
-    public string? PendingKeyWidgetPet => UsesBundleFile && !HasPendingBundle ? PetBundleStorage.ReadSelection(_file!) : null;
+    public string? PendingKeyWidgetPet => UsesBundleFile && !IsWaiting && !HasPendingBundle ? PetBundleStorage.ReadSelection(_file!) : null;
 
     public void AcknowledgeKeyWidgetPet(string id)
     {
@@ -42,19 +118,34 @@ public sealed partial class PetCare
         var (files, selected) = PetBundle.Decode(bytes);
         var (household, active) = PetBundle.Validate(files, selected);
         if (!PetBundle.IsPetId(localSelected)) throw PetBundle.Invalid();
-        PetBundleStorage.Replace(BundleFile, files, BundleHousehold(), selected, PendingKeyWidgetPet ?? localSelected, checkpoint);
+        if (IsWaiting || HasPendingBundle) throw new IOException("The pet save is unavailable.");
+        files[PetBundle.Care] = JsonSerializer.SerializeToUtf8Bytes(household, Json);
+        try
+        {
+            PetBundleStorage.Replace(BundleFile, files, JsonSerializer.SerializeToUtf8Bytes(Household, Json),
+                selected, PendingKeyWidgetPet ?? localSelected, checkpoint);
+        }
+        catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && HasPendingBundle)
+        {
+            WaitForBundle(holdingLiveSave: true);
+            Changed?.Invoke();
+            throw;
+        }
         Household = household;
         (_pet, _untilIdea, _savedAt, _damaged, IsWaiting) = (active, null, default, false, false);
         _watch = new();
         _archiveCache.Clear();
         _refusals.Clear();
-        if (_usesAppServices)
-        {
-            SongMoods.Use(Path.Combine(Path.GetDirectoryName(BundleFile)!, PetBundle.Moods));
-            PetLibrary.Invalidate();
-        }
+        RefreshBundleServices();
         Changed?.Invoke();
         return selected;
+    }
+
+    private void RefreshBundleServices()
+    {
+        if (!_usesAppServices) return;
+        SongMoods.Use(Path.Combine(Path.GetDirectoryName(BundleFile)!, PetBundle.Moods));
+        PetLibrary.Invalidate();
     }
 
     internal static PetHousehold ParseBundleHousehold(string text)
@@ -67,10 +158,15 @@ public sealed partial class PetCare
             && document.RootElement.TryGetProperty(nameof(PetHousehold.Format), out var format)
             && format.ValueKind == JsonValueKind.Number && format.TryGetInt32(out var version) && version > PetHousehold.CurrentFormat)
             throw PetBundle.Newer();
-        CheckBundleValues(document.RootElement);
+        var root = DataFile.Tree(text) as JsonObject ?? throw PetBundle.Invalid();
+        RemoveBundleTrouble(root);
+        text = root.ToJsonString();
+        using var sanitized = JsonDocument.Parse(text);
+        CheckBundleValues(sanitized.RootElement);
         var raw = JsonSerializer.Deserialize<PetHousehold>(text, BundleJson) ?? throw PetBundle.Invalid();
         if (raw.Pets.Values.Any(p => p == null) || raw.Kept?.Count > 1000) throw PetBundle.Invalid();
         var household = Parse(text, out var lost);
+        household.Trouble = null;
         if (lost != 0 || household.Pets.Keys.Any(id => !PetBundle.IsPetId(id))
             || household.Current is { } current && !PetBundle.IsPetId(current)) throw PetBundle.Invalid();
         return household;
