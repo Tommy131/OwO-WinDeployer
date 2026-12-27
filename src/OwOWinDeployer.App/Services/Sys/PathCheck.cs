@@ -45,7 +45,8 @@ public static class PathCheck
 
     public static async Task<T> Within<T>(Func<T> ask, T otherwise)
     {
-        try { return await Task.Run(ask).WaitAsync(Patience); }
+        // Its own thread: on a busy computer the time would run out before the pool has one to spare.
+        try { return await Task.Factory.StartNew(ask, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).WaitAsync(Patience); }
         catch (TimeoutException) { return otherwise; }
     }
 
