@@ -30,7 +30,7 @@ irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bo
 |---|---|---|
 | 日常使用（默认） | 安装中心、备份与恢复、运行进度、系统概览、快速启动、宠物小窝、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公、媒体、游戏 |
 | 系统维护 | 能效管理、系统维护、磁盘清理、进程、启动项、环境变量、系统调优、Hosts、网络与字符串工具 | 实用工具、硬件监控、浏览器 |
-| 开发与运维 | 终端、GNOME 远程桌面、服务配置、FTP、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
+| 开发与运维 | 终端、远程桌面、服务配置、FTP、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
 
 使用场景只决定显示什么，不改变你的系统权限。超出当前场景的页面仍可用 `Ctrl+K` 找到。
 
@@ -43,3 +43,6 @@ irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bo
 设置、日志和报告保存在程序旁的 `data/` 目录；该目录不可写时改用 `%LOCALAPPDATA%\OwOWinDeployer`。升级时保留 `data/` 即可。
 
 下一步：[软件安装中心](Install-Center-zh)
+
+## 触屏
+用手指滑动页面；长按代替右键，没有菜单的按钮会显示说明。改用鼠标后，界面恢复原样。

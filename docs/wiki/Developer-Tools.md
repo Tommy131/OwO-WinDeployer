@@ -29,8 +29,19 @@ Two machines on the same LAN share text and images. One shows a 6-digit PIN, the
 - An invitation expires after 3 minutes and allows 5 tries. Each invitation has a new PIN.
 - Both computers need a version with the same pairing protocol. Versions up to 1.7.0 cannot pair with newer ones: update both.
 
-## GNOME remote desktop
-Saved Ubuntu GNOME RDP connections, with passwords in Windows Credential Manager. The GNOME server does not support drive or USB redirection yet; to hand a USB device to a remote Linux, the page offers a usbipd-win route.
+## Remote desktop
+Saved remote desktop connections. Each one has a type:
+
+| Type | For | Opened with |
+|---|---|---|
+| Ubuntu GNOME | Ubuntu's built-in remote login | Windows Remote Desktop |
+| Windows | Windows with Remote Desktop turned on | Windows Remote Desktop |
+| Other Linux | xrdp, KDE | Windows Remote Desktop |
+| VNC | macOS, Linux with VNC only | TigerVNC or TightVNC; if neither is installed, the page takes you to the installer |
+
+RDP passwords are kept in Windows Credential Manager. For VNC the viewer asks for the password and the app stores none. VNC itself is not encrypted: use it only on a trusted network, a VPN or a tunnel.
+
+The GNOME server does not support drive or USB redirection yet; to hand a USB device to a remote Linux, the page offers a usbipd-win route.
 
 ## Cloudflare DDNS
 Manage DNS records and update an A record when the public IP changes. The API token is stored with DPAPI encryption.

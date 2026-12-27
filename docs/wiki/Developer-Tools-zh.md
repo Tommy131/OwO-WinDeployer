@@ -29,8 +29,19 @@ ConPTY 伪终端，支持 PowerShell / cmd / WSL / ssh / vim，多标签、可�
 - 每次邀请 3 分钟内有效，最多尝试 5 次，每次换新的 PIN。
 - 两台电脑的配对协议须一致。1.7.0 及更早版本无法与更新的版本配对，请两台都升级。
 
-## GNOME 远程桌面
-保存 Ubuntu GNOME 的 RDP 站点，密码存入 Windows 凭据管理器。GNOME 服务端目前不支持硬盘和 USB 重定向；要把 USB 设备交给远程 Linux，页面提供基于 usbipd-win 的做法。
+## 远程桌面
+保存远程桌面连接，每个连接选一种类型：
+
+| 类型 | 适用于 | 用什么打开 |
+|---|---|---|
+| Ubuntu GNOME | Ubuntu 自带的远程登录 | Windows 自带的远程桌面 |
+| Windows | 开启了远程桌面的 Windows | Windows 自带的远程桌面 |
+| 其他 Linux | xrdp、KDE | Windows 自带的远程桌面 |
+| VNC | macOS、只有 VNC 的 Linux | TigerVNC 或 TightVNC，没装时可以从页面去安装 |
+
+RDP 的密码存入 Windows 凭据管理器；VNC 的密码由查看器自己询问，应用不保存。VNC 本身不加密，只在可信的局域网、VPN 或隧道里使用。
+
+GNOME 服务端目前不支持硬盘和 USB 重定向；要把 USB 设备交给远程 Linux，页面提供基于 usbipd-win 的做法。
 
 ## Cloudflare DDNS
 管理 DNS 记录，公网 IP 变化时自动更新 A 记录。API Token 用 DPAPI 加密保存。

@@ -30,7 +30,7 @@ The app asks what you will use it for and gives a short tour. Change it any time
 |---|---|---|
 | Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
-| Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
+| Development & operations | Terminal, Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
 
 A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`.
 
@@ -43,3 +43,6 @@ There are two looks with the same functions: Classic (default) and Clear (glass 
 Settings, logs and reports are kept in `data/` next to the program, or in `%LOCALAPPDATA%\OwOWinDeployer` when that folder is read-only. Keep `data/` when you upgrade.
 
 Next: [Install Center](Install-Center)
+
+## Touch screens
+Swipe to scroll. Press and hold instead of a right click; a button without a menu shows its description. Once you use a mouse again, the interface returns to normal.

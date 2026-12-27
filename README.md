@@ -101,7 +101,7 @@ All milestones are complete:
 ### Network & Developer Tools (System maintenance)
 
 - **Hosts manager**: grouped mappings with notes and switches, automatic backups, and a UAC prompt for each write only
-- **GNOME remote desktop**: saved Ubuntu GNOME RDP connections with drive and USB device sharing (Development & operations)
+- **Remote desktop**: saved connections to Windows, Ubuntu GNOME, xrdp/KDE and VNC, with drive sharing over RDP (Development & operations)
 - **Network tools**: ping, TCP/UDP performance, site checks and a parallel port scanner
 - **String tools**: Base64, URL, JSON, UUID, hash and password generator
 
@@ -973,7 +973,7 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 |---|---|---|
 | Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
-| Development & operations | Terminal, GNOME Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
+| Development & operations | Terminal, Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 
 Pages above your level can still be found with `Ctrl+K`: the app explains what the page does and what can go wrong, then lets you open it once or switch levels. A level only controls what is shown; it does not change what your account may do. Upgrading keeps what you saw before (Developer Mode on becomes Development & operations).
 
