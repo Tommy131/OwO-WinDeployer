@@ -4,6 +4,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public class PanelTests
 {
     private List<string>? _saved;

@@ -8,6 +8,7 @@ using Xunit;
 namespace OwOWinDeployer.App.Tests.Ftp;
 
 /// <summary>Server-to-server copies between two real FTP servers on loopback.</summary>
+[Collection("Language")]
 public sealed class FtpRelayIntegrationTests
 {
     [Theory]

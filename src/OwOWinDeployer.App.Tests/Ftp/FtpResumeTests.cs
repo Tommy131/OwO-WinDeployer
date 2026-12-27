@@ -3,6 +3,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests.Ftp;
 
+[Collection("Language")]
 public sealed class FtpResumeTests
 {
     private const int Size = 3_000_000;
@@ -87,6 +88,7 @@ public sealed class FtpResumeTests
     }
 }
 
+[Collection("Language")]
 public sealed class FtpStatusLineTests
 {
     [Fact]

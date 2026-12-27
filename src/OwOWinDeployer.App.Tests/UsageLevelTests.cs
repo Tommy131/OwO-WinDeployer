@@ -8,6 +8,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public class UsageLevelTests
 {
     [Theory]

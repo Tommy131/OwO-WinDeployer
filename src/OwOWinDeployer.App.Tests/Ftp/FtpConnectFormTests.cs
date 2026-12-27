@@ -5,6 +5,7 @@ using Xunit;
 namespace OwOWinDeployer.App.Tests.Ftp;
 
 /// <summary>What the connection dialog edits: ports, saving, renaming and replacing connections.</summary>
+[Collection("Language")]
 public sealed class FtpConnectFormTests : IDisposable
 {
     private readonly List<FtpClientProfile> _before = FtpClientStore.Load();

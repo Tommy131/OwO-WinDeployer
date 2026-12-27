@@ -5,6 +5,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public sealed class RemoteDesktopTypeTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "owo-remote-" + Guid.NewGuid().ToString("N"));

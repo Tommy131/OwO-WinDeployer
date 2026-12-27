@@ -3,6 +3,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public class StringToolsTests
 {
     [Fact]
