@@ -156,6 +156,13 @@
             </ItemsControl>
           </StackPanel>
 
+          <TextBlock Text="{Binding FollowStatus}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" AutomationProperties.LiveSetting="Polite" />
+          <WrapPanel>
+            <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.choose}"
+                    Command="{Binding ChooseHomeCommand}" Visibility="{Binding CanChooseHome, Converter={StaticResource BoolToVis}}" />
+            <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.recover}"
+                    Command="{Binding RecoverPetCommand}" Visibility="{Binding CanRecoverPet, Converter={StaticResource BoolToVis}}" />
+          </WrapPanel>
           <TextBlock Text="{DynamicResource S.panel.pet}" Style="{StaticResource Section}" />
           <ItemsControl ItemsSource="{Binding PetActions}" Focusable="False">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

@@ -32,6 +32,7 @@ public sealed class PetBondViewModel : ObservableObject
 
     public PetBondViewModel(PetStatus status, PetCare care, DateOnly today)
     {
+        Care = care;
         (Status, _today) = (status, today);
         _record = care.Household.Pets.GetValueOrDefault(status.Design.Id) ?? new PetRecord();
         var isToday = _record.BondDay == today;
@@ -56,6 +57,7 @@ public sealed class PetBondViewModel : ObservableObject
     }
 
     public PetStatus Status { get; }
+    internal PetCare Care { get; }
     public string Title => Localizer.Format("pets.bond.title", Status.Name);
     public string TotalText => Localizer.Format("pets.bond.total", Number(_record.Bond));
     public string Gained { get; }

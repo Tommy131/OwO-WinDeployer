@@ -91,7 +91,7 @@ internal static class PetBundleStorage
     }
 
     internal static void Replace(string careFile, Dictionary<string, byte[]?> incoming, byte[] household,
-        string selected, string localSelected, Action<int>? checkpoint)
+        string selected, string localSelected, Action<int>? checkpoint, PetHome? home = null, bool keepBackup = false)
     {
         var root = Root(careFile);
         var daily = $@"{DailyFolder}\{DailyFile}";
@@ -100,11 +100,12 @@ internal static class PetBundleStorage
             .Select(f => Path.GetRelativePath(root, f)) : Enumerable.Empty<string>();
         var local = SavePaths(root).ToArray();
         var keep = KeepLocalDesigns(root, local, incoming);
-        var paths = local.Concat(incoming.Keys).Append(PetBundle.Selection).Concat(dailyPaths).Append(daily)
+        var metadata = home == null ? new[] { PetBundle.Selection } : new[] { PetBundle.Selection, PetHome.FileName };
+        var paths = local.Concat(incoming.Keys).Concat(metadata).Concat(dailyPaths).Append(daily)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var folder = Target(root, Backups);
         Directory.CreateDirectory(folder);
-        var backup = Path.Combine(folder, $"handoff-{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Guid.NewGuid():N}.zip");
+        var backup = BackupPath(folder, keepBackup ? "kept" : "handoff");
         var journal = Target(root, Journal);
         WriteJournal(root, paths, household, localSelected, journal);
         try
@@ -114,13 +115,14 @@ internal static class PetBundleStorage
             {
                 if (keep.Contains(path)) continue;
                 var content = path == PetBundle.Selection ? Encoding.UTF8.GetBytes(selected)
+                    : path == PetHome.FileName ? System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(home)
                     : path.Equals(daily, StringComparison.OrdinalIgnoreCase) ? incoming[PetBundle.Care]
                     : incoming.GetValueOrDefault(path);
                 Put(root, Target(root, path), content);
                 checkpoint?.Invoke(++written);
             }
             // Publishing the rollback data as a backup commits all the changes together.
-            if (MatchesNewest(folder, journal)) Finish(root);
+            if (!keepBackup && MatchesNewest(folder, journal)) Finish(root);
             else Move(journal, backup);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -216,7 +218,7 @@ internal static class PetBundleStorage
                     var prefix = missing ? Missing : Before;
                     if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal)) continue;
                     var path = entry.FullName[prefix.Length..].Replace('/', '\\');
-                    if (!(PetBundle.IsPath(path) || path == PetBundle.Selection || IsDaily(path))
+                    if (!(PetBundle.IsPath(path) || path is PetBundle.Selection or PetHome.FileName || IsDaily(path))
                         || !plan.TryAdd(path, missing ? null : entry)) throw new InvalidDataException("Invalid pet rollback path.");
                 }
                 if (!plan.ContainsKey(PetBundle.Care)) throw new InvalidDataException("Missing pet rollback save.");
@@ -303,7 +305,46 @@ internal static class PetBundleStorage
         Put(root, Target(root, PetBundle.Selection), null);
     }
 
-    internal static void WriteHome(string root, byte[] content) => Put(root, Target(root, "pet-home.json"), content, "pet-home.tmp");
+    internal static void WriteHome(string root, byte[] content) => Put(root, Target(root, PetHome.FileName), content, "pet-home.tmp");
+
+    private const string FollowStage = "pet-follow.stage", FollowChoice = "pet-follow.choice";
+
+    internal static bool HasFollowState(string root)
+    {
+        try { return Exists(Target(root, PetHome.FileName)) || Exists(Target(root, FollowStage)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    internal static void WriteFollowStage(string root, byte[] content) =>
+        Put(root, Target(root, FollowStage), content, "pet-follow.tmp");
+
+    internal static byte[]? ReadFollowStage(string root) =>
+        Read(Target(root, FollowStage), PetBundle.MaxBytes + 256);
+
+    internal static void ClearFollowStage(string root) => Put(root, Target(root, FollowStage), null);
+
+    internal static void WriteFollowChoice(string root, byte[] content) =>
+        Put(root, Target(root, FollowChoice), content, "pet-choice.tmp");
+
+    internal static byte[]? ReadFollowChoice(string root) => Read(Target(root, FollowChoice), 2048);
+
+    internal static void WriteFollowCare(string file, byte[] content)
+    {
+        var root = Root(file);
+        Put(root, Target(root, PetBundle.Care), content);
+    }
+
+    private static string BackupPath(string folder, string prefix) =>
+        Path.Combine(folder, $"{prefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Guid.NewGuid():N}.zip");
+
+    internal static void KeepFollowConflict(string careFile, byte[] household, string selected, PetHome home)
+    {
+        var root = Root(careFile);
+        var folder = Target(root, Backups);
+        var backup = Target(root, $@"{Backups}\kept-{home.Number}-{home.Ticket:N}.zip");
+        Directory.CreateDirectory(folder);
+        WriteJournal(root, SavePaths(root).ToArray(), household, selected, backup);
+    }
 
     internal static void KeepWaitingEdits(string careFile, string name, byte[] content)
     {
@@ -321,7 +362,7 @@ internal static class PetBundleStorage
             {
                 foreach (var path in paths)
                 {
-                    if (!(PetBundle.IsPath(path) || path == PetBundle.Selection || IsDaily(path))) throw PetBundle.Invalid();
+                    if (!(PetBundle.IsPath(path) || path is PetBundle.Selection or PetHome.FileName || IsDaily(path))) throw PetBundle.Invalid();
                     var target = Target(root, path);
                     var entry = path.Replace('\\', '/');
                     if (Directory.Exists(target)) throw PetBundle.Invalid();
@@ -348,7 +389,7 @@ internal static class PetBundleStorage
         var folder = Target(root, Backups);
         var result = new List<PetBundleBackup>();
         if (!Directory.Exists(folder)) return result;
-        foreach (var file in HandoffBackups(folder))
+        foreach (var file in HandoffBackups(folder).Concat(Directory.EnumerateFiles(folder, "kept-*.zip")))
             try
             {
                 var (files, selected) = ReadBackup(root, file, detailsOnly: true);
@@ -367,7 +408,8 @@ internal static class PetBundleStorage
         var folder = Target(root, Backups);
         var full = Path.GetFullPath(file, Path.GetFullPath(folder));
         if (!string.Equals(Path.GetDirectoryName(full), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase)
-            || !Path.GetFileName(full).StartsWith("handoff-", StringComparison.Ordinal)) throw PetBundle.Invalid();
+            || !(Path.GetFileName(full).StartsWith("handoff-", StringComparison.Ordinal)
+                || Path.GetFileName(full).StartsWith("kept-", StringComparison.Ordinal))) throw PetBundle.Invalid();
         Safe(full);
         if (full.EndsWith(".petbundle", StringComparison.OrdinalIgnoreCase))
             return PetBundle.Decode(Read(full, PetBundle.MaxBytes) ?? throw PetBundle.Invalid());
@@ -386,7 +428,7 @@ internal static class PetBundleStorage
         foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith(Before, StringComparison.Ordinal)))
         {
             var path = entry.FullName[Before.Length..].Replace('/', '\\');
-            if (IsDaily(path) || path is PetBundle.Care or PetBundle.Selection) continue;
+            if (IsDaily(path) || path is PetBundle.Care or PetBundle.Selection or PetHome.FileName) continue;
             if (!PetBundle.IsPath(path)) throw PetBundle.Invalid();
             var design = path.EndsWith(PetLibrary.Extension, StringComparison.OrdinalIgnoreCase);
             byte[] content;

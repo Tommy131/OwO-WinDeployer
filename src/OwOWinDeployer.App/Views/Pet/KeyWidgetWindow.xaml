@@ -44,6 +44,9 @@
         </Border>
       </Grid>
       <pet:DeskPet x:Name="Buddy" HorizontalAlignment="Center" Margin="16,0" />
+      <Border x:Name="FollowChip" Style="{StaticResource Chip}" Visibility="Collapsed" HorizontalAlignment="Center" MaxWidth="240">
+        <TextBlock x:Name="FollowText" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,4">
         <Border x:Name="CapsChip" Style="{StaticResource StateChip}">
           <StackPanel Orientation="Horizontal">

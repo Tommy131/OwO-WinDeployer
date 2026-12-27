@@ -21,6 +21,20 @@ public partial class PetPanelWindow : Window
         InitializeComponent();
         DataContext = _vm = vm;
         vm.Closed += Finish;
+        if (vm.Care is { } care)
+        {
+            var wasHere = care.CanCare;
+            care.HomeChanged += HomeChanged;
+            care.BundleReplaced += Finish;
+            Localizer.CultureChanged += CultureChanged;
+            Closed += (_, _) =>
+            {
+                care.HomeChanged -= HomeChanged; care.BundleReplaced -= Finish;
+                Localizer.CultureChanged -= CultureChanged;
+            };
+            void HomeChanged() { if (wasHere != care.CanCare) Finish(); else vm.UpdateHome(); }
+            void CultureChanged() => Dispatcher.BeginInvoke(vm.UpdateHome);
+        }
         // Not earlier: while the window is being set up, WPF moves it back.
         Loaded += (_, _) => { Place(pointer, ground, dpi); Activate(); Box.Focus(); };
         Deactivated += (_, _) => Finish();

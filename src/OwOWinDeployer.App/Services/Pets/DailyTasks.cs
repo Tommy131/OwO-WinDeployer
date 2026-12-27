@@ -70,7 +70,7 @@ public sealed class DailyTasks : IDisposable
     /// <summary>The key of the line the pet says about a task that was just done.</summary>
     public event Action<string>? Cheered;
 
-    public bool IsActive => _pet() != null && !_care.IsWaiting;
+    public bool IsActive => _pet() != null && !_care.IsWaiting && _care.CanCare;
 
     /// <summary>Today's tasks, chosen or put right on the way; empty without a pet.</summary>
     public IReadOnlyList<(DailyTask Task, bool IsDone)> Today()
@@ -86,7 +86,7 @@ public sealed class DailyTasks : IDisposable
 
     private void Complete(AppEvent what)
     {
-        if (_pet() is not { } pet || _care.IsWaiting) return;
+        if (_pet() is not { } pet || _care.IsWaiting || !_care.CanCare) return;
         var state = State;
         // The set of today stays as it is until the task is marked: what was just set up is no longer possible.
         if (DateOnly.FromDateTime(_now()) > state.Day) Arrange(state);

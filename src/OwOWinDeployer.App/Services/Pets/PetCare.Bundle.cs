@@ -27,7 +27,32 @@ public sealed partial class PetCare
     private DispatcherTimer? _recoveryTimer;
     private bool UsesBundleFile => Path.GetFileName(_file)?.Equals(PetBundle.Care, StringComparison.OrdinalIgnoreCase) == true;
     private bool HasPendingBundle => UsesBundleFile && PetBundleStorage.IsPending(_file!);
+    internal bool BundleRecoveryPending => HasPendingBundle || _waitingForBundle;
     internal string BundleFile => UsesBundleFile ? _file! : throw new InvalidOperationException("A bundle needs a pet-care.json file.");
+
+    public bool CanCare { get; private set; } = true;
+    internal PetFollow? Following { get; set; }
+    internal event Action? HomeChanged;
+    internal event Action? BundleReplaced;
+    internal event Action<PetCrossing>? Crossing;
+    internal void Crossed(PetCrossing direction) => Crossing?.Invoke(direction);
+
+    internal void FollowChanged(bool canCare)
+    {
+        CanCare = canCare;
+        HomeChanged?.Invoke();
+    }
+
+    internal byte[] SaveForFollow(string selected)
+    {
+        var bundle = PetBundle.Pack(this, selected, out var skipped);
+        if (skipped.Count != 0) throw PetBundle.Invalid();
+        PetBundleStorage.WriteFollowCare(BundleFile, JsonSerializer.SerializeToUtf8Bytes(Household, Json));
+        return bundle;
+    }
+
+    internal void KeepFollowConflict(string selected, PetHome home) =>
+        PetBundleStorage.KeepFollowConflict(BundleFile, JsonSerializer.SerializeToUtf8Bytes(Household, Json), selected, home);
 
     internal byte[] BundleHousehold()
     {
@@ -94,6 +119,7 @@ public sealed partial class PetCare
 
         _archiveCache.Clear();
         RefreshBundleServices();
+        BundleReplaced?.Invoke();
         Changed?.Invoke();
         return true;
     }
@@ -112,7 +138,8 @@ public sealed partial class PetCare
         if (PendingKeyWidgetPet == id) PetBundleStorage.ClearSelection(BundleFile);
     }
 
-    internal string ReplaceBundle(byte[] bytes, string localSelected, Action<int>? checkpoint = null)
+    internal string ReplaceBundle(byte[] bytes, string localSelected, Action<int>? checkpoint = null,
+        PetHome? home = null, bool keepBackup = false)
     {
         var (files, selected) = PetBundle.Decode(bytes);
         var (household, active) = PetBundle.Validate(files, selected);
@@ -122,7 +149,7 @@ public sealed partial class PetCare
         try
         {
             PetBundleStorage.Replace(BundleFile, files, JsonSerializer.SerializeToUtf8Bytes(Household, Json),
-                selected, PendingKeyWidgetPet ?? localSelected, checkpoint);
+                selected, PendingKeyWidgetPet ?? localSelected, checkpoint, home, keepBackup);
         }
         catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && HasPendingBundle)
         {
@@ -136,6 +163,7 @@ public sealed partial class PetCare
         _archiveCache.Clear();
         _refusals.Clear();
         RefreshBundleServices();
+        BundleReplaced?.Invoke();
         Changed?.Invoke();
         return selected;
     }

@@ -7,8 +7,13 @@ namespace OwOWinDeployer.App.Services.Pets;
 /// <summary>Who can look after the pet, and the number of the last handoff.</summary>
 public sealed record PetHome
 {
+    internal const string FileName = "pet-home.json";
     public string Owner { get; }
     public long Number { get; }
+    public string? Partner { get; init; }
+    public Guid Ticket { get; init; }
+    public bool Recovered { get; init; }
+    public bool CopyMissing { get; init; }
 
     public PetHome(string owner) : this(owner, 0) { }
 
@@ -35,7 +40,7 @@ public sealed record PetHome
     {
         try
         {
-            using var stream = File.OpenRead(Path.Combine(root, "pet-home.json"));
+            using var stream = File.OpenRead(Path.Combine(root, FileName));
             if (stream.Length > 2048) throw new InvalidDataException("Invalid pet home.");
             return JsonSerializer.Deserialize<PetHome>(stream, PetCare.BundleJson) ?? throw new InvalidDataException("Invalid pet home.");
         }

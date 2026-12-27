@@ -14,6 +14,7 @@ public partial class PetJournalView : UserControl
 {
     private const double LineHeight = 30;
     private PetJournal? _journal;
+    private PetCalendarDialog? _calendar;
     private int _number;
     private FontFamily _handFont = new("Segoe UI");
     private double _handSize = 13.0;
@@ -65,6 +66,7 @@ public partial class PetJournalView : UserControl
 
     private void Open(bool isHere)
     {
+        _calendar?.Close();
         if (_journal != null) { _journal.PropertyChanged -= OnChanged; _journal.Turning -= Remember; }
         Settle();
         _journal = isHere ? (DataContext as PetStatus)?.Journal : null;
@@ -88,10 +90,12 @@ public partial class PetJournalView : UserControl
         var current = _journal.Page?.Day ?? _journal.AvailableDays[^1];
         var culture = CultureInfo.GetCultureInfo(Localizer.Current);
         var marks = _journal.AvailableDays.ToDictionary(d => d, d => new CalendarDayMark(null, d.ToString("M", culture)));
-        var dlg = new PetCalendarDialog(marks, current);
+        var journal = _journal;
+        var dlg = _calendar = new PetCalendarDialog(marks, current);
         if (Window.GetWindow(this) is { } owner) dlg.Owner = owner;
-        if (dlg.ShowDialog() == true && dlg.PickedDay is { } picked)
-            _journal.JumpToDay(picked);
+        if (dlg.ShowDialog() == true && dlg.PickedDay is { } picked && ReferenceEquals(journal, _journal))
+            journal.JumpToDay(picked);
+        _calendar = null;
     }
 
     // ── turning a page ──────────────────────────────────────────────────────
