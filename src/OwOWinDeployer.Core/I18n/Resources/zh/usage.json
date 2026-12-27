@@ -65,7 +65,7 @@
   "usage.gate.stringTools.risk": "只在本机处理；复制出的密码会留在剪贴板。",
   "usage.gate.terminal.use": "在应用里运行 PowerShell、cmd 和 SSH。",
   "usage.gate.terminal.risk": "命令直接作用于系统；不要运行看不懂的命令。",
-  "usage.gate.gnomeRemoteDesktop.use": "保存并连接 Ubuntu GNOME 远程桌面。",
+  "usage.gate.gnomeRemoteDesktop.use": "保存并打开 Windows、Linux 或 macOS 的远程桌面。",
   "usage.gate.gnomeRemoteDesktop.risk": "共享硬盘或 USB 时，远端能读写这些设备。",
   "usage.gate.serviceConfig.use": "查看、启停和配置本机 Web 服务。",
   "usage.gate.serviceConfig.risk": "改错配置会让服务起不来；停服务会中断访问。",

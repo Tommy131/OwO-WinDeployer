@@ -203,6 +203,28 @@ public sealed class GnomeRemoteDesktopTests
         }
     }
 
+    /// <summary>Connections saved before there were types must keep producing exactly this file.</summary>
+    [Fact]
+    public void BuildRdpFile_GnomeFileIsByteForByteUnchanged()
+    {
+        var profile = new GnomeRemoteProfile
+        {
+            Name = "Ubuntu", Host = "ubuntu", Port = 3390, UserName = "alice", PasswordSaved = true, FullScreen = false,
+            DesktopWidth = 1600, DesktopHeight = 900, SharedDrives = ["D:"], ShareDynamicDrives = true,
+            SharedUsbDevices = [@"USB\VID_046D&PID_C52B\5&1&0"],
+        };
+        string[] lines =
+        [
+            "screen mode id:i:1", "use multimon:i:0", "desktopwidth:i:1600", "desktopheight:i:900", "session bpp:i:32",
+            "full address:s:ubuntu:3390", "username:s:alice", "compression:i:1", "redirectclipboard:i:1", "redirectprinters:i:0",
+            "drivestoredirect:s:D:;DynamicDrives", @"usbdevicestoredirect:s:USB\VID_046D&PID_C52B\5&1&0", "audiomode:i:0",
+            "use redirection server name:i:1", "authentication level:i:2", "enablecredsspsupport:i:1",
+            "negotiate security layer:i:1", "prompt for credentials on client:i:0", "gatewayusagemethod:i:4",
+        ];
+
+        Assert.Equal(string.Join("\r\n", lines) + "\r\n", GnomeRemoteDesktop.BuildRdpFile(profile));
+    }
+
     [Fact]
     public void Validate_RequiresUsableProfileFields()
     {

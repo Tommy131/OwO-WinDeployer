@@ -84,6 +84,11 @@ public sealed class MainViewModel : LocalizedObject
         Install.UpdateRequested += OnUpdateRequested;
         Install.UpdateAllRequested += OnUpdateAllRequested;
         Install.DetailRequested += OnDetailRequested;
+        GnomeRemoteDesktop.OpenVncInstall = () =>
+        {
+            if (Install.Groups.SelectMany(g => g.Items).FirstOrDefault(a => a.Id == "tigervnc") is { } app) OnDetailRequested(app);
+            else NavigateTo(Install);
+        };
         Install.LaunchRequested += item => _ = RunQuickOpAsync(item.Model, "launch");
         Install.StopRequested += item => _ = ConfirmRiskAndRun(item.Model, "stop");
         Install.InstallCardRequested += item => _ = QuickInstallAsync(item.Model);
@@ -464,6 +469,7 @@ public sealed class MainViewModel : LocalizedObject
     internal static string PageSearchKeywords(string? pageKey) => pageKey switch
     {
         "nav.installCenter" => "安装 卸载 软件 应用 商店 浏览器 install uninstall apps software installieren deinstallieren Programme Software entfernen",
+        "nav.gnomeRemoteDesktop" => "远程桌面 远程连接 rdp vnc mstsc ubuntu gnome windows linux xrdp kde macos remote desktop Remotedesktop Fernzugriff",
         "nav.startup" => "开机启动 自启动 启动项 startup autostart boot Autostart Systemstart hochfahren Windows-Start",
         "nav.diskClean" => "清理 垃圾 缓存 空间 cleanup clean cache disk space aufräumen löschen Speicherplatz Festplatte voll Müll Zwischenspeicher",
         "nav.processes" => "进程 任务管理器 结束进程 process task manager kill Prozess Aufgabenmanager Task-Manager beenden abschießen",

@@ -7,24 +7,32 @@ using OwOWinDeployer.App.Services.Infra;
 
 namespace OwOWinDeployer.App.Services.Net;
 
-/// <summary>Generates and launches GNOME-compatible RDP profiles through FreeRDP or mstsc.</summary>
+/// <summary>Generates and launches RDP profiles through mstsc or FreeRDP. VNC is in <see cref="VncClient"/>.</summary>
 public static class GnomeRemoteDesktop
 {
-    public static string Validate(GnomeRemoteProfile profile)
+    public static string Validate(GnomeRemoteProfile profile) => Errors(profile).FirstOrDefault() ?? "";
+
+    /// <summary>The fields that are wrong, in the order of the page. An unknown type is only asked for what every type has.</summary>
+    public static IEnumerable<string> Errors(GnomeRemoteProfile profile)
     {
-        if (string.IsNullOrWhiteSpace(profile.Name)) return "name";
-        if (!TryNormalizeHost(profile.Host, out _)) return "host";
-        if (profile.Port is < 1 or > 65535) return "port";
-        if (string.IsNullOrWhiteSpace(profile.UserName)) return "user";
-        if (profile.DesktopWidth is < 640 or > 7680) return "width";
-        if (profile.DesktopHeight is < 480 or > 4320) return "height";
-        return "";
+        if (string.IsNullOrWhiteSpace(profile.Name)) yield return "name";
+        if (!IsHost(profile.Host, profile.Type)) yield return "host";
+        if (profile.Port is < 1 or > 65535) yield return "port";
+        if (!RemoteType.IsRdp(profile.Type)) yield break;
+        if (string.IsNullOrWhiteSpace(profile.UserName)) yield return "user";
+        if (profile.DesktopWidth is < 640 or > 7680) yield return "width";
+        if (profile.DesktopHeight is < 480 or > 4320) yield return "height";
     }
+
+    /// <summary>A VNC host is a command line argument, where a leading "-" or a "=" would make it an option.</summary>
+    internal static bool IsHost(string value, string type)
+        => TryNormalizeHost(value, out var host) && !host.StartsWith('-') &&
+           (type != RemoteType.Vnc || host.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ':' or '%'));
 
     /// <summary>Build the plain-text .rdp payload. It contains no password or secret material.</summary>
     public static string BuildRdpFile(GnomeRemoteProfile profile)
     {
-        if (Validate(profile) != "") throw new ArgumentException("Invalid GNOME RDP profile.", nameof(profile));
+        if (!RemoteType.IsRdp(profile.Type) || Validate(profile) != "") throw new ArgumentException("Invalid RDP profile.", nameof(profile));
         var host = NormalizeHost(profile.Host);
         var endpointHost = FormatEndpointHost(host);
         var sb = new StringBuilder();
@@ -43,9 +51,10 @@ public static class GnomeRemoteDesktop
         // GNOME system remote-login hands the session over to GDM through an RDP
         // server-redirection PDU. mstsc must reconnect using the redirected server
         // name; without this flag GNOME cannot present the multi-user login screen.
-        sb.AppendLine("use redirection server name:i:1");
+        if (profile.Type == RemoteType.Gnome) sb.AppendLine("use redirection server name:i:1");
         // Current GNOME Remote Desktop uses NLA/CredSSP for credential authentication. Disabling it
-        // makes mstsc show 0xB09 even though the endpoint is reachable.
+        // makes mstsc show 0xB09 even though the endpoint is reachable. Windows asks for NLA as well;
+        // xrdp and KDE with system passwords offer TLS only, which "negotiate" falls back to.
         sb.AppendLine("authentication level:i:2");
         sb.AppendLine("enablecredsspsupport:i:1");
         sb.AppendLine("negotiate security layer:i:1");
@@ -62,7 +71,7 @@ public static class GnomeRemoteDesktop
         foreach (var letter in NormalizeDrives(profile.SharedDrives))
             args.Add($"/drive:{letter.TrimEnd(':')},{letter}\\");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var id in NormalizeUsbIds(profile.SharedUsbDevices))
+        foreach (var id in NormalizeUsbIds(SharedUsb(profile)))
         {
             var vidPid = LocalResourceCatalog.UsbVidPid(id);
             if (vidPid.Length == 0 || !seen.Add(vidPid)) continue;
@@ -76,10 +85,14 @@ public static class GnomeRemoteDesktop
         var drives = new List<string>(NormalizeDrives(profile.SharedDrives));
         if (profile.ShareDynamicDrives) drives.Add("DynamicDrives");
         if (drives.Count > 0) sb.AppendLine("drivestoredirect:s:" + string.Join(";", drives));
-        var usb = NormalizeUsbIds(profile.SharedUsbDevices);
+        var usb = NormalizeUsbIds(SharedUsb(profile));
         // mstsc redirects these through RemoteFX USB. The client policy must allow it; the page explains that.
         if (usb.Count > 0) sb.AppendLine("usbdevicestoredirect:s:" + string.Join(";", usb));
     }
+
+    // Neither xrdp nor KDE takes redirected USB devices; a list left from another type is not sent.
+    private static IEnumerable<string>? SharedUsb(GnomeRemoteProfile profile)
+        => profile.Type == RemoteType.Linux ? null : profile.SharedUsbDevices;
 
     private static List<string> NormalizeDrives(IEnumerable<string>? drives)
     {
@@ -140,7 +153,7 @@ public static class GnomeRemoteDesktop
     public static string Launch(GnomeRemoteProfile profile, string password, bool savePassword)
     {
         var error = Validate(profile);
-        if (error != "") throw new ArgumentException("Invalid GNOME RDP profile: " + error, nameof(profile));
+        if (error != "") throw new ArgumentException("Invalid RDP profile: " + error, nameof(profile));
         var host = NormalizeHost(profile.Host);
         if (savePassword && password.Length > 0)
         {

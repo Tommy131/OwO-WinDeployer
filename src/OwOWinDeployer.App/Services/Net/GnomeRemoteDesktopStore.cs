@@ -4,7 +4,7 @@ using OwOWinDeployer.App.Services.Infra;
 
 namespace OwOWinDeployer.App.Services.Net;
 
-/// <summary>Persists GNOME RDP connection metadata. Passwords are intentionally not part of this file.</summary>
+/// <summary>Persists remote desktop connections. Passwords are intentionally not part of this file.</summary>
 public static class GnomeRemoteDesktopStore
 {
     private static readonly string FilePathValue = Path.Combine(AppPaths.DataRoot, "gnome-remote-desktop.json");
@@ -14,12 +14,19 @@ public static class GnomeRemoteDesktopStore
 
     public static List<GnomeRemoteProfile> Load()
     {
-        return DataFile.Read<GnomeRemoteProfileConfig>(FilePathValue, Options)?.Profiles ?? new();
+        return Read(FilePathValue).Profiles ?? new();
     }
 
-    public static void Save(IEnumerable<GnomeRemoteProfile> profiles)
+    public static void Save(IEnumerable<GnomeRemoteProfile> profiles) => Save(FilePathValue, profiles);
+
+    internal static GnomeRemoteProfileConfig Read(string file)
+        => DataFile.Read<GnomeRemoteProfileConfig>(file, Options) ?? new();
+
+    internal static void Save(string file, IEnumerable<GnomeRemoteProfile> profiles)
     {
-        var config = new GnomeRemoteProfileConfig { Profiles = profiles.ToList() };
-        DataFile.Write(FilePathValue, config, Options);
+        // Read again for what a newer version keeps beside the list.
+        var config = Read(file);
+        config.Profiles = profiles.ToList();
+        DataFile.Write(file, config, Options);
     }
 }

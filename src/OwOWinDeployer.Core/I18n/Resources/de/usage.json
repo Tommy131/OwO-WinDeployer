@@ -65,7 +65,7 @@
   "usage.gate.stringTools.risk": "Alles bleibt auf diesem PC; ein kopiertes Passwort bleibt in der Zwischenablage.",
   "usage.gate.terminal.use": "PowerShell, cmd und SSH in der App ausführen.",
   "usage.gate.terminal.risk": "Befehle wirken direkt auf das System; nichts Unverstandenes ausführen.",
-  "usage.gate.gnomeRemoteDesktop.use": "Ubuntu-GNOME-Remotedesktop speichern und öffnen.",
+  "usage.gate.gnomeRemoteDesktop.use": "Remotedesktops von Windows-, Linux- und macOS-Computern speichern und öffnen.",
   "usage.gate.gnomeRemoteDesktop.risk": "Freigegebene Laufwerke oder USB-Geräte kann die Gegenseite lesen und beschreiben.",
   "usage.gate.serviceConfig.use": "Lokale Webserver ansehen, steuern und konfigurieren.",
   "usage.gate.serviceConfig.risk": "Fehlkonfiguration verhindert den Start; Stoppen unterbricht den Zugriff.",

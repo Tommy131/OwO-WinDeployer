@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using OwOWinDeployer.App.Services.Net;
 using OwOWinDeployer.Core.I18n;
 
@@ -13,6 +14,8 @@ public sealed class GnomeRemoteProfileRowViewModel : ObservableObject
     public string Name => Profile.Name;
     public string Endpoint => $"{Profile.Host}:{Profile.Port}";
     public string UserName => Profile.UserName;
+    public string TypeText => RemoteType.All.Contains(Profile.Type)
+        ? Localizer.T("gnomerdp.type." + Profile.Type) : Localizer.Format("gnomerdp.type.unknown", Profile.Type);
     public string PasswordStatus => Profile.PasswordSaved
         ? Localizer.T("gnomerdp.password.saved") : Localizer.T("gnomerdp.password.prompt");
 }
@@ -57,7 +60,24 @@ public sealed class ShareableUsbRow : ObservableObject
     public bool IsChecked { get => _checked; set => Set(ref _checked, value); }
 }
 
-/// <summary>Saved Ubuntu GNOME RDP sites. The page owns metadata; the selected RDP client owns the session.</summary>
+public sealed class RemoteTypeOption(string key) : ObservableObject
+{
+    public string Key { get; } = key;
+    public string Label => Localizer.T("gnomerdp.type." + Key);
+    public override string ToString() => Label;
+}
+
+public enum UnsavedChoice { Save, Discard, Cancel }
+
+/// <summary>The Windows credential store, as far as this page uses it.</summary>
+internal sealed record RemoteCredentials(Func<string, int, bool> Has, Action<string, int, string, string> Write,
+    Action<string, int> Delete, Action<string, int, string> Migrate)
+{
+    public static readonly RemoteCredentials Windows = new(WindowsCredentialStore.HasGeneric, WindowsCredentialStore.Write,
+        WindowsCredentialStore.Delete, (host, port, user) => WindowsCredentialStore.MigrateLegacy(host, port, user));
+}
+
+/// <summary>Saved remote desktops. The page owns metadata; the RDP or VNC client owns the session.</summary>
 public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
 {
     public ObservableCollection<GnomeRemoteProfileRowViewModel> Profiles { get; } = new();
@@ -72,33 +92,89 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     public RelayCommand RefreshDevicesCommand { get; }
     public RelayCommand EnableUsbRedirectionCommand { get; }
     public UsbIpGuideViewModel UsbIp { get; } = new();
+    public IReadOnlyList<RemoteTypeOption> Types { get; } = RemoteType.All.Select(t => new RemoteTypeOption(t)).ToList();
+    public RelayCommand InstallVncCommand { get; }
+    /// <summary>Shows the VNC viewer in the install centre.</summary>
+    public Action? OpenVncInstall { get; set; }
     public event Action? PasswordCleared;
+    public event Action? FieldsRejected;
+
+    private readonly string _file;
+    private readonly RemoteCredentials _credentials;
+    private readonly Func<string?> _findVnc;
+    internal Func<UnsavedChoice> AskUnsaved { get; set; }
+    // A dialog cannot be opened while the list is still in the middle of changing its selection.
+    internal Action<Action> Later { get; set; } = action => Dispatcher.CurrentDispatcher.BeginInvoke(action);
+    private string _baseline = "";
 
     private GnomeRemoteProfileRowViewModel? _selectedProfile;
     public GnomeRemoteProfileRowViewModel? SelectedProfile
     {
         get => _selectedProfile;
-        set { if (Set(ref _selectedProfile, value)) { if (value != null) Apply(value.Profile); Requery(); } }
+        set
+        {
+            // The list reports null while a saved row is being replaced.
+            if (value == null || ReferenceEquals(value, _selectedProfile)) return;
+            if (!IsDirty) { Select(value); return; }
+            Later(() =>
+            {
+                if (MayLeave()) Select(value);
+                else OnPropertyChanged(nameof(SelectedProfile));   // the highlight goes back
+            });
+        }
     }
 
+    private string _type = RemoteType.Gnome;
+    public string Type
+    {
+        get => _type;
+        set
+        {
+            var previous = _type;
+            if (string.IsNullOrEmpty(value) || !Set(ref _type, value)) return;
+            PortText = RemoteType.FollowPort(PortText, previous, value);
+            VncMissing = false;
+            ClearErrors();
+            TypeChanged();
+        }
+    }
+    public bool IsGnome => Type == RemoteType.Gnome;
+    public bool IsRdp => RemoteType.IsRdp(Type);
+    public bool IsVnc => Type == RemoteType.Vnc;
+    public bool ShowUsbRedirection => Type is RemoteType.Gnome or RemoteType.Windows;
+    public bool ShowUsbIp => Type is RemoteType.Gnome or RemoteType.Linux;
+    public string TypeNote => Localizer.T("gnomerdp.typeNote." + (RemoteType.All.Contains(Type) ? Type : "unknown"));
+    public string DrivesHint => Localizer.T(IsGnome ? "gnomerdp.resources.hint" : "gnomerdp.resources.hint.other");
+
     private string _name = "";
-    public string Name { get => _name; set => Set(ref _name, value); }
+    public string Name { get => _name; set { if (Set(ref _name, value)) ClearError("name"); } }
     private string _host = "";
-    public string Host { get => _host; set => Set(ref _host, value); }
-    private int _port = 3389;
-    public int Port { get => _port; set => Set(ref _port, value); }
+    public string Host { get => _host; set { if (Set(ref _host, value)) ClearError("host"); } }
+    private string _portText = "3389";
+    public string PortText { get => _portText; set { if (Set(ref _portText, value)) ClearError("port"); } }
     private string _userName = "";
-    public string UserName { get => _userName; set => Set(ref _userName, value); }
+    public string UserName { get => _userName; set { if (Set(ref _userName, value)) ClearError("user"); } }
     private string _password = "";
     public string Password { get => _password; set => Set(ref _password, value); }
     private bool _savePassword = true;
     public bool SavePassword { get => _savePassword; set => Set(ref _savePassword, value); }
     private bool _fullScreen = true;
     public bool FullScreen { get => _fullScreen; set => Set(ref _fullScreen, value); }
-    private int _desktopWidth = 1920;
-    public int DesktopWidth { get => _desktopWidth; set => Set(ref _desktopWidth, value); }
-    private int _desktopHeight = 1080;
-    public int DesktopHeight { get => _desktopHeight; set => Set(ref _desktopHeight, value); }
+    private string _widthText = "1920";
+    public string WidthText { get => _widthText; set { if (Set(ref _widthText, value)) ClearError("width"); } }
+    private string _heightText = "1080";
+    public string HeightText { get => _heightText; set { if (Set(ref _heightText, value)) ClearError("height"); } }
+
+    private readonly HashSet<string> _errors = new();
+    private string ErrorText(string field) => _errors.Contains(field) ? Localizer.T("gnomerdp.err." + field) : "";
+    public string NameError => ErrorText("name");
+    public string HostError => ErrorText("host");
+    public string PortError => ErrorText("port");
+    public string UserError => ErrorText("user");
+    public string SizeError => ErrorText(_errors.Contains("width") ? "width" : "height");
+
+    private bool _vncMissing;
+    public bool VncMissing { get => _vncMissing; private set => Set(ref _vncMissing, value); }
     private bool _shareDynamicDrives;
     public bool ShareDynamicDrives { get => _shareDynamicDrives; set => Set(ref _shareDynamicDrives, value); }
     private bool _hasDrives;
@@ -126,13 +202,20 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private bool _busy;
     public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) Requery(); } }
 
-    public GnomeRemoteDesktopViewModel()
+    public GnomeRemoteDesktopViewModel() : this(GnomeRemoteDesktopStore.FilePath, RemoteCredentials.Windows, VncClient.Find) { }
+
+    internal GnomeRemoteDesktopViewModel(string file, RemoteCredentials credentials, Func<string?> findVnc)
     {
-        NewCommand = new RelayCommand(_ => NewProfile());
+        _file = file;
+        _credentials = credentials;
+        _findVnc = findVnc;
+        AskUnsaved = AskWithDialog;
+        NewCommand = new RelayCommand(_ => { if (MayLeave()) NewProfile(); });
+        InstallVncCommand = new RelayCommand(_ => OpenVncInstall?.Invoke());
         SaveCommand = new RelayCommand(_ => SaveCurrent(), _ => !IsBusy);
         DeleteCommand = new RelayCommand(_ => DeleteCurrent(), _ => SelectedProfile != null && !IsBusy);
         TestCommand = new RelayCommand(_ => _ = TestAsync(), _ => !IsBusy);
-        ConnectCommand = new RelayCommand(_ => Connect(), _ => !IsBusy);
+        ConnectCommand = new RelayCommand(_ => Connect(), _ => !IsBusy && RemoteType.All.Contains(Type));
         OpenDataCommand = new RelayCommand(_ => OpenDataFolder());
         RefreshDevicesCommand = new RelayCommand(_ => RefreshDevices(), _ => !IsBusy);
         EnableUsbRedirectionCommand = new RelayCommand(_ => _ = EnableUsbRedirectionAsync(), _ => !IsBusy && !UsbRedirectionReady);
@@ -146,6 +229,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         foreach (var row in Profiles) row.RaiseAllPropertiesChanged();
         foreach (var row in Drives) row.RaiseAllPropertiesChanged();
         foreach (var row in UsbDevices) row.RaiseAllPropertiesChanged();
+        foreach (var option in Types) option.RaiseAllPropertiesChanged();
         OnPropertyChanged(nameof(UsbPolicyNote));
     }
 
@@ -161,47 +245,105 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
 
     private void LoadProfiles()
     {
-        foreach (var profile in GnomeRemoteDesktopStore.Load().Where(IsSane)) AddRow(profile);
-        if (Profiles.Count > 0) SelectedProfile = Profiles[0];
+        foreach (var profile in GnomeRemoteDesktopStore.Read(_file).Profiles.Where(IsSane)) AddRow(profile);
+        if (Profiles.Count > 0) Select(Profiles[0]);
         else NewProfile();
     }
 
     private void AddRow(GnomeRemoteProfile profile) => Profiles.Add(new GnomeRemoteProfileRowViewModel(profile));
 
+    private void Select(GnomeRemoteProfileRowViewModel row)
+    {
+        _selectedProfile = row;
+        OnPropertyChanged(nameof(SelectedProfile));
+        Apply(row.Profile);
+        Requery();
+    }
+
     private void NewProfile()
     {
         _selectedProfile = null;
         OnPropertyChanged(nameof(SelectedProfile));
-        Name = ""; Host = ""; Port = 3389; UserName = ""; Password = ""; SavePassword = true;
-        FullScreen = true; DesktopWidth = 1920; DesktopHeight = 1080;
-        ReplaceDeviceSelection([], [], dynamicDrives: false);
-        PasswordCleared?.Invoke();
+        Fill(new GnomeRemoteProfile(), savePassword: true);
         Hint(() => Localizer.T("gnomerdp.note.new"));
         Requery();
     }
 
     private void Apply(GnomeRemoteProfile profile)
     {
-        Name = profile.Name; Host = profile.Host; Port = profile.Port; UserName = profile.UserName;
-        Password = ""; SavePassword = profile.PasswordSaved; FullScreen = profile.FullScreen;
-        DesktopWidth = profile.DesktopWidth; DesktopHeight = profile.DesktopHeight;
-        ReplaceDeviceSelection(profile.SharedDrives, profile.SharedUsbDevices, profile.ShareDynamicDrives);
-        PasswordCleared?.Invoke();
+        Fill(profile, profile.PasswordSaved);
         var loaded = profile.Name;
         Hint(() => Localizer.Format("gnomerdp.note.loaded", loaded));
     }
 
-    private GnomeRemoteProfile? BuildProfile()
+    private void Fill(GnomeRemoteProfile profile, bool savePassword)
+    {
+        // The stored port is shown as it is, so the type is set without moving the port preset.
+        _type = profile.Type;
+        TypeChanged();
+        Name = profile.Name; Host = profile.Host; PortText = profile.Port.ToString(); UserName = profile.UserName;
+        Password = ""; SavePassword = savePassword; FullScreen = profile.FullScreen;
+        WidthText = profile.DesktopWidth.ToString(); HeightText = profile.DesktopHeight.ToString();
+        ReplaceDeviceSelection(profile.SharedDrives, profile.SharedUsbDevices, profile.ShareDynamicDrives);
+        VncMissing = false;
+        ClearErrors();
+        PasswordCleared?.Invoke();
+        _baseline = Snapshot();
+    }
+
+    private void TypeChanged()
+    {
+        foreach (var name in new[] { nameof(Type), nameof(IsGnome), nameof(IsRdp), nameof(IsVnc), nameof(ShowUsbRedirection),
+                     nameof(ShowUsbIp), nameof(TypeNote), nameof(DrivesHint) })
+            OnPropertyChanged(name);
+        Requery();
+    }
+
+    internal bool IsDirty => Snapshot() != _baseline;
+
+    private string Snapshot()
+    {
+        SyncDeviceSelectionFromUi();
+        static string Set(IEnumerable<string> values) => string.Join(";", values.Select(v => v.ToUpperInvariant()).Distinct().Order());
+        return string.Join("\n", Type, Name, Host, PortText, UserName, Password, SavePassword, FullScreen, WidthText, HeightText,
+            ShareDynamicDrives, Set(_savedDrives), Set(_savedUsb));
+    }
+
+    /// <summary>Whether the form may be replaced: unsaved changes are saved or given up first, as the user says.</summary>
+    internal bool MayLeave() => !IsDirty || AskUnsaved() switch
+    {
+        UnsavedChoice.Save => SaveCurrent(),
+        UnsavedChoice.Discard => true,
+        _ => false,
+    };
+
+    private static UnsavedChoice AskWithDialog() => Dialogs.Choose(Localizer.T("gnomerdp.unsaved.body"), Localizer.T("gnomerdp.unsaved.title"),
+        MessageBoxImage.Question,
+        new DialogChoice(Localizer.T("common.save"), IsDefault: true),
+        new DialogChoice(Localizer.T("gnomerdp.unsaved.discard")),
+        new DialogChoice(Localizer.T("common.cancel"), IsCancel: true)) switch
+    {
+        0 => UnsavedChoice.Save,
+        1 => UnsavedChoice.Discard,
+        _ => UnsavedChoice.Cancel,
+    };
+
+    private GnomeRemoteProfile BuildProfile()
     {
         var profile = SelectedProfile?.Profile.Clone() ?? new GnomeRemoteProfile();
+        profile.Type = Type;
         profile.Name = Name.Trim();
         profile.Host = Host.Trim();
-        profile.Port = Port;
+        profile.Port = Number(PortText);
         profile.UserName = UserName.Trim();
-        profile.PasswordSaved = SavePassword && (Password.Length > 0 || profile.PasswordSaved);
+        if (IsRdp) profile.PasswordSaved = SavePassword && (Password.Length > 0 || profile.PasswordSaved);
         profile.FullScreen = FullScreen;
-        profile.DesktopWidth = DesktopWidth;
-        profile.DesktopHeight = DesktopHeight;
+        // A type without a resolution keeps what was saved, whatever is left in the hidden boxes.
+        if (IsRdp)
+        {
+            profile.DesktopWidth = Number(WidthText);
+            profile.DesktopHeight = Number(HeightText);
+        }
         SyncDeviceSelectionFromUi();
         profile.ShareDynamicDrives = ShareDynamicDrives;
         profile.SharedDrives = _savedDrives.ToList();
@@ -209,55 +351,100 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         return profile;
     }
 
-    private void SaveCurrent()
+    private static int Number(string text) => int.TryParse(text.Trim(), out var n) ? n : 0;
+
+    /// <summary>The profile of the form, or null with the wrong fields marked.</summary>
+    private GnomeRemoteProfile? Checked()
     {
         var profile = BuildProfile();
-        if (profile == null) return;
-        var error = GnomeRemoteDesktop.Validate(profile);
-        if (error != "") { Note = Localizer.Format("gnomerdp.invalid", Localizer.T("gnomerdp.field." + error)); return; }
+        return Mark(GnomeRemoteDesktop.Errors(profile)) ? null : profile;
+    }
+
+    private bool Mark(IEnumerable<string> fields)
+    {
+        _errors.Clear();
+        _errors.UnionWith(fields);
+        RaiseErrors();
+        if (_errors.Count == 0) return false;
+        Note = Localizer.T("gnomerdp.invalid");
+        FieldsRejected?.Invoke();
+        return true;
+    }
+
+    private void ClearErrors() { _errors.Clear(); RaiseErrors(); }
+    private void ClearError(string field) { if (_errors.Remove(field)) RaiseErrors(); }
+
+    private void RaiseErrors()
+    {
+        foreach (var name in new[] { nameof(NameError), nameof(HostError), nameof(PortError), nameof(UserError), nameof(SizeError) })
+            OnPropertyChanged(name);
+    }
+
+    internal bool SaveCurrent()
+    {
+        if (Checked() is not { } profile) return false;
         try
         {
-            RemovePreviousCredential(profile);
-            if (SavePassword && Password.Length > 0)
-                WindowsCredentialStore.Write(profile.Host, profile.Port, profile.UserName, Password);
-            else if (SavePassword && !WindowsCredentialStore.HasGeneric(profile.Host, profile.Port))
-                WindowsCredentialStore.MigrateLegacy(profile.Host, profile.Port, profile.UserName);
-            else if (!SavePassword)
-                WindowsCredentialStore.Delete(profile.Host, profile.Port);
-            profile.PasswordSaved = SavePassword && WindowsCredentialStore.HasGeneric(profile.Host, profile.Port);
+            if (RemoteType.IsRdp(profile.Type))
+            {
+                RemovePreviousCredential(profile);
+                if (SavePassword && Password.Length > 0)
+                    _credentials.Write(profile.Host, profile.Port, profile.UserName, Password);
+                else if (SavePassword && !_credentials.Has(profile.Host, profile.Port))
+                    _credentials.Migrate(profile.Host, profile.Port, profile.UserName);
+                else if (!SavePassword)
+                    _credentials.Delete(profile.Host, profile.Port);
+                profile.PasswordSaved = SavePassword && _credentials.Has(profile.Host, profile.Port);
+            }
+            else if (profile.Type == RemoteType.Vnc) ForgetRdpPassword(profile);
             Upsert(profile);
             Note = Localizer.Format("gnomerdp.note.saved", profile.Name);
+            return true;
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
+        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); return false; }
     }
 
     private void Connect()
     {
-        var profile = BuildProfile();
-        if (profile == null) return;
-        var error = GnomeRemoteDesktop.Validate(profile);
-        if (error != "") { Note = Localizer.Format("gnomerdp.invalid", Localizer.T("gnomerdp.field." + error)); return; }
+        if (Checked() is not { } profile) return;
         try
         {
+            if (profile.Type == RemoteType.Vnc) { ConnectVnc(profile); return; }
             RemovePreviousCredential(profile);
             var path = GnomeRemoteDesktop.Launch(profile, Password, SavePassword);
             Upsert(profile);
             Note = Localizer.Format("gnomerdp.note.launched", path);
             var drives = profile.ShareDynamicDrives ? $"{profile.SharedDrives.Count}+" : profile.SharedDrives.Count.ToString();
-            AuditLog.Action($"GNOME RDP 连接启动：{profile.Name} · {profile.Host}:{profile.Port} · 共享硬盘 {drives} · USB {profile.SharedUsbDevices.Count}");
+            AuditLog.Action($"远程桌面连接启动（{profile.Type}）：{profile.Name} · {profile.Host}:{profile.Port} · 共享硬盘 {drives} · USB {profile.SharedUsbDevices.Count}");
         }
         catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
     }
 
+    private void ConnectVnc(GnomeRemoteProfile profile)
+    {
+        var viewer = _findVnc();
+        VncMissing = viewer == null;
+        if (viewer == null) { Note = Localizer.T("gnomerdp.vnc.missing"); return; }
+        ForgetRdpPassword(profile);
+        using (System.Diagnostics.Process.Start(VncClient.StartInfo(viewer, profile))) { }
+        Upsert(profile);
+        Note = Localizer.Format("gnomerdp.note.vnc", profile.Name);
+        AuditLog.Action($"VNC 连接启动：{profile.Name} · {profile.Host}:{profile.Port}");
+    }
+
     private async Task TestAsync()
     {
-        if (string.IsNullOrWhiteSpace(Host) || Port is < 1 or > 65535)
-        { Note = Localizer.T("gnomerdp.invalidHost"); return; }
+        var port = Number(PortText);
+        var wrong = new List<string>();
+        if (!GnomeRemoteDesktop.IsHost(Host, Type)) wrong.Add("host");
+        if (port is < 1 or > 65535) wrong.Add("port");
+        if (Mark(wrong)) return;
+        var host = Host;
         IsBusy = true; Note = Localizer.T("gnomerdp.note.testing");
         try
         {
-            var result = await GnomeRemoteDesktop.TestAsync(Host, Port);
-            Note = result.Ok ? Localizer.Format("gnomerdp.note.testOk", Host, Port)
+            var result = await GnomeRemoteDesktop.TestAsync(host, port);
+            Note = result.Ok ? Localizer.Format("gnomerdp.note.testOk", host, port)
                 : Localizer.Format("gnomerdp.note.testFail", result.Message);
         }
         finally { IsBusy = false; }
@@ -266,11 +453,14 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private void DeleteCurrent()
     {
         if (SelectedProfile is not { } row) return;
-        if (!Dialogs.ConfirmDanger(Localizer.Format("gnomerdp.delete.confirm", row.Name), Localizer.T("gnomerdp.delete.title"), Localizer.T("common.delete"))) return;
         var profile = row.Profile;
-        WindowsCredentialStore.Delete(profile.Host, profile.Port);
+        var rdp = RemoteType.IsRdp(profile.Type);
+        if (!Dialogs.ConfirmDanger(Localizer.Format(rdp ? "gnomerdp.delete.confirm" : "gnomerdp.delete.confirm.plain", row.Name),
+                Localizer.T("gnomerdp.delete.title"), Localizer.T("common.delete"))) return;
+        // A VNC connection to the same host must not take the password of an RDP one with it.
+        if (rdp) _credentials.Delete(profile.Host, profile.Port);
         Profiles.Remove(row);
-        GnomeRemoteDesktopStore.Save(Profiles.Select(x => x.Profile));
+        GnomeRemoteDesktopStore.Save(_file, Profiles.Select(x => x.Profile));
         NewProfile();
         Note = Localizer.Format("gnomerdp.note.deleted", profile.Name);
     }
@@ -286,7 +476,8 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         }
         _selectedProfile = Profiles.First(x => ReferenceEquals(x.Profile, profile));
         OnPropertyChanged(nameof(SelectedProfile));
-        GnomeRemoteDesktopStore.Save(Profiles.Select(x => x.Profile));
+        GnomeRemoteDesktopStore.Save(_file, Profiles.Select(x => x.Profile));
+        _baseline = Snapshot();
         Requery();
     }
 
@@ -303,11 +494,18 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private void RemovePreviousCredential(GnomeRemoteProfile profile)
     {
         var previous = SelectedProfile?.Profile;
-        if (previous == null || previous.Host.Equals(profile.Host, StringComparison.OrdinalIgnoreCase) &&
+        if (previous == null || !RemoteType.IsRdp(previous.Type) || previous.Host.Equals(profile.Host, StringComparison.OrdinalIgnoreCase) &&
             previous.Port == profile.Port && previous.UserName.Equals(profile.UserName, StringComparison.Ordinal))
             return;
-        WindowsCredentialStore.Delete(previous.Host, previous.Port);
+        _credentials.Delete(previous.Host, previous.Port);
         if (Password.Length == 0) profile.PasswordSaved = false;
+    }
+
+    private void ForgetRdpPassword(GnomeRemoteProfile profile)
+    {
+        if (SelectedProfile?.Profile is { PasswordSaved: true } previous && RemoteType.IsRdp(previous.Type))
+            _credentials.Delete(previous.Host, previous.Port);
+        profile.PasswordSaved = false;
     }
 
     private void ReplaceDeviceSelection(IEnumerable<string>? drives, IEnumerable<string>? usb, bool dynamicDrives)
@@ -396,8 +594,9 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private static bool Contains(List<string> values, string candidate)
         => values.Any(value => value.Equals(candidate, StringComparison.OrdinalIgnoreCase));
 
+    // A type this version does not know may not need a host; it is listed all the same, or saving would drop it.
     private static bool IsSane(GnomeRemoteProfile p) => !string.IsNullOrWhiteSpace(p.Id) &&
-        !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrWhiteSpace(p.Host);
+        (!RemoteType.All.Contains(p.Type) || !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrWhiteSpace(p.Host));
 
     private static void Requery() => System.Windows.Input.CommandManager.InvalidateRequerySuggested();
 }

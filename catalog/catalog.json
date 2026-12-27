@@ -620,6 +620,12 @@
       "install": { "method": "winget", "id": "TeamViewer.TeamViewer" },
       "detect": { "arp": "TeamViewer" } },
 
+    { "id": "tigervnc", "name": "TigerVNC Viewer", "summary": "开源 VNC 远程桌面查看器",
+      "category": "tools", "default": false,
+      "homepage": "https://tigervnc.org",
+      "install": { "method": "winget", "id": "TigerVNC.TigerVNC" },
+      "detect": { "arp": "TigerVNC" } },
+
     { "id": "usbipd", "name": "usbipd-win", "summary": "把本机 USB 设备共享给远程 Linux",
       "category": "tools", "default": false,
       "homepage": "https://github.com/dorssel/usbipd-win",

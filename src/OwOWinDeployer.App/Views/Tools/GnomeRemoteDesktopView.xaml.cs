@@ -16,11 +16,14 @@ public partial class GnomeRemoteDesktopView : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_vm != null) _vm.PasswordCleared -= ClearPassword;
+        if (_vm != null) { _vm.PasswordCleared -= ClearPassword; _vm.FieldsRejected -= ShowFields; }
         _vm = DataContext as GnomeRemoteDesktopViewModel;
-        if (_vm != null) _vm.PasswordCleared += ClearPassword;
+        if (_vm != null) { _vm.PasswordCleared += ClearPassword; _vm.FieldsRejected += ShowFields; }
         ClearPassword();
     }
+
+    // All checked fields are at the top of the form.
+    private void ShowFields() => FormScroll.ScrollToTop();
 
     private void ClearPassword() => PasswordBox.Password = "";
 

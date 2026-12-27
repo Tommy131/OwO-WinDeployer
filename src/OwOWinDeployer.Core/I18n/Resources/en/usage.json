@@ -65,7 +65,7 @@
   "usage.gate.stringTools.risk": "Everything stays on this PC; a copied password stays on the clipboard.",
   "usage.gate.terminal.use": "Run PowerShell, cmd and SSH inside the app.",
   "usage.gate.terminal.risk": "Commands act on the system directly; do not run what you do not understand.",
-  "usage.gate.gnomeRemoteDesktop.use": "Save and open Ubuntu GNOME remote desktop connections.",
+  "usage.gate.gnomeRemoteDesktop.use": "Save and open remote desktops of Windows, Linux and macOS computers.",
   "usage.gate.gnomeRemoteDesktop.risk": "With drives or USB shared, the remote side can read and write them.",
   "usage.gate.serviceConfig.use": "View, start, stop and configure local web servers.",
   "usage.gate.serviceConfig.risk": "A wrong configuration keeps a server from starting; stopping it interrupts access.",

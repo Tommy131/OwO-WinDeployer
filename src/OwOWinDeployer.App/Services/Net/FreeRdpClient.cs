@@ -3,7 +3,7 @@ using System.IO;
 
 namespace OwOWinDeployer.App.Services.Net;
 
-/// <summary>Launches the native FreeRDP client when available. FreeRDP supports GNOME's NLA/RDSTLS paths.</summary>
+/// <summary>Launches the native FreeRDP client when available. FreeRDP supports NLA, TLS and RDSTLS.</summary>
 internal static class FreeRdpClient
 {
     private static readonly string[] ExecutableNames =

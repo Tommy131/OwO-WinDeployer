@@ -13,7 +13,7 @@
   "nav.startup": "Autostart",
   "nav.envVars": "Umgebungsvariablen",
   "nav.terminal": "Terminal",
-  "nav.gnomeRemoteDesktop": "GNOME-Remotedesktop",
+  "nav.gnomeRemoteDesktop": "Remotedesktop",
   "nav.serviceConfig": "Dienstkonfiguration",
   "nav.ftp": "FTP-Übertragung",
   "nav.cloudflare": "Cloudflare DDNS",
