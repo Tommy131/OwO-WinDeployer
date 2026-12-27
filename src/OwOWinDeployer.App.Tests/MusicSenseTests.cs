@@ -1,10 +1,11 @@
 using OwOWinDeployer.App.Services.Audio;
+using OwOWinDeployer.App.Views.Pet;
 using OwOWinDeployer.App.Services.Infra;
 using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
-public class MusicSenseTests
+public class MusicSenseTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const int Rate = 48000;
     private readonly Random _random = new(3);
@@ -142,6 +143,37 @@ public class MusicSenseTests
         Check(MusicMood.Wild, t => 0.8 * Drums(t, 150) + 0.2 * Math.Tanh(12 * Chord(MinorSong, t, 150, 6)) + 0.12 * Noise);   // distorted guitars and crash cymbals
         Check(MusicMood.Calm, t => Chord(MajorSong, t, 70, 3));
         Check(MusicMood.Sad, t => Chord(MinorSong, t, 66, 3));
+    }
+
+    /// <summary>From the sound to the pose: a song with a loud first half and a quiet, sad second one, and the reverse.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASongWithTwoHalves_HasNoSuddenTears(bool loudFirst)
+    {
+        const double half = 45;
+        double Loud(double t) => 0.8 * Drums(t, 132) + 0.2 * Math.Tanh(12 * Chord(MinorSong, t, 132, 6)) + 0.12 * Noise;
+        double Soft(double t) => Chord(MinorSong, t, 66, 3);
+        var (heard, _) = Hear(2 * half, t => t < half == loudFirst ? Loud(t) : Soft(t));
+        var flow = new MusicFlow();
+        var story = new List<string>();
+        PetPose last = default;
+        double judged = 0, wept = 0;
+        for (var i = 0; i < heard.Count; i++)
+        {
+            var time = 6 + i * 0.02;
+            var scene = flow.Step(time, heard[i], sounds: true);
+            var pose = PetActs.Listening(scene);
+            if (time > half && judged == 0 && heard[i]?.Mood == (loudFirst ? MusicMood.Sad : MusicMood.Wild)) judged = time;
+            if (time > half && wept == 0 && pose.Tear > 0) wept = time;
+            if (pose.Face != last.Face) story.Add($"{time:F1} {last.Face}>{pose.Face} {scene.Dance}");
+            bool Lively(PetPose p) => p.Face is PetFace.Happy or PetFace.Annoyed;
+            Assert.False(Lively(last) && pose.Face == PetFace.Sad || last.Face == PetFace.Sad && Lively(pose), string.Join("\n", story));
+            last = pose;
+        }
+        Assert.True(judged > 0, "the turn was not noticed: " + string.Join("\n", story));
+        output.WriteLine($"judged {judged:F1}, wept {wept:F1}\n" + string.Join("\n", story));
+        if (loudFirst) Assert.True(wept == 0 || wept - judged > 15, $"judged {judged:F1}, wept {wept:F1}\n" + string.Join("\n", story));
     }
 
     [Theory]

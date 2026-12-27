@@ -593,8 +593,8 @@ public partial class DeskPet : UserControl
         }
         if (IsAway) return;
 
-        // Says how the music feels when it notices, and now and then again.
-        if (Doing == Doing.Dancing && _scene.Phase == MusicPhase.Dancing && _music is { Mood: not MusicMood.Unknown } heard && (_now >= _nextMoodLine || heard.IsTaught && heard.Mood != _saidMood) && (_typing == TypingMood.None || heard.Mood != _saidMood))
+        // Says how the music feels once it dances that way, and now and then again.
+        if (Doing == Doing.Dancing && _scene.Phase == MusicPhase.Dancing && _music is { Mood: not MusicMood.Unknown } heard && (heard.IsTaught || _scene.Dance.Mood == heard.Mood) && (_now >= _nextMoodLine || heard.IsTaught && heard.Mood != _saidMood) && (_typing == TypingMood.None || heard.Mood != _saidMood))
         {
             var changed = heard.Mood != _saidMood;
             _saidMood = heard.Mood;

@@ -23,6 +23,8 @@ public sealed class PetFigure : Canvas
     private readonly RectangleGeometry _leftLid = new(), _rightLid = new();
     private readonly Canvas _body = new() { Width = FigureWidth, Height = FigureHeight };
     private readonly TextBlock[] _air = { InAir(), InAir(), InAir() };
+    private readonly Floating[] _drifting = new Floating[3];
+    private readonly double[] _drifted = new double[3];
 
     private PetDesign _design = null!;
     private UIElement _feet = null!, _eyesOpen = null!, _eyesClosed = null!, _eyesHappy = null!, _eyesDizzy = null!, _eyesTight = null!, _brows = null!, _tufts = null!, _cheeks = null!, _headphones = null!, _sleepBubble = null!, _tear = null!, _sadBrows = null!, _usualMouth = null!, _sadMouth = null!, _nightcap = null!;
@@ -272,16 +274,21 @@ public sealed class PetFigure : Canvas
     /// <summary>A place on the body in the coordinates of this element, wherever the body leans or jumps.</summary>
     public Point OnBody(Point place) => _body.RenderTransform.Transform(place);
 
+    private static bool IsMusic(Floating what) => what is Floating.Notes or Floating.Sparks or Floating.FallingNotes;
+
     private void Float(Floating what, double seconds)
     {
         for (var i = 0; i < _air.Length; i++)
         {
             var text = _air[i];
             text.Visibility = Show(what != Floating.None);
-            if (what == Floating.None) continue;
+            if (what == Floating.None) { _drifting[i] = what; continue; }
             var p = (seconds / 3.2 + i / 3.0) % 1;
+            // With other music each note first ends its way; the next one is of the new kind.
+            if (!(IsMusic(what) && IsMusic(_drifting[i])) || p < _drifted[i]) _drifting[i] = what;
+            _drifted[i] = p;
             double x, y, size = 0.6 + 0.7 * p, visible = Math.Sin(Math.PI * p);
-            switch (what)
+            switch (_drifting[i])
             {
                 case Floating.Zs:
                     (x, y) = (160 + 30 * p + 5 * Math.Sin(9 * p + i), 40 - 52 * p);

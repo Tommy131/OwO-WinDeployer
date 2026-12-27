@@ -187,13 +187,20 @@ public static class PetActs
         {
             var old = Dancing(scene.Beats, scene.Old);
             Point? Wing(Point? a, Point? b, Point down, double share) => a == null && b == null ? null : Between(a ?? down, b ?? down, share);
-            dance = Mix(dance, old, scene.OldShare) with
+            var mixed = Mix(dance, old, scene.OldShare);
+            // Another face is put on behind closed eyes, as in a blink.
+            var blink = dance.Face == old.Face ? 0 : Math.Clamp((BlinkShare - Math.Abs(scene.OldShare - 0.5)) / (BlinkShare - ShutShare), 0, 1);
+            dance = mixed with
             {
+                Face = blink >= 1 ? PetFace.Normal : mixed.Face, Lids = Math.Max(mixed.Lids, blink), Tear = 0,
                 LeftWing = Wing(dance.LeftWing, old.LeftWing, LeftDown, scene.OldShare), RightWing = Wing(dance.RightWing, old.RightWing, RightDown, scene.OldShare),
             };
         }
+        if (!scene.Weeps) dance = dance with { Tear = 0 };
         return Scaled(dance, 1 + scene.Lift);
     }
+    /// <summary>How near the middle of a passage the eyes begin to close, and how near they are shut.</summary>
+    private const double BlinkShare = 0.35, ShutShare = 0.12;
 
     // ── between songs ──
     /// <summary>Small nods while it is still finding out what the new song is like.</summary>

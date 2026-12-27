@@ -203,8 +203,9 @@ public class MusicFlowTests
     private static double[] FastestInDancing()
     {
         // Up to 1.27 times as big in a loud chorus, and up to 1.2 times as fast while it catches up with the beat.
-        // Lids, ears and the like hardly move within a dance; a passage may move them this much per frame.
-        var most = new[] { 0, 0, 0, 0, 0, 0.1, 0.08, 0, 0, 0, 0d };
+        // Lids, ears and the like hardly move within a dance; a passage may move them this much per frame, and close
+        // the eyes for a slow blink.
+        var most = new[] { 0, 0, 0, 0, 0, 0.1, 0.2, 0, 0, 0, 0d };
         foreach (var mood in Enum.GetValues<MusicMood>())
             foreach (var move in Enum.GetValues<DanceMove>())
                 for (var beat = 0d; beat < 24; beat += Tick * Bpm / 60)
@@ -306,6 +307,39 @@ public class MusicFlowTests
         Assert.InRange(scene.Lift, lift + 0.08, 0.3);
     }
 
+    public static TheoryData<MusicMood, MusicMood> Turns()
+    {
+        var turns = new TheoryData<MusicMood, MusicMood>();
+        foreach (var from in Enum.GetValues<MusicMood>())
+            foreach (var to in Enum.GetValues<MusicMood>())
+                if (from != to && to != MusicMood.Unknown) turns.Add(from, to);
+        return turns;
+    }
+
+    /// <summary>A song that turns from one mood to another in the middle.</summary>
+    [Theory]
+    [MemberData(nameof(Turns))]
+    public void ASongThatTurns_IsFollowedStepByStep(MusicMood from, MusicMood to)
+    {
+        var flow = new MusicFlow();
+        PetPose last = default;
+        double turned = 30.3, arrived = 0, wept = 0;
+        for (var i = 1; i * Tick < 90; i++)
+        {
+            var time = i * Tick;
+            var scene = flow.Step(time, new Groove(time * Bpm / 60, Bpm, time < turned ? 0.7 : 0.4, time < turned ? from : to));
+            var pose = PetActs.Listening(scene);
+            // A laughing or fierce face never becomes a sad one, or the other way round, before one's eyes.
+            bool Lively(PetPose p) => p.Face is PetFace.Happy or PetFace.Annoyed;
+            if (time > 5) Assert.False(Lively(last) && pose.Face == PetFace.Sad || last.Face == PetFace.Sad && Lively(pose), $"{last.Face} to {pose.Face} at {time:F2}");
+            if (time > turned && arrived == 0 && scene.Dance.Mood == to) arrived = time;
+            if (time > turned && to == MusicMood.Sad && from != MusicMood.Tender && wept == 0 && pose.Tear > 0) wept = time;
+            last = pose;
+        }
+        Assert.InRange(arrived - turned, 0, 25);
+        if (to == MusicMood.Sad && from != MusicMood.Tender) Assert.InRange(wept - arrived, 10, 40);
+    }
+
     [Fact]
     public void ANewMood_IsTakenOverAtABar_NotAtOnce()
     {
@@ -316,7 +350,8 @@ public class MusicFlowTests
         while (scene.Amplitude < 1) scene = Step(i++, MusicMood.Happy);
         var from = i;
         while (scene.Dance.Mood != MusicMood.Sad) scene = Step(i++, MusicMood.Sad);
-        Assert.InRange((i - from) * Tick, 1, 8);
+        // After the dance it was in: a nod and one with closed eyes.
+        Assert.InRange((i - from) * Tick, 8, 20);
         Assert.InRange(scene.Beats % 4, 0, 0.11);
         Assert.InRange(scene.OldShare, 0.9, 1);
         for (var k = 0; k < 40; k++) scene = Step(i++, MusicMood.Sad);

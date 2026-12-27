@@ -24,6 +24,8 @@ public readonly record struct MusicScene(MusicPhase Phase, double Amplitude, dou
     public double OldShare { get; init; }
     /// <summary>How much bigger (below zero: smaller) the movement is because of the energy and the part of the song.</summary>
     public double Lift { get; init; }
+    /// <summary>It has been sad or wistful for long enough to shed a tear.</summary>
+    public bool Weeps { get; init; }
 
     public bool IsOn => Phase is not (MusicPhase.Off or MusicPhase.Calming);
     public bool Headphones => IsOn;
@@ -46,6 +48,8 @@ public sealed class MusicFlow
     private const double PhraseBeats = 16, LeastSeconds = 7, MisfitBeats = 8, MisfitSeconds = 4;
     private const double BlendBeats = 4, LevelMargin = 0.05, EnergyMemory = 6, LiftPerSecond = 0.1, TempoPerSecond = 2;
     private const int BarBeats = 4;
+    /// <summary>How long it dances to sad music before the first tear.</summary>
+    private const double TearsAfter = 15;
     private const int Quick = 3;
 
     private readonly Queue<double> _changes = new();
@@ -57,7 +61,8 @@ public sealed class MusicFlow
     private bool _played, _skipped, _flicking, _wasHalted;
     private Dance _dance, _old;
     private int _level = -1;
-    private double _blend = 1, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds;
+    private double _blend = 1, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds, _touched;
+    private bool _weeps;
 
     /// <summary>The temper of the pet: a playful one dances as if the music had more energy.</summary>
     public double Playful { get; set; } = 1;
@@ -67,7 +72,7 @@ public sealed class MusicFlow
         _changes.Clear();
         (_phase, _before, _now, _quietSince, _pausedSince) = (MusicPhase.Off, null, double.NaN, double.NaN, double.NaN);
         (_amplitude, _beats, _bpm, _energy, _mood, _played, _flicking, _wasHalted) = (0, 0, OwnPace, 0, MusicMood.Unknown, false, false, false);
-        (_dance, _old, _level, _blend, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds) = (default, default, -1, 1, 0, 0, 0, 0);
+        (_dance, _old, _level, _blend, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds, _touched, _weeps) = (default, default, -1, 1, 0, 0, 0, 0, 0, false);
         (_endedAt, _changedAt, _nearEndAt) = (double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity);
     }
 
@@ -180,7 +185,7 @@ public sealed class MusicFlow
         _amplitude += Math.Clamp(target - _amplitude, -passed / (1.5 * period), passed / (2 * period));
         ChooseDance(before, passed, passed / period, halted ? null : heard);
         var share = _blend * _blend * (3 - 2 * _blend);
-        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong) { Dance = _dance, Old = _old, OldShare = 1 - share, Lift = _lift };
+        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong) { Dance = _dance, Old = _old, OldShare = 1 - share, Lift = _lift, Weeps = _weeps };
     }
 
     /// <summary>Which dance it is. Each lasts a phrase and gives way to the next at the start of a bar, both mixed for a
@@ -202,6 +207,10 @@ public sealed class MusicFlow
 
         var dances = Dances.For(_mood, _level, section);
         var fits = dances.Contains(_dance.Move);
+        var bar = Math.Floor(_beats / BarBeats) != Math.Floor(before / BarBeats);
+        // Tears come late, and only from the start of a bar: none appears halfway down.
+        _touched = unseen || _dance.Mood is not (MusicMood.Sad or MusicMood.Tender) ? 0 : _touched + passed;
+        if (_touched <= 0) _weeps = false; else if (bar) _weeps = _touched >= TearsAfter && _mood is MusicMood.Sad or MusicMood.Tender;
         if (unseen)
         {
             _dance = new(fits ? _dance.Move : dances[0], _mood);
@@ -209,9 +218,9 @@ public sealed class MusicFlow
             (_old, _blend, _dancedBeats, _dancedSeconds) = (_dance, 1, 0, 0);
         }
         // Nothing is decided while it cannot hear.
-        else if (heard != null && _blend >= 1 && Math.Floor(_beats / BarBeats) != Math.Floor(before / BarBeats)
+        else if (heard != null && _blend >= 1 && bar
             && (_dancedBeats >= PhraseBeats - 1 && _dancedSeconds >= LeastSeconds || !fits && _dancedBeats >= MisfitBeats - 1 && _dancedSeconds >= MisfitSeconds))
-            (_old, _dance, _blend, _dancedBeats, _dancedSeconds) = (_dance, new(dances.After(_dance.Move), _mood), 0, 0, 0);
+            (_old, _dance, _blend, _dancedBeats, _dancedSeconds) = (_dance, Dances.Towards(_dance, new(dances.After(_dance.Move), _mood)), 0, 0, 0);
     }
 
     /// <summary>Calm, lively or wild by the energy, with room around the limits so that it does not go back and forth.</summary>
