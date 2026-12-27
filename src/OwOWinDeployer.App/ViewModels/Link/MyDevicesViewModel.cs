@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Input;
@@ -69,6 +70,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
+    public bool HasCandidates => Candidates.Count > 0;
     public LinkPeer? Selected { get => _selected; set => Set(ref _selected, value); }
     public bool Manual { get => _manual; set => Set(ref _manual, value); }
     public string Address { get => _address; set => Set(ref _address, value); }
@@ -78,10 +80,31 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string? Code => _code;
     public bool HasCode => _code != null;
     public string Remaining => Localizer.Format("devices.remaining", (int)Math.Ceiling(Hub.PairingRemaining.TotalSeconds));
-    public string LocalAddresses => string.Join(", ", PeerDiscovery.LocalIPv4Interfaces(null)
-        .Select(nic => $"{nic.Ip}:{LinkEdition.TcpPort}").Distinct());
+    public string LocalAddresses => string.Join(Environment.NewLine, ToType(Adapters()));
+
+    /// <summary>The addresses worth typing at the other computer. Adapters of virtual machines have no gateway; the port
+    /// is the one the other computer already suggests.</summary>
+    internal static IEnumerable<string> ToType(IReadOnlyCollection<(string Ip, bool HasGateway)> adapters)
+        => (adapters.Any(a => a.HasGateway) ? adapters.Where(a => a.HasGateway) : adapters).Select(a => a.Ip).Distinct();
+
+    private static List<(string, bool)> Adapters()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .Select(n => n.GetIPProperties())
+                .SelectMany(p => p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+                    .Select(a => (a.Address.ToString(), p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))))
+                .ToList();
+        }
+        catch (NetworkInformationException) { return new(); }
+    }
     public string Message => _messageKey == null ? "" : Localizer.T(_messageKey);
     public string StartMessage => _startKey == null ? "" : Localizer.Format(_startKey, LinkEdition.TcpPort);
+    /// <summary>Two computers that are connected have nothing to open.</summary>
+    public bool NeedsFirewall => Running && _peer?.Online != true;
+    public bool HasFirewallMessage => _firewallKey != null;
     public string FirewallMessage => _firewallKey == null ? "" : Localizer.T(_firewallKey);
 
     public void Apply()
@@ -254,6 +277,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         {
             _firewallBusy = false;
             OnPropertyChanged(nameof(FirewallMessage));
+            OnPropertyChanged(nameof(HasFirewallMessage));
             CommandManager.InvalidateRequerySuggested();
         }
     }

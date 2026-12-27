@@ -9,6 +9,13 @@ namespace OwOWinDeployer.App.Tests;
 
 public sealed class MyDevicesTests : IDisposable
 {
+    [Fact]
+    public void AddressesToType_LeaveOutVirtualAdapters_UnlessThereIsNothingElse()
+    {
+        Assert.Equal(new[] { "192.168.0.10" }, ViewModels.Link.MyDevicesViewModel.ToType(new[] { ("192.168.197.1", false), ("192.168.0.10", true) }));
+        Assert.Equal(new[] { "192.168.137.1" }, ViewModels.Link.MyDevicesViewModel.ToType(new[] { ("192.168.137.1", false) }));   // two computers on one cable
+    }
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "owo-devices-page-" + Guid.NewGuid().ToString("N"));
     private readonly CancellationTokenSource _deadline = new(TimeSpan.FromSeconds(45));
     private string A => Path.Combine(_root, "a");

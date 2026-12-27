@@ -14,8 +14,9 @@
       <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
         <StackPanel>
           <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.devices.enable}"
-                    IsChecked="{Binding Enabled}" />
-          <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" />
+                    IsChecked="{Binding Enabled}" AutomationProperties.HelpText="{DynamicResource S.devices.settingHint}" />
+          <TextBlock Text="{DynamicResource S.devices.settingHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+          <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" Margin="0,8,0,0" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
           <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
                   Margin="0,8,0,0" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
@@ -82,9 +83,12 @@
           <StackPanel>
             <TextBlock Text="{DynamicResource S.devices.enterCode}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
             <CheckBox Content="{DynamicResource S.devices.manual}" IsChecked="{Binding Manual}" Margin="0,8,0,8" />
+            <StackPanel Visibility="{Binding Manual, Converter={StaticResource InverseBoolToVis}}">
+            <TextBlock Text="{DynamicResource S.devices.selectLabel}" Style="{StaticResource FieldLabel}" />
+            <TextBlock Text="{DynamicResource S.devices.searching}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
+                       Visibility="{Binding HasCandidates, Converter={StaticResource InverseBoolToVis}}" />
             <ComboBox ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}"
-                      AutomationProperties.Name="{DynamicResource S.devices.selectLabel}"
-                      Visibility="{Binding Manual, Converter={StaticResource InverseBoolToVis}}">
+                      AutomationProperties.Name="{DynamicResource S.devices.selectLabel}" Visibility="{Binding HasCandidates, Converter={StaticResource BoolToVis}}">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
                   <TextBlock TextTrimming="CharacterEllipsis">
@@ -93,6 +97,7 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            </StackPanel>
             <StackPanel Visibility="{Binding Manual, Converter={StaticResource BoolToVis}}">
               <TextBlock Text="{DynamicResource S.devices.address}" Style="{StaticResource FieldLabel}" />
               <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToolField}"
@@ -114,13 +119,13 @@
       <TextBlock Text="{DynamicResource S.devices.pairing}" Margin="0,6,0,0" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16">
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16" Visibility="{Binding NeedsFirewall, Converter={StaticResource BoolToVis}}">
         <StackPanel>
           <TextBlock Text="{DynamicResource S.devices.firewallTitle}" FontSize="14" FontWeight="SemiBold" />
           <TextBlock Text="{DynamicResource S.devices.firewallHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
           <Button Content="{DynamicResource S.devices.firewall}" Style="{StaticResource MiniButton}"
                   Command="{Binding FirewallCommand}" HorizontalAlignment="Left" />
-          <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0" Visibility="{Binding HasFirewallMessage, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Border>
 
