@@ -18,7 +18,7 @@ public sealed class MusicEar
     private readonly TimeProvider _timers;
     private ITimer? _timer;
     private int _quietLooks;
-    private volatile bool _petListening, _wanted;
+    private volatile bool _petListening, _canDance, _wanted;
     private bool _sharing, _working, _capturing, _watchingPlayer;
     private int _petSession;
     private long _sharedAt;
@@ -107,10 +107,16 @@ public sealed class MusicEar
     public Hearing Last => _sense.Last;
     public Feeling LastFeeling => _sense.LastFeeling;
 
-    public bool IsOn
+    public bool IsOn => _petListening;
+    internal bool CanDance => _canDance;
+    internal event Action? DanceAvailabilityChanged;
+
+    internal void SetPetListening(bool canDance, bool localSound)
     {
-        get => _petListening;
-        set => Demand(pet: value);
+        Demand(pet: canDance && localSound);
+        if (_canDance == canDance) return;
+        _canDance = canDance;
+        DanceAvailabilityChanged?.Invoke();
     }
 
     internal void Share(bool on, TimeSpan? lease = null) => Demand(sharing: on, lease: lease);

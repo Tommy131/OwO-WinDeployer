@@ -46,6 +46,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         FirewallCommand = new RelayCommand(async _ => await AllowFirewallAsync(), _ => !_firewallBusy && NeedsFirewall);
         NetworkSettingsCommand = new RelayCommand(_ => OpenNetworkSettings());
         _devices.HubCreated += hub => hub.Changed += OnHubChanged;
+        MusicEar.Shared.DanceAvailabilityChanged += OnDanceAvailabilityChanged;
         Refresh();
     }
 
@@ -309,6 +310,14 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
     internal bool IsAllowed(string feature) => _peer?.Allowed.Contains(feature) == true;
 
+    private void OnDanceAvailabilityChanged()
+    {
+        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+    }
+
+    internal bool ShowDanceHint(string feature)
+        => feature == "music" && _peer?.Active.Contains(feature) == true && !MusicEar.Shared.CanDance;
+
     internal string RemoteConsent(string feature) => Localizer.T(ConsentKey(IsAllowed(feature),
         _peer?.Online == true ? _peer.RemoteAllowed.Contains(feature) : null));
 
@@ -362,4 +371,5 @@ public sealed class DeviceFeatureViewModel(MyDevicesViewModel owner, string feat
     public string Label => Localizer.T($"devices.feature.{feature}");
     public bool Allowed { get => owner.IsAllowed(feature); set => owner.Allow(feature, value); }
     public string RemoteConsent => owner.RemoteConsent(feature);
+    public bool ShowDanceHint => owner.ShowDanceHint(feature);
 }
