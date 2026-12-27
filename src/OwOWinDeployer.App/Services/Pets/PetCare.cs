@@ -140,7 +140,8 @@ public sealed record KeptValue(string Path, JsonElement Value);
 /// <summary>Everything that is saved. The days and the typing belong to the user, whichever pet is there; the rest to each pet.</summary>
 public sealed class PetHousehold
 {
-    public int Format { get; set; } = 1;
+    public const int CurrentFormat = 1;
+    public int Format { get; set; } = CurrentFormat;
     public int DaysTogether { get; set; }
     public DateOnly? LastDay { get; set; }
     public DateTime? LastSupplyUtc { get; set; }
@@ -219,7 +220,7 @@ public sealed partial class PetCare
     // What an hour at the computer costs: hungry after about four hours, thirsty after two.
     private const double HungerPerHour = 15, ThirstPerHour = 28, MoodPerHour = 12, RestPerHour = 25;
 
-    private static readonly Lazy<PetCare> _shared = new(() => new PetCare(Path.Combine(AppPaths.DataRoot, "pet-care.json")));
+    private static readonly Lazy<PetCare> _shared = new(() => new PetCare(Path.Combine(AppPaths.DataRoot, PetBundle.Care)) { _usesAppServices = true });
     /// <summary>The one of this computer.</summary>
     public static PetCare Shared => _shared.Value;
 
@@ -235,7 +236,8 @@ public sealed partial class PetCare
     /// <param name="file">Null keeps everything in memory.</param>
     public PetCare(string? file, Random? random = null)
     {
-        (_file, _random) = (file, random ?? new Random());
+        (_file, _random) = (file == null ? null : Path.GetFullPath(file), random ?? new Random());
+        if (UsesBundleFile) PetBundleStorage.Recover(_file!);
         Household = Open() ?? new();
     }
 
@@ -553,7 +555,7 @@ public sealed partial class PetCare
     }
 
     // ── late nights ──────────────────────────────────────────────────────────
-    private readonly NightWatch _watch = new();
+    private NightWatch _watch = new();
 
     /// <summary>Called again and again while bedtime is switched on, with or without a pet.</summary>
     public void WatchNight(DateTimeOffset now, TimeSpan idle, int from, int to)
@@ -938,6 +940,7 @@ public sealed partial class PetCare
     {
         complete = true;
         if (_archiveCache.TryGetValue(id, out var cached)) return cached;
+        if (HasPendingBundle) { complete = false; return Array.Empty<DiaryEntry>(); }
         var folder = DiaryArchiveFolder(id);
         var list = new List<DiaryEntry>();
         var busy = false;
@@ -979,7 +982,7 @@ public sealed partial class PetCare
             pet.Diary.RemoveAt(1);
             return;
         }
-        if (IdOf(pet) is not { Length: > 0 } petId) return;
+        if (HasPendingBundle || IdOf(pet) is not { Length: > 0 } petId) return;
 
         while (pet.Diary.Count > MostEntries)
         {
@@ -1016,7 +1019,7 @@ public sealed partial class PetCare
 
     public void Save()
     {
-        if (_file == null) return;
+        if (_file == null || HasPendingBundle) return;
         if (IsWaiting)
         {
             // What happened since the start is little; what is in the file is everything.
@@ -1063,6 +1066,7 @@ public sealed partial class PetCare
             AuditLog.Warn($"桌宠存档有 {lost} 处无法读取，已跳过，原文件已另存。");
             return read;
         }
+        catch (PetBundleException e) when (e.Reason == PetBundleProblem.NewerVersion) { IsWaiting = true; return null; }
         catch (JsonException e) { AuditLog.Warn("桌宠存档无法读取，原文件已另存：" + e.Message); }
 
         _damaged = true;
@@ -1075,7 +1079,7 @@ public sealed partial class PetCare
                 read.Trouble = new(PetTroubleKind.Backup, Backup: DateOnly.TryParseExact(Path.GetFileNameWithoutExtension(backup)[^10..], "yyyy-MM-dd", out var day) ? day : null, File: copy);
                 return read;
             }
-            catch (JsonException) { }
+            catch (Exception e) when (e is JsonException or PetBundleException) { }
         return new() { Trouble = new(PetTroubleKind.Lost, File: copy) };
     }
 
@@ -1087,7 +1091,9 @@ public sealed partial class PetCare
         List<string> known;
         try
         {
+            CheckFormat(root);
             known = PutBack(root);
+            CheckFormat(root);
             // Without this a bad name would be taken for a bad entry beside it.
             if (root["Pets"] is JsonObject pets)
                 foreach (var (id, pet) in pets.ToList())
@@ -1097,7 +1103,7 @@ public sealed partial class PetCare
                     DropNames<BondCause>(pet, id, nameof(PetRecord.FeltAt), unread);
                 }
         }
-        catch (ArgumentException e) { throw new JsonException(e.Message, e); }
+        catch (Exception e) when (e is ArgumentException or OverflowException) { throw new JsonException(e.Message, e); }
         var read = DataFile.Parse<PetHousehold>(root, Json, unread) ?? throw new JsonException("empty");
         foreach (var pet in read.Pets.Values)
         {
@@ -1110,6 +1116,13 @@ public sealed partial class PetCare
         lost = unread.Count(u => !known.Contains(Mark(u.Path, u.Value)));
         return read;
         static double Sound(double value) => Math.Clamp(value, 0, 100);
+    }
+
+    private static void CheckFormat(JsonObject root)
+    {
+        if (!root.TryGetPropertyValue(nameof(PetHousehold.Format), out var value)) return;
+        if (value is not JsonValue json || !json.TryGetValue<int>(out var format) || format < 0) throw new JsonException("Invalid pet save format.");
+        if (format > PetHousehold.CurrentFormat) throw PetBundle.Newer();
     }
 
     private static void DropNames<T>(JsonNode pet, string id, string list, List<UnreadItem> unread) where T : struct, Enum

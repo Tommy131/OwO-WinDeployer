@@ -26,7 +26,11 @@ public static class PetLibrary
 
     private static readonly Lazy<IReadOnlyList<PetEntry>> BuiltIn = new(() => BuiltInIds.Select(id => new PetEntry(PetDesign.Parse(ReadBuiltIn(id)), null)).ToList());
 
-    public static string Folder { get; private set; } = Path.Combine(AppPaths.DataRoot, "pets");
+    private static string? _folder;
+    public static string Folder => _folder ?? Path.Combine(AppPaths.DataRoot, "pets");
+
+    internal static PetDesign? FindBuiltIn(string? id) => IsBuiltInId(id ?? "")
+        ? BuiltIn.Value.First(p => p.Design.Id == id).Design : null;
 
     private static string ReadBuiltIn(string id)
     {
@@ -54,6 +58,8 @@ public static class PetLibrary
     public static PetDesign Get(string? id) => (Pets.FirstOrDefault(p => p.Design.Id == id) ?? BuiltIn.Value[0]).Design;
 
     public static void Reload() { Read(); Changed?.Invoke(); }
+
+    internal static void Invalidate() { _pets = null; Watch(); }
 
     private static void Read()
     {
@@ -109,7 +115,7 @@ public static class PetLibrary
     internal static void Use(string folder)
     {
         _watcher?.Dispose();
-        (_watcher, _pets, Folder) = (null, null, folder);
+        (_watcher, _pets, _folder) = (null, null, folder);
     }
 
     public static bool IsBuiltInId(string id) => BuiltInIds.Contains(id);
