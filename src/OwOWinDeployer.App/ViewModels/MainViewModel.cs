@@ -50,7 +50,8 @@ public sealed class MainViewModel : LocalizedObject
     public GnomeRemoteDesktopViewModel GnomeRemoteDesktop { get; } = new();
     public ServiceConfigViewModel ServiceConfig { get; } = new();
     public FtpViewModel Ftp { get; } = new();
-    public ClipSyncViewModel ClipSync { get; } = new();
+    public ClipSyncViewModel ClipSync { get; }
+    public ViewModels.Link.MyDevicesViewModel Devices { get; }
     public FleetViewModel Fleet { get; } = new();
     public CloudflareDdnsViewModel Cloudflare { get; } = new();
     public HostsViewModel Hosts { get; } = new();
@@ -80,6 +81,20 @@ public sealed class MainViewModel : LocalizedObject
 
     public MainViewModel()
     {
+        var devices = MyDevices.Shared;
+        ClipSync = new(devices.Hub);
+        Devices = new(devices);
+        Settings.Devices = Devices;
+        ClipSync.OpenDevicesCommand = new RelayCommand(_ => OpenDevicePage(Devices));
+        Devices.OpenClipboardCommand = new RelayCommand(_ => OpenDevicePage(ClipSync));
+        Devices.InstallPowerToysCommand = new RelayCommand(_ =>
+        {
+            Install.ResetFilterCommand.Execute(null);
+            Install.SearchText = "PowerToys";
+            NavigateTo(Install);
+        });
+        Devices.Apply();
+
         Install.StartRequested += OnStartRequested;
         Install.UpdateRequested += OnUpdateRequested;
         Install.UpdateAllRequested += OnUpdateAllRequested;
@@ -141,6 +156,10 @@ public sealed class MainViewModel : LocalizedObject
         var lastPage = SettingsStore.Load().LastPage;
         BuildNav();
         RebuildNav();
+        Devices.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Devices.Enabled)) RebuildNav();
+        };
         ApplyStartupPage(lastPage);
         // The fallback page selected on the way here was never on screen.
         _history = new NavigationHistory();
@@ -245,15 +264,35 @@ public sealed class MainViewModel : LocalizedObject
         var dialog = new UsageGateDialog(item.Label, item.PageKey!["nav.".Length..], item.Level) { Owner = Application.Current.MainWindow };
         if (dialog.ShowDialog() != true) return;
         if (dialog.SwitchLevel) SetLevel(item.Level);
-        else { _peeked.Add(item.Page); RebuildNav(); }
+        else
+        {
+            _peeked.Add(item.Page);
+            if (ReferenceEquals(item.Page, Devices) || ReferenceEquals(item.Page, ClipSync))
+            {
+                _peeked.Add(Devices);
+                _peeked.Add(ClipSync);
+            }
+            RebuildNav();
+        }
         NavigateTo(item.Page);
     }
 
     /// <summary>Services that keep running keep their page listed, so they can still be seen and stopped.</summary>
+    private void OpenDevicePage(object page)
+    {
+        var nav = AllNavItems.First(n => ReferenceEquals(n.Page, page));
+        if (!nav.IsVisible)
+        {
+            _peeked.Add(page);
+            RebuildNav();
+        }
+        NavigateTo(page);
+    }
+
     private bool InUse(object page)
         => (ReferenceEquals(page, Ftp) && Ftp.Server.Running)
            || (ReferenceEquals(page, Cloudflare) && Cloudflare.MonitorRunning)
-           || (ReferenceEquals(page, ClipSync) && ClipSync.IsRunning)
+           || ((ReferenceEquals(page, ClipSync) || ReferenceEquals(page, Devices)) && Devices.Enabled)
            || (ReferenceEquals(page, Fleet) && Fleet.IsListening);
 
     // ── 硬件温度持续过高：回到应用时弹出「忽略 / 调整频率」高级提示 ──────────────────────────
@@ -468,6 +507,8 @@ public sealed class MainViewModel : LocalizedObject
 
     internal static string PageSearchKeywords(string? pageKey) => pageKey switch
     {
+        "nav.devices" => "pair pairing device PC PowerToys Mouse Without Borders koppeln Ger\u00e4te Maus ohne Grenzen \u914d\u5bf9 \u8bbe\u5907 \u65e0\u754c\u9f20\u6807",
+        "nav.clip" => "clipboard sync Zwischenablage synchronisieren \u526a\u8d34\u677f \u540c\u6b65",
         "nav.installCenter" => "安装 卸载 软件 应用 商店 浏览器 install uninstall apps software installieren deinstallieren Programme Software entfernen",
         "nav.gnomeRemoteDesktop" => "远程桌面 远程连接 rdp vnc mstsc ubuntu gnome windows linux xrdp kde macos remote desktop Remotedesktop Fernzugriff",
         "nav.startup" => "开机启动 自启动 启动项 startup autostart boot Autostart Systemstart hochfahren Windows-Start",
@@ -588,6 +629,7 @@ public sealed class MainViewModel : LocalizedObject
         dev.Items.Add(new("", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, UsageLevel.Full, pageKey: "nav.gnomeRemoteDesktop"));
         dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, UsageLevel.Full, pageKey: "nav.serviceConfig"));
         dev.Items.Add(new("", "nav.ftp", Ftp, UsageLevel.Full, pageKey: "nav.ftp"));
+        dev.Items.Add(new("\uE772", "devices.title", Devices, UsageLevel.Full, pageKey: "nav.devices"));
         dev.Items.Add(new("", "nav.clip", ClipSync, UsageLevel.Full, pageKey: "nav.clip"));
         dev.Items.Add(new("\uE7F4", "nav.fleet", Fleet, UsageLevel.Full, pageKey: "nav.fleet"));
         dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, UsageLevel.Full, pageKey: "nav.cloudflare"));
@@ -762,6 +804,8 @@ public sealed class MainViewModel : LocalizedObject
 
         IconResolver.Init(_catalog, _repoRoot);
         Install.Initialize(_catalog, dir);
+        if (Install.Groups.SelectMany(group => group.Items).FirstOrDefault(item => item.Id == "powertoys") is { } powerToys)
+            powerToys.InstalledChanged += () => Devices.PowerToysInstalled = powerToys.IsInstalled;
         Fleet.Initialize(_catalog, Install, () => NavigateTo(Install));
         Backup.Initialize(_catalog, _resolver, _repoRoot, dir);
         SshTools.Initialize(_repoRoot);

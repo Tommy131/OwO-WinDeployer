@@ -1,30 +1,40 @@
-<UserControl x:Class="OwOWinDeployer.App.Views.Clip.ClipSyncView"
+﻿<UserControl x:Class="OwOWinDeployer.App.Views.Clip.ClipSyncView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Grid Margin="24,18,24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0">
+    <StackPanel>
       <TextBlock Text="{DynamicResource S.clip.page.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
-      <TextBlock Text="{DynamicResource S.clip.page.subtitle}"
-                 FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+      <TextBlock Text="{DynamicResource S.devices.clipSubtitle}" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding SharingStatus}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0" Visibility="{Binding ShowMigration, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{DynamicResource S.devices.migration}" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" />
+      </Border>
+
+      <WrapPanel Margin="0,12,0,0">
+        <ToggleButton Content="{DynamicResource S.clip.tab.board}" Style="{StaticResource MiniToggle}" Margin="0,0,8,4"
+                      IsChecked="{Binding IsBoardTab, Mode=OneWay}" Command="{Binding ShowBoardCommand}" />
+        <ToggleButton Content="{DynamicResource S.clip.tab.settings}" Style="{StaticResource MiniToggle}" Margin="0,0,8,4"
+                      IsChecked="{Binding IsSettingsTab, Mode=OneWay}" Command="{Binding ShowSettingsCommand}" />
+        <Button Content="{DynamicResource S.devices.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenDevicesCommand}" Margin="0,0,0,4" />
+      </WrapPanel>
     </StackPanel>
 
-    <!-- tab bar -->
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,0">
-      <ToggleButton Content="{DynamicResource S.clip.tab.peers}" Style="{StaticResource MiniToggle}" Margin="0,0,8,0"
-                    IsChecked="{Binding IsPeersTab, Mode=OneWay}" Command="{Binding ShowPeersCommand}" />
-      <ToggleButton Content="{DynamicResource S.clip.tab.board}" Style="{StaticResource MiniToggle}" Margin="0,0,8,0"
-                    IsChecked="{Binding IsBoardTab, Mode=OneWay}" Command="{Binding ShowBoardCommand}" />
-      <ToggleButton Content="{DynamicResource S.clip.tab.settings}" Style="{StaticResource MiniToggle}"
-                    IsChecked="{Binding IsSettingsTab, Mode=OneWay}" Command="{Binding ShowSettingsCommand}" />
-    </StackPanel>
-
-    <ContentControl Grid.Row="2" Content="{Binding Current}" Focusable="False" Margin="0,14,0,0"
+    <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False" Margin="0,10,0,0"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+    <Expander Grid.Row="2" Header="{DynamicResource S.clip.peers.log}" Margin="0,8,0,0">
+      <StackPanel>
+        <Button Content="{DynamicResource S.clip.peers.clearLog}" Style="{StaticResource MiniButton}"
+                Command="{Binding ClearLogCommand}" HorizontalAlignment="Left" Margin="0,4,0,4" />
+        <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" Height="96" TextWrapping="Wrap"
+                 Style="{StaticResource ToolField}" FontFamily="{DynamicResource MonoFont}" VerticalScrollBarVisibility="Auto"
+                 AutomationProperties.Name="{DynamicResource S.clip.peers.log}" />
+      </StackPanel>
+    </Expander>
   </Grid>
 </UserControl>

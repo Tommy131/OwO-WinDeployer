@@ -95,7 +95,7 @@ public class SmallFixTests
     [InlineData("192.168.0.5", true)]
     [InlineData("192.168.0.6", false)]
     public void Clipboard_KnowsItsOwnAddress(string ip, bool own)
-        => Assert.Equal(own, ViewModels.Clip.ClipPeersViewModel.IsThisComputer(ip, ["192.168.0.5"]));
+        => Assert.Equal(own, ViewModels.Link.MyDevicesViewModel.IsThisComputer(ip, ["192.168.0.5"]));
 
     [Fact]
     public void Cloudflare_AMalformedToken_IsNotToldToSwitchTheMode()

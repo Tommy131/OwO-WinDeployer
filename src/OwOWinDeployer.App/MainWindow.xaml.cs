@@ -106,6 +106,7 @@ public partial class MainWindow : Window
             (DataContext as MainViewModel)?.Terminal.Dispose();
             (DataContext as MainViewModel)?.Ftp.Shutdown();
             (DataContext as MainViewModel)?.ClipSync.Shutdown();
+            MyDevices.Shared.Hub.Dispose();
             (DataContext as MainViewModel)?.Cloudflare.Shutdown();
             // Not only when the last window is gone: a pet may still be saying goodbye.
             Application.Current.Shutdown();

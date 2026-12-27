@@ -5,6 +5,8 @@ namespace OwOWinDeployer.App.Services.Link;
 
 public enum PairingStatus { ClosedByUser, Open, Expired, TooManyAttempts, Done }
 
+public enum PairResult { Done, Invalid, Disabled, Busy, Capacity, Unreachable, RemoteUnavailable, CodeRejected, Interrupted, SaveFailed, Self }
+
 public sealed partial class DeviceHub
 {
     private sealed class PairWindow(string code, long opened, string? target)
@@ -26,6 +28,17 @@ public sealed partial class DeviceHub
         get { lock (_gate) return _window is { } w && WindowExpired(w) ? PairingStatus.Expired : _pairingStatus; }
     }
     public bool PairingOpen => PairingState == PairingStatus.Open;
+
+    public TimeSpan PairingRemaining
+    {
+        get
+        {
+            lock (_gate)
+                return _window is { } w ? TimeSpan.FromTicks(Math.Max(0,
+                    (LinkEdition.PairLifetime - _clock.GetElapsedTime(w.Opened)).Ticks)) : TimeSpan.Zero;
+        }
+    }
+
 
     private bool WindowExpired(PairWindow window) => _clock.GetElapsedTime(window.Opened) >= LinkEdition.PairLifetime;
 
@@ -65,22 +78,46 @@ public sealed partial class DeviceHub
     private bool CanPair(string? peer) => _trust.Count + 1 < LinkEdition.MaxDevices
         || peer != null && _trust.ContainsKey(peer);
 
-    public Task<bool> PairAsync(LinkPeer peer, string code, CancellationToken ct = default)
+    public async Task<bool> PairAsync(LinkPeer peer, string code, CancellationToken ct = default)
+        => await PairWithResultAsync(peer, code, ct) == PairResult.Done;
+
+    public Task<PairResult> PairWithResultAsync(LinkPeer peer, string code, CancellationToken ct = default)
+        => ValidPeer(peer) ? BeginPair(peer, code, ct) : Task.FromResult(PairResult.Invalid);
+
+    public Task<PairResult> PairAddressAsync(IPAddress address, int port, string code, CancellationToken ct = default)
+        => ValidPairAddress(address, port)
+            ? BeginPair(new("", "", address, port), code, ct) : Task.FromResult(PairResult.Invalid);
+
+    internal void RememberTrustedAddress(string fingerprint, IPAddress address, int port)
+    {
+        lock (_gate)
+            if (ValidPairAddress(address, port) && _trust.TryGetValue(fingerprint, out var peer))
+                _lastWorking[fingerprint] = new(fingerprint, peer.Name, address, port);
+    }
+
+    private static bool ValidPairAddress(IPAddress address, int port)
+        => port is > 0 and <= 65535 && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+            && !address.Equals(IPAddress.Any) && address.GetAddressBytes()[0] < 224;
+
+    private Task<PairResult> BeginPair(LinkPeer peer, string code, CancellationToken ct)
     {
         code = code.Trim();
-        if (!ValidPeer(peer) || code.Length != 6 || !code.All(char.IsAsciiDigit)) return Task.FromResult(false);
+        if (code.Length != 6 || !code.All(char.IsAsciiDigit)) return Task.FromResult(PairResult.Invalid);
         lock (_gate)
         {
-            if (_run is not { } run || _attempt != null || !CanPair(peer.Fingerprint)) return Task.FromResult(false);
+            if (_run is not { } run) return Task.FromResult(PairResult.Disabled);
+            if (_attempt != null) return Task.FromResult(PairResult.Busy);
+            if (!CanPair(peer.Fingerprint)) return Task.FromResult(PairResult.Capacity);
             var attempt = _attempt = CancellationTokenSource.CreateLinkedTokenSource(run.Token, ct);
             attempt.CancelAfter(LinkWire.HandshakeTimeout);
-            var candidates = Candidates(peer.Fingerprint, peer);
+            LinkPeer[] candidates = peer.Fingerprint.Length == 0 ? [peer] : Candidates(peer.Fingerprint, peer);
             return Task.Run(() => StartPairAsync(run, candidates, code, attempt));
         }
     }
 
-    private async Task<bool> StartPairAsync(Run run, LinkPeer[] candidates, string code, CancellationTokenSource attempt)
+    private async Task<PairResult> StartPairAsync(Run run, LinkPeer[] candidates, string code, CancellationTokenSource attempt)
     {
+        var failure = PairResult.Unreachable;
         try
         {
             var ct = attempt.Token;
@@ -92,7 +129,11 @@ public sealed partial class DeviceHub
                 catch (Exception ex) when (LinkWire.IsLinkError(ex) && !ct.IsCancellationRequested) { }
             }
             using var wire = connected;
-            if (wire == null) return false;
+            if (wire == null) return PairResult.Unreachable;
+            if (wire.PeerFingerprint == Fingerprint) return PairResult.Self;
+            // Bind the certificate learned at a typed address to the same PAKE proof as discovery.
+            address = address! with { Fingerprint = wire.PeerFingerprint };
+            failure = PairResult.RemoteUnavailable;
             var pake = new ClipPake(initiator: true, Fingerprint, code);
             await wire.WriteHelloAsync(new(LinkKind.PairStart, Round1: pake.Round1()), ct);
             var reply = await wire.ExpectAsync(LinkKind.PairReply, ct);
@@ -100,14 +141,25 @@ public sealed partial class DeviceHub
             var round2 = pake.Round2();
             pake.AcceptRound2(reply.Round2, wire.PeerFingerprint);
             await wire.WriteHelloAsync(new(LinkKind.PairProof, Round2: round2, Proof: pake.Confirm()), ct);
+            failure = PairResult.CodeRejected;
             var confirmation = await wire.ExpectAsync(LinkKind.PairConfirm, ct);
-            if (!pake.Verify(confirmation.Proof, wire.PeerFingerprint)) return false;
+            if (!pake.Verify(confirmation.Proof, wire.PeerFingerprint)) return failure;
+            failure = PairResult.Interrupted;
             await wire.WriteHelloAsync(new(LinkKind.PairCommit, Name: _name), ct);
             await wire.ExpectAsync(LinkKind.PairDone, ct);
-            if (!Remember(run, wire, confirmation.Name, attempt, null, address)) return false;
-            return true;
+            try
+            {
+                return Remember(run, wire, confirmation.Name, attempt, null, address) ? PairResult.Done : failure;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                return PairResult.SaveFailed;
+            }
         }
-        catch (Exception ex) when (LinkWire.IsLinkError(ex)) { return false; }
+        catch (Exception ex) when (LinkWire.IsLinkError(ex))
+        {
+            return attempt.IsCancellationRequested ? PairResult.Interrupted : failure;
+        }
         finally { EndAttempt(attempt); }
     }
 

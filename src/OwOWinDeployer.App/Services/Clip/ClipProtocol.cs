@@ -5,20 +5,6 @@ using System.Text.Json.Serialization;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
-// ── handshake messages (plaintext JSON frames, exchanged before the session key exists) ──────────────
-// Initiator → joiner: ClipHello once. Joiner → initiator: accepted protocol number. Then, per PIN attempt:
-//   initiator ClipRound1 → joiner ClipReplyB → initiator ClipRound2 → joiner ClipConfirmB → initiator ClipAuthA.
-// The numbers are J-PAKE values (see ClipPake); System.Text.Json writes byte[] as base64.
-
-/// <summary>Initiator → joiner: announce identity and protocol version.</summary>
-public sealed class ClipHello
-{
-    public string Magic { get; set; } = ClipEdition.Magic;
-    public int Proto { get; set; } = ClipEdition.Proto;
-    public string Id { get; set; } = "";
-    public string Name { get; set; } = "";
-}
-
 /// <summary>J-PAKE round 1: two ephemeral public values, each with a proof that the sender knows its exponent.</summary>
 public sealed class ClipRound1
 {
@@ -34,30 +20,6 @@ public sealed class ClipRound2
     public byte[]? A { get; set; }
     public byte[][]? Proof { get; set; }
 }
-
-/// <summary>Joiner → initiator: identity plus the joiner's rounds 1 and 2.</summary>
-public sealed class ClipReplyB
-{
-    public string Id { get; set; } = "";
-    public string Name { get; set; } = "";
-    public ClipRound1? Round1 { get; set; }
-    public ClipRound2? Round2 { get; set; }
-}
-
-/// <summary>Joiner → initiator: proof that the joiner reached the shared secret.</summary>
-public sealed class ClipConfirmB
-{
-    public byte[]? Tag { get; set; }
-}
-
-/// <summary>Initiator → joiner: accept/reject + (on accept) the initiator's own proof.</summary>
-public sealed class ClipAuthA
-{
-    public bool Ok { get; set; }
-    public byte[]? Tag { get; set; }
-}
-
-// ── session messages (carried inside AES-GCM frames after pairing) ───────────────────────────────────
 
 public enum ClipWireKind { Unknown, Entry, Delete, HistoryEntry, DeleteBatch, Clock }
 
@@ -108,7 +70,6 @@ public static class ClipProtocol
     public const int MaxFrame = 32 * 1024 * 1024;
 
     /// <summary>Max handshake frame. The peer is not authenticated yet and the real messages are a few KB.</summary>
-    public const int MaxHandshakeFrame = 16 * 1024;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {

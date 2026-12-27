@@ -803,6 +803,8 @@ public sealed class SettingsViewModel : LocalizedObject
 
     public RelayCommand SaveCommand { get; }
     public RelayCommand ResetCommand { get; }
+    public ViewModels.Link.MyDevicesViewModel? Devices { get; internal set; }
+
     public event Action? Saved;
 
     private async void Save()

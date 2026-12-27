@@ -58,7 +58,7 @@ internal sealed class LinkWire : IDisposable
                 connect.CancelAfter(TimeSpan.FromMilliseconds(750));
                 await client.ConnectAsync(peer.Address, peer.Port, connect.Token);
             }
-            return await SecureAsync(client, identity, peer.Fingerprint, ct);
+            return await SecureAsync(client, identity, peer.Fingerprint, ct, outbound: true);
         }
         catch { client.Dispose(); throw; }
     }
@@ -66,7 +66,7 @@ internal sealed class LinkWire : IDisposable
     public static Task<LinkWire> AcceptAsync(TcpClient client, LinkIdentity identity, CancellationToken ct)
         => SecureAsync(client, identity, null, ct);
 
-    private static async Task<LinkWire> SecureAsync(TcpClient client, LinkIdentity identity, string? expected, CancellationToken ct)
+    private static async Task<LinkWire> SecureAsync(TcpClient client, LinkIdentity identity, string? expected, CancellationToken ct, bool outbound = false)
     {
         SslStream? tls = null;
         try
@@ -75,14 +75,14 @@ internal sealed class LinkWire : IDisposable
             // Keep the socket backlog small enough for a beat to follow a bulk chunk promptly.
             client.SendBufferSize = ChunkBytes;
             tls = new SslStream(client.GetStream(), false);
-            if (expected != null)
+            if (outbound)
                 await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
                 {
                     TargetHost = "owo-devices",
                     ClientCertificates = [identity.Certificate],
                     LocalCertificateSelectionCallback = (_, _, _, _, _) => identity.Certificate,
                     RemoteCertificateValidationCallback = (_, cert, _, _) =>
-                        cert != null && LinkIdentity.FingerprintOf(cert) == expected,
+                        cert != null && (expected == "" || LinkIdentity.FingerprintOf(cert) == expected),
                     CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
                     EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                     AllowTlsResume = false,
@@ -98,7 +98,7 @@ internal sealed class LinkWire : IDisposable
                     AllowTlsResume = false,
                 }, ct);
             if (tls.RemoteCertificate == null) throw new IOException("Missing peer certificate");
-            return new(client, tls, expected != null);
+            return new(client, tls, outbound);
         }
         catch { client.Dispose(); tls?.Dispose(); throw; }
     }
