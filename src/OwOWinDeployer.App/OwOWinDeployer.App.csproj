@@ -62,6 +62,7 @@
     <Using Include="OwOWinDeployer.App.Services.Ftp" />
     <Using Include="OwOWinDeployer.App.Services.Clip" />
     <Using Include="OwOWinDeployer.App.Services.Fleet" />
+    <Using Include="OwOWinDeployer.App.Services.Link" />
     <Using Include="OwOWinDeployer.App.Services.Launch" />
     <Using Include="OwOWinDeployer.App.Services.Audio" />
     <Using Include="OwOWinDeployer.App.Services.Pets" />
