@@ -170,7 +170,7 @@
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Text="{Binding HiddenText}" FontSize="{DynamicResource Fs.11h}" Margin="8,0,0,0" Style="{StaticResource RailText}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                       VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="132" />
           </StackPanel>
         </Button>
 

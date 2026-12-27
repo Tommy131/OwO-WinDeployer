@@ -28,7 +28,7 @@ public sealed class CloseChoiceDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = Localizer.T("dialog.close.q"),
-            FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextPrimary"),
+            FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextPrimary"), TextWrapping = TextWrapping.Wrap,
         });
         root.Children.Add(new TextBlock
         {
