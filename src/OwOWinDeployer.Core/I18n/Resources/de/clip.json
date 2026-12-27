@@ -63,7 +63,7 @@
   "clip.err.alreadyLinked": "Dieses Gerät ist bereits in der Freigabe",
   "clip.err.pinFailed": "Kopplung fehlgeschlagen: zu oft falscher PIN",
   "clip.err.notClip": "Keine OwO-Zwischenablage-Verbindung",
-  "clip.err.protoMismatch": "Inkompatible Protokollversion",
+  "clip.err.protoMismatch": "Inkompatibles Zwischenablageprotokoll. Aktualisiere die App auf beiden Geräten auf dieselbe Version.",
   "clip.err.mitm": "Peer-Überprüfung fehlgeschlagen (möglicher Man-in-the-Middle)",
   "clip.err.peerClosed": "Der Peer hat die Verbindung während des Handshakes geschlossen",
   "clip.err.badHandshake": "Fehlerhafte Handshake-Nachricht",

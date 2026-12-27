@@ -63,7 +63,7 @@
   "clip.err.alreadyLinked": "This device is already in the share",
   "clip.err.pinFailed": "Pairing failed: wrong PIN too many times",
   "clip.err.notClip": "Not an OwO clipboard connection",
-  "clip.err.protoMismatch": "Incompatible protocol version",
+  "clip.err.protoMismatch": "Incompatible clipboard protocol. Update both devices to the same app version.",
   "clip.err.mitm": "Peer verification failed (possible man-in-the-middle)",
   "clip.err.peerClosed": "The peer closed the connection during the handshake",
   "clip.err.badHandshake": "Malformed handshake message",

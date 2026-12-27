@@ -1,5 +1,6 @@
 using System.IO;
 using System.Net.Sockets;
+using System.Text.Json;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Clip;
@@ -60,6 +61,10 @@ public sealed class ClipLink : IDisposable
         try
         {
             await link.WriteMsgAsync(new ClipHello { Id = selfId, Name = selfName }, ct);
+            // An older listener closes after Hello. Waiting here also covers manual dial-by-IP.
+            var version = await ClipProtocol.ReadFrameAsync(link._stream, ct, ClipProtocol.MaxHandshakeFrame);
+            if (version == null || ClipProtocol.FromJson<int>(version) != ClipEdition.Proto)
+                throw new InvalidOperationException(Localizer.T("clip.err.protoMismatch"));
 
             // Verify successive joiner attempts until one proves the PIN or we exhaust the cap. An attempt
             // is the only way to test a PIN guess, so the cap bounds what an impostor joiner can try.
@@ -105,6 +110,7 @@ public sealed class ClipLink : IDisposable
             var hello = await link.ReadMsgAsync<ClipHello>(ct);
             if (hello.Magic != ClipEdition.Magic) throw new InvalidOperationException(Localizer.T("clip.err.notClip"));
             if (hello.Proto != ClipEdition.Proto) throw new InvalidOperationException(Localizer.T("clip.err.protoMismatch"));
+            await link.WriteMsgAsync(ClipEdition.Proto, ct);
 
             for (var attempt = 0; attempt < MaxAttempts; attempt++)
             {
@@ -147,7 +153,8 @@ public sealed class ClipLink : IDisposable
     public void StartPump()
     {
         _pumpCts = new CancellationTokenSource();
-        _ = PumpAsync(_pumpCts.Token);
+        var ct = _pumpCts.Token;
+        _ = Task.Run(() => PumpAsync(ct));
     }
 
     private async Task PumpAsync(CancellationToken ct)
@@ -160,7 +167,9 @@ public sealed class ClipLink : IDisposable
                 if (frame == null) break;                       // peer closed
                 var plain = ClipCrypto.Decrypt(_key, frame);
                 if (plain == null) { Log?.Invoke(Localizer.Format("clip.log.frameDropped", PeerName)); continue; }
-                var wire = ClipProtocol.FromJson<ClipWire>(plain);
+                ClipWire? wire;
+                try { wire = ClipProtocol.FromJson<ClipWire>(plain); }
+                catch (JsonException) { continue; }  // an unknown message must not close the feature channel
                 if (wire != null) MessageReceived?.Invoke(this, wire);
             }
         }
@@ -171,10 +180,12 @@ public sealed class ClipLink : IDisposable
 
     public async Task SendAsync(ClipWire msg, CancellationToken ct = default)
     {
-        var json = ClipProtocol.ToJson(msg);
-        var blob = ClipCrypto.Encrypt(_key, json);
         await _sendGate.WaitAsync(ct);
-        try { await ClipProtocol.WriteFrameAsync(_stream, blob, ct); }
+        try
+        {
+            var blob = ClipCrypto.Encrypt(_key, ClipProtocol.ToJson(msg));
+            await ClipProtocol.WriteFrameAsync(_stream, blob, ct);
+        }
         finally { _sendGate.Release(); }
     }
 
@@ -198,7 +209,6 @@ public sealed class ClipLink : IDisposable
     {
         try { _pumpCts?.Cancel(); } catch { }
         try { _pumpCts?.Dispose(); } catch { }
-        try { _sendGate.Dispose(); } catch { }
         try { _stream.Dispose(); } catch { }
         try { _client.Dispose(); } catch { }
     }

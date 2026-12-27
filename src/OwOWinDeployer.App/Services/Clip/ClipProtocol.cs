@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace OwOWinDeployer.App.Services.Clip;
 
 // ── handshake messages (plaintext JSON frames, exchanged before the session key exists) ──────────────
-// Initiator → joiner: ClipHello once. Then, per PIN attempt:
+// Initiator → joiner: ClipHello once. Joiner → initiator: accepted protocol number. Then, per PIN attempt:
 //   initiator ClipRound1 → joiner ClipReplyB → initiator ClipRound2 → joiner ClipConfirmB → initiator ClipAuthA.
 // The numbers are J-PAKE values (see ClipPake); System.Text.Json writes byte[] as base64.
 
@@ -59,16 +59,14 @@ public sealed class ClipAuthA
 
 // ── session messages (carried inside AES-GCM frames after pairing) ───────────────────────────────────
 
-public enum ClipWireKind { Board, Entry, Delete }
+public enum ClipWireKind { Unknown, Entry, Delete, HistoryEntry }
 
 /// <summary>One application message over an established (encrypted) link.</summary>
 public sealed class ClipWire
 {
     public ClipWireKind Kind { get; set; }
-    /// <summary>Entry payload for <see cref="ClipWireKind.Entry"/>.</summary>
+    /// <summary>One live or catch-up entry.</summary>
     public ClipEntry? Entry { get; set; }
-    /// <summary>Whole board for <see cref="ClipWireKind.Board"/> (sent right after pairing).</summary>
-    public List<ClipEntry>? Entries { get; set; }
     /// <summary>Target id for <see cref="ClipWireKind.Delete"/>.</summary>
     public string? EntryId { get; set; }
 }

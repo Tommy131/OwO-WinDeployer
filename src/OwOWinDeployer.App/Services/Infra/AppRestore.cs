@@ -69,6 +69,11 @@ public static class AppRestore
             using var memory = new MemoryStream();
             using (var stream = entry.Open()) stream.CopyTo(memory);
             if (AppDataSecrets.Parse(memory.ToArray()) is not { } node) { group.Refused++; continue; }
+            if (AppData.IsClipSettings(relative))
+            {
+                if (node is not JsonObject clip) { group.Refused++; continue; }
+                AppData.StripClipIdentity(clip);
+            }
             var staged = AppDataSecrets.Bytes(AppDataSecrets.Protect(node, protect)!);
 
             var target = Path.Combine(root, relative);
@@ -99,6 +104,17 @@ public static class AppRestore
         var mine = local is null ? null : AppDataSecrets.Parse(local);
         // Diaries and pets have no secrets, and their entries no identity to match.
         if (AppData.GroupOf(relative) != AppData.Pets) AppDataSecrets.KeepLocal(node, mine);
+
+        if (AppData.IsClipSettings(relative))
+        {
+            if (node is not JsonObject clip) throw new InvalidDataException(relative);
+            AppData.StripClipIdentity(clip);
+            if (mine is JsonObject localClip)
+            {
+                Keep(clip, localClip, "InstanceId");
+                Keep(clip, localClip, "DeviceName");
+            }
+        }
 
         if (node is JsonObject item)
         {
