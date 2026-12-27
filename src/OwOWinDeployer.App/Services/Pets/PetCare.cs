@@ -243,11 +243,11 @@ public sealed partial class PetCare
     {
         (_file, _random) = (file == null ? null : Path.GetFullPath(file), random ?? new Random());
         Household = new();
-        if (UsesBundleFile && !PetBundleStorage.TryRecover(_file!)) IsWaiting = true;
+        if (UsesBundleFile && !PetBundleStorage.TryRecover(_file!)) WaitForBundle(holdingLiveSave: false);
         else
             try { Household = Open() ?? Household; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { IsWaiting = true; }
-        if (UsesBundleFile && IsWaiting) WaitForBundle(holdingLiveSave: false);
+        ShowJournalTrouble();
     }
 
     /// <summary>Something changed that is worth showing. Raised on the calling thread, which is the one of the UI.</summary>
@@ -264,7 +264,13 @@ public sealed partial class PetCare
     /// <summary>The file is there but could not be opened yet. Nothing is saved until it could.</summary>
     public bool IsWaiting { get; private set; }
 
-    public void DismissTrouble() { Household.Trouble = null; Save(); Changed?.Invoke(); }
+    public void DismissTrouble()
+    {
+        if (UsesBundleFile) PetBundleStorage.AcknowledgeJournalTrouble(_file!);
+        Household.Trouble = null;
+        Save();
+        Changed?.Invoke();
+    }
 
     /// <summary>The pet's custom display name if renamed, otherwise its design name.</summary>
     public string DisplayName(PetDesign design)
