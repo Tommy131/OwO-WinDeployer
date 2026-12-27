@@ -9,7 +9,7 @@
 
 一键在任意 Windows 设备上**复刻开发环境、应用与个人配置**，并集成系统管理、终端、FTP、进程/服务管理、Cloudflare DDNS、局域网剪贴板同步等专业工具。支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
 
-> **当前版本：v1.8.0** &nbsp;|&nbsp; 🌐 [English README](README.md)
+> **当前版本：v1.11.0** &nbsp;|&nbsp; 🌐 [English README](README.md)
 
 ## 目录
 
@@ -61,7 +61,7 @@
 
 ### 软件安装中心（M1 · M3）
 
-- **357 个软件**（15 类别）以图标卡片展示，逐项勾选或整组选择
+- **358 个软件**（15 类别）以图标卡片展示，逐项勾选或整组选择
 - **搜索**过滤 + **预设 Profile** 一键切换（`dev` / `full` / `ai-station`）
 - **安装方式**：winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **幂等安装**：检测已装则自动跳过，支持 dry-run 预演
@@ -69,12 +69,14 @@
 - **平铺 / 列表**两种显示方式，记住上次选择
 - **更新检测**：按实际安装的包匹配 `winget upgrade`，可更新的软件会标出来
 - **OwO! Host 一键部署**：下载最新发行版、校验 SHA-256 后运行它自带的安装命令
-- 实时进度：下载速度、ETA、单项状态、滚动日志尾
+- 实时进度：下载速度、ETA、单项状态、滚动日志尾；可以跳过单个软件、重试失败项，中断后可以继续
+- **卸载只删这个软件自己的文件**：要删的配置先列出来，删掉的进回收站
 
 ### 备份与恢复（M2）
 
 - **三步引导**：只列出本机装了的软件（编辑器、终端、开发环境、常用工具、Claude Code / Codex / Antigravity），也可添加任意文件和文件夹
 - 打成一个备份包，在另一台电脑上先预览再恢复，可撤销
+- 应用自己的设置、宠物和连接也可以备份
 - 密钥和密码默认打码（保留目标电脑原值），AI Agent 登录凭据永不备份
 - SSH 密钥**每台设备独立生成**（ed25519），支持一键登记到 GitHub
 - 命令行 `export` / `apply-config` 仍可用 `configs/` 目录管理配置
@@ -105,10 +107,12 @@
 
 - **自托管 FTP/FTPS 服务器**：自定义端口、主被动模式、TLS 加密、并发数限制
 - **用户 / 权限组管理**：精细化读写权限，MLSD 权限位预告知客户端（自动禁用无权限操作）
+- **挂载多个文件夹**：每个用户或分组可以用别名共享更多文件夹，也可以设为只读
 - **自动签发 TLS 证书**（自签名 X.509 RSA 2048-bit，无需手动 openssl）
 - **SFTP / FTPS / FTP 客户端**：左右两侧都可切换为本机或任意已连接的服务器；文件和文件夹可从资源管理器拖入，也可在两侧之间拖动
 - **多服务器同时连接**：上传、下载与服务器互传共用一个队列；互传经内存流式中转，不占用本地磁盘
 - **多选批量传输**：Ctrl/Shift 多选文件夹与文件，批量上传 / 下载 / 删除；资源管理器风格右键保持多选
+- **断点续传与同名比较**：中断的文件接着传；已有同名文件时比较大小和时间，逐个决定
 - **实时传输速度 + ETA**：预扫描总大小，每 0.5 秒采样刷新进度
 - **连接弹窗**：打开、新建、保存、删除连接都在独立窗口里完成，不占用文件列表；保存的密码经 DPAPI 加密
 - **连接分组**：拖动移动或排序，按住 Ctrl 拖动复制，可连同登录信息克隆连接
@@ -187,7 +191,7 @@
 
 - **全局搜索**：按 `Ctrl+K` 打开任意页面、工具或软件
 - **可收起侧栏与状态栏**：给页面留出更多空间，在任何页面都能看到运行中的任务
-- **桌面宠物**：猫头鹰、两只虎皮鹦鹉、仓鼠和小橘猫，跟着你打字、随音乐跳舞，可以拎起来、喂零食和抚摸，并显示 Caps / Num / Scroll 锁定状态；不保存按键和声音。也可以[自己做一只](docs/wiki/Desktop-Pet-zh.md)分享给大家
+- **桌面宠物**：猫头鹰、两只虎皮鹦鹉、仓鼠和小橘猫，跟着你打字、随音乐跳舞，可以拎起来、喂零食和抚摸，并显示 Caps / Num / Scroll 锁定状态；不保存按键和声音。它们有 20 级亲密度，会做梦、出门、写日记，每天有小任务，还能提醒你早点睡。也可以[自己做一只](docs/wiki/Desktop-Pet-zh.md)分享给大家
 - **打字测速**：中文、英文、德文的速度与正确率测试
 - **AI 额度**：查看 Claude Code、Codex、DeepSeek、Kimi、OpenRouter 账号的剩余额度，按剩余百分比显示绿 / 黄 / 红；可以让桌宠盯着，快不够时告诉你哪个账号、还剩多少、多久重置
 - **快速启动**：自定义应用、文件、网站和命令清单，一键打开，另有桌面小组件
@@ -263,7 +267,7 @@ OwO-WinDeployer/
 │   ├── OwOWinDeployer.Core.Tests/    # xUnit 测试
 │   └── OwOWinDeployer.App.Tests/
 ├── catalog/
-│   ├── catalog.json             # 软件主清单（357 条目）
+│   ├── catalog.json             # 软件主清单（358 条目）
 │   ├── i18n/{en,de}.json        # 软件简介译文
 │   ├── profiles/                # 安装预设（dev · full · ai-station）
 │   └── hosts.example.json       # 主机名→预设映射模板
@@ -401,7 +405,7 @@ owodeploy <命令> [选项]
 
 ## 软件目录 Catalog
 
-`catalog/catalog.json` 包含 **357 个软件条目**，覆盖 15 个类别。标注 `★` 的条目在 `dev` / `full` 预设中默认选中。
+`catalog/catalog.json` 包含 **358 个软件条目**，覆盖 15 个类别。标注 `★` 的条目在 `dev` / `full` 预设中默认选中。
 
 ### 安装方式分布
 
@@ -880,6 +884,7 @@ owodeploy <命令> [选项]
 | 1password | 1Password | 密码管理（订阅） | winget |
 | cryptomator | Cryptomator | 网盘文件加密 | winget |
 | rustdesk | RustDesk | 开源远程桌面（选择 GitHub 发布版下载） | github-release |
+| tigervnc | TigerVNC Viewer | 开源 VNC 远程桌面查看器 | winget |
 </details>
 
 ### 内置预设 Profile
@@ -923,7 +928,7 @@ owodeploy <命令> [选项]
 | 操作系统 | Windows 10 1809（Build 17763）及以上 |
 | 架构 | x64（仅 64 位） |
 | 运行时依赖 | 单文件版和集成运行环境版**无**；`framework` 版需 .NET 10 桌面运行时 |
-| 下载体积（v1.7.0） | `framework` 约 13 MB · `with-runtime` 约 115 MB · `singlefile` 约 139 MB |
+| 下载体积（v1.11.0） | `framework` 约 14 MB · `with-runtime` 约 115 MB · `singlefile` 约 139 MB |
 | 数据位置 | 程序旁的 `data/`（设置、日志、报告）；目录不可写时改用 `%LOCALAPPDATA%\OwOWinDeployer` |
 
 #### 功能依赖

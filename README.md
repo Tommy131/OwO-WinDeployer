@@ -11,7 +11,7 @@ Replicate your entire Windows development environment, applications, and persona
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
-> **Current version: v1.8.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
+> **Current version: v1.11.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
 User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: [`docs/DESIGN.md`](docs/DESIGN.md) · release notes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
 
@@ -65,7 +65,7 @@ All milestones are complete:
 
 ### Software Install Center (M1 · M3)
 
-- **357 software packages** (15 categories) displayed as icon cards — check individually or select by group
+- **358 software packages** (15 categories) displayed as icon cards — check individually or select by group
 - **Search** filter + **Profile** switcher (`dev` / `full` / `ai-station`) in one click
 - **Install methods**: winget · winget-bundle · portable · git · conda · vscode-ext · exe · script · github-release · github-setup · local · manual
 - **Idempotent**: detects already-installed items and skips them; supports dry-run preview
@@ -73,12 +73,14 @@ All milestones are complete:
 - **Tiles or list**: pick either view, remembered for next time
 - **Update detection**: matches `winget upgrade` against the package actually installed and marks what can be updated
 - **One-click OwO! Host deploy**: downloads the latest release, checks its SHA-256, then runs its own setup command
-- Live progress: download speed, ETA, per-item status, scrolling log tail
+- Live progress: download speed, ETA, per-item status, scrolling log tail; skip one item, retry the failed ones, continue after an interruption
+- **Uninstalling deletes only the files of that program**; the settings to be removed are listed first and go to the Recycle Bin
 
 ### Backup & Restore (M2)
 
 - **Three guided steps**: only apps found on this computer are listed (editors, terminals, dev tools, utilities, Claude Code / Codex / Antigravity), plus any files and folders you add
 - One archive; preview every change on the other computer before restoring, and undo afterwards
+- The app's own settings, pets and connections can be backed up as well
 - Keys and passwords are masked by default (the target keeps its own values); AI agent logins are never backed up
 - SSH keys **generated fresh per device** (ed25519), one-click register to GitHub
 - The `export` / `apply-config` commands still manage configs through the `configs/` folder
@@ -109,10 +111,12 @@ All milestones are complete:
 
 - **Self-hosted FTP/FTPS server**: custom port, active/passive mode, TLS encryption, concurrent connection limit
 - **User & permission group management**: fine-grained read/write permissions; MLSD perm facts advertised to the client (disables unavailable actions automatically)
+- **Several shared folders**: each user or group can have aliases to more folders, read-only if you like
 - **Auto-generated TLS certificate** (self-signed X.509 RSA 2048-bit, no manual openssl required)
 - **SFTP / FTPS / FTP client**: two equal sides, each showing this computer or any connected server; drag files and folders from Explorer or between the sides
 - **Several servers at once**: one queue for uploads, downloads and direct server-to-server copies (streamed through memory, nothing written to the local disk)
 - **Multi-select batch transfer**: Ctrl/Shift-select files and folders; batch upload / download / delete; Explorer-style right-click preserves multi-selection
+- **Resume and compare**: an interrupted file continues where it stopped; for files that exist, compare size and date and decide one by one
 - **Live transfer speed + ETA**: pre-scans total size, samples progress every 0.5 s
 - **Connection dialog**: open, create, save and delete connections in a separate window; saved passwords are encrypted with DPAPI
 - **Groups for saved connections**: drag to move or sort, Ctrl-drag to copy, clone a connection with its login
@@ -191,7 +195,7 @@ All milestones are complete:
 
 - **Global search**: press `Ctrl+K` to open any page, tool or software
 - **Collapsible sidebar and status bar**: more room for the page, and running tasks visible everywhere
-- **Desktop pets**: an owl, two budgies, a hamster and a cat that type along, dance to your music, hug the pointer when you pick them up, can be fed and petted, and show Caps/Num/Scroll Lock; keys and sound are never stored. [Make your own](docs/wiki/Desktop-Pet.md) and share it
+- **Desktop pets**: an owl, two budgies, a hamster and a cat that type along, dance to your music, hug the pointer when you pick them up, can be fed and petted, and show Caps/Num/Scroll Lock; keys and sound are never stored. They grow through 20 levels, dream, go on trips, keep a diary, have small daily tasks and can remind you to go to bed. [Make your own](docs/wiki/Desktop-Pet.md) and share it
 - **Typing test**: speed and accuracy in Chinese, English and German
 - **AI quotas**: what is left of Claude Code, Codex, DeepSeek, Kimi and OpenRouter accounts, in green / yellow / red by remaining share; the desktop pet can watch them and tell you which one runs low and when it resets
 - **Quick launch**: your own list of apps, files, sites and commands, with a desktop widget
@@ -267,7 +271,7 @@ OwO-WinDeployer/
 │   ├── OwOWinDeployer.Core.Tests/    # xUnit tests
 │   └── OwOWinDeployer.App.Tests/
 ├── catalog/
-│   ├── catalog.json             # Software manifest (357 items)
+│   ├── catalog.json             # Software manifest (358 items)
 │   ├── i18n/{en,de}.json        # Translated summaries
 │   ├── profiles/                # Presets (dev · full · ai-station)
 │   └── hosts.example.json       # Hostname → preset template
@@ -405,7 +409,7 @@ owodeploy <command> [options]
 
 ## Software Catalog
 
-`catalog/catalog.json` contains **357 software packages** across 15 categories. Items marked `★` are selected by default in the `dev` / `full` presets.
+`catalog/catalog.json` contains **358 software packages** across 15 categories. Items marked `★` are selected by default in the `dev` / `full` presets.
 
 ### Install Method Distribution
 
@@ -884,6 +888,7 @@ owodeploy <command> [options]
 | 1password | 1Password | Password manager (subscription) | winget |
 | cryptomator | Cryptomator | Encrypts files in cloud storage | winget |
 | rustdesk | RustDesk | Open-source remote desktop (pick a GitHub release) | github-release |
+| tigervnc | TigerVNC Viewer | Open-source VNC remote desktop viewer | winget |
 </details>
 
 ### Built-in Profiles
@@ -927,7 +932,7 @@ Just edit `catalog/catalog.json` — no engine changes required. Example entry:
 | OS | Windows 10 1809 (Build 17763) or later |
 | Architecture | x64 only |
 | Runtime dependency | **None** for the single-file and with-runtime packages; `framework` needs the .NET 10 desktop runtime |
-| Download size (v1.7.0) | `framework` ≈ 13 MB · `with-runtime` ≈ 115 MB · `singlefile` ≈ 139 MB |
+| Download size (v1.11.0) | `framework` ≈ 14 MB · `with-runtime` ≈ 115 MB · `singlefile` ≈ 139 MB |
 | Data location | `data/` next to the program (settings, logs, reports); `%LOCALAPPDATA%\OwOWinDeployer` when that is read-only |
 
 #### Feature Dependencies
