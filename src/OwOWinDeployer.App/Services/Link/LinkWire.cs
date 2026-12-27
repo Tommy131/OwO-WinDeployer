@@ -13,11 +13,11 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
-    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null);
+    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null, bool Credits = false);
 
 internal sealed class LinkWire : IDisposable
 {

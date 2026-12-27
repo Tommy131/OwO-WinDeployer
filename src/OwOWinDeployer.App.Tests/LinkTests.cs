@@ -106,9 +106,9 @@ public sealed class LinkTests : IDisposable
         var code = b.OpenPairing();
         Assert.Matches("^[0-9]{6}$", code);
         var wrong = code == "000000" ? "999999" : "000000";
-        for (var i = 0; i <= LinkEdition.PairAddressLimit; i++)
+        for (var i = 0; i < LinkEdition.PairLimit; i++)
             Assert.False(await a.PairAsync(Peer(b), wrong, _stop.Token));
-        Assert.True(b.PairingOpen);
+        Assert.False(b.PairingOpen);
         Assert.False(await a.PairAsync(Peer(b), code, _stop.Token));
         Assert.Empty(a.Devices);
         Assert.Empty(b.Devices);
@@ -117,6 +117,22 @@ public sealed class LinkTests : IDisposable
         Assert.False(await a.PairAsync(Peer(b), expired, _stop.Token));
         Assert.Equal(PairingStatus.Expired, b.PairingState);
         await Pair(a, b);
+        Assert.Equal(PairingStatus.Done, b.PairingState);
+    }
+
+    [Fact]
+    public async Task FifthCodeFromTheSameAddressCanSucceed()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        var code = b.OpenPairing();
+        var wrong = code == "000000" ? "999999" : "000000";
+        for (var i = 1; i < LinkEdition.PairLimit; i++)
+        {
+            Assert.False(await a.PairAsync(Peer(b), wrong, _stop.Token));
+            Assert.True(b.PairingOpen);
+        }
+        Assert.True(await a.PairAsync(Peer(b), code, _stop.Token));
         Assert.Equal(PairingStatus.Done, b.PairingState);
     }
 
@@ -274,7 +290,7 @@ public sealed class LinkTests : IDisposable
         using var identity = LinkIdentity.Open(Dir("raw"));
         for (var i = 0; i < LinkEdition.PairLimit; i++)
         {
-            var source = IPAddress.Parse($"127.0.0.{1 + i / LinkEdition.PairAddressLimit}");
+            var source = IPAddress.Parse($"127.0.0.{1 + i % 2}");
             using var wire = await LinkWire.DialAsync(Peer(b), identity, _stop.Token, source);
             var pake = new ClipPake(true, identity.Fingerprint, code);
             await wire.WriteHelloAsync(new(LinkKind.PairStart, Round1: pake.Round1()), _stop.Token);
@@ -308,6 +324,21 @@ public sealed class LinkTests : IDisposable
         var code = a.OpenPairing(b.Fingerprint);
         Assert.True(await b.PairAsync(Peer(a), code, _stop.Token));
         Assert.Equal(a.Fingerprint, Assert.Single(b.Devices).Fingerprint);
+    }
+
+    [Fact]
+    public async Task CorrectCodeForTargetedRepairDoesNotAdmitAThirdDevice()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        var third = Hub("third");
+        await Pair(a, b);
+        var code = b.OpenPairing(a.Fingerprint);
+        Assert.False(await third.PairAsync(Peer(b), code, _stop.Token));
+        Assert.Empty(third.Devices);
+        Assert.Equal(a.Fingerprint, Assert.Single(b.Devices).Fingerprint);
+        Assert.True(b.PairingOpen);
+        Assert.True(await a.PairAsync(Peer(b), code, _stop.Token));
     }
 
     [Fact]
@@ -363,6 +394,33 @@ public sealed class LinkTests : IDisposable
             Assert.Equal(0, await idle[0].GetStream().ReadAsync(new byte[1], _stop.Token));
         }
         finally { foreach (var client in idle) client.Dispose(); }
+    }
+
+    [Fact]
+    public async Task FullSocketPoolEvictsFromItsBusiestSource()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var receiver = TrustRaw("receiver", identity);
+        var sockets = new List<TcpClient>();
+        async Task<TcpClient> Idle(int address)
+        {
+            var socket = new TcpClient(new IPEndPoint(IPAddress.Parse($"127.0.0.{address}"), 0));
+            sockets.Add(socket);
+            await socket.ConnectAsync(IPAddress.Loopback, receiver.Port, _stop.Token);
+            return socket;
+        }
+        try
+        {
+            var oldest = await Idle(2);
+            var busiest = await Idle(3);
+            for (var i = 0; i < 3; i++) await Idle(3);
+            for (var i = 4; i <= 14; i++) await Idle(i);
+            using var newcomer = await RawConnect(receiver, identity);
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            Assert.Equal(0, await busiest.GetStream().ReadAsync(new byte[1], limit.Token));
+            Assert.False(oldest.Client.Poll(0, SelectMode.SelectRead));
+        }
+        finally { foreach (var socket in sockets) socket.Dispose(); }
     }
 
     [Fact]
@@ -451,6 +509,33 @@ public sealed class LinkTests : IDisposable
         await Until(() => Online(a) && Online(b));
     }
 
+    [Fact]
+    public async Task OneDiscoverySourceCannotEvictTheRealAddressOrTheOldestQuietSource()
+    {
+        _discovery.Visible = (_, _) => false;
+        var a = Hub("a");
+        var b = Hub("b");
+        var real = Peer(b);
+        var quiet = new LinkPeer((900).ToString("X64"), "quiet", IPAddress.Parse("127.0.0.90"), 62000);
+        var marker = quiet with { Fingerprint = (901).ToString("X64"), Address = IPAddress.Parse("127.0.0.91") };
+        var advertised = 0;
+        _discovery.Extra = self =>
+        {
+            if (self.Fingerprint != a.Fingerprint || Interlocked.Exchange(ref advertised, 1) != 0) return [];
+            var crowded = IPAddress.Parse("127.0.0.2");
+            return new[] { quiet, real }
+                .Concat(Enumerable.Range(1, 4).Select(i => real with { Address = crowded, Port = 61000 + i }))
+                .Concat(Enumerable.Range(1, 80).Select(i => new LinkPeer(i.ToString("X64"), "", crowded, 62000)))
+                .Concat(Enumerable.Range(3, 60).Select(i =>
+                    new LinkPeer((i + 100).ToString("X64"), "", IPAddress.Parse($"127.0.0.{i}"), 62000)))
+                .Append(marker);
+        };
+        await Until(() => a.Discovered.Contains(marker));
+        Assert.Contains(quiet, a.Discovered);
+        Assert.Contains(a.Discovered, p => p.Fingerprint == b.Fingerprint && p.Address.Equals(real.Address));
+        Assert.True(await a.PairAsync(a.Discovered.Single(p => p.Fingerprint == b.Fingerprint), b.OpenPairing(), _stop.Token));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -484,14 +569,24 @@ public sealed class LinkTests : IDisposable
         using var app = await LinkWire.DialAsync(Peer(receiver), identity, _stop.Token);
         await app.WriteHelloAsync(new(LinkKind.Permissions), _stop.Token);
         await Rejected(app.ExpectAsync(LinkKind.Ready, _stop.Token));
+        await timedOut;
+        Assert.Empty(receiver.Devices);
+    }
+
+    [Fact]
+    public async Task OtherwiseValidOversizedFirstHandshakeIsRejected()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var receiver = TrustRaw("receiver", identity);
         using var oversized = await LinkWire.DialAsync(Peer(receiver), identity, _stop.Token);
         await Rejected(Task.Run(async () =>
         {
-            await oversized.WriteHelloAsync(new(LinkKind.PairStart, Name: new string('x', LinkWire.MaxHandshake)), _stop.Token);
-            await oversized.ExpectAsync(LinkKind.PairReply, _stop.Token);
+            await oversized.WriteHelloAsync(new(LinkKind.Connect, Name: new string('x', LinkWire.MaxHandshake)), _stop.Token);
+            await oversized.ExpectAsync(LinkKind.Ready, _stop.Token);
         }));
-        await timedOut;
-        Assert.Empty(receiver.Devices);
+        Assert.False(Online(receiver));
+        using var normal = await RawConnect(receiver, identity);
+        Assert.True(Online(receiver));
     }
 
     [Fact]
@@ -663,6 +758,105 @@ public sealed class LinkTests : IDisposable
         }
         finally { release.Set(); }
         await Until(() => Volatile.Read(ref calls) == 2);
+    }
+
+    [Fact]
+    public async Task FeatureEventsStayOrderedWhileBeatsAndPongBypassBlockedClipboard()
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var a = TrustRaw("a", identity);
+        using var wire = await RawConnect(a, identity);
+        using var releaseOpen = new ManualResetEventSlim();
+        using var releaseData = new ManualResetEventSlim();
+        using var beats = new SemaphoreSlim(0);
+        var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var data = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var order = new ConcurrentQueue<string>();
+        a.Opened += (_, feature) =>
+        {
+            if (feature != "clipboard") return;
+            opened.TrySetResult();
+            releaseOpen.Wait(_stop.Token);
+            order.Enqueue("opened");
+        };
+        a.Received += (_, feature, _) =>
+        {
+            if (feature == "music") { beats.Release(); return; }
+            if (feature != "clipboard") return;
+            order.Enqueue("received");
+            data.TrySetResult();
+            releaseData.Wait(_stop.Token);
+        };
+        a.Closed += (_, feature) =>
+        {
+            if (feature != "clipboard") return;
+            order.Enqueue("closed");
+            closed.TrySetResult();
+        };
+        try
+        {
+            await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
+            await opened.Task.WaitAsync(_stop.Token);
+            await wire.WriteDataAsync("clipboard", new byte[1], _stop.Token);
+            await wire.WriteDataAsync("music", new byte[37], _stop.Token);
+            await beats.WaitAsync(_stop.Token);
+            Assert.Empty(order);
+            releaseOpen.Set();
+            await data.Task.WaitAsync(_stop.Token);
+            await wire.WriteDataAsync("music", new byte[37], _stop.Token);
+            await beats.WaitAsync(_stop.Token);
+            await wire.WriteControlAsync(LinkKind.Ping, 47, _stop.Token);
+            byte[]? packet;
+            do { packet = await wire.ReadPacketAsync(_stop.Token); }
+            while (packet != null && packet[0] != (byte)LinkKind.Pong);
+            Assert.NotNull(packet);
+            Assert.Equal(47, BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(1)));
+            Assert.True(a.Allow(identity.Fingerprint, "clipboard", false));
+            await wire.WriteDataAsync("clipboard", new byte[1], _stop.Token);
+            await wire.WriteDataAsync("music", new byte[37], _stop.Token);
+            await beats.WaitAsync(_stop.Token);
+            Assert.False(closed.Task.IsCompleted);
+            releaseData.Set();
+            await closed.Task.WaitAsync(_stop.Token);
+            Assert.Equal(new[] { "opened", "received", "closed" }, order);
+        }
+        finally { releaseOpen.Set(); releaseData.Set(); }
+    }
+
+    [Fact]
+    public async Task SlowReceiverBackpressuresOnlyItsOwnFeature()
+    {
+        var a = Hub("a");
+        var b = Hub("b");
+        await Pair(a, b);
+        await Until(() => Online(a) && Online(b));
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var beat = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        b.Received += (_, feature, _) =>
+        {
+            if (feature == "music") beat.TrySetResult();
+            if (feature == "clipboard") { entered.TrySetResult(); release.Wait(_stop.Token); }
+        };
+        foreach (var feature in new[] { "clipboard", "music" })
+        {
+            Assert.True(a.Allow(b.Fingerprint, feature, true));
+            Assert.True(b.Allow(a.Fingerprint, feature, true));
+        }
+        await Until(() => a.Devices.Single().Active.Count == 2 && b.Devices.Single().Active.Count == 2);
+        try
+        {
+            Assert.True(await a.SendAsync(b.Fingerprint, "clipboard", new byte[1]));
+            await entered.Task.WaitAsync(_stop.Token);
+            var next = a.SendAsync(b.Fingerprint, "clipboard", new byte[1]);
+            Assert.True(await a.SendAsync(b.Fingerprint, "music", new byte[37]));
+            await beat.Task.WaitAsync(_stop.Token);
+            Assert.False(next.IsCompleted);
+            release.Set();
+            Assert.True(await next.WaitAsync(_stop.Token));
+        }
+        finally { release.Set(); }
     }
 
     public void Dispose()

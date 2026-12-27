@@ -12,7 +12,7 @@ public sealed partial class DeviceHub
         public readonly string Code = code;
         public readonly long Opened = opened;
         public readonly string? Target = target;
-        public readonly Dictionary<IPAddress, int> ByAddress = [];
+        public readonly Dictionary<IPAddress, long> LastAttempt = [];
         public int Attempts;
     }
 
@@ -115,15 +115,16 @@ public sealed partial class DeviceHub
     {
         PairWindow window;
         CancellationTokenSource attempt;
+        TimeSpan wait;
         lock (_gate)
         {
             if (_run != run || _attempt != null || !CanPair(wire.PeerFingerprint) || wire.PeerFingerprint == Fingerprint
                 || _window is not { } open || open.Attempts >= LinkEdition.PairLimit || WindowExpired(open)
                 || open.Target != null && open.Target != wire.PeerFingerprint) return;
-            var used = open.ByAddress.GetValueOrDefault(wire.RemoteAddress);
-            if (used >= LinkEdition.PairAddressLimit) return;
+            var address = SourceAddress(wire.RemoteAddress);
+            wait = open.LastAttempt.TryGetValue(address, out var previous)
+                ? LinkEdition.PairAddressInterval - _clock.GetElapsedTime(previous) : TimeSpan.Zero;
             window = _answering = open;
-            open.ByAddress[wire.RemoteAddress] = used + 1;
             open.Attempts++;
             var left = LinkEdition.PairLifetime - _clock.GetElapsedTime(open.Opened);
             var limit = left < LinkEdition.PairExchangeTimeout ? left : LinkEdition.PairExchangeTimeout;
@@ -133,6 +134,12 @@ public sealed partial class DeviceHub
         try
         {
             var token = attempt.Token;
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, token);
+            lock (_gate)
+            {
+                if (!CanRemember(run, wire.PeerFingerprint, attempt, window)) return;
+                window.LastAttempt[SourceAddress(wire.RemoteAddress)] = _clock.GetTimestamp();
+            }
             var pake = new ClipPake(initiator: false, Fingerprint, window.Code);
             var round1 = pake.Round1();
             pake.AcceptRound1(start.Round1, wire.PeerFingerprint);

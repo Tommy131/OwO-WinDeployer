@@ -7,7 +7,7 @@ namespace OwOWinDeployer.App.Services.Link;
 public sealed record LinkDevice(string Fingerprint, string Name, bool Online,
     IReadOnlyList<string> Allowed, IReadOnlyList<string> RemoteAllowed, IReadOnlyList<string> Active);
 
-/// <summary>Device trust and transport. Events run on a worker thread.</summary>
+/// <summary>Device trust and transport. Events run on worker threads and are ordered within each peer feature.</summary>
 public sealed partial class DeviceHub : IDisposable
 {
     private sealed class Run(TcpListener listener)
@@ -126,9 +126,10 @@ public sealed partial class DeviceHub : IDisposable
                 lock (_gate)
                 {
                     if (_run != run) { client.Dispose(); return; }
-                    var address = ((IPEndPoint)client.Client.RemoteEndPoint!).Address;
+                    var address = SourceAddress(((IPEndPoint)client.Client.RemoteEndPoint!).Address);
                     var same = run.Incoming.Where(p => p.Address.Equals(address)).Take(4).ToArray();
-                    var oldest = same.Length == 4 ? same[0] : run.Incoming.Count >= 16 ? run.Incoming[0] : default;
+                    var oldest = same.Length == 4 ? same[0] : run.Incoming.Count >= 16
+                        ? run.Incoming.GroupBy(p => p.Address).MaxBy(g => g.Count())!.First() : default;
                     if (oldest.Client != null)
                     {
                         run.Incoming.Remove(oldest);
@@ -161,8 +162,8 @@ public sealed partial class DeviceHub : IDisposable
                 await AnswerPairAsync(run, wire, hello, deadline.Token);
             else if (hello.Kind == LinkKind.Connect && Trusted(run, wire.PeerFingerprint) is { } trusted)
             {
-                session = await AttachAsync(run, wire, trusted, deadline.Token);
-                if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready), deadline.Token);
+                session = await AttachAsync(run, wire, trusted, hello.Credits, deadline.Token);
+                if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready, Credits: hello.Credits), deadline.Token);
             }
         }
         catch (Exception ex) when (LinkWire.IsLinkError(ex))
@@ -195,7 +196,7 @@ public sealed partial class DeviceHub : IDisposable
     private void Seen(Run run, LinkPeer peer)
     {
         if (!ValidPeer(peer)) return;
-        peer = peer with { Name = LinkState.CleanName(peer.Name) };
+        peer = peer with { Name = LinkState.CleanName(peer.Name), Address = SourceAddress(peer.Address) };
         lock (_gate)
         {
             if (_run != run) return;
@@ -204,14 +205,28 @@ public sealed partial class DeviceHub : IDisposable
             if (previous != null) _seen.Remove(previous);
             else
             {
-                var matching = _seen.Where(p => p.Key.Fingerprint == peer.Fingerprint).OrderBy(p => p.Value).ToArray();
-                if (matching.Length >= 4) _seen.Remove(matching[0].Key);
-                else if (_seen.Count >= 64) _seen.Remove(_seen.MinBy(p => p.Value).Key);
+                var matching = _seen.Where(p => p.Key.Fingerprint == peer.Fingerprint).ToArray();
+                var sameSource = _seen.Where(p => p.Key.Address.Equals(peer.Address)).ToArray();
+                var samePeerAndSource = matching.Where(p => p.Key.Address.Equals(peer.Address)).ToArray();
+                if (samePeerAndSource.Length >= 2) _seen.Remove(samePeerAndSource.MinBy(p => p.Value).Key);
+                else if (matching.Length >= 4) EvictSeen(matching, peer.Address);
+                if (_seen.Count >= 64 && sameSource.Length < 8) EvictSeen(_seen, peer.Address);
+                if (sameSource.Length >= 8 && _seen.Count(p => p.Key.Address.Equals(peer.Address)) >= 8)
+                    _seen.Remove(sameSource.MinBy(p => p.Value).Key);
             }
             _seen[peer] = _clock.GetTimestamp();
             if (previous != peer) NotifyChanged(discovery: true);
         }
     }
+
+    private void EvictSeen(IEnumerable<KeyValuePair<LinkPeer, long>> candidates, IPAddress source)
+    {
+        var busiest = candidates.GroupBy(p => p.Key.Address)
+            .OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key.Equals(source)).First();
+        _seen.Remove(busiest.MinBy(p => p.Value).Key);
+    }
+
+    private static IPAddress SourceAddress(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 
     private bool ValidPeer(LinkPeer peer) => LinkIdentity.ValidFingerprint(peer.Fingerprint)
         && peer.Fingerprint != Fingerprint && peer.Address != null && peer.Port is > 0 and <= 65535;
@@ -278,9 +293,9 @@ public sealed partial class DeviceHub : IDisposable
                 {
                     using var deadline = Deadline(run.Token, LinkWire.HandshakeTimeout);
                     wire = await DialCandidateAsync(peer, deadline.Token);
-                    await wire.WriteHelloAsync(new(LinkKind.Connect), deadline.Token);
-                    await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
-                    session = await AttachAsync(run, wire, trust, deadline.Token);
+                    await wire.WriteHelloAsync(new(LinkKind.Connect, Credits: true), deadline.Token);
+                    var ready = await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
+                    session = await AttachAsync(run, wire, trust, ready.Credits, deadline.Token);
                     if (session == null) continue;
                     lock (_gate) MarkConnected(run, session, peer);
                     break;
