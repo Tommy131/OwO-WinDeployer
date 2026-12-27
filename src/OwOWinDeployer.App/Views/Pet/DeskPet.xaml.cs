@@ -328,8 +328,14 @@ public partial class DeskPet : UserControl
     /// <summary>Free to watch the typing, and allowed to talk about it.</summary>
     public bool CanWatch => CanEat && _act == null && _offered == null && MayTalk();
 
-    internal bool CanCross => !IsAway && !_night && !IsLifted && _offered == null && _act == null
-        && !_pokes.IsDizzy(DateTime.UtcNow) && Doing is not (Doing.Drowsy or Doing.Asleep);
+    private DateTime _faintUntil;
+    internal PetTravelState TravelState => IsAway ? PetTravelState.Out : _faintUntil > DateTime.UtcNow || _pokes.IsDizzy(DateTime.UtcNow)
+        ? PetTravelState.Dizzy : Doing switch
+        {
+            Doing.Asleep => PetTravelState.Asleep,
+            Doing.Drowsy => PetTravelState.Dozing,
+            _ => PetTravelState.Awake,
+        };
 
     internal void Rekindle(PetDesign design)
     {
@@ -341,6 +347,7 @@ public partial class DeskPet : UserControl
     /// <summary>The typing was too much for it. What it says afterwards tells what it brought along.</summary>
     public void Faint(string speed, FaintGift gift, Snack? snack)
     {
+        _faintUntil = DateTime.UtcNow.AddSeconds(PetActs.Faint.Seconds);
         Play(PetActs.Faint.Then(gift == FaintGift.None ? PetActs.Glance : PetActs.Proud), Lines.Pick("faint").Replace("{speed}", OneLine(speed)), 1.5);
         if (gift != FaintGift.None) _later.Enqueue((Lines.Pick("faint" + gift.ToString().ToLowerInvariant()).Replace("{snack}", snack is { } s ? SnackNames.Of(s) : ""), PetActs.Faint.Seconds + 0.1));
     }

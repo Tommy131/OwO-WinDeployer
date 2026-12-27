@@ -11,6 +11,7 @@ public sealed record PetHome
     public string Owner { get; }
     public long Number { get; }
     public string? Partner { get; init; }
+    public string? PartnerName { get; init; }
     public Guid Ticket { get; init; }
     public bool Recovered { get; init; }
     public bool CopyMissing { get; init; }

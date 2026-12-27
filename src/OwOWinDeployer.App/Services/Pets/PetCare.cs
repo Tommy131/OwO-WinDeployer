@@ -1058,6 +1058,7 @@ public sealed partial class PetCare
 
     public void Save()
     {
+        if (_followWrite) return;
         if (_file == null) return;
         if (_waitingForBundle || HasPendingBundle)
         {

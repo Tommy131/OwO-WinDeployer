@@ -46,6 +46,7 @@ public sealed partial class PetTripWindow : Window
     private Vector _gaze;
     private bool _closed;
     internal PetCrossing? Crossing { get; init; }
+    internal bool WakeForDeparture { get; init; }
 
     /// <param name="home">Where the feet belong at the desk, in screen pixels; asked again until landing, as the desk may move.</param>
     public PetTripWindow(PetDesign design, Trip trip, double scale, double dpi, Func<Point> home, Rect ground, PetLines lines, bool clickThrough)
@@ -110,7 +111,12 @@ public sealed partial class PetTripWindow : Window
                 _returning = true;
                 Draw(default, 0);
                 if (crossing == PetCrossing.Arrive) await RunHomeAsync();
-                else { await JumpDownAsync(); await RunToAsync(Edge); }
+                else
+                {
+                    if (WakeForDeparture) await PlayAsync(PetActs.WakeUp);
+                    await JumpDownAsync();
+                    await RunToAsync(Edge);
+                }
                 Close();
                 return;
             }

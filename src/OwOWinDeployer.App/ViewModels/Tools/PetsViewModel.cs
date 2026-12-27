@@ -64,6 +64,7 @@ public sealed class PetsViewModel : LocalizedObject
         _care.HomeChanged += FollowChanged;
         ChooseHomeCommand = new RelayCommand(_ => PetFollowText.Choose(_care.Following, Current?.Name));
         RecoverPetCommand = new RelayCommand(_ => PetFollowText.Recover(_care.Following));
+        ResetPetHomeCommand = new RelayCommand(_ => PetFollowText.Reset(_care.Following));
         ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
         DismissTroubleCommand = new RelayCommand(_ => _care.DismissTrouble());
         UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); });
@@ -107,14 +108,16 @@ public sealed class PetsViewModel : LocalizedObject
     public bool HasFollowStatus => FollowStatus.Length != 0 || FollowError.Length != 0;
     public bool CanChooseHome => _care.Following?.CanChoose == true;
     public bool CanRecoverPet => _care.Following?.CanRecover == true;
+    public bool CanResetPetHome => _care.Following?.CanReset == true;
     public RelayCommand ChooseHomeCommand { get; }
     public RelayCommand RecoverPetCommand { get; }
+    public RelayCommand ResetPetHomeCommand { get; }
 
     private void FollowChanged()
     {
         UpdateTasks();
         foreach (var name in new[] { nameof(CanCare), nameof(FollowStatus), nameof(FollowError), nameof(HasFollowStatus),
-            nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanFeed) }) OnPropertyChanged(name);
+            nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanResetPetHome), nameof(CanFeed) }) OnPropertyChanged(name);
     }
 
     // ── the parts of the page ──

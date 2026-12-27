@@ -72,6 +72,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PauseButton.Click += (_, _) => TogglePause();
         PinButton.Click += (_, _) => SetPinned(!Topmost);
         CloseButton.Click += (_, _) => CloseRequested?.Invoke();
+        FollowRecover.Click += (_, _) => PetFollowText.Recover(_care.Following);
         MouseEnter += (_, e) => { _hideTools.Stop(); if (e.StylusDevice == null) _hideToolsAfterTouch.Stop(); KeyChip.Visibility = Visibility.Collapsed; Tools.Visibility = Visibility.Visible; };
         // A lifted finger "leaves" at once; the timer for touch below hides the buttons then.
         MouseLeave += (_, e) => { if (e.StylusDevice == null) _hideTools.Start(); };
@@ -108,10 +109,12 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _care.BundleReplaced += ReloadPet;
         _care.HomeChanged += FollowChanged;
         _care.Crossing += Cross;
+        _care.PreparingDeparture += FinishOutingForDeparture;
         Closed += (_, _) =>
         {
             _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp;
             _care.BundleReplaced -= ReloadPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
+            _care.PreparingDeparture -= FinishOutingForDeparture;
             Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings;
             _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _crossing?.Close();
             _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop();
@@ -155,8 +158,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private DateTime _spentAt;
     private PetTripWindow? _crossing;
 
-    internal bool CanCross => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet
-        && _trip == null && _crossing == null && (_care.Following?.IsAway == true || Buddy.CanCross);
+    internal bool CanReceivePet => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet;
+    internal PetTravelState TravelState => Buddy.TravelState;
 
     private void ReloadPet()
     {
@@ -186,6 +189,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             : Visibility.Collapsed;
         Buddy.IsHitTestVisible = _care.CanCare && _crossing == null;
         FollowText.Text = PetFollowText.Status(_care.Following);
+        FollowRecover.Visibility = _care.Following?.CanRecover == true ? Visibility.Visible : Visibility.Collapsed;
         FollowChip.Visibility = settings.KeyWidgetShowPet && FollowText.Text.Length != 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!ours) EndTrip();
     }
@@ -193,7 +197,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void Cross(PetCrossing direction)
     {
         var settings = SettingsStore.Load();
-        if (!AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)) return;
+        if (!_care.AnimateFollow() || !AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)
+            || direction == PetCrossing.Depart && _departingFromTrip) return;
         _crossing?.Close();
         EndTrip();
         Buddy.Visibility = Visibility.Hidden;
@@ -204,6 +209,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             DesktopWindow.WorkArea(this), Buddy.Lines, clickThrough: true)
         {
             Crossing = direction,
+            WakeForDeparture = direction == PetCrossing.Depart && _departureState is PetTravelState.Dozing or PetTravelState.Asleep,
         };
         trip.Closed += (_, _) => { _crossing = null; ShowHome(SettingsStore.Load()); };
         trip.Show();
@@ -438,6 +444,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     // ── trips ────────────────────────────────────────────────────────────────
     private PetTripWindow? _trip;
+    private Action<bool>? _landOuting;
+    private bool _departingFromTrip;
+    private PetTravelState _departureState;
 
     private void GoOut(Trip where)
     {
@@ -445,8 +454,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), DesktopWindow.ScaleOf(this), () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
         var left = DateTime.UtcNow;
         // Only a trip that ends at the desk counts: an aborted one and the farewell never land, and the one at bedtime is no outing.
-        _trip.Landed += called =>
+        _trip.Landed += _landOuting = called =>
         {
+            _landOuting = null;
             _trip = null;
             if (where == Trip.Rouse) { Buddy.BackToBed(); return; }
             var news = _care.Outing(DateTime.UtcNow - left, DateTime.UtcNow, Today);
@@ -455,11 +465,22 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _trip.Show();
     }
 
+    private void FinishOutingForDeparture()
+    {
+        _departureState = Buddy.TravelState;
+        _departingFromTrip = _trip != null;
+        if (_trip == null) return;
+        var land = _landOuting;
+        EndTrip();
+        land?.Invoke(false);
+    }
+
     /// <summary>Back at once, without the flight: the widget is closed, paused or no longer shows the pet.</summary>
     private void EndTrip()
     {
         _trip?.Close();
         _trip = null;
+        _landOuting = null;
         Buddy.ComeHome(welcome: false);
     }
 

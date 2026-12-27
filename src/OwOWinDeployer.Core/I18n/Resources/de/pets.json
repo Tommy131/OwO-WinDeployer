@@ -1,4 +1,9 @@
 {
+  "pets.follow.damaged": "Die Verbindungsdateien des Haustiers sind beschädigt.",
+  "pets.follow.partial": "Ein eigenes Design konnte nicht kopiert werden. Der übrige Spielstand wurde übertragen.",
+  "pets.follow.useLocal": "Haustier dieses Computers nutzen",
+  "pets.follow.useLocalAsk": "Möchten Sie die beschädigten Verbindungsdateien separat sichern und den Spielstand dieses Computers verwenden?",
+  "pets.follow.pairAgain": "Koppeln Sie ein anderes Gerät, damit Ihr Haustier Ihnen wieder folgen kann.",
   "pets.follow.chooseThere": "Wählen Sie auf {0}, welches Haustier Sie behalten möchten.",
   "pets.follow.other": "dem anderen Gerät",
   "pets.follow.away": "Ihr Haustier ist auf {0}.",

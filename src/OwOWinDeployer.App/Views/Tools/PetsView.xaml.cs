@@ -18,7 +18,14 @@ public partial class PetsView : UserControl
         var listen = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         listen.Tick += (_, _) => _vm?.Listen();
         // The view-model outlives this view.
-        Loaded += (_, _) => { Attach(); _vm?.Listen(); listen.Start(); };
+        Loaded += (_, _) =>
+        {
+            Attach();
+            _vm?.Listen();
+            listen.Start();
+            Dispatcher.BeginInvoke(() => { if (IsLoaded && _vm?.CanChooseHome == true) _vm.ChooseHomeCommand.Execute(null); },
+                DispatcherPriority.Background);
+        };
         Unloaded += (_, _) => { listen.Stop(); if (_vm != null) _vm.PropertyChanged -= OnChanged; ThemeManager.ThemeChanged -= Light; _vm = null; };
         About.SizeChanged += (_, e) => { if (e.WidthChanged) Reflow(e.NewSize.Width >= TwoColumns); };
     }

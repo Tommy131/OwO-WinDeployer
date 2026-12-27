@@ -36,6 +36,25 @@ public static class PetBundle
         return Encode(files, keyWidgetPet);
     }
 
+    internal static byte[] PackForFollow(string file, byte[] snapshot, string selected, out bool partial)
+    {
+        var files = PetBundleStorage.Capture(file, out var skipped);
+        var ids = files.Where(f => f.Key.StartsWith("pets\\", StringComparison.OrdinalIgnoreCase) && f.Key.Count(c => c == '\\') == 1)
+            .Select(f => ReadDesign(f.Value!).Id).Concat(PetLibrary.BuiltInIds).ToHashSet(StringComparer.Ordinal);
+        var household = PetCare.ParseBundleHousehold(DecodeText(snapshot));
+        partial = skipped.Count != 0;
+        if (!ids.Contains(selected)) { selected = "owl"; partial = true; }
+        if (household.Current is { } current && !ids.Contains(current))
+        {
+            household.Current = selected;
+            snapshot = JsonSerializer.SerializeToUtf8Bytes(household, PetCare.BundleJson);
+            partial = true;
+        }
+        files[Care] = snapshot;
+        Validate(files, selected);
+        return Encode(files, selected);
+    }
+
     public static string Restore(PetCare care, byte[] bytes, string localKeyWidgetPet)
         => care.ReplaceBundle(bytes, localKeyWidgetPet);
 
