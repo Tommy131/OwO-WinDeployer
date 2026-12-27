@@ -10,6 +10,17 @@ namespace OwOWinDeployer.App.Tests;
 public sealed class MyDevicesTests : IDisposable
 {
     [Fact]
+    public void NetworkCategoriesOfThisComputerCanBeRead()
+    {
+        // The real Windows interface: a wrong call here once emptied the whole page.
+        var adapters = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .Select(n => Guid.TryParse(n.Id, out var id) ? id : Guid.Empty).ToHashSet();
+        var categories = DeviceNetworkSnapshot.Categories();
+        Assert.All(categories, c => { Assert.Contains(c.Key, adapters); Assert.True(Enum.IsDefined(c.Value)); });
+        Assert.NotNull(DeviceNetworkSnapshot.Read().Addresses);
+    }
+
+    [Fact]
     public void NetworkWarningFollowsTheShownAddresses()
     {
         var physical = Guid.NewGuid();

@@ -1,8 +1,8 @@
-﻿using System.Net;
+using System.Collections;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
-using Microsoft.CSharp.RuntimeBinder;
 
 namespace OwOWinDeployer.App.Services.Link;
 
@@ -41,7 +41,7 @@ internal sealed record DeviceNetworkSnapshot(string[] Addresses, bool HasPublic)
             shown.Any(a => categories.GetValueOrDefault(a.Adapter, DeviceNetworkCategory.Unknown) == DeviceNetworkCategory.Public));
     }
 
-    private static Dictionary<Guid, DeviceNetworkCategory> Categories()
+    internal static Dictionary<Guid, DeviceNetworkCategory> Categories()
     {
         var result = new Dictionary<Guid, DeviceNetworkCategory>();
         object? manager = null;
@@ -50,14 +50,15 @@ internal sealed record DeviceNetworkSnapshot(string[] Addresses, bool HasPublic)
             var type = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"), throwOnError: true)!;
             manager = Activator.CreateInstance(type);
             if (manager == null) return result;
-            foreach (var connection in ((dynamic)manager).GetNetworkConnections())
+            // Typed on purpose: a late-bound call cannot return the adapter's Guid and throws.
+            foreach (INetworkConnection connection in (IEnumerable)((INetworkListManager)manager).GetNetworkConnections())
             {
-                var adapter = (Guid)connection.GetAdapterId();
-                var category = (DeviceNetworkCategory)(int)connection.GetNetwork().GetCategory();
+                var adapter = connection.GetAdapterId();
+                var category = (DeviceNetworkCategory)connection.GetNetwork().GetCategory();
                 if (Enum.IsDefined(category)) result[adapter] = category;
             }
         }
-        catch (Exception ex) when (ex is COMException or RuntimeBinderException or InvalidCastException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
         {
             // Profile lookup is advisory. Missing or inaccessible profiles stay unknown.
         }
@@ -66,6 +67,43 @@ internal sealed record DeviceNetworkSnapshot(string[] Addresses, bool HasPublic)
             if (manager != null && Marshal.IsComObject(manager)) Marshal.ReleaseComObject(manager);
         }
         return result;
+    }
+
+    // Only the members up to the last one used; their order is the COM layout.
+    [ComImport, Guid("DCB00000-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetworkListManager
+    {
+        [return: MarshalAs(UnmanagedType.IUnknown)] object GetNetworks(int flags);
+        INetwork GetNetwork(Guid id);
+        [return: MarshalAs(UnmanagedType.IUnknown)] object GetNetworkConnections();
+    }
+
+    [ComImport, Guid("DCB00002-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetwork
+    {
+        [return: MarshalAs(UnmanagedType.BStr)] string GetName();
+        void SetName([MarshalAs(UnmanagedType.BStr)] string name);
+        [return: MarshalAs(UnmanagedType.BStr)] string GetDescription();
+        void SetDescription([MarshalAs(UnmanagedType.BStr)] string description);
+        Guid GetNetworkId();
+        int GetDomainType();
+        [return: MarshalAs(UnmanagedType.IUnknown)] object GetNetworkConnections();
+        void GetTimeCreatedAndConnected(out uint createdLow, out uint createdHigh, out uint connectedLow, out uint connectedHigh);
+        bool IsConnectedToInternet { get; }
+        bool IsConnected { get; }
+        int GetConnectivity();
+        int GetCategory();
+    }
+
+    [ComImport, Guid("DCB00005-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetworkConnection
+    {
+        INetwork GetNetwork();
+        bool IsConnectedToInternet { get; }
+        bool IsConnected { get; }
+        int GetConnectivity();
+        Guid GetConnectionId();
+        Guid GetAdapterId();
     }
 }
 
