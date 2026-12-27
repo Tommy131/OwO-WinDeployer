@@ -11,6 +11,7 @@
   <sys:Double x:Key="TitleSize">20</sys:Double>
   <!-- Least height of a row; TouchInput raises it while a finger is in use. -->
   <sys:Double x:Key="Touch.Row">0</sys:Double>
+  <sys:Double x:Key="Disabled.Mini">1</sys:Double>
   <sys:Double x:Key="Fs.10">10</sys:Double>
   <sys:Double x:Key="Fs.10h">10.5</sys:Double>
   <sys:Double x:Key="Fs.11">11</sys:Double>
@@ -42,6 +43,13 @@
   <Visibility x:Key="Shell.Caption">Collapsed</Visibility>
   <sys:Boolean x:Key="Shell.Motion">False</sys:Boolean>
 
+  <!-- Words in a button take the colour of the button, not that of body text (the app-wide TextBlock style). Needed twice
+       per template: for content that is a string and for content that is a panel. -->
+  <Style x:Key="OnButton" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+  </Style>
+
   <!-- Keyboard focus: a solid accent ring so focus is visible in both light and dark themes -->
   <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
     <Setter Property="Control.Template">
@@ -53,12 +61,74 @@
     </Setter>
   </Style>
 
-  <!-- Selectors: the boxes of Windows. SettingSwitch and SegmentRadio are the same boxes here. -->
+  <!-- Selectors: shaped like the boxes of Windows, in the colours of the app (the system ones are white in the dark
+       theme). SettingSwitch and SegmentRadio are the same boxes here. -->
   <Style TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Padding" Value="4,-1,0,0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid x:Name="Box" Width="15" Height="15" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+              <Ellipse x:Name="Ring" Fill="{DynamicResource FieldBg}" Stroke="{DynamicResource FieldEdge}" StrokeThickness="1" />
+              <Ellipse x:Name="Dot" Width="5" Height="5" Fill="{DynamicResource CardBg}" Visibility="Collapsed" />
+            </Grid>
+            <ContentPresenter x:Name="Words" Grid.Column="1" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False"><Setter TargetName="Words" Property="Margin" Value="0" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" /></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style TargetType="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Padding" Value="4,-1,0,0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Grid Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border x:Name="Box" Width="15" Height="15" BorderThickness="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                    Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource FieldEdge}">
+              <Grid>
+                <Path x:Name="Tick" Data="M0,3.6 L3,6.6 L8.6,0.8" StrokeThickness="1.8" Stroke="{DynamicResource CardBg}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                <Border x:Name="Dash" Width="7" Height="7" Background="{DynamicResource CardBg}" Visibility="Collapsed" />
+              </Grid>
+            </Border>
+            <ContentPresenter x:Name="Words" Grid.Column="1" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False"><Setter TargetName="Words" Property="Margin" Value="0" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="{x:Null}">
+              <Setter TargetName="Dash" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="SettingSwitch" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}" />
   <Style x:Key="SegmentRadio" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
@@ -67,7 +137,7 @@
   <Style x:Key="SegmentTrack" TargetType="Border" />
 
   <Style x:Key="WdScrollThumb" TargetType="Thumb">
-    <Setter Property="Background" Value="{DynamicResource BorderStrong}" />
+    <Setter Property="Background" Value="{DynamicResource FieldEdge}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Thumb">
@@ -94,30 +164,71 @@
   </Style>
 
   <ControlTemplate x:Key="T.PrimaryButton" TargetType="Button">
+    <!-- White (dark: near black) words on the filled button; the app-wide TextBlock style would paint them as body text. -->
+    <ControlTemplate.Resources>
+      <Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}" />
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+      </Style>
+    </ControlTemplate.Resources>
     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+      <Grid>
+        <!-- In the text colour of the page, so it moves away from the words: darker on light, lighter on dark. -->
+        <Border x:Name="Wash" CornerRadius="7" Background="{DynamicResource TextPrimary}" Opacity="0" />
+        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <ContentPresenter.Resources>
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ButtonBase}}" />
+              <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+            </Style>
+          </ContentPresenter.Resources>
+        </ContentPresenter>
+      </Grid>
     </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.16" /></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.28" /></Trigger>
+    </ControlTemplate.Triggers>
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.MiniButton" TargetType="Button">
+    <ControlTemplate.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ControlTemplate.Resources>
     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
             BorderThickness="1" CornerRadius="6">
-      <Grid>
+      <Grid x:Name="Inner">
         <!-- Neutral wash over whatever colour the variant uses, so every variant gets the same feedback. -->
         <Border x:Name="Wash" CornerRadius="5" Background="{DynamicResource TextPrimary}" Opacity="0" />
-        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ContentPresenter.Resources>
+        </ContentPresenter>
       </Grid>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.06" /></Trigger>
       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.12" /></Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderSoft}" />
+        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+        <Setter TargetName="Inner" Property="Opacity" Value="0.55" />
+      </Trigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="IsEnabled" Value="False" />
+          <Condition Property="b:Quiet.WhenDisabled" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" />
+        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+      </MultiTrigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.CardIconButton" TargetType="Button">
+    <ControlTemplate.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ControlTemplate.Resources>
     <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="11">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ContentPresenter.Resources>
+      </ContentPresenter>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
@@ -135,8 +246,11 @@
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.CardStopButton" TargetType="Button">
+    <ControlTemplate.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ControlTemplate.Resources>
     <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="11">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ContentPresenter.Resources>
+      </ContentPresenter>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
@@ -147,7 +261,7 @@
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.TextBox" TargetType="TextBox">
-    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
       <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
                     VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -158,8 +272,41 @@
       <Trigger Property="IsKeyboardFocused" Value="True">
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
       </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderSoft}" />
+        <Setter TargetName="PART_ContentHost" Property="Opacity" Value="0.55" />
+      </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
+
+  <!-- The password box of Windows has square corners beside the rounded text fields. -->
+  <Style TargetType="PasswordBox">
+    <Setter Property="Background" Value="{DynamicResource FieldBg}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FieldEdge}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="PasswordBox">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" Focusable="False"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderSoft}" />
+              <Setter TargetName="PART_ContentHost" Property="Opacity" Value="0.55" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 
   <ControlTemplate x:Key="T.ComboBoxItem" TargetType="ComboBoxItem">
     <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
@@ -179,15 +326,18 @@
                     IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
         <ToggleButton.Template>
           <ControlTemplate TargetType="ToggleButton">
-            <Border Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource FieldEdge}"
+            <Border x:Name="Bd" Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource FieldEdge}"
                     BorderThickness="1" CornerRadius="6">
               <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
                     Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource TextSecondary}" />
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderSoft}" /></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </ToggleButton.Template>
       </ToggleButton>
-      <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+      <ContentPresenter x:Name="Chosen" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
                         ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                         TextElement.Foreground="{DynamicResource TextPrimary}"
                         Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" />
@@ -203,6 +353,9 @@
         </Border>
       </Popup>
     </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chosen" Property="Opacity" Value="0.55" /></Trigger>
+    </ControlTemplate.Triggers>
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.DataGridCell" TargetType="DataGridCell">
@@ -243,9 +396,12 @@
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.MiniToggle" TargetType="ToggleButton">
+    <ControlTemplate.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ControlTemplate.Resources>
     <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
             BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ContentPresenter.Resources>
+      </ContentPresenter>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsChecked" Value="True">

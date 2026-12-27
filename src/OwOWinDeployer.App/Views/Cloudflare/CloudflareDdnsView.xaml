@@ -80,14 +80,17 @@
                         <Style.Triggers><DataTrigger Binding="{Binding MonitorRunning}" Value="True"><Setter Property="Background" Value="{DynamicResource OkBg}" /></DataTrigger></Style.Triggers>
                       </Style>
                     </Border.Style>
-                    <TextBlock Text="{Binding StatusText}" FontSize="12">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                          <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-                          <Style.Triggers><DataTrigger Binding="{Binding MonitorRunning}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger></Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource OkFg}" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="{Binding MonitorRunning, Converter={StaticResource BoolToVis}}" />
+                      <TextBlock Text="{Binding StatusText}" FontSize="12">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                            <Style.Triggers><DataTrigger Binding="{Binding MonitorRunning}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger></Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
                   </Border>
                 </StackPanel>
                 <TextBlock Text="{Binding CurrentIpText}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,0" TextWrapping="Wrap" />

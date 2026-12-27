@@ -20,6 +20,7 @@
         <StackPanel Grid.Column="0" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="{DynamicResource S.clip.status.label}" FontSize="14" Foreground="{DynamicResource TextSecondary}" />
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource OkFg}" Margin="6,0,2,0" VerticalAlignment="Center" Visibility="{Binding Running, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold" Margin="4,0,0,0">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">

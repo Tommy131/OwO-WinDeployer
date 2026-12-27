@@ -17,8 +17,7 @@ public class SkinTests
     [Fact]
     public void BothLooks_DefineTheSameResources()
     {
-        HashSet<string> own = ["OnButton"];   // used inside Clear.xaml only
-        Assert.Equal(Keys(Source(UiStyle.Classic)).Order(), Keys(Source(UiStyle.Clear)).Except(own).Order());
+        Assert.Equal(Keys(Source(UiStyle.Classic)).Order(), Keys(Source(UiStyle.Clear)).Order());
         Assert.Equal(Colours(UiStyle.Classic), Colours(UiStyle.Clear));
         static IEnumerable<string> Colours(UiStyle style) => Skin.Brushes(style, dark: false).Select(b => b.Key).Distinct().Order();
     }
@@ -172,6 +171,26 @@ public class SkinTests
                     Assert.True(Contrast(Get("OnFail"), fill) >= 4.5, $"{style}, dark={dark}, wash {wash}: {Contrast(Get("OnFail"), fill):0.00}");
                 }
             }
+    }
+
+    /// <summary>"Back" and "forward" are disabled most of the time; as grey blocks they would stand out more than what works.</summary>
+    [Fact]
+    public void NavigationArrows_FadeWhenDisabled()
+    {
+        var window = File.ReadAllText(Path.Combine(AppDir, "MainWindow.xaml"));
+        Assert.Matches(@"b:Quiet\.WhenDisabled=""True"" Command=""\{Binding BackCommand\}""", window);
+        Assert.Matches(@"b:Quiet\.WhenDisabled=""True"" Command=""\{Binding ForwardCommand\}""", window);
+        var mini = Regex.Match(Source(UiStyle.Classic), @"x:Key=""T\.MiniButton"".*?</ControlTemplate>", RegexOptions.Singleline).Value;
+        Assert.True(mini.IndexOf("b:Quiet.WhenDisabled", StringComparison.Ordinal) > mini.IndexOf(@"Trigger Property=""IsEnabled""", StringComparison.Ordinal), "The later trigger wins.");
+    }
+
+    /// <summary>The blue that WPF gives a link is too dark to read on a dark page.</summary>
+    [Fact]
+    public void Links_TakeTheirColourFromTheLook()
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(AppDir, "Views"), "*.xaml", SearchOption.AllDirectories))
+            foreach (Match link in Regex.Matches(File.ReadAllText(file), @"<Hyperlink\b[^<>]*>"))
+                Assert.True(link.Value.Contains(@"Foreground=""{DynamicResource Accent}"""), $"{Path.GetFileName(file)}: {link.Value}");
     }
 
     /// <summary>Without the selector a ComboBox with a DisplayMemberPath shows its items as "[key, value]".</summary>

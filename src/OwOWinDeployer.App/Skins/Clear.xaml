@@ -14,6 +14,7 @@
   <sys:Double x:Key="TitleSize">26</sys:Double>
   <!-- Least height of a row; TouchInput raises it while a finger is in use. -->
   <sys:Double x:Key="Touch.Row">0</sys:Double>
+  <sys:Double x:Key="Disabled.Mini">0.4</sys:Double>
   <sys:Double x:Key="Fs.10">11</sys:Double>
   <sys:Double x:Key="Fs.10h">11.5</sys:Double>
   <sys:Double x:Key="Fs.11">12</sys:Double>
@@ -154,13 +155,15 @@
         <ContentPresenter x:Name="C" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
           <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource OnButton}" /></ContentPresenter.Resources>
         </ContentPresenter>
+        <Border x:Name="Bar" Width="16" Height="3" Margin="0,0,0,1" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
       </Grid>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.08" /></Trigger>
       <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="B" Property="Background" Value="{DynamicResource PrimaryBg}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}" />
+        <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
+        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
       </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
@@ -178,11 +181,14 @@
   </ControlTemplate>
   <ControlTemplate x:Key="T.ToolTab" TargetType="ToggleButton">
     <Border x:Name="B" Background="Transparent" b:Capsule.IsOn="True" Padding="14,7" Margin="0,0,4,0">
-      <StackPanel Orientation="Horizontal">
-        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="14" VerticalAlignment="Center"
-                   Margin="0,0,8,0" Foreground="{TemplateBinding Foreground}" />
-        <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
-      </StackPanel>
+      <Grid>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="14" VerticalAlignment="Center"
+                     Margin="0,0,8,0" Foreground="{TemplateBinding Foreground}" />
+          <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+        </StackPanel>
+        <Border x:Name="Bar" Width="18" Height="3" Margin="0,0,0,-6" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
+      </Grid>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
@@ -190,8 +196,9 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
       </Trigger>
       <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="B" Property="Background" Value="{DynamicResource PrimaryBg}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}" />
+        <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
+        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
       </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
@@ -622,25 +629,29 @@
   </ControlTemplate>
   <ControlTemplate x:Key="T.NavItem" TargetType="Button">
     <Border x:Name="Bd" CornerRadius="10" Padding="10,8" Background="Transparent">
-      <DockPanel>
-        <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="15" Width="25" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
-        <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
-        <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
+      <Grid>
+        <Border x:Name="Bar" Width="3" Height="16" Margin="-8,0,0,0" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
+        <DockPanel>
+          <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="15" Width="25" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+          <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+          <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Grid>
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
       <DataTrigger Binding="{Binding IsSelected}" Value="True">
-        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBg}" />
-        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource PrimaryFg}" />
-        <Setter TargetName="Tag" Property="Foreground" Value="{DynamicResource PrimaryFg}" />
-        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource PrimaryFg}" />
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" />
+        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+        <Setter TargetName="Tag" Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Accent}" />
         <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
       </DataTrigger>
       <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
         <Setter TargetName="Bd" Property="Margin" Value="3,0,0,0" />
         <Setter TargetName="Bd" Property="Padding" Value="0,8" />
         <Setter TargetName="Bd" Property="Width" Value="34" />
+        <Setter TargetName="Bar" Property="Margin" Value="0" />
         <Setter TargetName="Bd" Property="HorizontalAlignment" Value="Left" />
         <Setter TargetName="Icon" Property="Width" Value="34" />
         <Setter TargetName="Icon" Property="TextAlignment" Value="Center" />

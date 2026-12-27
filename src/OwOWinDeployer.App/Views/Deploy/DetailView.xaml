@@ -10,7 +10,7 @@
     </Grid.RowDefinitions>
 
     <Button Grid.Row="0" Content="{DynamicResource S.detail.back}" Command="{Binding BackCommand}"
-            HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" />
+            HorizontalAlignment="Left" Style="{StaticResource MiniButton}" />
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,0">
       <Grid Width="56" Height="56">
@@ -31,17 +31,17 @@
                   Visibility="{Binding ShowUpdateBadge, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.install.badge.update}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
           </Border>
-          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentBg}"
+          <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource OkBg}"
                   Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="6" Height="6" Fill="{DynamicResource OkFg}" Margin="0,0,4,0" VerticalAlignment="Center" />
+              <TextBlock Text="{DynamicResource S.install.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
+            </StackPanel>
           </Border>
           <Border b:Capsule.UpTo="{DynamicResource R.10}" Padding="9,2" Margin="8,0,0,0" VerticalAlignment="Center">
             <Border.Style>
               <Style TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource PageBg}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter Property="Background" Value="{DynamicResource OkBg}" /></DataTrigger>
-                </Style.Triggers>
               </Style>
             </Border.Style>
             <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource Fs.11}">
@@ -49,7 +49,7 @@
                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                   <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
                   <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OkFg}" /></DataTrigger>
+                    <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /></DataTrigger>
                   </Style.Triggers>
                 </Style>
               </TextBlock.Style>
@@ -131,7 +131,7 @@
                 </MenuItem>
               </ContextMenu>
             </TextBlock.ContextMenu>
-            <Hyperlink Command="{Binding OpenHomepageCommand}"><Run Text="{Binding Homepage, Mode=OneWay}" /></Hyperlink>
+            <Hyperlink Command="{Binding OpenHomepageCommand}" Foreground="{DynamicResource Accent}"><Run Text="{Binding Homepage, Mode=OneWay}" /></Hyperlink>
           </TextBlock>
         </Grid>
        </StackPanel>

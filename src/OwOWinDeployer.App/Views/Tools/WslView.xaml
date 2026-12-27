@@ -82,7 +82,10 @@
                       </Border>
                       <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
                               Visibility="{Binding Running, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
+                        <StackPanel Orientation="Horizontal">
+                          <Ellipse Width="6" Height="6" Fill="{DynamicResource OkFg}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                          <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
+                        </StackPanel>
                       </Border>
                     </StackPanel>
                     <TextBlock FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0">

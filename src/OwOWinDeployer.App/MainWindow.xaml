@@ -144,10 +144,10 @@
 
         <WrapPanel DockPanel.Dock="Top" Margin="4,0,4,8">
           <Button Style="{StaticResource MiniButton}" Width="32" Height="30"
-                  Padding="0" Margin="0,0,6,6" Command="{Binding BackCommand}" ToolTipService.ShowOnDisabled="True"
+                  Padding="0" Margin="0,0,6,6" b:Quiet.WhenDisabled="True" Command="{Binding BackCommand}" ToolTipService.ShowOnDisabled="True"
                   ToolTip="{DynamicResource S.nav.back}" AutomationProperties.Name="{DynamicResource S.nav.back}"><TextBlock Text="&#xE72B;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Width="32" Height="30"
-                  Padding="0" Margin="0,0,6,6" Command="{Binding ForwardCommand}" ToolTipService.ShowOnDisabled="True"
+                  Padding="0" Margin="0,0,6,6" b:Quiet.WhenDisabled="True" Command="{Binding ForwardCommand}" ToolTipService.ShowOnDisabled="True"
                   ToolTip="{DynamicResource S.nav.forward}" AutomationProperties.Name="{DynamicResource S.nav.forward}"><TextBlock Text="&#xE72A;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Height="30" Padding="9,0" Margin="0,0,0,6" Command="{Binding Search.OpenCommand}"
                   ToolTip="{DynamicResource S.shell.search.buttonTip}" AutomationProperties.Name="{DynamicResource S.shell.search.button}">

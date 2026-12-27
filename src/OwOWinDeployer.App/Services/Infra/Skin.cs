@@ -57,10 +57,10 @@ public static class Skin
         // translucent enough to see the blurred background through it, opaque enough to keep text legible.
         ("WidgetGlass",   "#99FFFFFF", "#99202024"),
         // Roles that Clear colours on its own; here they repeat a colour from above.
-        ("PrimaryFg",     "#185FA5", "#5BA3E8"),
-        ("PrimaryBg",     "#E6F1FB", "#14324A"),
+        ("PrimaryFg",     "#FFFFFF", "#0B1E30"),
+        ("PrimaryBg",     "#185FA5", "#5BA3E8"),
         ("PrimaryEdge",   "#185FA5", "#5BA3E8"),
-        ("MiniFg",        "#5A5A55", "#A8A8A2"),
+        ("MiniFg",        "#1B1B1A", "#ECECEC"),
         ("MiniBg",        "#FFFFFF", "#2A2A2A"),
         ("MiniEdge",      "#E6E6E1", "#3A3A38"),
         ("InfoEdge",      "#185FA5", "#5BA3E8"),
@@ -156,7 +156,7 @@ public static class Skin
     internal static readonly (double X, double Y, double Rx, double Ry, string Light, string Dark)[] Glows =
     {
         (0.00, 0.00, 0.62, 0.80, "#B4D0FF", "#264F98"),
-        (1.00, 1.00, 0.58, 0.72, "#FFD6C0", "#69402B"),
+        (1.00, 1.00, 0.58, 0.72, "#DCE4F5", "#343E58"),
         (1.00, 0.00, 0.50, 0.62, "#BFE4FF", "#1B5080"),
         (0.42, 1.05, 0.46, 0.60, "#D9CBFF", "#463A80"),
     };

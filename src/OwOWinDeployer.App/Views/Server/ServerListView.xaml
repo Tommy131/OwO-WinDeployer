@@ -47,7 +47,10 @@
                             <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
                           </Grid>
                           <Border x:Name="Pill" DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.10}" Padding="10,3" VerticalAlignment="Center" Background="{DynamicResource PageBg}">
-                            <TextBlock x:Name="PillText" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                            <StackPanel Orientation="Horizontal">
+                              <Ellipse x:Name="Dot" Visibility="Collapsed" Width="6" Height="6" Fill="{DynamicResource OkFg}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                              <TextBlock x:Name="PillText" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                            </StackPanel>
                           </Border>
                           <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="14,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
@@ -64,6 +67,7 @@
                       </Trigger>
                       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger>
                       <DataTrigger Binding="{Binding Running}" Value="True">
+                        <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                         <Setter TargetName="Pill" Property="Background" Value="{DynamicResource OkBg}" />
                         <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource OkFg}" />
                       </DataTrigger>
