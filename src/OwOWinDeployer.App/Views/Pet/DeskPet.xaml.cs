@@ -44,6 +44,7 @@ public partial class DeskPet : UserControl
     private bool _warned, _still, _night;
     private DateTime _nextQuestion;
     private Groove? _music;
+    private bool _remoteMusic;
     private readonly MusicFlow _flow = new();
     private MusicScene _scene;
     private DateTime _musicSaid, _nextMoodLine;
@@ -127,13 +128,9 @@ public partial class DeskPet : UserControl
     /// <summary>Whether it may talk by itself right now, for example not during a presentation.</summary>
     public Func<bool> MayTalk { get; set; } = () => true;
     /// <summary>The music that plays right now, if the pet may listen.</summary>
-    public Func<Groove?> Music { get; set; } = () => null;
+    internal Func<double, MusicPlayback> Music { get; set; } = _ => default;
     /// <summary>Whether it is listening at all; silence means nothing while it is not.</summary>
     public Func<bool> Hears { get; set; } = () => true;
-    /// <summary>What the media player does, where it tells.</summary>
-    public Func<PlayerSignal?> Player { get; set; } = () => null;
-    /// <summary>Something sounds, whether it is music or not.</summary>
-    public Func<bool> Sounds { get; set; } = () => false;
     /// <summary>Another song has begun.</summary>
     public Action NewSong { get; set; } = () => { };
     /// <summary>Whether going out is allowed right now.</summary>
@@ -734,11 +731,20 @@ public partial class DeskPet : UserControl
         var ms = Math.Min(elapsed, 60);   // after a pause continue instead of jumping
         Board.Advance(ms);
         var hears = IsLive && IsVisible && !_night && Hears();
-        _music = hears ? Music() : null;
+        var now = MusicSense.Clock;
+        var music = hears ? Music(now) : default;
+        _music = music.Groove;
         _flow.Playful = Design.Temper.Playful;
-        if (hears) _scene = _flow.Step(MusicSense.Clock, _music, Player(), Sounds());
-        else { _flow.Reset(); _scene = default; }
-        if (_scene.NewSong) { NewSong(); _saidMood = MusicMood.Unknown; }
+        if (hears)
+        {
+            // A local player's silence or pause must not keep a finished remote dance going.
+            if (_music != null) _remoteMusic = music.Remote;
+            if (_remoteMusic) LovesSong = false;
+            _scene = _flow.Step(now, _music, _remoteMusic ? null : music.Player,
+                _remoteMusic ? _music != null : music.Sounds, music.FollowBeat);
+        }
+        else { _flow.Reset(); _scene = default; _remoteMusic = false; }
+        if (_scene.NewSong) { if (!_remoteMusic) NewSong(); _saidMood = MusicMood.Unknown; }
         if (_scene.Cue != MusicCue.None) React(_scene);
         if (_now >= _nextThought && IsVisible) { _nextThought = _now + ThinkEvery; Think(Idle()); }
         if (IsAway) { _loop.Rate = Board.IsMoving ? FrameRate.Full : FrameRate.Calm; return; }
