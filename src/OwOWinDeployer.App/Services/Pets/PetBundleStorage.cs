@@ -30,7 +30,7 @@ internal static class PetBundleStorage
             byte[]? bytes;
             try
             {
-                bytes = Read(Target(root, name), PetBundle.FileLimit(name));
+                bytes = ReadForPack(root, name);
                 if (bytes == null) continue;
                 if (design)
                 {
@@ -38,7 +38,8 @@ internal static class PetBundleStorage
                     if (!PetBundle.IsPetId(id) || name.Count(c => c == '\\') == 1 && !ids.Add(id)) throw PetBundle.Invalid();
                 }
             }
-            catch (Exception e) when (design && (e is IOException or UnauthorizedAccessException or PetDesignException or DecoderFallbackException))
+            catch (Exception e) when (design && (e is PetBundleException { Reason: PetBundleProblem.Invalid or PetBundleProblem.TooLarge }
+                or PetDesignException or DecoderFallbackException))
             {
                 skipped.Add(name);
                 continue;
@@ -49,6 +50,17 @@ internal static class PetBundleStorage
         }
         skippedDesigns = skipped;
         return files;
+    }
+
+    private static byte[]? ReadForPack(string root, string name)
+    {
+        for (var attempt = 0; ; attempt++)
+            try { return Read(Target(root, name), PetBundle.FileLimit(name)); }
+            catch (Exception e) when (e is not PetBundleException && (e is IOException or UnauthorizedAccessException))
+            {
+                if (attempt == 2) throw new PetBundleException(PetBundleProblem.ReadFailed);
+                Thread.Sleep(40 * (attempt + 1));
+            }
     }
 
     private static IEnumerable<string> SavePaths(string root)
@@ -86,7 +98,9 @@ internal static class PetBundleStorage
         var dailyFolder = Target(root, DailyFolder);
         var dailyPaths = Directory.Exists(dailyFolder) ? Directory.EnumerateFiles(dailyFolder, "pet-care-*.json")
             .Select(f => Path.GetRelativePath(root, f)) : Enumerable.Empty<string>();
-        var paths = SavePaths(root).Concat(incoming.Keys).Append(PetBundle.Selection).Concat(dailyPaths).Append(daily)
+        var local = SavePaths(root).ToArray();
+        var keep = KeepLocalDesigns(root, local, incoming);
+        var paths = local.Concat(incoming.Keys).Append(PetBundle.Selection).Concat(dailyPaths).Append(daily)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var folder = Target(root, Backups);
         Directory.CreateDirectory(folder);
@@ -98,6 +112,7 @@ internal static class PetBundleStorage
             var written = 0;
             foreach (var path in paths)
             {
+                if (keep.Contains(path)) continue;
                 var content = path == PetBundle.Selection ? Encoding.UTF8.GetBytes(selected)
                     : path.Equals(daily, StringComparison.OrdinalIgnoreCase) ? incoming[PetBundle.Care]
                     : incoming.GetValueOrDefault(path);
@@ -116,6 +131,39 @@ internal static class PetBundleStorage
         TrimBackups(folder);
     }
 
+    private static HashSet<string> KeepLocalDesigns(string root, string[] local, Dictionary<string, byte[]?> incoming)
+    {
+        var designs = incoming.Where(p => IsActiveDesign(p.Key))
+            .Select(p => PetBundle.ReadDesign(p.Value!).Id).ToHashSet(StringComparer.Ordinal);
+        var names = local.Concat(incoming.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in local.Where(p => p.EndsWith(PetLibrary.Extension, StringComparison.OrdinalIgnoreCase)))
+        {
+            byte[]? old = null;
+            string? id = null;
+            try
+            {
+                old = Read(Target(root, path), PetDesign.MaxFileBytes);
+                if (old != null && IsActiveDesign(path)) id = PetBundle.ReadDesign(old).Id;
+            }
+            catch (Exception e) when (e is PetBundleException { Reason: PetBundleProblem.TooLarge } or PetDesignException or DecoderFallbackException) { }
+            if (id != null && designs.Contains(id)) continue;
+            keep.Add(path);
+            if (!incoming.TryGetValue(path, out var replacement)) continue;
+            incoming.Remove(path);
+            if (old != null && old.AsSpan().SequenceEqual(replacement)) continue;
+            var folder = Path.GetDirectoryName(path)!;
+            string next;
+            do { next = Path.Combine(folder, $"handoff-{Guid.NewGuid():N}{PetLibrary.Extension}"); }
+            while (!names.Add(next));
+            incoming.Add(next, replacement);
+        }
+        return keep;
+    }
+
+    private static bool IsActiveDesign(string path) => path.EndsWith(PetLibrary.Extension, StringComparison.OrdinalIgnoreCase)
+        && path.Count(c => c == '\\') == 1;
+
     internal static bool IsPending(string careFile)
     {
         try { return Exists(Target(Root(careFile), Journal)); }
@@ -124,8 +172,29 @@ internal static class PetBundleStorage
 
     internal static bool TryRecover(string careFile)
     {
-        try { Recover(careFile); return true; }
+        try
+        {
+            try { Recover(careFile); }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+            {
+                var root = Root(careFile);
+                var journal = Target(root, Journal);
+                Move(journal, Target(root, $"pet-bundle-damaged-{Guid.NewGuid():N}.notice"));
+            }
+            return true;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { return false; }
+    }
+
+    internal static string? JournalTrouble(string careFile)
+    {
+        try { return Directory.EnumerateFiles(Root(careFile), "pet-bundle-damaged-*.notice").FirstOrDefault(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    internal static void AcknowledgeJournalTrouble(string careFile)
+    {
+        while (JournalTrouble(careFile) is { } file) Move(file, Path.ChangeExtension(file, ".pending"));
     }
 
     private static void Recover(string careFile)
@@ -148,19 +217,50 @@ internal static class PetBundleStorage
                     if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal)) continue;
                     var path = entry.FullName[prefix.Length..].Replace('/', '\\');
                     if (!(PetBundle.IsPath(path) || path == PetBundle.Selection || IsDaily(path))
-                        || !plan.TryAdd(path, missing ? null : entry)) throw PetBundle.Invalid();
+                        || !plan.TryAdd(path, missing ? null : entry)) throw new InvalidDataException("Invalid pet rollback path.");
                 }
-                if (!plan.ContainsKey(PetBundle.Care)) throw PetBundle.Invalid();
+                if (!plan.ContainsKey(PetBundle.Care)) throw new InvalidDataException("Missing pet rollback save.");
+                foreach (var entry in plan.Values.OfType<ZipArchiveEntry>())
+                {
+                    using var data = entry.Open();
+                    var buffer = new byte[8192];
+                    long length = 0;
+                    int count;
+                    while ((count = data.Read(buffer)) != 0) length += count;
+                    if (length != entry.Length) throw new InvalidDataException("Incomplete pet rollback file.");
+                }
                 foreach (var (path, entry) in plan) RestoreFile(root, path, entry == null ? null : entry.Open);
             }
             else
             {
-                var (files, _) = PetBundle.Decode(Read(journal, PetBundle.MaxJournalBytes)!, journal: true);
+                Dictionary<string, byte[]?> files;
+                try { (files, _) = PetBundle.Decode(Read(journal, PetBundle.MaxJournalBytes)!, journal: true); }
+                catch (PetBundleException e) { throw new InvalidDataException("Invalid pet rollback data.", e); }
+                if (!files.ContainsKey(PetBundle.Care)) throw new InvalidDataException("Missing pet rollback save.");
                 foreach (var (path, bytes) in files)
                     RestoreFile(root, path, bytes == null ? null : () => new MemoryStream(bytes, writable: false));
             }
         }
+        PromoteWaiting(careFile, File.GetLastWriteTimeUtc(journal));
         Finish(root);
+    }
+
+    private static void PromoteWaiting(string careFile, DateTime since)
+    {
+        var root = Root(careFile);
+        foreach (var copy in new DirectoryInfo(root).EnumerateFiles("pet-care.waiting-*.json")
+            .Where(f => f.LastWriteTimeUtc >= since).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name))
+        {
+            var bytes = Read(copy.FullName, int.MaxValue);
+            if (bytes == null) continue;
+            try { PetCare.ParseBundleHousehold(PetBundle.DecodeText(bytes)); }
+            catch (Exception e) when (e is PetBundleException or System.Text.Json.JsonException or ArgumentException) { continue; }
+            var backup = Target(root, copy.Name + ".rollback");
+            if (!Exists(backup) && Exists(careFile))
+                PutFile(root, backup, stream => { using var previous = File.OpenRead(careFile); previous.CopyTo(stream); });
+            Put(root, careFile, bytes);
+            return;
+        }
     }
 
     private static void RestoreFile(string root, string path, Func<Stream>? open)
@@ -241,6 +341,83 @@ internal static class PetBundleStorage
     private static IEnumerable<string> HandoffBackups(string folder) => Directory.EnumerateFiles(folder, "handoff-*")
         .Where(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".petbundle", StringComparison.OrdinalIgnoreCase))
         .OrderByDescending(f => f, StringComparer.Ordinal);
+
+    internal static IReadOnlyList<PetBundleBackup> ListBackups(string root)
+    {
+        root = Path.GetFullPath(root);
+        var folder = Target(root, Backups);
+        var result = new List<PetBundleBackup>();
+        if (!Directory.Exists(folder)) return result;
+        foreach (var file in HandoffBackups(folder))
+            try
+            {
+                var (files, selected) = ReadBackup(root, file, detailsOnly: true);
+                var save = PetCare.ParseBundleHousehold(PetBundle.DecodeText(files[PetBundle.Care]!));
+                var names = save.Pets.Keys.Append(selected).Select(id => save.Names.GetValueOrDefault(id)
+                    ?? PetLibrary.FindBuiltIn(id)?.Name ?? id).Distinct().ToArray();
+                result.Add(new(file, File.GetLastWriteTimeUtc(file), names));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
+                or System.Text.Json.JsonException or ArgumentException) { }
+        return result;
+    }
+
+    internal static (Dictionary<string, byte[]?> Files, string Selected) ReadBackup(string root, string file, bool detailsOnly)
+    {
+        var folder = Target(root, Backups);
+        var full = Path.GetFullPath(file, Path.GetFullPath(folder));
+        if (!string.Equals(Path.GetDirectoryName(full), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase)
+            || !Path.GetFileName(full).StartsWith("handoff-", StringComparison.Ordinal)) throw PetBundle.Invalid();
+        Safe(full);
+        if (full.EndsWith(".petbundle", StringComparison.OrdinalIgnoreCase))
+            return PetBundle.Decode(Read(full, PetBundle.MaxBytes) ?? throw PetBundle.Invalid());
+        if (!full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw PetBundle.Invalid();
+        using var zip = ZipFile.OpenRead(full);
+        var files = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase)
+        {
+            [PetBundle.Care] = ReadEntry(zip.GetEntry(PetBundle.Care), PetBundle.MaxSaveBytes),
+        };
+        var selected = PetBundle.DecodeText(ReadEntry(zip.GetEntry("selection"), 32));
+        if (!PetBundle.IsPetId(selected)) throw PetBundle.Invalid();
+        if (detailsOnly) return (files, selected);
+
+        var ids = new HashSet<string>(PetLibrary.BuiltInIds, StringComparer.Ordinal);
+        long total = files[PetBundle.Care]!.Length;
+        foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith(Before, StringComparison.Ordinal)))
+        {
+            var path = entry.FullName[Before.Length..].Replace('/', '\\');
+            if (IsDaily(path) || path is PetBundle.Care or PetBundle.Selection) continue;
+            if (!PetBundle.IsPath(path)) throw PetBundle.Invalid();
+            var design = path.EndsWith(PetLibrary.Extension, StringComparison.OrdinalIgnoreCase);
+            byte[] content;
+            try
+            {
+                content = ReadEntry(entry, PetBundle.FileLimit(path));
+                if (design)
+                {
+                    var id = PetBundle.ReadDesign(content).Id;
+                    if (!PetBundle.IsPetId(id) || IsActiveDesign(path) && !ids.Add(id)) continue;
+                }
+            }
+            catch (Exception e) when (design && (e is PetBundleException { Reason: PetBundleProblem.TooLarge }
+                or PetDesignException or DecoderFallbackException)) { continue; }
+            total += content.Length;
+            if (total > PetBundle.MaxBytes || files.Count >= PetBundle.MaxFiles) throw PetBundle.TooLarge();
+            if (!files.TryAdd(path, content)) throw PetBundle.Invalid();
+        }
+        return (files, selected);
+    }
+
+    private static byte[] ReadEntry(ZipArchiveEntry? entry, int limit)
+    {
+        if (entry == null) throw PetBundle.Invalid();
+        if (entry.Length > limit) throw PetBundle.TooLarge();
+        using var stream = entry.Open();
+        var content = new byte[(int)entry.Length];
+        stream.ReadExactly(content);
+        if (stream.ReadByte() != -1) throw PetBundle.Invalid();
+        return content;
+    }
 
     private static bool MatchesNewest(string folder, string journal)
     {

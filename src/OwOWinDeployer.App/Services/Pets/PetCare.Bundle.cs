@@ -79,30 +79,29 @@ public sealed partial class PetCare
 
     private bool ResumeBundleSave()
     {
-        if (!PetBundleStorage.TryRecover(_file!)) { KeepWaitingCopy(); return false; }
-        if (_holdingLiveSave)
-        {
-            if (!DataFile.Write(_file!, Household, Json)) { KeepWaitingCopy(); return false; }
-        }
-        else
-        {
-            if (!KeepWaitingCopy()) return false;
-            PetHousehold? read;
-            try { read = Open(tries: 1); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { IsWaiting = true; return false; }
-            if (IsWaiting) return false;
-            if (read != null) Household = read;
-        }
-
-        _waitingForBundle = _holdingLiveSave = IsWaiting = false;
+        if (HasPendingBundle && !KeepWaitingCopy() || !PetBundleStorage.TryRecover(_file!)) return false;
+        _waitingForBundle = _holdingLiveSave = false;
         _waitingCopy = null;
         _copiedWaiting = null;
         _recoveryTimer?.Stop();
         _recoveryTimer = null;
+        PetHousehold? read;
+        try { read = Open(tries: 1); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { IsWaiting = true; return false; }
+        if (IsWaiting) return false;
+        if (read != null) Household = read;
+        ShowJournalTrouble();
+
         _archiveCache.Clear();
         RefreshBundleServices();
         Changed?.Invoke();
         return true;
+    }
+
+    private void ShowJournalTrouble()
+    {
+        if (UsesBundleFile && !IsWaiting && PetBundleStorage.JournalTrouble(_file!) is { } file)
+            Household.Trouble = new(PetTroubleKind.Partly, Items: 1, File: file);
     }
 
     /// <summary>The selected pet from the last restore, until the caller has saved it in settings.</summary>

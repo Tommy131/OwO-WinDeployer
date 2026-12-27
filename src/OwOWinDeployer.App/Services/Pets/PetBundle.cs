@@ -6,7 +6,9 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
-public enum PetBundleProblem { Invalid, TooLarge, NewerVersion }
+public enum PetBundleProblem { Invalid, TooLarge, NewerVersion, ReadFailed }
+
+public sealed record PetBundleBackup(string File, DateTimeOffset Time, IReadOnlyList<string> PetNames);
 
 public sealed class PetBundleException(PetBundleProblem reason) : IOException(reason.ToString())
 {
@@ -25,8 +27,6 @@ public static class PetBundle
     internal const int MaxJournalBytes = MaxBytes + 4 * 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    public static byte[] Pack(PetCare care, string keyWidgetPet) => Pack(care, keyWidgetPet, out _);
-
     public static byte[] Pack(PetCare care, string keyWidgetPet, out IReadOnlyList<string> skippedDesigns)
     {
         var household = care.BundleHousehold();
@@ -38,6 +38,14 @@ public static class PetBundle
 
     public static string Restore(PetCare care, byte[] bytes, string localKeyWidgetPet)
         => care.ReplaceBundle(bytes, localKeyWidgetPet);
+
+    public static IReadOnlyList<PetBundleBackup> Backups(string root) => PetBundleStorage.ListBackups(root);
+
+    public static string RestoreBackup(PetCare care, string file, string localKeyWidgetPet)
+    {
+        var (files, selected) = PetBundleStorage.ReadBackup(Path.GetDirectoryName(care.BundleFile)!, file, detailsOnly: false);
+        return Restore(care, Encode(files, selected), localKeyWidgetPet);
+    }
 
     /// <summary>Call before any startup operation that reads or replaces pet files.</summary>
     public static bool RecoverAtStart(string dataRoot) => PetBundleStorage.TryRecover(Path.Combine(dataRoot, Care));
