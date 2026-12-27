@@ -88,7 +88,7 @@
       </UniformGrid>
 
       <!-- before anything runs: two ways in -->
-      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
+      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,14,-24,0" Padding="0,0,24,0" Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
         <StackPanel>
         <common:FillGrid MinTile="300" Gap="12">
           <Border Style="{StaticResource Card}" Padding="24">
