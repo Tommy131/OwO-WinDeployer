@@ -3,7 +3,7 @@
 一键在新设备上安装软件、工具链和环境，并同步个人配置。
 Set up a new Windows PC in one go: software, toolchain, environment and dotfiles.
 
-当前版本 / Current version: **v1.11.0** · [下载 / Download](https://github.com/Tommy131/OwO-WinDeployer/releases/latest)
+当前版本 / Current version: **v1.12.0** · [下载 / Download](https://github.com/Tommy131/OwO-WinDeployer/releases/latest)
 
 | 中文 | English |
 |---|---|
