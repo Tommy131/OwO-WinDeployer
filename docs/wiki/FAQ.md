@@ -14,6 +14,8 @@
 
 **The terminal page is unavailable?** It needs Windows 10 1809 or later.
 
+**Why does it ask for a star?** It asks after a day or two of use, and again every few days. Enter your GitHub user name to check: once your star is found, it stops asking. The name is sent only to GitHub and kept on this computer. Stars of private profiles cannot be seen.
+
 **Where to look after an error?** `logs/app.log` and `crash.log` in the data folder. If that does not help, [open an issue](https://github.com/Tommy131/OwO-WinDeployer/issues) (unsolicited pull requests are not accepted). Remove personal details from logs first.
 
 ## Building from source

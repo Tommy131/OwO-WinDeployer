@@ -14,6 +14,8 @@
 
 **终端页面不能用？** 需要 Windows 10 1809 及以上。
 
+**为什么会问我点 star？** 用了一两天后问一次，之后隔几天再问。填 GitHub 用户名检查一下，查到点过就不再出现；用户名只发给 GitHub，并记在本机。资料设为私密的话查不到。
+
 **出错了去哪看？** 数据目录里的 `logs/app.log` 和 `crash.log`。仍解决不了请[提 Issue](https://github.com/Tommy131/OwO-WinDeployer/issues)（不接受未经邀请的 Pull Request）。提交前请删掉日志里的个人信息。
 
 ## 从源码构建
