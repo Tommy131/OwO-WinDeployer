@@ -125,6 +125,11 @@
           <TextBlock Text="{DynamicResource S.devices.firewallHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
           <Button Content="{DynamicResource S.devices.firewall}" Style="{StaticResource MiniButton}"
                   Command="{Binding FirewallCommand}" HorizontalAlignment="Left" />
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding HasPublicNetwork, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.devices.publicNetwork}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+            <Button Content="{DynamicResource S.devices.networkSettings}" Style="{StaticResource MiniButton}" Command="{Binding NetworkSettingsCommand}"
+                    HorizontalAlignment="Left" Margin="0,6,0,0" />
+          </StackPanel>
           <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0" Visibility="{Binding HasFirewallMessage, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Border>

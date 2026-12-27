@@ -88,8 +88,62 @@ public sealed class MyDevices : IDisposable
         // PowerShell treats smart quotes as quote delimiters too.
         var escaped = string.Concat(path.Select(c => c is '\'' or '\u2018' or '\u2019' or '\u201A' or '\u201B'
             ? new string(c, 2) : c.ToString()));
-        return "$ErrorActionPreference='Stop'; " + $"$program='{escaped}'; "
-            + Rule("TCP", LinkEdition.TcpPort) + Rule("UDP", LinkEdition.DiscoveryPort);
+        return "$ErrorActionPreference='Stop'; " + $"$program='{escaped}'; " + $$"""
+            $program = [IO.Path]::GetFullPath($program)
+            function Test-ThisProgram($rule) {
+                $filter = Get-NetFirewallApplicationFilter -AssociatedNetFirewallRule $rule
+                $candidate = [Environment]::ExpandEnvironmentVariables([string]$filter.Program)
+                if (![IO.Path]::IsPathRooted($candidate)) { return $false }
+                try { $candidate = [IO.Path]::GetFullPath($candidate) }
+                catch { return $false }
+                return [string]::Equals($program, $candidate, [StringComparison]::OrdinalIgnoreCase)
+            }
+
+            function Find-ProgramBlocks($rules) {
+                $rules | Where-Object {
+                    $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' -and
+                        $_.Enabled -eq 'True' -and (Test-ThisProgram $_)
+                }
+            }
+
+            function Set-DeviceRule($name, $protocol, $port) {
+                $rule = $localRules | Where-Object Name -eq $name
+                if ($rule) {
+                    if (@($rule).Count -ne 1 -or !(Test-ThisProgram $rule)) { throw 'Firewall rule name conflict' }
+                    Set-NetFirewallRule -InputObject $rule -Program $program -Enabled True -Profile Private -Direction Inbound `
+                        -Action Allow -RemoteAddress LocalSubnet -Protocol $protocol -LocalPort $port | Out-Null
+                } else {
+                    New-NetFirewallRule -PolicyStore PersistentStore -Name $name -DisplayName "OwO Win Deployer - My Devices ($protocol)" `
+                        -Program $program -Profile Private -Direction Inbound -Enabled True -Action Allow `
+                        -RemoteAddress LocalSubnet -Protocol $protocol -LocalPort $port | Out-Null
+                }
+            }
+
+            function Test-DeviceRule($name, $protocol, $number, $port) {
+                $rule = $activeRules | Where-Object Name -eq $name
+                if (@($rule).Count -ne 1 -or !$rule -or $rule.Enabled -ne 'True' -or $rule.Direction -ne 'Inbound' -or
+                    $rule.Action -ne 'Allow' -or $rule.Profile -ne 'Private' -or !(Test-ThisProgram $rule)) { return $false }
+                $ports = Get-NetFirewallPortFilter -AssociatedNetFirewallRule $rule
+                $addresses = Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $rule
+                return ($ports.Protocol -in @($protocol, $number)) -and
+                    (($ports.LocalPort -join ',') -eq [string]$port) -and (($addresses.RemoteAddress -join ',') -eq 'LocalSubnet')
+            }
+
+            $localRules = @(Get-NetFirewallRule -PolicyStore PersistentStore)
+            Set-DeviceRule 'OwOWinDeployer-MyDevices-TCP' TCP {{LinkEdition.TcpPort}}
+            Set-DeviceRule 'OwOWinDeployer-MyDevices-UDP' UDP {{LinkEdition.DiscoveryPort}}
+            foreach ($rule in (Find-ProgramBlocks (Get-NetFirewallRule -PolicyStore PersistentStore))) {
+                Disable-NetFirewallRule -InputObject $rule | Out-Null
+            }
+
+            $activeRules = @(Get-NetFirewallRule -PolicyStore ActiveStore)
+            if ((Find-ProgramBlocks $activeRules) -or
+                !(Test-DeviceRule 'OwOWinDeployer-MyDevices-TCP' TCP 6 {{LinkEdition.TcpPort}}) -or
+                !(Test-DeviceRule 'OwOWinDeployer-MyDevices-UDP' UDP 17 {{LinkEdition.DiscoveryPort}})) {
+                throw 'Private firewall rules are not effective'
+            }
+            exit 0
+            """;
     }
 
     public static async Task<bool> RequestFirewallAsync()
@@ -113,16 +167,5 @@ public sealed class MyDevices : IDisposable
             return process.ExitCode == 0;
         }
         catch (System.ComponentModel.Win32Exception) { return false; }
-    }
-
-    private static string Rule(string protocol, int port)
-    {
-        var name = $"OwOWinDeployer-MyDevices-{protocol}";
-        return $"if (Get-NetFirewallRule -Name '{name}' -ErrorAction SilentlyContinue) {{ " +
-               $"Set-NetFirewallRule -Name '{name}' -Program $program -Enabled True -Profile Private -Direction Inbound " +
-               $"-Action Allow -RemoteAddress LocalSubnet -Protocol {protocol} -LocalPort {port} }} else {{ " +
-               $"New-NetFirewallRule -Name '{name}' -DisplayName 'OwO Win Deployer - My Devices ({protocol})' " +
-               $"-Program $program -Profile Private -Direction Inbound -Action Allow -RemoteAddress LocalSubnet " +
-               $"-Protocol {protocol} -LocalPort {port} | Out-Null }}; ";
     }
 }

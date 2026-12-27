@@ -10,10 +10,74 @@ namespace OwOWinDeployer.App.Tests;
 public sealed class MyDevicesTests : IDisposable
 {
     [Fact]
-    public void AddressesToType_LeaveOutVirtualAdapters_UnlessThereIsNothingElse()
+    public void NetworkWarningFollowsTheShownAddresses()
     {
-        Assert.Equal(new[] { "192.168.0.10" }, ViewModels.Link.MyDevicesViewModel.ToType(new[] { ("192.168.197.1", false), ("192.168.0.10", true) }));
-        Assert.Equal(new[] { "192.168.137.1" }, ViewModels.Link.MyDevicesViewModel.ToType(new[] { ("192.168.137.1", false) }));   // two computers on one cable
+        var physical = Guid.NewGuid();
+        var virtualNic = Guid.NewGuid();
+        var categories = new Dictionary<Guid, DeviceNetworkCategory>
+        {
+            [physical] = DeviceNetworkCategory.Private,
+            [virtualNic] = DeviceNetworkCategory.Public,
+        };
+        var snapshot = DeviceNetworkSnapshot.Select(
+            [("192.168.197.1", false, virtualNic), ("192.168.0.10", true, physical)], categories);
+        Assert.Equal("192.168.0.10", Assert.Single(snapshot.Addresses));
+        Assert.False(snapshot.HasPublic);
+
+        snapshot = DeviceNetworkSnapshot.Select([("192.168.137.1", false, virtualNic)], categories);
+        Assert.Equal("192.168.137.1", Assert.Single(snapshot.Addresses));
+        Assert.True(snapshot.HasPublic);
+        Assert.False(DeviceNetworkSnapshot.Select([("192.168.0.10", true, Guid.NewGuid())], categories).HasPublic);
+    }
+
+    private sealed class FirewallClock : TimeProvider
+    {
+        public long Seconds;
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Seconds;
+    }
+
+    [Fact]
+    public void FirewallCardReturnsOnlyAfterThePairedPeerHasBeenOfflineForThirtySeconds()
+    {
+        var clock = new FirewallClock();
+        var state = new DeviceFirewallState(clock);
+        var peer = new LinkDevice("peer", "Computer", true, [], [], []);
+        Assert.False(state.Update(false, null));
+        Assert.True(state.Update(true, null));
+        Assert.False(state.Update(true, peer));
+        Assert.False(state.Update(true, peer with { Online = false }));
+        clock.Seconds = 29;
+        Assert.False(state.Update(true, peer with { Online = false }));
+        clock.Seconds = 30;
+        Assert.True(state.Update(true, peer with { Online = false }));
+        Assert.False(state.Update(true, peer));
+        Assert.False(state.Update(true, peer with { Online = false }));
+        clock.Seconds = 60;
+        Assert.True(state.Update(true, peer with { Online = false }));
+        Assert.False(state.Update(false, peer with { Online = false }));
+    }
+
+    [Fact]
+    public void FirewallScriptScopesBlockCleanupAndVerifiesEffectivePrivateRules()
+    {
+        var script = MyDevices.FirewallScript(@"C:\Apps\Deployer.exe");
+        Assert.Contains("ExpandEnvironmentVariables([string]$filter.Program)", script);
+        Assert.Contains("[IO.Path]::GetFullPath($candidate)", script);
+        Assert.Contains("[StringComparison]::OrdinalIgnoreCase", script);
+        Assert.Contains("$_.Direction -eq 'Inbound' -and $_.Action -eq 'Block'", script);
+        Assert.Contains("$_.Enabled -eq 'True' -and (Test-ThisProgram $_)", script);
+        Assert.Contains("Find-ProgramBlocks (Get-NetFirewallRule -PolicyStore PersistentStore)", script);
+        Assert.Contains("Disable-NetFirewallRule -InputObject $rule", script);
+        Assert.Contains("!(Test-ThisProgram $rule)) { throw 'Firewall rule name conflict' }", script);
+        Assert.Contains("Get-NetFirewallRule -PolicyStore ActiveStore", script);
+        Assert.Contains("Find-ProgramBlocks $activeRules", script);
+        Assert.Contains("Test-DeviceRule 'OwOWinDeployer-MyDevices-TCP' TCP 6 47830", script);
+        Assert.Contains("Test-DeviceRule 'OwOWinDeployer-MyDevices-UDP' UDP 17 47831", script);
+        Assert.Contains("throw 'Private firewall rules are not effective'", script);
+        Assert.Contains("-Profile Private", script);
+        Assert.DoesNotContain("-Profile Public", script);
+        Assert.DoesNotContain("-Profile Domain", script);
     }
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "owo-devices-page-" + Guid.NewGuid().ToString("N"));
