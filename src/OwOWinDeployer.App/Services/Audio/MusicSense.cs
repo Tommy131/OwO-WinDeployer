@@ -43,7 +43,12 @@ public sealed class MusicSense : IAudioSink
     private const double SilentSeconds = 1.5;
     /// <summary>Notes are remembered about this long to find the key; the mood needs this much music, and must hold to change.</summary>
     private const double KeyMemorySeconds = 15, MoodAfterSeconds = 8;
-    private const int LooksToChangeMood = 16;
+    /// <summary>In half seconds. A quiet part sounds like another mood but is still the same song.</summary>
+    private const int LooksToChangeMood = 24, LooksToChangeMoodInAQuietPart = 48;
+    /// <summary>A song hardly ever changes its tempo, but the same drums often fit two of them, such as 125 and 84. So the
+    /// tempo is chosen by what fitted best over this many looks, and the one so far has an advantage.</summary>
+    private const int LooksForTempo = 40;
+    private const double TempoAdvantage = 1.2;
     private const double SlowestBeat = 60, FastestBeat = 180, OwnPace = 72;
 
     private readonly object _gate = new();
@@ -63,16 +68,19 @@ public sealed class MusicSense : IAudioSink
     private long _samples;              // after thinning out
     private double _clock;              // wall time of sample 0
     private double _heardAt = double.NegativeInfinity, _nextLook, _liveliness;
-    private int _votes, _doubts, _moodLooks, _feelLooks;
+    private int _votes, _doubts, _tempoLooks, _moodLooks, _feelLooks;
     private readonly double[] _notes = new double[12];     // how much each of the twelve notes sounded lately
     private double _hits, _voice, _roar, _musicSince, _lostAt = double.NegativeInfinity, _valence, _arousal;
-    private bool _hasBeat;
+    private bool _hasBeat, _knowsTempo;
     private MusicMood _mood, _nextMood;
     private bool _music;
+    private double[] _tempoFits = Array.Empty<double>();   // how well each tempo fitted lately
     private double _period, _origin, _count;   // beat number _count was at time _origin
 
     /// <summary>Seconds on a clock that never jumps. Replaced in tests.</summary>
-    public Func<double> Time { get; init; } = () => Environment.TickCount64 / 1000.0;
+    public Func<double> Time { get; init; } = () => Clock;
+    /// <summary>Exact: the tick count of Windows only moves on every 16 ms, which shows as a stutter.</summary>
+    public static double Clock => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
     public Hearing Last { get; private set; }
     public Feeling LastFeeling { get; private set; }
 
@@ -89,9 +97,13 @@ public sealed class MusicSense : IAudioSink
         {
             Array.Clear(_notes);
             _sections.Reset();
+            _tempoLooks = 0;
             (_musicSince, _feelLooks, _moodLooks, _mood, _nextMood) = (Time(), 0, 0, MusicMood.Unknown, MusicMood.Unknown);
         }
     }
+
+    /// <summary>Something sounds, whether it is taken for music or not.</summary>
+    public bool Sounds { get { lock (_gate) return Time() - _heardAt <= SilentSeconds; } }
 
     /// <summary>The music right now, or null when none plays.</summary>
     public Groove? Now
@@ -122,7 +134,7 @@ public sealed class MusicSense : IAudioSink
         Array.Clear(_bands);
         foreach (var history in _rises.Concat(new[] { _onsets, _levels, _steady, _changes })) history.Clear();
         foreach (var tones in _tones) tones.Clear();
-        (_write, _sinceHop, _sinceTone, _toneCount, _skipped, _votes, _doubts) = (0, 0, 0, 0, 0, 0, 0);
+        (_write, _sinceHop, _sinceTone, _toneCount, _skipped, _votes, _doubts, _tempoLooks) = (0, 0, 0, 0, 0, 0, 0, 0);
         (_skipSum, _loudest, _samples, _clock, _nextLook, _period, _liveliness) = (0, -120, 0, 0, 0, 0, 0);
         _heardAt = double.NegativeInfinity;
         _music = _hasBeat = false;
@@ -327,7 +339,7 @@ public sealed class MusicSense : IAudioSink
         _moodLooks = mood == _nextMood ? _moodLooks + 1 : 0;
         _nextMood = mood;
         // The first guess rests on little, so it may be corrected quickly; later the mood is kept steady.
-        if (_moodLooks >= (now - _musicSince < 25 ? 3 : LooksToChangeMood)) _mood = mood;
+        if (_moodLooks >= (now - _musicSince < 25 ? 3 : _sections.Current == SongSection.Quiet ? LooksToChangeMoodInAQuietPart : LooksToChangeMood)) _mood = mood;
     }
 
     // ── judging ──────────────────────────────────────────────────────────────
@@ -360,10 +372,12 @@ public sealed class MusicSense : IAudioSink
             (_musicSince, _feelLooks, _mood, _nextMood) = (now, 0, MusicMood.Unknown, MusicMood.Unknown);
             _sections.Reset();
         }
-        if (!was) { _votes = 9; (_count, _origin, _period, _liveliness) = (0, now, 60 / OwnPace, energy); }
+        if (!was) { _votes = 9; _knowsTempo = false; _tempoLooks = Math.Min(_tempoLooks, 6); (_count, _origin, _period, _liveliness) = (0, now, 60 / OwnPace, energy); }
         _liveliness += (energy - _liveliness) * 0.25;
         _hasBeat = clarity > 0.12;
-        FollowBeat(now, _hasBeat ? period : 60 / OwnPace, _hasBeat, hops);
+        _knowsTempo |= _hasBeat;
+        // A quiet passage without a beat goes on at the tempo of the song.
+        FollowBeat(now, _hasBeat ? period : _knowsTempo ? _period : 60 / OwnPace, _hasBeat, hops);
         Feel(now, attacks, hops);
         _sections.Hear(now, Intensity(Math.Min(hops, (int)(2 * HopRate))));
     }
@@ -391,7 +405,11 @@ public sealed class MusicSense : IAudioSink
         var x = new double[hops];
         // Oldest first, without the average.
         for (var i = 0; i < hops; i++) x[i] = _onsets.Back(hops - 1 - i) - mean;
-        double Match(double lag)
+        // A beat that falls between two hops matches itself badly and would lose against a slower tempo that does not.
+        // A slightly blurred copy does not care where between the hops a beat falls.
+        var soft = new double[hops];
+        for (var i = 0; i < hops; i++) soft[i] = 0.25 * x[Math.Max(0, i - 1)] + 0.5 * x[i] + 0.25 * x[Math.Min(hops - 1, i + 1)];
+        double Match(double[] x, double lag)
         {
             var whole = (int)lag;
             var share = lag - whole;
@@ -399,18 +417,31 @@ public sealed class MusicSense : IAudioSink
             for (var i = 0; i + whole + 1 < hops; i++) sum += x[i] * (x[i + whole] * (1 - share) + x[i + whole + 1] * share);
             return sum / (hops - whole);
         }
-        var self = Match(0);
-        if (self < 1e-6) return (60 / OwnPace, 0);
-        double best = 0, bestLag = HopRate * 60 / OwnPace, clarity = 0;
-        for (var lag = HopRate * 60 / FastestBeat; lag <= HopRate * 60 / SlowestBeat; lag += 0.25)
+        double self = Match(x, 0), softSelf = Match(soft, 0);
+        if (self < 1e-6 || softSelf < 1e-9) return (60 / OwnPace, 0);
+        double first = HopRate * 60 / FastestBeat, best = 0, clarity = 0, chosen = 0;
+        var scores = new double[(int)((HopRate * 60 / SlowestBeat - first) / 0.25) + 1];
+        if (_tempoFits.Length != scores.Length) (_tempoFits, _tempoLooks) = (new double[scores.Length], 0);
+        var now = _tempoLooks > 0 && _period > 0 ? _period * HopRate : 0;
+        var share = 1.0 / Math.Min(LooksForTempo, ++_tempoLooks);
+        var at = 0;
+        for (var i = 0; i < scores.Length; i++)
         {
-            double one = Match(lag) / self, two = Match(2 * lag) / self;
+            var lag = first + i * 0.25;
+            double one = Match(x, lag) / self, two = Match(x, 2 * lag) / self;
             // When several tempos fit, prefer the one people would walk or nod to.
             var octaves = Math.Log2(60 * HopRate / lag / 105);
-            var score = (one + 0.6 * two) * Math.Exp(-0.5 * octaves * octaves / 0.55);
-            if (score > best) (best, bestLag, clarity) = (score, lag, Math.Max(one, two));
+            var habit = Math.Exp(-0.5 * octaves * octaves / 0.55);
+            if ((one + 0.6 * two) * habit is var sharp && sharp > best) (best, clarity) = (sharp, Math.Max(one, two));
+            var score = scores[i] = (Match(soft, lag) + 0.6 * Match(soft, 2 * lag)) / softSelf * habit;
+            _tempoFits[i] += (score - _tempoFits[i]) * share;
+            var fit = _tempoFits[i] * (Math.Abs(lag - now) < 0.04 * now ? TempoAdvantage : 1);
+            if (fit > chosen) (chosen, at) = (fit, i);
         }
-        return (bestLag / HopRate, Math.Clamp(clarity, 0, 1));
+        // Exactly where it fits right now, close to that.
+        var near = Math.Max(1, (int)(0.04 * (first + at * 0.25) / 0.25));
+        for (int i = Math.Max(0, at - near), to = Math.Min(scores.Length - 1, at + near); i <= to; i++) if (scores[i] > scores[at]) at = i;
+        return ((first + at * 0.25) / HopRate, Math.Clamp(clarity, 0, 1));
     }
 
     /// <summary>Slide the count towards the beat that is heard, so that a dancer never jumps.</summary>

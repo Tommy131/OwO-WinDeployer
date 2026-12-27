@@ -132,6 +132,8 @@ public partial class DeskPet : UserControl
     public Func<bool> Hears { get; set; } = () => true;
     /// <summary>What the media player does, where it tells.</summary>
     public Func<PlayerSignal?> Player { get; set; } = () => null;
+    /// <summary>Something sounds, whether it is music or not.</summary>
+    public Func<bool> Sounds { get; set; } = () => false;
     /// <summary>Another song has begun.</summary>
     public Action NewSong { get; set; } = () => { };
     /// <summary>Whether going out is allowed right now.</summary>
@@ -692,7 +694,7 @@ public partial class DeskPet : UserControl
         var hears = IsLive && IsVisible && !_night && Hears();
         _music = hears ? Music() : null;
         _flow.Playful = Design.Temper.Playful;
-        if (hears) _scene = _flow.Step(Environment.TickCount64 / 1000.0, _music, Player());
+        if (hears) _scene = _flow.Step(MusicSense.Clock, _music, Player(), Sounds());
         else { _flow.Reset(); _scene = default; }
         if (_scene.NewSong) { NewSong(); _saidMood = MusicMood.Unknown; }
         if (_scene.Cue != MusicCue.None) React(_scene);

@@ -55,6 +55,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Buddy.Music = () => _ear.Now;
         Buddy.Hears = () => _ear.IsOn;
         Buddy.Player = () => _ear.Player;
+        Buddy.Sounds = () => _ear.IsSounding;
         Buddy.NewSong = _ear.NewSong;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;

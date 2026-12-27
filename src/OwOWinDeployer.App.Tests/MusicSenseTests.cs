@@ -66,6 +66,16 @@ public class MusicSenseTests
     }
 
     [Fact]
+    public void ABreakInTheRhythm_IsNoOtherTempo_ButAnotherSongIs()
+    {
+        // For five seconds the drums mark every third half beat, which on its own sounds like two thirds of the tempo.
+        double Song(double t) => Harmony(t, 126) + (t is > 20 and < 25 ? Drums(t, 84) : Drums(t, 126));
+        Assert.All(Listen(40, Song).Skip(200), g => Assert.InRange(Assert.NotNull(g).Bpm, 122, 130));
+        var other = Listen(50, t => t < 20 ? Harmony(t, 126) + Drums(t, 126) : Harmony(t, 95) + Drums(t, 95));
+        Assert.InRange(other[^1]!.Value.Bpm, 92, 98);
+    }
+
+    [Fact]
     public void MusicWithoutDrums_AndDrumsWithoutMusic_Count()
     {
         int[] melody = { 72, 76, 79, 76, 74, 77, 81, 77, 71, 74, 79, 74 };

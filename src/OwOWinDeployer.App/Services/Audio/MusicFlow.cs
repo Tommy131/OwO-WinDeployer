@@ -13,20 +13,16 @@ public enum MusicPhase { Off, Dancing, Waiting, Finished, Listening, Calming }
 /// <summary>What has just happened; told once.</summary>
 public enum MusicCue { None, Paused, Finished, Changed, Flicking, Resumed, Over }
 
-/// <summary>What a dance is chosen by.</summary>
-/// <param name="Level">0 calm, 1 lively, 2 wild; only counts where the energy chooses the dance.</param>
-public readonly record struct DanceStyle(MusicMood Mood, int Level, SongSection Section = SongSection.Verse);
-
 /// <param name="Amplitude">How big the movement is, 0 … 1. It only ever changes gradually.</param>
 /// <param name="Beats">The count the movement follows; it never jumps.</param>
 /// <param name="NewSong">What was judged about the song before no longer counts.</param>
 public readonly record struct MusicScene(MusicPhase Phase, double Amplitude, double Beats, double Energy, MusicMood Mood, MusicCue Cue = MusicCue.None, bool NewSong = false)
 {
-    public DanceStyle Style { get; init; }
+    public Dance Dance { get; init; }
     /// <summary>The dance that is passing out, and how much of it is still there, 1 … 0.</summary>
-    public DanceStyle Old { get; init; }
+    public Dance Old { get; init; }
     public double OldShare { get; init; }
-    /// <summary>How much bigger (below zero: smaller) the movement is because of the energy.</summary>
+    /// <summary>How much bigger (below zero: smaller) the movement is because of the energy and the part of the song.</summary>
     public double Lift { get; init; }
 
     public bool IsOn => Phase is not (MusicPhase.Off or MusicPhase.Calming);
@@ -43,7 +39,12 @@ public sealed class MusicFlow
     public const double Nodding = 0.3;
     private const double OwnPace = 72, LongestStep = 0.2, NearEnd = 3, QuietInASong = 4, SoundElsewhere = 3,
         EarsUp = 1.2, ResumeGrace = 4, LeastListening = 2, MostListening = 20, SameChange = 1, QuickWindow = 12;
-    private const double BlendBeats = 4, LevelMargin = 0.05, LiftPerSecond = 0.1;
+    /// <summary>Sound goes on but it does not take it for music, as in a spoken part: how long it dances on. Longer when
+    /// a player says that it plays.</summary>
+    private const double Unsure = 8, UnsureWhilePlaying = 20;
+    /// <summary>A dance lasts a phrase, and at least so many seconds. One that does not fit any more may end earlier.</summary>
+    private const double PhraseBeats = 16, LeastSeconds = 7, MisfitBeats = 8, MisfitSeconds = 4;
+    private const double BlendBeats = 4, LevelMargin = 0.05, EnergyMemory = 6, LiftPerSecond = 0.1, TempoPerSecond = 2;
     private const int BarBeats = 4;
     private const int Quick = 3;
 
@@ -54,10 +55,9 @@ public sealed class MusicFlow
     private double _amplitude, _beats, _bpm = OwnPace, _energy;
     private MusicMood _mood;
     private bool _played, _skipped, _flicking, _wasHalted;
-    private DanceStyle _style, _old;
-    private SongSection _section;
+    private Dance _dance, _old;
     private int _level = -1;
-    private double _blend = 1, _lift;
+    private double _blend = 1, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds;
 
     /// <summary>The temper of the pet: a playful one dances as if the music had more energy.</summary>
     public double Playful { get; set; } = 1;
@@ -67,13 +67,14 @@ public sealed class MusicFlow
         _changes.Clear();
         (_phase, _before, _now, _quietSince, _pausedSince) = (MusicPhase.Off, null, double.NaN, double.NaN, double.NaN);
         (_amplitude, _beats, _bpm, _energy, _mood, _played, _flicking, _wasHalted) = (0, 0, OwnPace, 0, MusicMood.Unknown, false, false, false);
-        (_style, _old, _section, _level, _blend, _lift) = (default, default, SongSection.Verse, -1, 1, 0);
+        (_dance, _old, _level, _blend, _lift, _steadyEnergy, _dancedBeats, _dancedSeconds) = (default, default, -1, 1, 0, 0, 0, 0);
         (_endedAt, _changedAt, _nearEndAt) = (double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity);
     }
 
     /// <param name="now">Seconds on a clock that never goes back.</param>
-    /// <param name="heard">The music, or null while none sounds.</param>
-    public MusicScene Step(double now, Groove? heard, PlayerSignal? player = null)
+    /// <param name="heard">The music, or null while none is recognised.</param>
+    /// <param name="sounds">Something sounds, music or not.</param>
+    public MusicScene Step(double now, Groove? heard, PlayerSignal? player = null, bool sounds = false)
     {
         var passed = double.IsNaN(_now) ? 0 : Math.Clamp(now - _now, 0, LongestStep);
         _now = now;
@@ -120,7 +121,9 @@ public sealed class MusicFlow
             case MusicPhase.Dancing or MusicPhase.Listening:
                 var ended = heard == null && (nearEnd || now - _endedAt < NearEnd) || halted && (nearEnd || wasNearEnd);
                 // Without a player, any silence is a pause. With one that says it plays, a quiet passage is part of the song.
-                var stopped = halted || heard == null && (signal?.State != PlayerState.Playing || quiet > QuietInASong);
+                // The same for a part that does not sound like music while the sound goes on.
+                var plays = signal?.State == PlayerState.Playing;
+                var stopped = halted || heard == null && quiet > (sounds ? plays ? UnsureWhilePlaying : Unsure : plays ? QuietInASong : 0);
                 if (ended) { Enter(MusicPhase.Finished); cue = MusicCue.Finished; }
                 else if (stopped) { Enter(MusicPhase.Waiting); cue = MusicCue.Paused; }
                 else if (_phase == MusicPhase.Listening && heard is { } h && now - _since >= LeastListening && (h.Mood != MusicMood.Unknown || now - _since > MostListening)) Enter(MusicPhase.Dancing);
@@ -153,14 +156,17 @@ public sealed class MusicFlow
         // ── the movement ──
         if (heard is { } music && !halted)
         {
-            (_bpm, _energy) = (music.Bpm > 0 ? music.Bpm : _bpm, music.Energy);
+            _energy = music.Energy;
+            // Another tempo is taken up gradually, unless nothing moves yet.
+            if (music.Bpm > 0) _bpm += (music.Bpm - _bpm) * (_amplitude <= 0 ? 1 : Math.Min(1, passed * TempoPerSecond));
             if (_phase == MusicPhase.Dancing && music.Mood != MusicMood.Unknown) _mood = music.Mood;
         }
         var period = 60 / _bpm;
         var before = _beats;
         _beats += passed / period;
-        // Slide towards the heard beat by the fraction only, so that no beat is skipped or repeated.
-        if (heard is { HasBeat: true } beat && !halted) _beats += Math.IEEERemainder(beat.Beats - _beats, 1) * Math.Min(1, passed * 2);
+        // Slide towards the heard beat by the fraction only, so that no beat is skipped or repeated, and never so fast
+        // that it shows as a hurried or dragging step.
+        if (heard is { HasBeat: true } beat && !halted) _beats += Math.Clamp(Math.IEEERemainder(beat.Beats - _beats, 1) * Math.Min(1, passed * 2), -0.2 * passed / period, 0.2 * passed / period);
 
         var target = _phase switch
         {
@@ -172,33 +178,40 @@ public sealed class MusicFlow
         };
         // Down over a beat and a half, up over two.
         _amplitude += Math.Clamp(target - _amplitude, -passed / (1.5 * period), passed / (2 * period));
-        ChooseDance(before, passed / period, heard, halted);
+        ChooseDance(before, passed, passed / period, halted ? null : heard);
         var share = _blend * _blend * (3 - 2 * _blend);
-        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong) { Style = _style, Old = _old, OldShare = 1 - share, Lift = _lift };
+        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong) { Dance = _dance, Old = _old, OldShare = 1 - share, Lift = _lift };
     }
 
-    /// <summary>Which dance it is. A change of mood or energy begins on a beat, one of section on a bar; old and new are
-    /// then mixed over a few beats.</summary>
-    private void ChooseDance(double before, double beatsPassed, Groove? heard, bool halted)
+    /// <summary>Which dance it is. Each lasts a phrase and gives way to the next at the start of a bar, both mixed for a
+    /// few beats. A change of the music changes the size of the movement; the dance itself goes on as long as it fits.</summary>
+    private void ChooseDance(double before, double passed, double beatsPassed, Groove? heard)
     {
         // Too small to see a dance: whatever comes next needs no passage.
         var unseen = _amplitude <= Nodding;
-        if (heard is { } music && !halted && _phase == MusicPhase.Dancing)
+        var section = heard?.Section ?? SongSection.Verse;
+        if (heard is { } music && _phase == MusicPhase.Dancing)
         {
-            if (unseen || Math.Floor(_beats / BarBeats) != Math.Floor(before / BarBeats)) _section = music.Section;
-            var target = Math.Clamp((music.Energy - 0.6) * 0.3, -0.15, 0.15);
-            _lift += Math.Clamp(target - _lift, -LiftPerSecond * beatsPassed * 60 / _bpm, LiftPerSecond * beatsPassed * 60 / _bpm);
+            _steadyEnergy += (music.Energy - _steadyEnergy) * (unseen ? 1 : Math.Min(1, passed / EnergyMemory));
+            var target = Math.Clamp((_steadyEnergy - 0.6) * 0.3, -0.15, 0.15) + section switch { SongSection.Chorus => 0.12, SongSection.Quiet => -0.2, _ => 0 };
+            _lift += Math.Clamp(target - _lift, -LiftPerSecond * passed, LiftPerSecond * passed);
+            _level = LevelOf(_mood, _steadyEnergy + 0.25 * (Playful - 1), _level);
         }
-        _level = LevelOf(_mood, _energy + 0.25 * (Playful - 1), _level);
-        var wanted = new DanceStyle(_mood, _level, _section);
-        if (unseen) (_style, _old, _blend) = (wanted, wanted, 1);
-        else if (Math.Floor(_beats) != Math.Floor(before))
-        {
-            // Back again during a change: turn around where it is. Anything else waits until the change is through.
-            if (_blend < 1 && wanted == _old) (_style, _old, _blend) = (_old, _style, 1 - _blend);
-            else if (_blend >= 1 && wanted != _style) (_old, _style, _blend) = (_style, wanted, 0);
-        }
+        (_dancedBeats, _dancedSeconds) = (_dancedBeats + beatsPassed, _dancedSeconds + passed);
         _blend = Math.Min(1, _blend + beatsPassed / BlendBeats);
+
+        var dances = Dances.For(_mood, _level, section);
+        var fits = dances.Contains(_dance.Move);
+        if (unseen)
+        {
+            _dance = new(fits ? _dance.Move : dances[0], _mood);
+            // Its time only counts from when it can be seen.
+            (_old, _blend, _dancedBeats, _dancedSeconds) = (_dance, 1, 0, 0);
+        }
+        // Nothing is decided while it cannot hear.
+        else if (heard != null && _blend >= 1 && Math.Floor(_beats / BarBeats) != Math.Floor(before / BarBeats)
+            && (_dancedBeats >= PhraseBeats - 1 && _dancedSeconds >= LeastSeconds || !fits && _dancedBeats >= MisfitBeats - 1 && _dancedSeconds >= MisfitSeconds))
+            (_old, _dance, _blend, _dancedBeats, _dancedSeconds) = (_dance, new(dances.After(_dance.Move), _mood), 0, 0, 0);
     }
 
     /// <summary>Calm, lively or wild by the energy, with room around the limits so that it does not go back and forth.</summary>

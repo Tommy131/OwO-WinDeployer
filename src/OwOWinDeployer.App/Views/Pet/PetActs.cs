@@ -139,8 +139,13 @@ public static class PetActs
     /// <summary>A tear every so many beats, on its way for three of them.</summary>
     private static double Falling(double beats, double every) => ((beats % every + every) % every) is var at && at < 3 ? at / 3 : 0;
 
-    private static readonly Func<double, PetPose>[] Calm = { Rock, Nod }, Lively = { Nod, ArmsUp, Step, Clap, Rock }, Wild = { Bounce, ArmsUp, Clap, Step };
-    /// <summary>The dance changes after this many beats.</summary>
+    private static Func<double, PetPose> Of(DanceMove move) => move switch
+    {
+        DanceMove.Rock => Rock, DanceMove.ArmsUp => ArmsUp, DanceMove.Clap => Clap, DanceMove.Step => Step, DanceMove.Bounce => Bounce,
+        DanceMove.BangHead => BangHead, DanceMove.PumpFists => PumpFists, DanceMove.Float => Float, DanceMove.Listen => Listen,
+        DanceMove.Remember => Remember, DanceMove.HoldHeart => HoldHeart, DanceMove.HugItself => HugItself, DanceMove.LookDown => LookDown, _ => Nod,
+    };
+    /// <summary>In a preview the dance changes after this many beats; with music <see cref="MusicFlow"/> decides.</summary>
     public const int DanceBeats = 8;
 
     /// <summary>1 on the beat, 0 between two.</summary>
@@ -151,32 +156,23 @@ public static class PetActs
     /// <summary>Dancing. <paramref name="energy"/> chooses between swaying and jumping.</summary>
     public static PetPose Dancing(double beats, double energy) => Dancing(beats, energy, MusicMood.Unknown);
 
-    /// <summary>Dancing the way the music feels. As long as that is unknown, only the energy decides.</summary>
-    public static PetPose Dancing(double beats, double energy, MusicMood mood) => Dancing(beats, new DanceStyle(mood, MusicFlow.LevelOf(mood, energy, -1)));
-
-    /// <summary>One dance. A chorus gets the bigger movements, a quiet part the smaller ones.</summary>
-    public static PetPose Dancing(double beats, in DanceStyle style)
+    /// <summary>One dance after the other, the way such music feels. As long as that is unknown, only the energy decides.</summary>
+    public static PetPose Dancing(double beats, double energy, MusicMood mood)
     {
-        var (mood, level, section) = style;
-        var quiet = mood is MusicMood.Calm or MusicMood.Tender or MusicMood.Sad;
-        Func<double, PetPose>[] dances = mood switch
-        {
-            MusicMood.Unknown => section == SongSection.Quiet || level == 0 ? Calm : section == SongSection.Chorus || level == 2 ? Wild : Lively,
-            MusicMood.Happy => section == SongSection.Quiet ? Calm : section == SongSection.Chorus || level == 2 ? new[] { Bounce, Clap, ArmsUp, Step } : new[] { Clap, ArmsUp, Rock, Step, Bounce },
-            MusicMood.Wild => section == SongSection.Quiet ? Calm : new[] { BangHead, PumpFists, Bounce, BangHead },
-            MusicMood.Calm => new[] { Float, Listen },
-            MusicMood.Tender => new[] { Remember, HoldHeart },
-            _ => new[] { HugItself, LookDown },
-        };
-        // Quiet dances last longer. They have only two, so a chorus starts with the other one.
-        var bar = (int)Math.Floor(beats / (quiet ? 2 * DanceBeats : DanceBeats)) + (quiet && section == SongSection.Chorus ? 1 : 0);
-        var pose = dances[(bar % dances.Length + dances.Length) % dances.Length](beats);
-        pose = Scaled(pose, section switch { SongSection.Chorus => 1.15, SongSection.Quiet => 0.75, _ => 1 });
-        return pose with
+        var dances = Dances.For(mood, MusicFlow.LevelOf(mood, energy, -1));
+        var turn = (int)Math.Floor(beats / (Dances.IsSlow(mood) ? 2 * DanceBeats : DanceBeats));
+        return Dancing(beats, new Dance(dances[(turn % dances.Count + dances.Count) % dances.Count], mood));
+    }
+
+    public static PetPose Dancing(double beats, in Dance dance)
+    {
+        var (move, mood) = dance;
+        var slow = Dances.IsSlow(mood);
+        return Of(move)(beats) with
         {
             Floating = mood switch { MusicMood.Wild => Floating.Sparks, MusicMood.Sad => Floating.FallingNotes, _ => Floating.Notes },
-            Tail = quiet ? 0.5 * Side(beats / 2) : Side(beats),
-            Ears = mood == MusicMood.Unknown ? Hit(beats) : mood == MusicMood.Sad ? 0.8 : mood == MusicMood.Tender ? 0.5 : quiet ? 0 : Hit(beats),
+            Tail = slow ? 0.5 * Side(beats / 2) : Side(beats),
+            Ears = mood == MusicMood.Sad ? 0.8 : mood == MusicMood.Tender ? 0.5 : slow ? 0 : Hit(beats),
         };
     }
 
@@ -186,7 +182,7 @@ public static class PetActs
     /// <summary>The dance of a session, on its way from the old one to the new one while that changes.</summary>
     private static PetPose Passing(in MusicScene scene)
     {
-        var dance = Dancing(scene.Beats, scene.Style);
+        var dance = Dancing(scene.Beats, scene.Dance);
         if (scene.OldShare > 0)
         {
             var old = Dancing(scene.Beats, scene.Old);

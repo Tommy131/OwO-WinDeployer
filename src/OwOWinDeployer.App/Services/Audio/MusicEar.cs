@@ -67,6 +67,9 @@ public sealed class MusicEar
         }
         finally { Volatile.Write(ref _reading, 0); }
     }
+    /// <summary>Something sounds, whether it is taken for music or not.</summary>
+    public bool IsSounding => _wanted && _sense.Sounds;
+
     /// <summary>What the player does, while listening; no name of what it plays is read for this.</summary>
     public PlayerSignal? Player => _wanted ? _player.Now : null;
 
