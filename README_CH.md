@@ -7,7 +7,9 @@
 
 ---
 
-一键在任意 Windows 设备上**复刻开发环境、应用与个人配置**，并集成系统管理、终端、FTP、进程/服务管理、Cloudflare DDNS、局域网剪贴板同步等专业工具。支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
+一键在新电脑上**复刻 Windows 开发环境、应用与个人配置**，同时提供内置的系统管理、终端、FTP 和 Cloudflare DDNS 工具。两台电脑在局域网内配对后，还能共享剪贴板、让桌宠跟着你走，或让它跟着另一台电脑的节拍跳舞。
+
+支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
 
 > **当前版本：v1.12.0** &nbsp;|&nbsp; 🌐 [English README](README.md)
 
@@ -57,7 +59,7 @@
 | M3 | WPF 软件安装中心（图标卡片逐项勾选）+ 实时进度 + 配置 / 导出页面 | ✅ |
 | M4 | 自包含单文件发布 + Release CI + 多机同步（sync / save）+ 版本锁定 | ✅ |
 | M5 | 系统管理与专业工具（终端 · FTP · 进程 · 服务 · 概览 · 维护 · WSL · 调优）+ 使用场景 | ✅ |
-| M6 | 局域网剪贴板同步 —— 局域网内加密共享文本 + 图片（UDP 发现 · PIN 配对 · AES-256-GCM） | ✅ |
+| M6 | 局域网设备配对与自动重连、剪贴板同步、宠物跟着你走、一起听歌 | ✅ |
 
 ### 软件安装中心（M1 · M3）
 
@@ -120,13 +122,14 @@
 - **FTPS 证书信任锁定（TOFU）**：首次连接记录证书 SHA-256 指纹（`ftp_trust.json`），后续证书变更（MITM 迹象）自动拒绝；自签名证书照常工作
 - 15 秒连接 / TLS 超时保护；配置持久化（端口 / TLS / 编码 / 限速等）
 
-### 剪贴板同步（M6 · 开发与运维）
+### 我的设备（M6 · 开发与运维）
 
-- **发现与配对**：发现局域网内同样运行 OwO! Win Deployer 的设备（UDP 多播信标，仅暴露在线状态），用一次性 **6 位 PIN** 配对。配对采用口令认证密钥交换（J-PAKE），录下的流量既推不出 PIN，也推不出端到端加密链路的 **AES-256-GCM** 会话密钥。邀请 3 分钟内有效，最多尝试 5 次。
-- **共享文本 + 图片**：共享列表双向同步——预览、手动新增文本、**删除跨设备同步**、一键复制回本机剪贴板。图片带缩略图 + 自适应预览，点击可在独立窗口查看大图。
-- **稳健的发现**：逐网卡多播 + 定向子网广播，多虚拟网卡机器可用**监听网卡选择器**指定真实网卡；自动发现不通时可用**手动按 IP 连接**兜底。
-- **可选项（默认关闭，更安全）**：「自动镜像到本机剪贴板」（真·同步）与「历史落盘」；否则剪贴板内容仅存内存、退出即清。
-- **设备上限**：社区版最多 **2 台**。
+- 两台电脑在局域网内用六位码配对。可以从发现列表选择，也能手动输入对方的 IP 地址。配对后通过 TLS 自动重连，每项功能都要在两台电脑上开启。
+- **剪贴板同步**可双向共享文本和图片，支持预览、复制、手动添加文本和跨设备逐条删除。清空视图只影响本机。自动镜像到 Windows 剪贴板和历史落盘默认关闭。
+- **宠物跟着你走**会在切换电脑时移交桌宠和养成进度。首次开启时选一只继续养，另一份存档会备份。
+- **一起听歌**让桌宠跟着另一台电脑的节拍跳舞，即使播放端没有显示宠物也能用。只共享拍位、速度、情绪和能量。
+- **键鼠共享**提供 Microsoft PowerToys 安装引导和「无界鼠标」设置说明。两台电脑使用相同的 PowerToys 版本。
+- 原来使用剪贴板同步的用户需把两台电脑都升到 **2.0.0**，再到「我的设备」配对一次。
 
 ### 进程管理（M5）
 
@@ -973,7 +976,7 @@ owodeploy <命令> [选项]
 |---|---|---|
 | 日常使用（默认） | 软件安装中心、备份与恢复、运行进度、系统概览、快速启动、宠物小窝、打字测速、AI 额度、日志、关于、设置 | 系统依赖、办公 / 通讯、媒体、游戏平台 |
 | 系统维护 | 能效管理、系统维护、磁盘清理、进程管理、启动项、环境变量、系统调优、Hosts 映射、网络工具、字符串工具 | 实用工具、硬件监控、浏览器 |
-| 开发与运维 | 终端、远程桌面、服务配置、FTP 传输、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
+| 开发与运维 | 终端、远程桌面、服务配置、FTP 传输、我的设备、剪贴板同步、Cloudflare DDNS、WSL、高级工具 | 其余全部 |
 
 没显示的页面仍可用 `Ctrl+K` 搜到：应用先说明用途和风险，可以只打开这一次，或切换场景。场景只决定显示什么，不改变账户权限。升级后保持原来看到的内容（开着开发人员模式的记为“开发与运维”）。
 
@@ -1000,12 +1003,13 @@ owodeploy <命令> [选项]
 | 库 | 版本 | 用途 | 许可 |
 |---|---|---|---|
 | [.NET 10 · WPF](https://dotnet.microsoft.com/) | 10.0 | 整个应用运行所依赖的应用框架与界面 | MIT |
-| [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | 音频采集与信号处理——驱动桌面音频波形组件（WASAPI loopback + FFT） | MIT |
+| [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | 用于桌面音频波形组件及桌宠节拍检测的音频采集与信号处理 | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | 带行号与语法高亮的代码编辑器（服务配置编辑器） | MIT |
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SFTP 客户端的 SSH 协议实现（加密算法来自 BouncyCastle，MIT） | MIT |
-| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | 剪贴板同步配对的 J-PAKE 密钥交换；SSH.NET 也在使用 | MIT |
+| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | 我的设备与批量部署配对使用的 J-PAKE，SSH.NET 也使用此库 | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | 硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控 | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | 系统语音合成（TTS），用于硬件温度语音告警 | MIT |
+| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | 可选 | 独立安装，提供「无界鼠标」键鼠共享 | MIT |
 | [smartmontools](https://www.smartmontools.org/)（`tools/smartctl.exe`） | 7.5 | 随附的独立程序，读取硬盘 SMART 信息 | GPL-2.0 |
 
 ---
