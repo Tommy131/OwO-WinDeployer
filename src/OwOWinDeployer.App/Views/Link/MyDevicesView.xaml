@@ -1,0 +1,141 @@
+<UserControl x:Class="OwOWinDeployer.App.Views.Link.MyDevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="24,18,24,18">
+      <TextBlock Text="{DynamicResource S.devices.title}" FontSize="{DynamicResource TitleSize}" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" />
+      <TextBlock Text="{DynamicResource S.devices.subtitle}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+      <WrapPanel Margin="0,12,0,0">
+        <Button Content="{DynamicResource S.clip.page.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenClipboardCommand}" />
+      </WrapPanel>
+
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
+        <StackPanel>
+          <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.devices.enable}"
+                    IsChecked="{Binding Enabled}" />
+          <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" />
+          <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
+                  Margin="0,8,0,0" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
+                    Tag="{Binding}" AutomationProperties.Name="{DynamicResource S.common.more}"
+                    ToolTip="{DynamicResource S.common.more}" Margin="8,0,0,0">
+              <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+              <Button.ContextMenu>
+                <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                  <MenuItem Header="{DynamicResource S.devices.unpair}" b:MenuKey.Letter="U" Style="{StaticResource ThemedMenuItem}"
+                            Command="{Binding PlacementTarget.Tag.UnpairCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+            <StackPanel>
+              <TextBlock Text="{Binding PeerName}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding PeerStatus}" Foreground="{DynamicResource TextSecondary}" />
+            </StackPanel>
+          </DockPanel>
+          <ItemsControl ItemsSource="{Binding Features}" Margin="0,8,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,8,0,0">
+                  <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
+                            AutomationProperties.HelpText="{Binding RemoteConsent}" />
+                  <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Margin="0,12,0,0" Text="{Binding Capacity}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16" Visibility="{Binding HasPeer, Converter={StaticResource InverseBoolToVis}}">
+        <common:EmptyState Glyph="&#xE772;" Title="{DynamicResource S.devices.emptyTitle}" Hint="{DynamicResource S.devices.emptyHint}" />
+      </Border>
+
+      <common:FillGrid MinTile="290" Gap="12" Margin="0,12,0,0" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
+        <Border Style="{StaticResource Card}" Padding="16">
+          <StackPanel>
+            <TextBlock Text="{DynamicResource S.devices.showCodeTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource S.devices.showCodeHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
+            <Button Content="{DynamicResource S.devices.showCode}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                    Command="{Binding ShowCodeCommand}" Visibility="{Binding HasCode, Converter={StaticResource InverseBoolToVis}}" />
+            <StackPanel Visibility="{Binding HasCode, Converter={StaticResource BoolToVis}}">
+              <TextBox Text="{Binding Code, Mode=OneWay}" FontFamily="{DynamicResource MonoFont}" FontSize="22" IsReadOnly="True"
+                       Style="{StaticResource ToolField}" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource S.devices.code}" />
+              <TextBlock Text="{Binding Remaining}" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,8" />
+              <Button Content="{DynamicResource S.devices.closeCode}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left" Command="{Binding CloseCodeCommand}" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource S.devices.localAddresses}" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" />
+            <TextBox Text="{Binding LocalAddresses, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                     Style="{StaticResource ToolField}" FontFamily="{DynamicResource MonoFont}"
+                     AutomationProperties.Name="{DynamicResource S.devices.localAddresses}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Padding="16">
+          <StackPanel>
+            <TextBlock Text="{DynamicResource S.devices.enterCode}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <CheckBox Content="{DynamicResource S.devices.manual}" IsChecked="{Binding Manual}" Margin="0,8,0,8" />
+            <ComboBox ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}"
+                      AutomationProperties.Name="{DynamicResource S.devices.selectLabel}"
+                      Visibility="{Binding Manual, Converter={StaticResource InverseBoolToVis}}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Name, Mode=OneWay}" /> <Run Text="{Binding Address, Mode=OneWay, StringFormat=({0})}" />
+                  </TextBlock>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Visibility="{Binding Manual, Converter={StaticResource BoolToVis}}">
+              <TextBlock Text="{DynamicResource S.devices.address}" Style="{StaticResource FieldLabel}" />
+              <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToolField}"
+                       FontFamily="{DynamicResource MonoFont}" AutomationProperties.Name="{DynamicResource S.devices.address}" />
+              <TextBlock Text="{DynamicResource S.devices.port}" Margin="0,6,0,0" Style="{StaticResource FieldLabel}" />
+              <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToolField}"
+                       FontFamily="{DynamicResource MonoFont}" AutomationProperties.Name="{DynamicResource S.devices.port}" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource S.devices.code}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+            <TextBox Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" MaxLength="6" Style="{StaticResource ToolField}"
+                     FontFamily="{DynamicResource MonoFont}" AutomationProperties.Name="{DynamicResource S.devices.code}">
+              <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding PairCommand}" /></TextBox.InputBindings>
+            </TextBox>
+            <Button Content="{DynamicResource S.devices.pair}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                    Command="{Binding PairCommand}" Margin="0,8,0,0" />
+          </StackPanel>
+        </Border>
+      </common:FillGrid>
+      <TextBlock Text="{DynamicResource S.devices.pairing}" Margin="0,6,0,0" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16">
+        <StackPanel>
+          <TextBlock Text="{DynamicResource S.devices.firewallTitle}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.devices.firewallHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
+          <Button Content="{DynamicResource S.devices.firewall}" Style="{StaticResource MiniButton}"
+                  Command="{Binding FirewallCommand}" HorizontalAlignment="Left" />
+          <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16">
+        <StackPanel>
+          <TextBlock Text="{DynamicResource S.devices.powerToys}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.devices.powerToysHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
+                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
+          <Button Content="{DynamicResource S.devices.installPowerToys}" Margin="0,8,0,0" Style="{StaticResource MiniButton}"
+                  Command="{Binding InstallPowerToysCommand}" HorizontalAlignment="Left"
+                  Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
+          <TextBlock Text="{DynamicResource S.devices.powerToysSetup}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
+                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

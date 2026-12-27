@@ -32,7 +32,7 @@ public sealed class StatusBarViewModel : LocalizedObject
         ClipSyncViewModel clip, object temperaturePage, Action<object> navigate)
     {
         (_progress, _ftp, _ddns, _clip) = (progress, ftp, ddns, clip);
-        _openClip = new RelayCommand(_ => { clip.ShowPeersCommand.Execute(null); navigate(clip); });
+        _openClip = new RelayCommand(_ => { clip.ShowBoardCommand.Execute(null); navigate(clip); });
         _openProgress = new RelayCommand(_ => navigate(progress));
         _openTransfers = new RelayCommand(_ => { ftp.ShowClientCommand.Execute(null); navigate(ftp); });
         _openServer = new RelayCommand(_ => { ftp.ShowServerCommand.Execute(null); navigate(ftp); });
@@ -43,7 +43,7 @@ public sealed class StatusBarViewModel : LocalizedObject
         ftp.Client.PropertyChanged += OnSourceChanged;
         ftp.Server.PropertyChanged += OnSourceChanged;
         ddns.PropertyChanged += OnSourceChanged;
-        clip.Peers.PropertyChanged += OnSourceChanged;
+        clip.PropertyChanged += OnSourceChanged;
         TempMonitor.Overheat += info => OnUi(() => { _hot[info.Key] = info; QueueRefresh(); });
         TempMonitor.Resolved += key => OnUi(() => { _hot.Remove(key); QueueRefresh(); });
         Refresh();
@@ -120,7 +120,8 @@ public sealed class StatusBarViewModel : LocalizedObject
         if (_ftp.Server.Running)
             yield return new("\uE968", Localizer.T("shell.status.ftpServer"), StatusTone.Ok, _openServer);
         if (_clip.IsRunning)
-            yield return new("\uE8C8", Localizer.T("shell.status.clipboard"), StatusTone.Ok, _openClip);
+            yield return new("\uE8C8", Localizer.T(_clip.IsConnected ? "devices.clipActive" : "devices.clipWaiting"),
+                _clip.IsConnected ? StatusTone.Ok : StatusTone.Active, _openClip);
         if (_ddns.MonitorRunning)
             yield return new("\uE753", Localizer.T("shell.status.ddns"), StatusTone.Ok, _openDdns);
     }

@@ -5,6 +5,8 @@
              xmlns:vmd="clr-namespace:OwOWinDeployer.App.ViewModels.Deploy"
              xmlns:vmsys="clr-namespace:OwOWinDeployer.App.ViewModels.Sys"
              xmlns:vmftp="clr-namespace:OwOWinDeployer.App.ViewModels.Ftp"
+             xmlns:vlink="clr-namespace:OwOWinDeployer.App.Views.Link"
+             xmlns:vmlink="clr-namespace:OwOWinDeployer.App.ViewModels.Link"
              xmlns:vmclip="clr-namespace:OwOWinDeployer.App.ViewModels.Clip"
              xmlns:vmnet="clr-namespace:OwOWinDeployer.App.ViewModels.Net"
              xmlns:vmterm="clr-namespace:OwOWinDeployer.App.ViewModels.Terminal"
@@ -520,8 +522,8 @@
       <DataTemplate DataType="{x:Type vmclip:ClipSyncViewModel}">
         <vclip:ClipSyncView />
       </DataTemplate>
-      <DataTemplate DataType="{x:Type vmclip:ClipPeersViewModel}">
-        <vclip:ClipPeersView />
+      <DataTemplate DataType="{x:Type vmlink:MyDevicesViewModel}">
+        <vlink:MyDevicesView />
       </DataTemplate>
       <DataTemplate DataType="{x:Type vmclip:ClipBoardViewModel}">
         <vclip:ClipBoardView />

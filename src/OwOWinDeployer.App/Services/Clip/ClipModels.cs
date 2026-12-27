@@ -3,22 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
-/// <summary>Clipboard device limit and protocol compatibility.</summary>
-public static class ClipEdition
-{
-    /// <summary>Total devices allowed in one clipboard share, including this machine.</summary>
-    public const int MaxPeers = 2;
-
-    /// <summary>Max simultaneous remote links = devices − this one.</summary>
-    public const int MaxLinks = MaxPeers - 1;
-
-    /// <summary>Wire protocol version; bumped on any breaking change to the handshake / message shapes.</summary>
-    public const int Proto = 5;
-
-    /// <summary>Magic marker so we never mistake an unrelated TCP/UDP packet for a clip peer.</summary>
-    public const string Magic = "OWOCLIP1";
-}
-
 /// <summary>The kind of payload one clipboard entry carries (v1: text + image).</summary>
 public enum ClipKind { Text, Image }
 
@@ -66,19 +50,6 @@ public sealed class ClipEntry
     }
 
     public static long NowUnix() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-}
-
-/// <summary>A device seen on the LAN via the UDP discovery beacon. Not yet trusted — pairing (PIN) is
-/// required before any clipboard data flows.</summary>
-public sealed class ClipPeer
-{
-    public string InstanceId { get; init; } = "";
-    public string DeviceName { get; set; } = "";
-    public string Address { get; set; } = "";   // IPv4 of the beacon sender
-    public int Port { get; set; }                 // remote TCP listen port for pairing
-    public string Version { get; set; } = "";     // app version (display only)
-    public int Proto { get; set; }
-    public DateTime LastSeen { get; set; } = DateTime.Now;
 }
 
 /// <summary>Persisted clipboard-sync settings (clipsync.json). Clipboard CONTENT is never stored here;
