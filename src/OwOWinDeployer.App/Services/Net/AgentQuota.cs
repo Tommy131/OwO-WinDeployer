@@ -13,7 +13,7 @@ using OwOWinDeployer.Core.Util;
 namespace OwOWinDeployer.App.Services.Net;
 
 /// <summary>Where a quota can be read. The names are stored; do not rename them.</summary>
-public enum QuotaProvider { Claude, Codex, DeepSeek, Kimi, KimiGlobal, OpenRouter }
+public enum QuotaProvider { Claude, Codex, DeepSeek, Kimi, KimiGlobal, OpenRouter, Antigravity }
 
 /// <summary>An account the user added. Accounts of the command-line tools have a configuration folder (empty: the
 /// default one), the others an API key, encrypted for this Windows user.</summary>
@@ -81,16 +81,18 @@ public sealed record QuotaReport(IReadOnlyList<QuotaWindow> Windows, IReadOnlyLi
 
 /// <summary>Reads how much of an AI subscription or balance is left.
 ///
-/// It never opens, reads or copies the sign-in data of Claude Code or Codex. Their vendors allow only their own programs
-/// to use it, so the installed program is asked instead: <c>claude -p /usage</c>, <c>claude auth status</c> and the documented
-/// <c>codex app-server</c>. The other services have public balance endpoints for the user's own API key.</summary>
+/// It never opens, reads or copies the sign-in data of Claude Code, Codex or Antigravity. Their vendors allow only their own programs
+/// to use it, so the installed program is asked instead: <c>claude -p /usage</c>, <c>claude auth status</c>, the documented
+/// <c>codex app-server</c> and <c>agy usage</c>. The other services have public balance endpoints for the user's own API key.</summary>
 public static partial class AgentQuota
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private const int CliTimeoutSeconds = 40;
 
-    public static bool UsesCli(QuotaProvider provider) => provider is QuotaProvider.Claude or QuotaProvider.Codex;
-    public static string Command(QuotaProvider provider) => provider == QuotaProvider.Claude ? "claude" : "codex";
+    public static bool UsesCli(QuotaProvider provider) => provider is QuotaProvider.Claude or QuotaProvider.Codex or QuotaProvider.Antigravity;
+    /// <summary>Whether a second account can live in a folder of its own. Antigravity has no documented way.</summary>
+    public static bool HasFolder(QuotaProvider provider) => provider is QuotaProvider.Claude or QuotaProvider.Codex;
+    public static string Command(QuotaProvider provider) => provider switch { QuotaProvider.Claude => "claude", QuotaProvider.Antigravity => "agy", _ => "codex" };
     public static bool IsInstalled(QuotaProvider provider) => UsesCli(provider) && CommandFinder.Find(Command(provider)) != null;
 
     public static async Task<QuotaReport> ReadAsync(QuotaAccount account, CancellationToken ct = default)
@@ -100,7 +102,12 @@ public static partial class AgentQuota
             if (UsesCli(account.Provider))
             {
                 if (!IsInstalled(account.Provider)) return QuotaReport.Failed(Localizer.Format("quota.notInstalled", Command(account.Provider)));
-                return account.Provider == QuotaProvider.Claude ? await ReadClaudeAsync(account, ct) : await ReadCodexAsync(account, ct);
+                return account.Provider switch
+                {
+                    QuotaProvider.Claude => await ReadClaudeAsync(account, ct),
+                    QuotaProvider.Antigravity => await ReadAntigravityAsync(ct),
+                    _ => await ReadCodexAsync(account, ct),
+                };
             }
             var (url, parse) = account.Provider switch
             {
@@ -278,6 +285,47 @@ public static partial class AgentQuota
         return new(windows, balances, limits.TryGetProperty("planType", out var plan) ? plan.GetString() ?? "" : "");
     }
 
+    // ── Antigravity ──────────────────────────────────────────────────────────
+    private static async Task<QuotaReport> ReadAntigravityAsync(CancellationToken ct)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(AppPaths.DataRoot, "quota")).FullName;
+        var result = await Proc.RunAsync("agy", new[] { "usage", "--output-format", "json" }, folder, ct, timeoutSeconds: CliTimeoutSeconds);
+        var report = ParseAntigravity(result.StdOut.Trim() is { Length: > 0 } answer ? answer : result.StdErr);
+        return report.HasData ? report with { Plan = await AntigravityPlan.GetAsync(ct) } : report;
+    }
+
+    /// <summary>Models share their limits in groups, and each group has one per week and one per 5 hours.</summary>
+    public static QuotaReport ParseAntigravity(string text)
+    {
+        // Without a sign-in, or in a version before "agy usage", the answer is a sentence.
+        if (!text.StartsWith('{')) return Said(text);
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        if (!root.TryGetProperty("command", out var command) || !command.TryGetProperty("data", out var data) || !data.TryGetProperty("groups", out var groups))
+            return Said(Text(root, "error") is { Length: > 0 } error ? error : Text(root, "response"));
+
+        var windows = new List<QuotaWindow>();
+        foreach (var group in groups.EnumerateArray())
+            foreach (var bucket in group.GetProperty("buckets").EnumerateArray())
+            {
+                var time = Text(bucket, "window") switch { "5h" => Localizer.Format("quota.hours", 5), "weekly" => Localizer.T("quota.week"), _ => Text(bucket, "name") };
+                var resetsAt = DateTimeOffset.TryParse(Text(bucket, "reset_time"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at.LocalDateTime : (DateTime?)null;
+                windows.Add(new QuotaWindow($"{GroupWord().Replace(Text(group, "name"), "")} · {time}", Number(bucket, "remaining_fraction") is { } left ? (1 - left) * 100 : null,
+                    resetsAt?.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "", resetsAt));
+            }
+        return windows.Count > 0 ? new(windows, Array.Empty<QuotaBalance>()) : QuotaReport.Failed(Localizer.T("quota.unknownAnswer"));
+
+        static QuotaReport Said(string words)
+        {
+            var first = words.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+            return QuotaReport.Failed(SignInWords().IsMatch(words) ? Localizer.Format("quota.signIn", "agy") : first.Length > 0 ? first[..Math.Min(first.Length, 200)] : Localizer.T("quota.unknownAnswer"));
+        }
+    }
+
+    [GeneratedRegex(@"\s+models$", RegexOptions.IgnoreCase)] private static partial Regex GroupWord();
+    [GeneratedRegex(@"\b(sign(ed)?|log(ged)?)[ -]?in\b|authenticat", RegexOptions.IgnoreCase)] private static partial Regex SignInWords();
+
+    private static string Text(JsonElement owner, string name) => owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
     private static double? Number(JsonElement owner, string name) => owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
 
     private static string Duration(double? minutes) => minutes switch

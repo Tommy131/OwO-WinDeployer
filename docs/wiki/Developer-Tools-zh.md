@@ -57,7 +57,7 @@ GNOME 服务端目前不支持硬盘和 USB 重定向；要把 USB 设备交给�
 | 网络工具 | Ping、TCP/UDP 性能测试、站点安全检测、端口扫描。只对你有权测试的目标使用 |
 | 字符串工具 | Base64、URL、JSON、UUID、哈希、密码生成 |
 | 打字测速 | 中文、英文、德文 |
-| AI 额度 | Claude Code、Codex、DeepSeek、Kimi、OpenRouter 的剩余额度：51% 以上绿，20–50% 黄，19% 及以下红。可以让桌宠盯着，快不够时提醒 |
+| AI 额度 | Claude Code、Codex、Antigravity、DeepSeek、Kimi、OpenRouter 的剩余额度：51% 以上绿，20–50% 黄，19% 及以下红。可以让桌宠盯着，快不够时提醒 |
 | 快速启动 | 自定义应用、文件、文件夹、网站、命令清单，可从已装的软件里挑，有桌面组件 |
 
 ## 键盘状态组件与桌宠

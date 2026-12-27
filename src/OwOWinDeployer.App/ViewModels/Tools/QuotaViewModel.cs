@@ -194,13 +194,14 @@ public sealed class QuotaViewModel : LocalizedObject
     public int ProviderIndex
     {
         get => _provider;
-        set { if (value >= 0 && Set(ref _provider, value)) { Error = ""; OnPropertyChanged(nameof(NeedsKey)); OnPropertyChanged(nameof(UsesCli)); OnPropertyChanged(nameof(FormHint)); } }
+        set { if (value >= 0 && Set(ref _provider, value)) { Error = ""; OnPropertyChanged(nameof(NeedsKey)); OnPropertyChanged(nameof(HasFolder)); OnPropertyChanged(nameof(FormHint)); } }
     }
     private QuotaProvider Provider => (QuotaProvider)_provider;
-    public bool UsesCli => AgentQuota.UsesCli(Provider);
+    private bool UsesCli => AgentQuota.UsesCli(Provider);
+    public bool HasFolder => AgentQuota.HasFolder(Provider);
     public bool NeedsKey => !UsesCli;
     public string FormHint => UsesCli
-        ? Localizer.Format(AgentQuota.IsInstalled(Provider) ? "quota.cliHint" : "quota.notInstalled", AgentQuota.Command(Provider))
+        ? Localizer.Format(!AgentQuota.IsInstalled(Provider) ? "quota.notInstalled" : HasFolder ? "quota.cliHint" : "quota.cliHintOne", AgentQuota.Command(Provider))
         : Localizer.T("quota.keyHint");
 
     private string _name = "";
@@ -231,13 +232,13 @@ public sealed class QuotaViewModel : LocalizedObject
     {
         var folder = NewConfigDir.Trim().Trim('"');
         if (NeedsKey && string.IsNullOrWhiteSpace(NewKey)) { Error = Localizer.T("quota.keyMissing"); return; }
-        if (UsesCli && folder.Length > 0 && !Directory.Exists(Environment.ExpandEnvironmentVariables(folder))) { Error = Localizer.T("quota.folderMissing"); return; }
+        if (HasFolder && folder.Length > 0 && !Directory.Exists(Environment.ExpandEnvironmentVariables(folder))) { Error = Localizer.T("quota.folderMissing"); return; }
 
         var account = Watch(new QuotaAccountViewModel(new QuotaAccount
         {
             Provider = Provider,
             Name = NewName.Trim(),
-            ConfigDir = UsesCli ? folder : "",
+            ConfigDir = HasFolder ? folder : "",
             KeyEnc = NeedsKey ? QuotaStore.Encrypt(NewKey) : "",
         }));
         Accounts.Add(account);

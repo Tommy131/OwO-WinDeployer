@@ -25,7 +25,7 @@
               <TextBlock Text="{DynamicResource S.quota.provider}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,3" />
               <ComboBox Height="34" SelectedIndex="{Binding ProviderIndex}" AutomationProperties.Name="{DynamicResource S.quota.provider}">
                 <ComboBoxItem Content="Claude Code" /><ComboBoxItem Content="Codex" /><ComboBoxItem Content="DeepSeek" />
-                <ComboBoxItem Content="{DynamicResource S.quota.kimiChina}" /><ComboBoxItem Content="{DynamicResource S.quota.kimiGlobal}" /><ComboBoxItem Content="OpenRouter" />
+                <ComboBoxItem Content="{DynamicResource S.quota.kimiChina}" /><ComboBoxItem Content="{DynamicResource S.quota.kimiGlobal}" /><ComboBoxItem Content="OpenRouter" /><ComboBoxItem Content="Antigravity" />
               </ComboBox>
             </StackPanel>
             <StackPanel Grid.Column="1">
@@ -37,7 +37,7 @@
             <TextBlock Text="API Key" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,3" />
             <PasswordBox x:Name="KeyBox" Padding="8,6" Background="{DynamicResource FieldBg}" Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource FieldEdge}" AutomationProperties.Name="API Key" />
           </StackPanel>
-          <StackPanel Margin="0,10,0,0" Visibility="{Binding UsesCli, Converter={StaticResource BoolToVis}}">
+          <StackPanel Margin="0,10,0,0" Visibility="{Binding HasFolder, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.quota.folder}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,3" />
             <DockPanel>
               <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Content="{DynamicResource S.quota.folderBrowse}" Command="{Binding BrowseCommand}" AutomationProperties.HelpText="{DynamicResource S.quota.folderPick}" />
