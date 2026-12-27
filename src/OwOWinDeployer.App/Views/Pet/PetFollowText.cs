@@ -23,13 +23,32 @@ internal static class PetFollowText
         _choosing = true;
         try
         {
-            var picked = Dialogs.Choose(Localizer.T("pets.follow.chooseAsk"), Localizer.T("pets.follow.choose"), MessageBoxImage.Question,
-            new DialogChoice(Localizer.Format("pets.follow.keepHere", localPet ?? Localizer.T("pet.name"))),
-            new DialogChoice(Localizer.Format("pets.follow.keepThere", follow.PeerName ?? Localizer.T("pets.follow.other"))),
-            new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true));
+            var local = follow.LocalChoicePreview;
+            var remote = follow.PeerChoicePreview;
+            var peer = follow.PeerName ?? Localizer.T("pets.follow.other");
+            var preferred = ChoiceDefault(local, remote);
+            var picked = Dialogs.Choose(ChoiceBody(local, remote, peer), Localizer.T("pets.follow.choose"), MessageBoxImage.Question,
+                new DialogChoice(Localizer.Format("pets.follow.keepHere", localPet ?? Localizer.T("pet.name")), IsDefault: preferred == 0),
+                new DialogChoice(Localizer.Format("pets.follow.keepThere", peer), IsDefault: preferred == 1),
+                new DialogChoice(Localizer.T("common.cancel"), IsDefault: preferred == 2, IsCancel: true));
             if (picked is 0 or 1) follow.Choose(picked == 0);
         }
         finally { _choosing = false; }
+    }
+
+    internal static int ChoiceDefault(PetChoicePreview? local, PetChoicePreview? remote)
+    {
+        if (local == null || remote == null) return 2;
+        if (local.IsAheadOf(remote)) return 0;
+        return remote.IsAheadOf(local) ? 1 : 2;
+    }
+
+    internal static string ChoiceBody(PetChoicePreview? local, PetChoicePreview? remote, string peer)
+    {
+        var ask = Localizer.T("pets.follow.chooseAsk");
+        if (remote == null) return ask;
+        var here = local == null ? "" : Localizer.Format("pets.follow.previewHere", local.Name, local.Level, local.DiaryDays) + "\n";
+        return ask + "\n\n" + here + Localizer.Format("pets.follow.previewThere", peer, remote.Name, remote.Level, remote.DiaryDays);
     }
 
     internal static void Recover(PetFollow? follow)

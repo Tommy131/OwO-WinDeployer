@@ -10,6 +10,79 @@ namespace OwOWinDeployer.App.Tests;
 public sealed class PetFollowTests : IDisposable
 {
     [Fact]
+    public void OpenDialogsDeferTheAutomaticChoiceWithoutConsumingIt()
+    {
+        var pair = NewPair();
+        pair.Connect();
+        Assert.False(pair.A.Follow.ClaimChoicePrompt(dialogOpen: true));
+        Assert.True(pair.A.Follow.ChoicePromptPending);
+        Assert.False(pair.A.Follow.ClaimChoicePrompt(active: false, dialogOpen: true));
+        Assert.True(pair.A.Follow.ClaimChoicePrompt(dialogOpen: false));
+        Assert.False(pair.A.Follow.ChoicePromptPending);
+        Assert.False(pair.A.Follow.ClaimChoicePrompt());
+    }
+
+    [Fact]
+    public void HelloExchangesOnlyBoundedProgressAndLeavesTheSavesUnchanged()
+    {
+        var pair = NewPair();
+        pair.A.Care.Rename("owl", "Hoot", Noon);
+        pair.A.Care.CallUser("Private nickname", Noon);
+        var record = pair.A.Care.Of("owl");
+        record.MetOn = Day.AddDays(-3);
+        record.Diary.Add(new(Day.AddDays(-2), DiaryKind.Musing, "Private diary entry"));
+        record.Diary.Add(new(Day.AddDays(-2), DiaryKind.Musing, "Another private entry"));
+        pair.A.Preview = () => PetChoicePreview.For(pair.A.Care, Owl, Day);
+        pair.B.Preview = () => new("Luna", 1, 0);
+        var sent = new List<byte[]>();
+        pair.Link.Sending = bytes => sent.Add(bytes);
+        pair.Connect();
+
+        var local = pair.B.Follow.PeerChoicePreview;
+        var remote = pair.A.Follow.PeerChoicePreview;
+        Assert.Equal(new PetChoicePreview("Hoot", pair.A.Care.Level("owl"), 3), local);
+        Assert.Equal(new PetChoicePreview("Luna", 1, 0), remote);
+        Assert.All(sent, bytes =>
+        {
+            Assert.Equal((byte)PetFollow.Kind.Hello, bytes[0]);
+            if (bytes.Length == 25) return;
+            Assert.InRange(bytes.Length - 25, 4, PetChoicePreview.MaxBytes);
+            Assert.Contains(PetChoicePreview.Read(bytes.AsSpan(25)), new[] { local, remote });
+        });
+        Assert.True(pair.A.Care.CanCare);
+        Assert.True(pair.B.Care.CanCare);
+        Assert.Null(PetHome.Load(pair.A.Root));
+        Assert.Equal(0, PetFollowText.ChoiceDefault(local, remote));
+        Assert.Equal(1, PetFollowText.ChoiceDefault(remote, local));
+        Assert.Equal(2, PetFollowText.ChoiceDefault(local, local));
+        Assert.Equal(2, PetFollowText.ChoiceDefault(local! with { DiaryDays = 0 }, remote! with { DiaryDays = 9 }));
+        var text = PetFollowText.ChoiceBody(local, remote, "Laptop");
+        Assert.Contains("Hoot", text);
+        Assert.Contains("Luna", text);
+        Assert.Contains($"Lv.{local!.Level}", text);
+    }
+
+    [Fact]
+    public void LegacyHelloAndInvalidPreviewsKeepTheOriginalChoice()
+    {
+        var pair = NewPair();
+        pair.A.Preview = () => new("Hoot", 4, 3);
+        pair.Connect();
+        Assert.Null(pair.A.Follow.PeerChoicePreview);
+        var invalid = Packet(PetFollow.Kind.Hello, 0, Guid.Empty).Concat(new byte[] { 1, 0, 0, 0xff }).ToArray();
+        pair.Link.Inject(pair.A, invalid);
+        Assert.Null(pair.A.Follow.PeerChoicePreview);
+        Assert.Null(new PetChoicePreview("Fake\nName", 1, 0).Encode());
+        Assert.Null(new PetChoicePreview("Fake\u202eName", 1, 0).Encode());
+        Assert.Null(new PetChoicePreview(new string('x', 49), 1, 0).Encode());
+        Assert.Null(PetChoicePreview.Read([255, 0, 0, (byte)'x']));
+        Assert.Null(PetChoicePreview.Read(new byte[PetChoicePreview.MaxBytes + 1]));
+        Assert.Equal(2, PetFollowText.ChoiceDefault(pair.A.Follow.LocalChoicePreview, null));
+        Assert.DoesNotContain("Hoot", PetFollowText.ChoiceBody(pair.A.Follow.LocalChoicePreview, null, "Laptop"));
+        Assert.True(pair.A.Follow.CanChoose);
+    }
+
+    [Fact]
     public void ResettingTheOwnerRecordLetsBothDevicesChooseAgain()
     {
         var pair = Start();
@@ -887,6 +960,8 @@ public sealed class PetFollowTests : IDisposable
             Attach();
         }
 
+        public Func<PetChoicePreview?>? Preview;
+
         public void Attach(Action<Action>? post = null)
         {
             if (Follow != null) Link = new(Link.Id, wire);
@@ -894,7 +969,7 @@ public sealed class PetFollowTests : IDisposable
             {
                 Selected = s;
                 Care.AcknowledgeKeyWidgetPet(s);
-            }, () => new(Ready, Idle, Locked, State: Travel), time, post);
+            }, () => new(Ready, Idle, Locked, State: Travel), time, post, () => Preview?.Invoke());
         }
     }
 
@@ -907,7 +982,13 @@ public sealed class PetFollowTests : IDisposable
         public bool PetsOpen => Connected && Paired && AllowA && AllowB;
         public PetPeer Other(string id) => (id == A.Link.Id ? B : A).Link.Peer;
         private readonly List<(string Sender, byte[] Bytes)> _frames = [];
-        public void Send(string sender, byte[] bytes) { if (PetsOpen) _frames.Add((sender, bytes)); }
+        public Action<byte[]>? Sending;
+        public void Send(string sender, byte[] bytes)
+        {
+            if (!PetsOpen) return;
+            Sending?.Invoke(bytes);
+            _frames.Add((sender, bytes));
+        }
         public void Disconnect()
         {
             Connected = false;

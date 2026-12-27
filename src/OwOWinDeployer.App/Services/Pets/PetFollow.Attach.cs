@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
+using System.Windows.Interop;
 using Microsoft.Win32;
 using OwOWinDeployer.App.Services.Link;
 using OwOWinDeployer.App.Views.Pet;
@@ -32,7 +33,8 @@ public sealed partial class PetFollow
             settings.KeyWidgetPet = selected;
             if (DataFile.Write(SettingsStore.FilePath, settings, new() { WriteIndented = true }))
                 care.AcknowledgeKeyWidgetPet(selected);
-        }, ReadPresence, post: action => app.Dispatcher.BeginInvoke(action, DispatcherPriority.Background));
+        }, ReadPresence, post: action => app.Dispatcher.BeginInvoke(action, DispatcherPriority.Background),
+            choicePreview: () => PetChoicePreview.For(care, PetLibrary.Get(settings.KeyWidgetPet), DateOnly.FromDateTime(DateTime.Now)));
         PetPresence ReadPresence()
         {
             var widget = app.Windows.OfType<KeyWidgetWindow>().FirstOrDefault();
@@ -42,7 +44,10 @@ public sealed partial class PetFollow
         care.AnimateFollow = () => ReadPresence().Animate;
         void Prompt() => app.Dispatcher.BeginInvoke(() =>
         {
-            if (!follow.ClaimChoicePrompt(app.MainWindow is { IsActive: true }, UserPresence.MayDisturb)) return;
+            var main = app.MainWindow;
+            var dialogOpen = ComponentDispatcher.IsThreadModal || app.Windows.OfType<Window>()
+                .Any(w => w != main && w.IsVisible && (w.Owner != null || w.ShowActivated));
+            if (!follow.ClaimChoicePrompt(main is { IsActive: true }, UserPresence.MayDisturb, dialogOpen)) return;
             var pet = PetLibrary.Get(settings.KeyWidgetPet);
             PetFollowText.Choose(follow, care.DisplayName(pet));
         }, DispatcherPriority.Background);
@@ -61,7 +66,13 @@ public sealed partial class PetFollow
         }
         _hub = hub;
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
-        timer.Tick += (_, _) => { ObserveWindow(); follow.Poll(); };
+        timer.Tick += (_, _) =>
+        {
+            ObserveWindow();
+            follow.Poll();
+            // Some dialogs return focus without another activation event.
+            if (follow.ChoicePromptPending && app.MainWindow is { IsActive: true }) Prompt();
+        };
         ObserveWindow();
         timer.Start();
         app.Exit += (_, _) =>

@@ -53,6 +53,7 @@ public sealed partial class PetFollow
     private readonly Func<PetPresence> _presence;
     private readonly TimeProvider _clock;
     private readonly Action<Action>? _post;
+    private readonly Func<PetChoicePreview?>? _choicePreview;
     private readonly string _root;
     private PetPeer? _peer, _waitingPeer;
     private PetHome? _home;
@@ -74,11 +75,12 @@ public sealed partial class PetFollow
     internal string? ErrorKey { get; private set; }
 
     internal PetFollow(IPetLink link, PetCare care, Func<string> selected, Action<string> select,
-        Func<PetPresence> presence, TimeProvider? clock = null, Action<Action>? post = null)
+        Func<PetPresence> presence, TimeProvider? clock = null, Action<Action>? post = null, Func<PetChoicePreview?>? choicePreview = null)
     {
         (_link, _care, _selected, _select, _presence, _clock) = (link, care, selected, select, presence, clock ?? TimeProvider.System);
         _root = Path.GetDirectoryName(care.BundleFile)!;
         _post = post;
+        _choicePreview = choicePreview;
         _care.Following = this;
         Load();
         _link.Opened += Open;
@@ -126,12 +128,17 @@ public sealed partial class PetFollow
     internal bool Owns => _loaded && !_faulted && _stage?.Kind != Kind.Seed && _resetAwaitingPeer == null
         && (_home != null || _repairOwner == null) && !IsAway;
     internal bool CanReset => _faulted && !_care.IsWaiting && !_io;
-    internal bool ClaimChoicePrompt(bool active = true, bool mayDisturb = true)
+    internal bool ClaimChoicePrompt(bool active = true, bool mayDisturb = true, bool dialogOpen = false)
     {
-        if (!active || !mayDisturb || !CanChoose || _peer is not { } peer || _promptedPeer == peer.Id) return false;
-        _promptedPeer = peer.Id;
+        if (!active || !mayDisturb || dialogOpen || !ChoicePromptPending) return false;
+        _promptedPeer = _peer!.Id;
         return true;
     }
+    internal bool ChoicePromptPending => CanChoose && _promptedPeer != _peer?.Id;
+    internal PetChoicePreview? LocalChoicePreview => _choicePreview?.Invoke();
+    internal PetChoicePreview? PeerChoicePreview { get; private set; }
+    private byte[]? _helloPreview;
+    private bool _previewSampled;
     internal bool CanChoose => !_faulted && _repairOwner == null && _resetAwaitingPeer == null
         && _peer is { } peer && NeedsChoice(peer) && _heard && _peerUninitialized
         && IsChooser(peer) && _choice == null && _outgoing == null && _stage == null;
@@ -188,6 +195,9 @@ public sealed partial class PetFollow
         _peer = peer;
         _rechoose = false;
         _readyOffer = null;
+        PeerChoicePreview = null;
+        _helloPreview = null;
+        _previewSampled = false;
         _heard = _peerUninitialized = false;
         _lastSend = _lastWant = _lastPoll = _activeSince = _lastStage = _lastCopy = null;
         _lastCopyRequest = null;
@@ -433,7 +443,8 @@ public sealed partial class PetFollow
         var kind = (Kind)bytes[0];
         var hasBundle = kind is Kind.Seed or Kind.Offer or Kind.SeedPartial or Kind.OfferPartial
             or Kind.Copy or Kind.CopyPartial or Kind.Repair or Kind.RepairPartial;
-        if (hasBundle != (bytes.Length > Header)) return;
+        var hasPreview = kind == Kind.Hello && bytes.Length > Header;
+        if (!hasPreview && hasBundle != (bytes.Length > Header)) return;
         var number = BinaryPrimitives.ReadInt64LittleEndian(bytes.AsSpan(1));
         var ticket = new Guid(bytes.AsSpan(9, 16));
         if (kind is Kind.Hello or Kind.Choose ? number != 0 || ticket != Guid.Empty : number <= 0 || ticket == Guid.Empty) return;
@@ -443,7 +454,9 @@ public sealed partial class PetFollow
             switch (kind)
             {
                 case Kind.Hello:
-                    HearHello(peer);
+                    var preview = hasPreview ? PetChoicePreview.Read(bytes.AsSpan(Header)) : null;
+                    if (hasPreview && preview == null) return;
+                    HearHello(peer, preview);
                     break;
                 case Kind.Choose:
                     if (NeedsChoice(peer) && !IsChooser(peer) && _heard && _peerUninitialized && _stage == null)
@@ -528,7 +541,7 @@ public sealed partial class PetFollow
         }, failure: _ => { if (kind is Kind.Seed or Kind.Offer or Kind.SeedPartial or Kind.OfferPartial) Send(peer, Kind.Rejected, number, ticket); });
     }
 
-    private void HearHello(PetPeer peer)
+    private void HearHello(PetPeer peer, PetChoicePreview? preview)
     {
         var first = !_heard || !_peerUninitialized;
         _heard = true;
@@ -557,6 +570,7 @@ public sealed partial class PetFollow
             _rechoose = true;
             Report();
         }
+        if (preview != null) PeerChoicePreview = preview;
         _peerUninitialized = true;
         if (first)
         {
@@ -843,7 +857,17 @@ public sealed partial class PetFollow
     {
         if (_peer is not { } peer || _outgoing != null) return;
         _lastSend = Now;
-        if (NeedsChoice(peer) || _home is not { } home) Send(peer, Kind.Hello);
+        if (NeedsChoice(peer) || _home is not { } home)
+        {
+            if (!_previewSampled)
+            {
+                _helloPreview = LocalChoicePreview?.Encode();
+                _previewSampled = true;
+            }
+            if (_helloPreview != null) Send(peer, Kind.Hello, bundle: _helloPreview);
+            // Older peers only understand an empty hello.
+            Send(peer, Kind.Hello);
+        }
         else Send(peer, home.IsOwnedBy(_link.Id) ? home.Recovered ? Kind.Recovered : Kind.Mine : Kind.Yours, home.Number, home.Ticket);
     }
 
