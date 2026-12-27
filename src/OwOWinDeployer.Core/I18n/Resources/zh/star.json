@@ -1,0 +1,20 @@
+{
+  "star.title": "点个 star 支持一下吧",
+  "star.body": "它是免费的，你的 star 能让更多人找到它。",
+  "star.go": "去 GitHub 点 star",
+  "star.checkLead": "已经点过了？填 GitHub 用户名查一下",
+  "star.user": "GitHub 用户名",
+  "star.check": "检查",
+  "star.privacy": "用户名只发给 GitHub 查询，记在这台电脑上。",
+  "star.later": "稍后提醒我",
+  "star.close": "关闭",
+  "star.checking": "正在检查…",
+  "star.starred": "找到了，谢谢你！以后不再提示。",
+  "star.not": "{0} 还没有给这个项目点 star。",
+  "star.hidden": "看不到 {0} 的 star：可能还没点过，或资料设为私密。点过的话，把资料改为公开就能查到。",
+  "star.nouser": "GitHub 上没有 {0} 这个用户，检查一下拼写。",
+  "star.badname": "用户名只能有字母、数字和连字符。",
+  "star.toomany": "GitHub 暂时不让查了，一小时后再试。",
+  "star.unreachable": "连不上 GitHub，检查网络后再试。",
+  "star.about": "点个 star"
+}

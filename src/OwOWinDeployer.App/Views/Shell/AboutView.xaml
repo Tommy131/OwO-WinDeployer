@@ -65,6 +65,7 @@
                       ToolTip="{DynamicResource S.settings.about.checkUpdateTip}" />
               <Button Content="{DynamicResource S.settings.about.openDataDir}" Style="{StaticResource MiniButton}" Command="{Binding OpenFolderCommand}" Margin="8,0,0,0"
                       ToolTip="{DynamicResource S.settings.about.openDataDirTip}" />
+              <Button Content="{DynamicResource S.star.about}" Style="{StaticResource MiniButton}" Command="{Binding StarCommand}" Margin="8,0,0,0" />
               <TextBlock Text="{Binding UpdateNote}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </StackPanel>
             <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.update.prerelease}" IsChecked="{Binding PreReleaseUpdates}" FontSize="13" Margin="0,12,0,0" />

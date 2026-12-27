@@ -1,0 +1,20 @@
+{
+  "star.title": "Gefällt es Ihnen? Geben Sie einen Stern",
+  "star.body": "Die App ist kostenlos, und mit Ihrem Stern finden sie mehr Leute.",
+  "star.go": "Auf GitHub einen Stern geben",
+  "star.checkLead": "Schon geschehen? Prüfen Sie es mit Ihrem GitHub-Namen",
+  "star.user": "GitHub-Benutzername",
+  "star.check": "Prüfen",
+  "star.privacy": "Der Name geht nur an GitHub und bleibt auf diesem Computer.",
+  "star.later": "Später erinnern",
+  "star.close": "Schließen",
+  "star.checking": "Wird geprüft…",
+  "star.starred": "Gefunden, vielen Dank! Du wirst nicht mehr gefragt.",
+  "star.not": "{0} hat diesem Projekt noch keinen Stern gegeben.",
+  "star.hidden": "Von {0} sind keine Sterne sichtbar: Es gibt keine, oder das Profil ist privat. Falls Sie einen gegeben haben, wird er mit einem öffentlichen Profil sichtbar.",
+  "star.nouser": "{0} gibt es auf GitHub nicht; prüfe die Schreibweise.",
+  "star.badname": "Ein Benutzername hat nur Buchstaben, Ziffern und Bindestriche.",
+  "star.toomany": "GitHub erlaubt gerade keine weiteren Abfragen; versuche es in einer Stunde erneut.",
+  "star.unreachable": "GitHub ist nicht erreichbar; prüfe das Netzwerk und versuche es erneut.",
+  "star.about": "Stern geben"
+}

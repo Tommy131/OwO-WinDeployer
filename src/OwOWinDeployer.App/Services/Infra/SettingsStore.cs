@@ -30,6 +30,13 @@ public sealed class AppSettings
     /// <summary>已经看过「新图标」的介绍。只给从旧版更新的用户看一次。</summary>
     public bool LogoChangeSeen { get; set; }
 
+    /// <summary>请用户给项目点 star：下次询问的时间，见 <see cref="StarReminder"/>。</summary>
+    public DateTime? StarAskAt { get; set; }
+    /// <summary>已经查到点过 star：不再询问。</summary>
+    public bool StarSettled { get; set; }
+    /// <summary>用户为检查 star 填写的 GitHub 用户名。</summary>
+    public string? StarUser { get; set; }
+
     /// <summary>软件安装中心以列表详情显示（默认平铺卡片）。</summary>
     public bool InstallListView { get; set; }
 

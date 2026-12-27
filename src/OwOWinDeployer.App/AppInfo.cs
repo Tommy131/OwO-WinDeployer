@@ -47,6 +47,7 @@ public static class AppInfo
 
     /// <summary>owner/repo on GitHub — drives the self-update release check.</summary>
     public const string Repo = "Tommy131/owo-win-deployer";
+    public const string RepoUrl = "https://github.com/" + Repo;
 
     public static string Version
     {

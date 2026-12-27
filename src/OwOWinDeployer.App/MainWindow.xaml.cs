@@ -58,6 +58,9 @@ public partial class MainWindow : Window
         _nightTimer.Tick += (_, _) => WatchNight();
         Loaded += (_, _) => _nightTimer.Start();
         Closed += (_, _) => _nightTimer.Stop();
+        _starTimer.Tick += (_, _) => _ = AskForStarAsync(vm);
+        Loaded += (_, _) => PrepareStarReminder();
+        Closed += (_, _) => _starTimer.Stop();
         vm.Pets.Taker = () => _keyWidget is { CanTake: true } widget ? widget : null;
         // After an update (or on first run) welcome the user and re-state the free/community usage terms.
         Loaded += (_, _) => ShowWelcomeIfNeeded();
@@ -296,6 +299,8 @@ public partial class MainWindow : Window
         ToastService.TryShow(PetCare.Shared.DisplayName(pet), words, PetPortrait.File(pet), () => Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToPantry)));
     }
 
+    private readonly System.Windows.Threading.DispatcherTimer _starTimer = new();
+
     /// <summary>Counts the late nights, whether or not a pet is on the desktop.</summary>
     private readonly System.Windows.Threading.DispatcherTimer _nightTimer = new() { Interval = TimeSpan.FromSeconds(20) };
 
@@ -357,6 +362,43 @@ public partial class MainWindow : Window
             SettingsStore.Save(s2);
         }
         catch { /* welcome is non-critical — never block startup */ }
+    }
+
+    private void PrepareStarReminder()
+    {
+        var settings = SettingsStore.Load();
+        if (StarReminder.Prepare(settings, DateTime.Now, Random.Shared)) SettingsStore.Save(settings);
+        if (settings.StarSettled) return;
+        _starTimer.Interval = TimeSpan.FromMinutes(Random.Shared.Next(5, 16));   // not while the app is just opening
+        _starTimer.Start();
+    }
+
+    /// <summary>Asks for a star when the day has come, and only while nothing else has the user's attention.</summary>
+    private async Task AskForStarAsync(MainViewModel vm)
+    {
+        bool Quiet() => IsActive && WindowState != WindowState.Minimized && OwnedWindows.Count == 0 && !vm.Progress.IsRunning && !vm.Tour.IsActive
+            && !vm.LookTrial.IsActive && Services.Sys.UserPresence.MayDisturb;
+
+        var settings = SettingsStore.Load();
+        if (settings.StarSettled) { _starTimer.Stop(); return; }
+        if (!StarReminder.IsDue(settings, DateTime.Now)) return;
+        _starTimer.Interval = TimeSpan.FromMinutes(1);   // the day has come: the next quiet moment will do
+        if (!Quiet()) return;
+
+        _starTimer.Stop();
+        try
+        {
+            // Someone who gave the name before is not asked again when the star is there by now.
+            var found = settings.StarUser is { } user && await StarCheck.AskAsync(user) == StarAnswer.Starred;
+            if (!found && !Quiet()) return;   // the check took a moment
+            settings = SettingsStore.Load();
+            settings.StarSettled |= found;
+            if (!found) StarReminder.Asked(settings, DateTime.Now, Random.Shared);
+            SettingsStore.Save(settings);
+            if (!found) new StarDialog { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex) { AuditLog.App("star 提醒失败：" + ex.Message); }
+        finally { if (!SettingsStore.Load().StarSettled) _starTimer.Start(); }
     }
 
     private void InviteToNewLook(MainViewModel vm, bool firstRun)

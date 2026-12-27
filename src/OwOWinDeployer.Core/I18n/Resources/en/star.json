@@ -1,0 +1,20 @@
+{
+  "star.title": "Enjoying it? Leave a star",
+  "star.body": "The app is free, and your star helps others find it.",
+  "star.go": "Star it on GitHub",
+  "star.checkLead": "Already did? Enter your GitHub user name to check",
+  "star.user": "GitHub user name",
+  "star.check": "Check",
+  "star.privacy": "The name is sent only to GitHub and kept on this computer.",
+  "star.later": "Remind me later",
+  "star.close": "Close",
+  "star.checking": "Checking…",
+  "star.starred": "Found it, thank you! You won’t be asked again.",
+  "star.not": "{0} has not starred this project yet.",
+  "star.hidden": "No stars of {0} are visible: there may be none, or the profile is private. If you did leave one, a public profile makes it visible.",
+  "star.nouser": "There is no user {0} on GitHub; check the spelling.",
+  "star.badname": "A user name has only letters, digits and hyphens.",
+  "star.toomany": "GitHub allows no more checks for now; try again in an hour.",
+  "star.unreachable": "GitHub cannot be reached; check the network and try again.",
+  "star.about": "Leave a star"
+}
