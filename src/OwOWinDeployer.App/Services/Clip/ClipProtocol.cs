@@ -59,7 +59,7 @@ public sealed class ClipAuthA
 
 // ── session messages (carried inside AES-GCM frames after pairing) ───────────────────────────────────
 
-public enum ClipWireKind { Unknown, Entry, Delete, HistoryEntry, DeleteBatch }
+public enum ClipWireKind { Unknown, Entry, Delete, HistoryEntry, DeleteBatch, Clock }
 
 /// <summary>One application message over an established (encrypted) link.</summary>
 public sealed class ClipWire
@@ -71,6 +71,8 @@ public sealed class ClipWire
     public string? EntryId { get; set; }
     [JsonConverter(typeof(ClipDeletedIdsConverter))]
     public string[]? DeletedIds { get; set; }
+    public long? ClockStamp { get; set; }
+    public long? ClockSequence { get; set; }
 }
 
 internal sealed class ClipDeletedIdsConverter : JsonConverter<string[]>

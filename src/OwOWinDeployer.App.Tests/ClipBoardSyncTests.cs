@@ -43,7 +43,7 @@ public sealed class ClipBoardSyncTests : IDisposable
         a.ClearLocal();
         foreach (var wire in b.CatchUp()) Assert.Equal((false, null), a.Receive(wire));
         Assert.Equal(new[] { "cleared", "deleted" }, Ids(b));
-        var deletions = Assert.Single(a.CatchUp());
+        var deletions = Assert.Single(a.CatchUp().Skip(1));
         Assert.Equal(new[] { "deleted" }, deletions.DeletedIds);
 
         a = Open(A, persist);
@@ -62,7 +62,7 @@ public sealed class ClipBoardSyncTests : IDisposable
         var board = Open(A, persist: true);
         var oversized = new ClipWire { Kind = ClipWireKind.DeleteBatch, DeletedIds = ids };
         Assert.False(board.Receive(oversized).Changed);
-        Assert.Empty(board.CatchUp());
+        Assert.Empty(board.CatchUp().Skip(1));
         Assert.Throws<JsonException>(() => ClipProtocol.FromJson<ClipWire>(ClipProtocol.ToJson(oversized)));
         foreach (var batch in ids.Chunk(ClipBoardSync.DeleteBatchSize))
             board.Receive(new ClipWire { Kind = ClipWireKind.DeleteBatch, DeletedIds = batch });
@@ -89,7 +89,7 @@ public sealed class ClipBoardSyncTests : IDisposable
         var sendB = b.CatchUp();
 
         foreach (var wire in sendA) Assert.Null(b.Receive(wire).Apply);
-        foreach (var wire in sendB.Reverse()) Assert.Null(a.Receive(wire).Apply);
+        foreach (var wire in sendB.Take(1).Concat(sendB.Skip(1).Reverse())) Assert.Null(a.Receive(wire).Apply);
         Assert.Equal(new[] { "first", "a", "b" }, Ids(a));
         Assert.Equal(Ids(a), Ids(b));
 
@@ -101,25 +101,55 @@ public sealed class ClipBoardSyncTests : IDisposable
         Assert.Equal((false, null), a.Receive(new ClipWire { Kind = ClipWireKind.Unknown, Entry = Entry("ignored", 16) }));
     }
 
-    [Fact]
-    public void Skewed_clocks_keep_new_local_and_live_copies_on_top()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(24 * 30)]
+    [InlineData(24 * 365)]
+    [InlineData(-24 * 30)]
+    public void Skewed_clocks_recover_after_offline_copy_delete_restart_and_reconnect(int hours)
     {
-        var slow = Open(A, limit: 1, clock: new TestClock());
-        var fast = Open(B, limit: 1, clock: new TestClock(TimeSpan.FromDays(2)));
-        var future = Entry("ahead", ClipEntry.NowUnix() + 172800000);
-        Assert.True(fast.AddLocal(future));
-        slow.Receive(Assert.Single(fast.CatchUp()));
-        var absurd = new ClipEntry { Id = "absurd", OrderStamp = long.MaxValue };
-        Assert.False(slow.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = absurd }).Changed);
+        var timeA = new TestClock();
+        var timeB = new TestClock(TimeSpan.FromHours(hours));
+        var a = Open(A, persist: true, clock: timeA);
+        var b = Open(B, persist: true, clock: timeB);
+        var offline = Entry("offline", timeB.GetUtcNow().ToUnixTimeMilliseconds());
+        Assert.True(b.AddLocal(offline));
+        Exchange(a, b);
+        Assert.Equal(new[] { "offline" }, Ids(a));
+        var keep = Entry("keep", timeA.GetUtcNow().ToUnixTimeMilliseconds());
+        Assert.True(a.AddLocal(keep));
+        Assert.Equal((true, keep), b.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = keep }));
+        Assert.Equal(new[] { "keep", "offline" }, Ids(b));
+        Assert.True(a.Delete("offline"));
 
-        var copy = Entry("copy", ClipEntry.NowUnix());
-        var displayed = copy.CreatedAtUnix;
-        Assert.True(slow.AddLocal(copy));
-        Assert.Equal(future.OrderStamp + 1, copy.OrderStamp);
-        Assert.Equal(displayed, copy.CreatedAtUnix);
-        Assert.Equal((true, copy), fast.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = copy }));
-        Assert.Equal(new[] { "copy" }, Ids(slow));
-        Assert.Equal(Ids(slow), Ids(fast));
+        a = Open(A, persist: true, clock: timeA);
+        b = Open(B, persist: true, clock: timeA);  // correct the skewed wall clock
+        Exchange(a, b);
+        Assert.Equal(new[] { "keep" }, Ids(a));
+        Assert.Equal(Ids(a), Ids(b));
+        Assert.InRange(ClipConfigStore.LoadBoardState(B).Clock, 0,
+            timeA.GetUtcNow().AddDays(7).ToUnixTimeMilliseconds());
+        Assert.True(b.AddLocal(Entry("after-correction", timeA.GetUtcNow().ToUnixTimeMilliseconds())));
+        Exchange(a, b);
+        Assert.Equal(new[] { "after-correction", "keep" }, Ids(a));
+        Assert.Equal(Ids(a), Ids(b));
+    }
+
+    [Fact]
+    public void Far_future_legacy_history_survives_load_and_save()
+    {
+        var clock = new TestClock();
+        var farFuture = clock.GetUtcNow().AddYears(1).ToUnixTimeMilliseconds();
+        ClipConfigStore.SaveHistory(A, [Entry("legacy", farFuture)]);
+        var a = Open(A, persist: true, clock: clock);
+        var b = Open(B, persist: true, clock: clock);
+        Exchange(a, b);
+        Assert.True(b.AddLocal(Entry("new", clock.GetUtcNow().ToUnixTimeMilliseconds())));
+        Exchange(a, b);
+        a = Open(A, persist: true, clock: clock);
+        Assert.Equal(new[] { "new", "legacy" }, Ids(a));
+        Assert.Equal(Ids(a), Ids(b));
+        Assert.Equal(farFuture, a.Snapshot()[1].CreatedAtUnix);
     }
 
     [Theory]
@@ -131,17 +161,76 @@ public sealed class ClipBoardSyncTests : IDisposable
         var b = Open(B, limit: 3, clock: new TestClock(TimeSpan.FromDays(1)));
         b.AddLocal(Entry("older", 1));
         b.AddLocal(Entry("newer", 2));
-        foreach (var wire in b.CatchUp().Take(sawOlder ? 2 : 1).Reverse()) a.Receive(wire);
+        foreach (var wire in b.CatchUp().Take(1).Concat(b.CatchUp().Skip(1).Take(sawOlder ? 2 : 1).Reverse())) a.Receive(wire);
         Assert.Equal(new[] { "newer" }, Ids(a));
         Assert.True(a.ClearLocal());
         a = Open(A, limit: 1);
-        foreach (var wire in b.CatchUp()) a.Receive(wire);
+        Exchange(a, b);
         Assert.Empty(a.Snapshot());
-        Assert.Empty(a.CatchUp());
+        Assert.Empty(a.CatchUp().Skip(1));
         var copy = Entry("fresh", 0);
         Assert.True(b.AddLocal(copy));
         Assert.Equal((true, copy), a.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = copy }));
         Assert.Equal(new[] { "fresh" }, Ids(a));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-24 * 30)]
+    public void Clear_blocks_unseen_offline_history_and_clock_exchange_admits_new_copies(int hours)
+    {
+        var timeA = new TestClock();
+        var timeB = new TestClock(TimeSpan.FromHours(hours));
+        var a = Open(A, persist: true, clock: timeA);
+        var b = Open(B, persist: true, clock: timeB);
+        Assert.True(a.AddLocal(Entry("shared", 1)));
+        Exchange(a, b);
+        timeA.Advance(TimeSpan.FromMinutes(1));
+        timeB.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(b.AddLocal(Entry("offline-before-clear", 2)));
+        timeA.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(a.ClearLocal());
+        a = Open(A, persist: true, clock: timeA);
+        b = Open(B, persist: true, clock: timeB);
+        Exchange(a, b);
+        Assert.Empty(a.Snapshot());
+        Assert.Equal(new[] { "offline-before-clear", "shared" }, Ids(b));
+
+        var fresh = Entry("fresh", 3);
+        Assert.True(b.AddLocal(fresh));
+        Assert.Equal((true, fresh), a.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = fresh }));
+        Assert.Equal(new[] { "fresh" }, Ids(a));
+        Assert.Equal(new[] { "fresh", "offline-before-clear", "shared" }, Ids(b));
+    }
+
+    private static void Exchange(ClipBoardSync a, ClipBoardSync b)
+    {
+        var sendA = a.CatchUp().ToArray();
+        var sendB = b.CatchUp().ToArray();
+        Assert.Equal(ClipWireKind.Clock, sendA[0].Kind);
+        Assert.Equal(ClipWireKind.Clock, sendB[0].Kind);
+        foreach (var wire in sendA) b.Receive(ClipProtocol.FromJson<ClipWire>(ClipProtocol.ToJson(wire))!);
+        foreach (var wire in sendB) a.Receive(ClipProtocol.FromJson<ClipWire>(ClipProtocol.ToJson(wire))!);
+    }
+
+    [Theory]
+    [InlineData(true, """{"PersistHistory":true}""")]
+    [InlineData(false, """{"PersistHistory":""")]
+    [InlineData(false, """{"PersistHistory":"invalid"}""")]
+    [InlineData(false, """{"Port":47655}""")]
+    public void Unread_or_defaulted_policy_keeps_history_and_recovery_files(bool locked, string settings)
+    {
+        Directory.CreateDirectory(A);
+        var config = Path.Combine(A, "clipsync.json");
+        File.WriteAllText(config, settings);
+        var files = new[] { "clipsync-history.json", "clipsync-history.json.tmp", "clipsync-history.json.broken-1" };
+        foreach (var file in files) File.WriteAllText(Path.Combine(A, file), "sample");
+        using var hold = locked ? File.Open(config, FileMode.Open, FileAccess.Read, FileShare.None) : null;
+        using var manager = new ClipSyncManager(A);
+        manager.SetDiscoveryInterface("127.0.0.1");
+        Assert.All(files, file => Assert.Equal("sample", File.ReadAllText(Path.Combine(A, file))));
+        Assert.False(manager.HistoryCleanupFailed);
     }
 
     [Fact]
@@ -185,9 +274,11 @@ public sealed class ClipBoardSyncTests : IDisposable
         using var send = sender;
         using var receive = receiver;
         var received = new List<string>();
+        var kinds = new List<ClipWireKind>();
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         receiver.MessageReceived += (_, wire) =>
         {
+            kinds.Add(wire.Kind);
             if (wire is { Kind: ClipWireKind.HistoryEntry, Entry.Image.Length: 13 * 1024 * 1024 })
                 received.Add(wire.Entry.Id);
             if (received.Count == 2) done.TrySetResult();
@@ -196,8 +287,10 @@ public sealed class ClipBoardSyncTests : IDisposable
         manager.AdoptLink(sender, _cts.Token);
         try
         {
+            await receiver.SendAsync(new ClipWire { Kind = ClipWireKind.Clock, ClockStamp = 0, ClockSequence = 0 }, _cts.Token);
             await done.Task.WaitAsync(_cts.Token);
             Assert.Equal(new[] { "two", "one" }, received);
+            Assert.Equal(new[] { ClipWireKind.Clock, ClipWireKind.HistoryEntry, ClipWireKind.HistoryEntry }, kinds);
         }
         finally { manager.Disconnect(sender); }
     }

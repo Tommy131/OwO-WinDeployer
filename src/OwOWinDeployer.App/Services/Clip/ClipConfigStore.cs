@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
@@ -21,16 +22,39 @@ public static class ClipConfigStore
     public static ClipSyncConfig Load() => Load(AppPaths.DataRoot);
 
     internal static ClipSyncConfig Load(string root)
-        => DataFile.Read<ClipSyncConfig>(Path.Combine(root, AppData.ClipSettingsFile), Opt) ?? new();
+        => LoadSettings(root).Config;
 
-    internal static bool Save(string root, ClipSyncConfig cfg)
-        => DataFile.Write(Path.Combine(root, AppData.ClipSettingsFile), cfg, Opt);
+    internal static (ClipSyncConfig Config, bool Writable, bool CleanupAllowed) LoadSettings(string root)
+    {
+        try
+        {
+            var file = Path.Combine(root, AppData.ClipSettingsFile);
+            if (DataFile.Tree(File.ReadAllText(file)) is not JsonObject node) return (new(), false, false);
+            var unread = new List<UnreadItem>();
+            var config = DataFile.Parse<ClipSyncConfig>(node, Opt, unread);
+            if (config == null) return (new(), false, false);
+            var intact = unread.Count == 0;
+            return (config, intact, intact && node[nameof(ClipSyncConfig.PersistHistory)] is JsonValue value
+                && value.TryGetValue<bool>(out var persist) && !persist);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return (new(), true, false); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return (new(), false, false); }
+    }
 
-    internal static ClipSyncConfig? RenewIdentity(string root, ClipSyncConfig cfg)
+    internal static bool Save(string root, ClipSyncConfig cfg, bool omitHistoryPolicy = false)
+    {
+        var path = Path.Combine(root, AppData.ClipSettingsFile);
+        if (!omitHistoryPolicy) return DataFile.Write(path, cfg, Opt);
+        var node = JsonSerializer.SerializeToNode(cfg, Opt)!.AsObject();
+        node.Remove(nameof(ClipSyncConfig.PersistHistory));
+        return DataFile.Write(path, node, Opt);
+    }
+
+    internal static ClipSyncConfig? RenewIdentity(string root, ClipSyncConfig cfg, bool omitHistoryPolicy = false)
     {
         var renewed = cfg.Clone();
         renewed.InstanceId = Guid.NewGuid().ToString("N");
-        return Save(root, renewed) ? renewed : null;
+        return Save(root, renewed, omitHistoryPolicy) ? renewed : null;
     }
 
     internal static List<ClipEntry> LoadHistory(string root)
@@ -74,5 +98,6 @@ internal sealed class ClipBoardState
 {
     public long Clock { get; set; }
     public long ClearedThrough { get; set; }
+    public long Sequence { get; set; }
     public string[] DeletedIds { get; set; } = [];
 }
