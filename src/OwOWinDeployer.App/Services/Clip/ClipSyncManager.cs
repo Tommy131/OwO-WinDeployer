@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Windows;
@@ -6,25 +5,22 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
-/// <summary>The clipboard-sync engine: owns discovery, the inbound pairing listener, the local clipboard
-/// monitor, the set of encrypted peer links, and the shared board. It enforces the edition device cap,
-/// applies the auto-mirror / persistence preferences, and keeps the board replicated across peers
-/// (entries forward through a mesh, deduped by id, so 3+ devices stay consistent in a future build).
+/// <summary>Connects the board rules to LAN pairing and the Windows clipboard.
 ///
 /// All public mutators are safe to call from the UI thread; link callbacks arrive on background threads and
 /// are guarded by <see cref="_gate"/>. Change events may fire on any thread — the VM marshals them.</summary>
 public sealed class ClipSyncManager : IDisposable
 {
-    private readonly PeerDiscovery _discovery = new();
+    private readonly PeerDiscovery _discovery;
     private readonly ClipboardMonitor _monitor = new();
     private readonly List<ClipLink> _links = new();
-    private readonly List<ClipEntry> _board = new();
-    private readonly HashSet<string> _seenIds = new(StringComparer.Ordinal);
+    private readonly string _root;
+    private readonly ClipBoardSync _board;
     private readonly object _gate = new();
 
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
-    private ClipSyncConfig _config = new();
+    private volatile ClipSyncConfig _config;
 
     public bool Running { get; private set; }
     public ClipSyncConfig Config => _config;
@@ -32,10 +28,13 @@ public sealed class ClipSyncManager : IDisposable
     public string SelfName => _config.DeviceName;
     public int MaxLinks => ClipEdition.MaxLinks;
     public int MaxPeers => ClipEdition.MaxPeers;
+    public bool HistoryCleanupFailed { get; private set; }
+    internal Action? BeforeAdmission { get; set; }
+    internal Action<bool>? BeforeLinkAdded { get; set; }
 
     public IReadOnlyList<ClipPeer> Peers => _discovery.Peers;
     public IReadOnlyList<ClipLink> Links { get { lock (_gate) return _links.ToList(); } }
-    public IReadOnlyList<ClipEntry> Board { get { lock (_gate) return _board.ToList(); } }
+    public IReadOnlyList<ClipEntry> Board { get { lock (_gate) return _board.Snapshot(); } }
     public bool AtCapacity { get { lock (_gate) return _links.Count >= MaxLinks; } }
 
     // ── events (may fire on a background thread — the VM marshals) ────────────────────────────────────
@@ -48,10 +47,19 @@ public sealed class ClipSyncManager : IDisposable
     /// (initiatorDeviceName, attemptIndex); returns the entered PIN, or null to decline. Null prompt ⇒ decline.</summary>
     public Func<string, int, Task<string?>>? PinPrompt { get; set; }
 
-    public ClipSyncManager()
+    public ClipSyncManager() : this(AppPaths.DataRoot) { }
+
+    internal ClipSyncManager(string root, PeerDiscovery? discovery = null)
     {
+        _root = root;
+        _discovery = discovery ?? new();
+        _config = ClipConfigStore.Load(root);
+        _board = new ClipBoardSync(root);
+        HistoryCleanupFailed = !_board.Load(_config);
+        _discovery.SetIdentity(_config.InstanceId);
         _discovery.PeersChanged += () => PeersChanged?.Invoke();
         _discovery.Log += m => Log?.Invoke(m);
+        _discovery.RenewIdentity = RenewIdentity;
         _monitor.Captured += OnLocalCaptured;
         _monitor.Log += m => Log?.Invoke(m);
     }
@@ -62,16 +70,14 @@ public sealed class ClipSyncManager : IDisposable
     public void Start()
     {
         if (Running) return;
-        _config = ClipConfigStore.Load();
+        lock (_gate) HistoryCleanupFailed = !_board.RetryHistoryCleanup();
+        ReportHistoryCleanup();
         if (string.IsNullOrWhiteSpace(_config.InstanceId))
         {
-            _config.InstanceId = Guid.NewGuid().ToString("N");
-            ClipConfigStore.Save(_config);
+            _config = ClipConfigStore.RenewIdentity(_root, _config) ?? _config;
+            if (string.IsNullOrWhiteSpace(_config.InstanceId)) _config.InstanceId = Guid.NewGuid().ToString("N");
         }
         _monitor.MaxImageBytes = _config.MaxImageBytes;
-
-        if (_config.PersistHistory)
-            lock (_gate) { _board.Clear(); _seenIds.Clear(); foreach (var e in ClipConfigStore.LoadHistory()) { _board.Add(e); _seenIds.Add(e.Id); } }
 
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -97,17 +103,19 @@ public sealed class ClipSyncManager : IDisposable
     {
         if (!Running) return;
         Running = false;
-        try { _cts?.Cancel(); } catch { }
+        ClipLink[] links;
+        lock (_gate)
+        {
+            try { _cts?.Cancel(); } catch { }
+            links = _links.ToArray();
+            _links.Clear();
+            _board.Stop();
+        }
+        foreach (var link in links) link.Dispose();
         try { _listener?.Stop(); } catch { }
         _listener = null;
         _monitor.Stop();
         _discovery.Stop();
-        lock (_gate)
-        {
-            foreach (var l in _links) l.Dispose();
-            _links.Clear();
-            if (!_config.PersistHistory) { _board.Clear(); _seenIds.Clear(); }
-        }
         LinksChanged?.Invoke();
         BoardChanged?.Invoke();
         Log?.Invoke(Localizer.T("clip.log.shareStopped"));
@@ -118,10 +126,12 @@ public sealed class ClipSyncManager : IDisposable
     /// Throws on failure (capacity / wrong PIN / unreachable); the VM surfaces the message.</summary>
     public async Task InviteAsync(ClipPeer peer, string pin, CancellationToken ct)
     {
-        if (AtCapacity) throw new InvalidOperationException(CapacityMessage());
-        if (IsLinkedTo(peer.InstanceId)) throw new InvalidOperationException(Localizer.T("clip.err.alreadyLinked"));
-        var link = await ClipLink.ConnectAsync(peer, pin, _config.InstanceId, _config.DeviceName, ct);
-        AdoptLink(link);
+        var lifetime = _cts?.Token ?? new CancellationToken(canceled: true);
+        lock (_gate) CheckAdmission(peer.InstanceId, lifetime);
+        using var invite = CancellationTokenSource.CreateLinkedTokenSource(ct, lifetime);
+        var config = _config;
+        var link = await ClipLink.ConnectAsync(peer, pin, config.InstanceId, config.DeviceName, invite.Token);
+        AdoptLink(link, invite.Token);
     }
 
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken ct)
@@ -140,32 +150,43 @@ public sealed class ClipSyncManager : IDisposable
     private async Task HandleInboundAsync(TcpClient client, CancellationToken ct)
     {
         var remote = client.Client.RemoteEndPoint?.ToString() ?? "?";
-        if (AtCapacity) { Log?.Invoke(Localizer.Format("clip.log.rejectPairing", remote, CapacityMessage())); try { client.Dispose(); } catch { } return; }
-        var prompt = PinPrompt;
-        if (prompt == null) { Log?.Invoke(Localizer.Format("clip.log.rejectPairing", remote, Localizer.T("clip.log.notReady"))); try { client.Dispose(); } catch { } return; }
-
         try
         {
-            var link = await ClipLink.AcceptAsync(client, prompt, _config.InstanceId, _config.DeviceName, ct);
+            var config = _config;
+            var link = await ClipLink.AcceptAsync(client, PromptIfReady, config.InstanceId, config.DeviceName, ct);
             if (link == null) { Log?.Invoke(Localizer.Format("clip.log.pairingIncomplete", remote)); return; }
-            if (AtCapacity || IsLinkedTo(link.PeerId)) { Log?.Invoke(Localizer.Format("clip.log.dropDuplicate", link.PeerName)); link.Dispose(); return; }
-            AdoptLink(link);
+            AdoptLink(link, ct);
         }
         catch (Exception ex) { Log?.Invoke(Localizer.Format("clip.log.pairingFailed", remote, ex.Message)); try { client.Dispose(); } catch { } }
+
+        Task<string?> PromptIfReady(string name, int attempt)
+        {
+            if (AtCapacity) throw new InvalidOperationException(CapacityMessage());
+            var prompt = PinPrompt ?? throw new InvalidOperationException(Localizer.T("clip.log.notReady"));
+            return prompt(name, attempt);
+        }
     }
 
     /// <summary>Wire up a freshly paired link, start its pump, announce it, and exchange the current board.</summary>
-    private void AdoptLink(ClipLink link)
+    internal void AdoptLink(ClipLink link, CancellationToken ct)
     {
-        lock (_gate) _links.Add(link);
-        link.MessageReceived += OnLinkMessage;
-        link.Closed += OnLinkClosed;
-        link.Log += m => Log?.Invoke(m);
-        link.StartPump();
+        IEnumerable<ClipWire> history;
+        BeforeAdmission?.Invoke();
+        lock (_gate)
+        {
+            try { CheckAdmission(link.PeerId, ct); }
+            catch { link.Dispose(); throw; }
+            BeforeLinkAdded?.Invoke(Monitor.IsEntered(_gate));
+            history = _board.CatchUp();
+            link.MessageReceived += OnLinkMessage;
+            link.Closed += OnLinkClosed;
+            link.Log += m => Log?.Invoke(m);
+            _links.Add(link);
+            link.StartPump();
+        }
         LinksChanged?.Invoke();
         Log?.Invoke(Localizer.Format("clip.log.linkEstablished", link.PeerName));
-        // Send our board so the new peer catches up; it sends us theirs (merged, deduped by id).
-        _ = SafeSend(link, new ClipWire { Kind = ClipWireKind.Board, Entries = Board.ToList() });
+        _ = SendHistoryAsync(link, history);
     }
 
     private void OnLinkClosed(ClipLink link)
@@ -185,57 +206,39 @@ public sealed class ClipSyncManager : IDisposable
         LinksChanged?.Invoke();
     }
 
-    private bool IsLinkedTo(string peerId)
+    private void CheckAdmission(string peerId, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(peerId)) return false;
-        lock (_gate) return _links.Any(l => l.PeerId == peerId);
+        ct.ThrowIfCancellationRequested();
+        if (_links.Any(l => l.PeerId == peerId)) throw new InvalidOperationException(Localizer.T("clip.err.alreadyLinked"));
+        if (_links.Count >= MaxLinks) throw new InvalidOperationException(CapacityMessage());
     }
 
     // ── inbound messages ───────────────────────────────────────────────────────────────────────────────
     private void OnLinkMessage(ClipLink from, ClipWire wire)
     {
-        switch (wire.Kind)
-        {
-            case ClipWireKind.Board:
-                if (wire.Entries != null) foreach (var e in wire.Entries) IngestRemoteEntry(e, from);
-                break;
-            case ClipWireKind.Entry:
-                if (wire.Entry != null) IngestRemoteEntry(wire.Entry, from);
-                break;
-            case ClipWireKind.Delete:
-                if (!string.IsNullOrEmpty(wire.EntryId)) RemoveEntry(wire.EntryId!, broadcast: true, except: from);
-                break;
-        }
-    }
-
-    /// <summary>Accept a remote entry: dedupe by id, add to the board, optionally mirror to the local
-    /// clipboard, then forward to other peers (mesh) so 3+ devices converge.</summary>
-    private void IngestRemoteEntry(ClipEntry entry, ClipLink from)
-    {
+        (bool Changed, ClipEntry? Apply) result;
         lock (_gate)
         {
-            if (!_seenIds.Add(entry.Id)) return;   // already have it
-            InsertEntry(entry);
+            if (!_links.Contains(from)) return;
+            result = _board.Receive(wire);
         }
-        if (_config.AutoApplyToLocal) ApplyToLocalClipboard(entry);
-        BoardChanged?.Invoke();
-        PersistIfEnabled();
-        BroadcastEntry(entry, except: from);
+        if (result.Apply is { } entry) ApplyToLocalClipboard(entry, from);
+        if (result.Changed) BoardChanged?.Invoke();
     }
 
     // ── local clipboard → board → peers ─────────────────────────────────────────────────────────────────
     private void OnLocalCaptured(ClipEntry entry)
     {
-        entry.OriginId = _config.InstanceId;
-        entry.OriginName = _config.DeviceName;
+        ClipLink[] links;
         lock (_gate)
         {
-            if (!_seenIds.Add(entry.Id)) return;
-            InsertEntry(entry);
+            entry.OriginId = _config.InstanceId;
+            entry.OriginName = _config.DeviceName;
+            if (!_board.AddLocal(entry)) return;
+            links = _links.ToArray();
         }
+        Broadcast(links, new ClipWire { Kind = ClipWireKind.Entry, Entry = entry });
         BoardChanged?.Invoke();
-        PersistIfEnabled();
-        BroadcastEntry(entry, except: null);
     }
 
     // ── central management (called from the board VM) ──────────────────────────────────────────────────
@@ -243,67 +246,47 @@ public sealed class ClipSyncManager : IDisposable
     public void AddText(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
-        var entry = new ClipEntry
-        {
-            Kind = ClipKind.Text, Text = text, CreatedAtUnix = ClipEntry.NowUnix(),
-            OriginId = _config.InstanceId, OriginName = _config.DeviceName,
-        };
-        lock (_gate) { _seenIds.Add(entry.Id); InsertEntry(entry); }
-        BoardChanged?.Invoke();
-        PersistIfEnabled();
-        BroadcastEntry(entry, except: null);
+        OnLocalCaptured(new ClipEntry { Kind = ClipKind.Text, Text = text, CreatedAtUnix = ClipEntry.NowUnix() });
     }
 
     /// <summary>Delete an entry everywhere (removes locally and tells every peer).</summary>
-    public void Delete(string entryId) => RemoveEntry(entryId, broadcast: true, except: null);
+    public void Delete(string entryId)
+    {
+        ClipLink[] links;
+        bool removed;
+        lock (_gate)
+        {
+            removed = _board.Delete(entryId);
+            links = _links.ToArray();
+        }
+        Broadcast(links, new ClipWire { Kind = ClipWireKind.Delete, EntryId = entryId });
+        if (removed) BoardChanged?.Invoke();
+    }
 
     /// <summary>Clear this device's board view only (does not delete on peers).</summary>
     public void ClearLocal()
     {
-        lock (_gate) { _board.Clear(); _seenIds.Clear(); }
+        lock (_gate) HistoryCleanupFailed = !_board.ClearLocal();
+        ReportHistoryCleanup();
         BoardChanged?.Invoke();
-        if (_config.PersistHistory) ClipConfigStore.ClearHistory();
     }
 
     /// <summary>Copy an entry onto this machine's clipboard (manual "use this"), suppressing the echo.</summary>
     public void CopyToLocal(ClipEntry entry) => ApplyToLocalClipboard(entry);
 
-    private void RemoveEntry(string entryId, bool broadcast, ClipLink? except)
-    {
-        bool removed;
-        lock (_gate)
-        {
-            var idx = _board.FindIndex(e => e.Id == entryId);
-            removed = idx >= 0;
-            if (removed) _board.RemoveAt(idx);
-            // keep it in _seenIds so a late echo of the same id doesn't resurrect it
-        }
-        // A peer's delete for something we don't have: stop here. Not relaying also breaks any mesh cycle
-        // (in a ring, a delete would otherwise loop forever once every node has already removed the entry).
-        if (!removed && except != null) return;
-        if (removed) { BoardChanged?.Invoke(); PersistIfEnabled(); }
-        if (broadcast)
-            foreach (var l in Links) if (!ReferenceEquals(l, except)) _ = SafeSend(l, new ClipWire { Kind = ClipWireKind.Delete, EntryId = entryId });
-    }
-
     // ── helpers ────────────────────────────────────────────────────────────────────────────────────────
-    /// <summary>Insert newest-first and prune beyond the history limit. Caller holds <see cref="_gate"/>.</summary>
-    private void InsertEntry(ClipEntry entry)
+    private async Task SendHistoryAsync(ClipLink link, IEnumerable<ClipWire> history)
     {
-        _board.Insert(0, entry);
-        while (_board.Count > Math.Max(1, _config.HistoryLimit))
+        foreach (var wire in history)
         {
-            var last = _board[^1];
-            _board.RemoveAt(_board.Count - 1);
-            _seenIds.Remove(last.Id);
+            lock (_gate) if (!_links.Contains(link)) return;
+            await SafeSend(link, wire);
         }
     }
 
-    private void BroadcastEntry(ClipEntry entry, ClipLink? except)
+    private void Broadcast(IEnumerable<ClipLink> links, ClipWire wire)
     {
-        foreach (var l in Links)
-            if (!ReferenceEquals(l, except))
-                _ = SafeSend(l, new ClipWire { Kind = ClipWireKind.Entry, Entry = entry });
+        foreach (var link in links) _ = SafeSend(link, wire);
     }
 
     private async Task SafeSend(ClipLink link, ClipWire wire)
@@ -312,12 +295,15 @@ public sealed class ClipSyncManager : IDisposable
         catch (Exception ex) { Log?.Invoke(Localizer.Format("clip.log.sendFailed", link.PeerName, ex.Message)); }
     }
 
-    private void ApplyToLocalClipboard(ClipEntry entry)
+    private void ApplyToLocalClipboard(ClipEntry entry, ClipLink? from = null)
     {
         var app = Application.Current;
         if (app == null) return;
         app.Dispatcher.Invoke(() =>
         {
+            if (from != null)
+                lock (_gate)
+                    if (!_links.Contains(from) || !_config.AutoApplyToLocal || !_board.Contains(entry)) return;
             try
             {
                 _monitor.Suppress();   // don't re-capture & re-broadcast our own write (images re-encode, so suppress by time)
@@ -339,11 +325,6 @@ public sealed class ClipSyncManager : IDisposable
         return bmp;
     }
 
-    private void PersistIfEnabled()
-    {
-        if (_config.PersistHistory) ClipConfigStore.SaveHistory(Board);
-    }
-
     private string CapacityMessage()
         => Localizer.Format("clip.log.capacity", MaxPeers, Links.Count, MaxLinks);
 
@@ -352,11 +333,12 @@ public sealed class ClipSyncManager : IDisposable
     /// immediately, keeping existing links + the clipboard monitor running. Persisted for next launch.</summary>
     public void SetDiscoveryInterface(string? ip)
     {
-        var cfg = Running ? _config : ClipConfigStore.Load();
-        cfg.DiscoveryInterface = ip ?? "";
-        ClipConfigStore.Save(cfg);
+        lock (_gate)
+        {
+            _config.DiscoveryInterface = ip ?? "";
+            ClipConfigStore.Save(_root, _config);
+        }
         if (!Running) return;
-        _config = cfg;
         _discovery.Stop();
         _discovery.Start(_config, _config.InstanceId, OwOWinDeployer.App.AppInfo.Version);
     }
@@ -364,19 +346,43 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Apply edited settings live where possible (name, auto-apply, persistence, image cap) and
     /// persist them. Port / discovery-port changes take effect on the next start (returns true if a restart
     /// is needed to fully apply).</summary>
-    public bool UpdateConfig(ClipSyncConfig edited)
+    public bool UpdateConfig(ClipSyncConfig edited) => UpdateConfig(edited, out _);
+
+    /// <summary>Reports whether old clipboard history could be removed when persistence is off.</summary>
+    public bool UpdateConfig(ClipSyncConfig edited, out bool historyRemoved)
     {
         var restartNeeded = Running && (edited.Port != _config.Port || edited.DiscoveryPort != _config.DiscoveryPort);
-        edited.InstanceId = string.IsNullOrWhiteSpace(_config.InstanceId) ? Guid.NewGuid().ToString("N") : _config.InstanceId;
-        var wasPersisting = _config.PersistHistory;
-        _config = edited;
-        ClipConfigStore.Save(_config);
+        lock (_gate)
+        {
+            edited.InstanceId = string.IsNullOrWhiteSpace(_config.InstanceId) ? Guid.NewGuid().ToString("N") : _config.InstanceId;
+            edited.DiscoveryInterface = _config.DiscoveryInterface;
+            _config = edited;
+            ClipConfigStore.Save(_root, _config);
+            historyRemoved = _board.UpdateConfig(_config);
+            HistoryCleanupFailed = !historyRemoved;
+        }
 
+        ReportHistoryCleanup();
         _monitor.MaxImageBytes = _config.MaxImageBytes;
         _discovery.UpdateName(_config.DeviceName);
-        if (wasPersisting && !_config.PersistHistory) ClipConfigStore.ClearHistory();
-        else if (_config.PersistHistory) PersistIfEnabled();
+        BoardChanged?.Invoke();
         return restartNeeded;
+    }
+
+    private string? RenewIdentity(string previousId)
+    {
+        lock (_gate)
+        {
+            if (_cts is { IsCancellationRequested: true } || _config.InstanceId != previousId) return null;
+            if (ClipConfigStore.RenewIdentity(_root, _config) is not { } renewed) return null;
+            _config = renewed;
+            return renewed.InstanceId;
+        }
+    }
+
+    private void ReportHistoryCleanup()
+    {
+        if (HistoryCleanupFailed) Log?.Invoke(Localizer.T("clip.log.historyCleanupFailed"));
     }
 
     public void Dispose() => Stop();

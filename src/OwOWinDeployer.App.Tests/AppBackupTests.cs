@@ -106,6 +106,66 @@ public sealed class AppBackupTests : IDisposable
         Assert.Equal(BackupManifest.CurrentAppFormat, manifest.AppFormat);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Clipboard_backup_carries_settings_but_no_device_identity_or_removals(bool includeSecrets)
+    {
+        Put(A, "clipsync.json", """{ "InstanceId": "clip-origin-id", "DeviceName": "clip-origin-name", "Port": 49500, "AutoApplyToLocal": true }""");
+        Put(A, "clipsync-removed.json", """["clip-removed-id"]""");
+
+        var files = Pack(includeSecrets).Files;
+        Assert.EndsWith(@"\clipsync.json", Assert.Single(files).Path);
+        var backup = Everything();
+        foreach (var omitted in new[] { "InstanceId", "DeviceName", "clip-origin-id", "clip-origin-name", "clip-removed-id" })
+            Assert.DoesNotContain(omitted, backup);
+
+        var plan = AppRestore.Plan(Zip, B);
+        var file = Assert.Single(AppRestore.ToStage(plan, B, false, true));
+        var restored = JsonNode.Parse(AppRestore.Merge(file.Path, file.Content!, null, true))!;
+        Assert.Null(restored["InstanceId"]);
+        Assert.Null(restored["DeviceName"]);
+        Assert.Equal(49500, (int)restored["Port"]!);
+        Assert.True((bool)restored["AutoApplyToLocal"]!);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Legacy_clipboard_backup_ignores_source_identity_and_keeps_destination_identity(bool otherComputer)
+    {
+        const string relative = "clipsync.json";
+        const string oldConfig = """{ "InstanceId": "old-source", "DeviceName": "Old source", "Port": 49500 }""";
+        Put(A, relative, oldConfig);
+        var previousWriter = new Collected
+        {
+            Source = AppData.Connections, Name = AppData.Connections, Transform = (_, bytes, _) => bytes,
+        };
+        var path = Path.Combine(A, relative);
+        previousWriter.Files.Add(new FoundFile(path, false, new FileInfo(path).Length));
+        var tokens = PathTokens.ForMachine(new PathResolver(new Dictionary<string, string>()), A);
+        BackupWriter.Create(Zip, new BackupRequest { Sources = [previousWriter] }, tokens);
+
+        Put(B, relative, """{ "InstanceId": "target-id", "DeviceName": "Target name", "Port": 47655 }""");
+        var plan = AppRestore.Plan(Zip, B, otherComputer ? "elsewhere" : Environment.MachineName);
+        var file = Assert.Single(AppRestore.ToStage(plan, B, false, otherComputer));
+        Assert.Null(JsonNode.Parse(file.Content!)!["InstanceId"]);
+        Assert.Null(JsonNode.Parse(file.Content!)!["DeviceName"]);
+
+        // Apply the same merge used at startup, including for previously staged restores.
+        var local = File.ReadAllBytes(Path.Combine(B, relative));
+        foreach (var incoming in new[] { file.Content!, Encoding.UTF8.GetBytes(oldConfig) })
+        {
+            var restored = JsonNode.Parse(AppRestore.Merge(relative, incoming, local, otherComputer))!;
+            Assert.Equal("target-id", (string)restored["InstanceId"]!);
+            Assert.Equal("Target name", (string)restored["DeviceName"]!);
+            Assert.Equal(49500, (int)restored["Port"]!);
+            var fresh = JsonNode.Parse(AppRestore.Merge(relative, incoming, null, otherComputer))!;
+            Assert.Null(fresh["InstanceId"]);
+            Assert.Null(fresh["DeviceName"]);
+        }
+    }
+
     [Fact]
     public void RestoredIntoAnEmptyFolder_EverythingIsThere_ExceptWhatBelongsToTheOtherComputer()
     {

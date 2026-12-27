@@ -28,7 +28,11 @@ public sealed class PeerDiscovery : IDisposable
     private UdpClient? _rx;                                       // bound to the discovery port, joined on every NIC
     private readonly List<(UdpClient Tx, IPEndPoint Bcast)> _tx = new();   // one sender per NIC + its directed broadcast
     private CancellationTokenSource? _cts;
-    private string _selfId = "";
+    private volatile string _selfId = "";
+    private readonly string _sessionId;
+    private readonly TimeProvider _clock;
+    private (string Session, long FirstSeen, long Sequence)? _collision;
+    private long _sequence;
     private string _selfName = "";
     private string _version = "";
     private int _tcpPort;
@@ -37,6 +41,21 @@ public sealed class PeerDiscovery : IDisposable
     /// <summary>Raised (on a background thread) whenever the peer set changes — marshal to the UI.</summary>
     public event Action? PeersChanged;
     public event Action<string>? Log;
+    internal Func<string, string?>? RenewIdentity { get; set; }
+
+    public PeerDiscovery() : this(Guid.NewGuid().ToString("N"), TimeProvider.System) { }
+
+    internal PeerDiscovery(string sessionId, TimeProvider clock)
+    {
+        _sessionId = sessionId;
+        _clock = clock;
+    }
+
+    internal void SetIdentity(string instanceId)
+    {
+        _selfId = instanceId;
+        _collision = null;
+    }
 
     public bool Running { get; private set; }
     public IReadOnlyList<ClipPeer> Peers => _peers.Values.OrderBy(p => p.DeviceName, StringComparer.OrdinalIgnoreCase).ToList();
@@ -44,7 +63,7 @@ public sealed class PeerDiscovery : IDisposable
     public void Start(ClipSyncConfig cfg, string instanceId, string version)
     {
         if (Running) return;
-        _selfId = instanceId;
+        SetIdentity(instanceId);
         _selfName = cfg.DeviceName;
         _version = version;
         _tcpPort = cfg.Port;
@@ -114,10 +133,7 @@ public sealed class PeerDiscovery : IDisposable
             try
             {
                 // Presence beacon — decoupled from the pairing handshake; carries only id/name/TCP port/version.
-                var beacon = ClipProtocol.ToJson(new ClipBeacon
-                {
-                    Id = _selfId, Name = _selfName, Port = _tcpPort, Version = _version,
-                });
+                var beacon = CreateBeacon();
                 foreach (var (tx, bcast) in _tx)
                 {
                     try { tx.Send(beacon, beacon.Length, mcast); } catch { }      // multicast
@@ -145,27 +161,62 @@ public sealed class PeerDiscovery : IDisposable
 
             try
             {
-                var b = ClipProtocol.FromJson<ClipBeacon>(res.Buffer);
-                if (b == null || b.Magic != ClipEdition.Magic || string.IsNullOrEmpty(b.Id)) continue;
-                if (b.Id == _selfId) continue;   // ignore our own beacon (multicast/broadcast loops back)
-
-                var addr = res.RemoteEndPoint.Address.ToString();
-                var isNew = !_peers.ContainsKey(b.Id);
-                var changed = isNew;
-                var peer = _peers.GetOrAdd(b.Id, _ => new ClipPeer { InstanceId = b.Id });
-                if (peer.DeviceName != b.Name || peer.Address != addr || peer.Port != b.Port) changed = true;
-                peer.DeviceName = b.Name;
-                peer.Address = addr;
-                peer.Port = b.Port;
-                peer.Version = b.Version;
-                peer.Proto = b.Proto;
-                peer.LastSeen = DateTime.Now;
-                if (isNew) Log?.Invoke(Localizer.Format("clip.log.peerFound", b.Name, $"{addr}:{b.Port}"));
-                if (changed) PeersChanged?.Invoke();
+                if (!ct.IsCancellationRequested) HandleBeacon(res.Buffer, res.RemoteEndPoint.Address);
             }
             catch { /* not one of ours / malformed — ignore */ }
         }
     }
+
+    internal byte[] CreateBeacon() => ClipProtocol.ToJson(new ClipBeacon
+    {
+        Id = _selfId, SessionId = _sessionId, Name = _selfName, Port = _tcpPort, Version = _version,
+        Sequence = Interlocked.Increment(ref _sequence),
+    });
+
+    internal void HandleBeacon(byte[] payload, IPAddress address)
+    {
+        var b = ClipProtocol.FromJson<ClipBeacon>(payload);
+        if (b == null || b.Magic != ClipEdition.Magic || string.IsNullOrEmpty(b.Id) || b.SessionId == _sessionId) return;
+        var selfId = _selfId;
+        if (b.Id == selfId)
+        {
+            if (!ShouldRenewIdentity(b, address) || RenewIdentity?.Invoke(selfId) is not { } renewed) return;
+            SetIdentity(renewed);
+        }
+        else if (_collision is { } pending && pending.Session == b.SessionId) _collision = null;
+
+        var addr = address.ToString();
+        var isNew = !_peers.ContainsKey(b.Id);
+        var peer = _peers.GetOrAdd(b.Id, _ => new ClipPeer { InstanceId = b.Id });
+        var changed = isNew || peer.DeviceName != b.Name || peer.Address != addr || peer.Port != b.Port || peer.Proto != b.Proto;
+        peer.DeviceName = b.Name;
+        peer.Address = addr;
+        peer.Port = b.Port;
+        peer.Version = b.Version;
+        peer.Proto = b.Proto;
+        peer.LastSeen = DateTime.Now;
+        if (isNew) Log?.Invoke(Localizer.Format("clip.log.peerFound", b.Name, $"{addr}:{b.Port}"));
+        if (changed) PeersChanged?.Invoke();
+    }
+
+    private bool ShouldRenewIdentity(ClipBeacon beacon, IPAddress address)
+    {
+        if (string.IsNullOrEmpty(beacon.SessionId)) return !IsLocalAddress(address);
+        if (!Guid.TryParseExact(beacon.SessionId, "N", out _)) return false;
+        if (StringComparer.Ordinal.Compare(_sessionId, beacon.SessionId) > 0) return true;
+        // Give the elected side time to rotate. Continued beacons also recover one-way discovery.
+        if (_collision is { } pending && pending.Session == beacon.SessionId)
+        {
+            if (beacon.Proto >= 4 && beacon.Sequence <= pending.Sequence) return false;
+            _collision = (pending.Session, pending.FirstSeen, beacon.Sequence);
+            return _clock.GetElapsedTime(pending.FirstSeen) >= TimeSpan.FromSeconds(12);
+        }
+        _collision = (beacon.SessionId, _clock.GetTimestamp(), beacon.Sequence);
+        return false;
+    }
+
+    private static bool IsLocalAddress(IPAddress address)
+        => IPAddress.IsLoopback(address) || LocalIPv4Interfaces(null).Any(nic => nic.Ip.Equals(address));
 
     /// <summary>Drop peers whose beacon has gone silent (offline / left the network).</summary>
     private void Prune()
@@ -252,6 +303,8 @@ public sealed class ClipBeacon
     public string Magic { get; set; } = ClipEdition.Magic;
     public int Proto { get; set; } = ClipEdition.Proto;
     public string Id { get; set; } = "";
+    public string? SessionId { get; set; }
+    public long Sequence { get; set; }
     public string Name { get; set; } = "";
     public int Port { get; set; }
     public string Version { get; set; } = "";

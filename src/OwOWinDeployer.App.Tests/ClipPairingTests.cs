@@ -126,6 +126,7 @@ public sealed class ClipPairingTests : IDisposable
         var stream = replay.GetStream();
 
         await ClipProtocol.WriteFrameAsync(stream, sent[0], Token);        // hello
+        await ClipProtocol.ReadFrameAsync(stream, Token);                 // protocol acknowledgement
         await ClipProtocol.WriteFrameAsync(stream, sent[1], Token);        // round 1
         await ClipProtocol.ReadFrameAsync(stream, Token);
         await ClipProtocol.WriteFrameAsync(stream, sent[2], Token);        // round 2: proof bound to the old joiner's values
@@ -155,7 +156,7 @@ public sealed class ClipPairingTests : IDisposable
         var accepting = Accept((_, _) => { prompted = true; return Task.FromResult<string?>(null); });
         using var old = new TcpClient();
         await old.ConnectAsync(IPAddress.Loopback, Port, Token);
-        var hello = """{"Magic":"OWOCLIP1","Proto":1,"Id":"a","Name":"Old","Salt":"AAAA","NonceA":"AAAA"}"""u8.ToArray();
+        var hello = """{"Magic":"OWOCLIP1","Proto":3,"Id":"a","Name":"Old"}"""u8.ToArray();
         await ClipProtocol.WriteFrameAsync(old.GetStream(), hello, Token);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => accepting);
@@ -167,10 +168,24 @@ public sealed class ClipPairingTests : IDisposable
     public async Task Inviter_does_not_dial_a_peer_that_announces_an_older_protocol()
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => ClipLink.ConnectAsync(Peer(proto: 1), "482913", "initiator-id", "Initiator", Token));
+            () => ClipLink.ConnectAsync(Peer(proto: 3), "482913", "initiator-id", "Initiator", Token));
 
         Assert.Equal(Localizer.T("clip.err.protoMismatch"), error.Message);
         Assert.False(_listener.Pending());
+    }
+
+    [Fact]
+    public async Task Manual_dial_explains_when_a_v3_listener_closes_after_hello()
+    {
+        Assert.Equal(4, ClipEdition.Proto);
+        var dialing = Invite("482913");
+        using (var old = await _listener.AcceptTcpClientAsync(Token))
+        {
+            var hello = await ClipProtocol.ReadFrameAsync(old.GetStream(), Token, ClipProtocol.MaxHandshakeFrame);
+            Assert.Equal(4, ClipProtocol.FromJson<ClipHello>(hello!)!.Proto);
+        }
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => dialing);
+        Assert.Equal(Localizer.T("clip.err.protoMismatch"), error.Message);
     }
 
     [Fact]
@@ -242,13 +257,13 @@ public sealed class ClipPairingTests : IDisposable
                 await toJoiner.ConnectAsync(IPAddress.Loopback, Port, Token);
                 var a = fromInitiator.GetStream();
                 var b = toJoiner.GetStream();
-                // hello, then round 1 / round 2 / verdict, each followed by the joiner's reply except hello and verdict
+                // The joiner responds to hello and both rounds before the final verdict.
                 for (var step = 0; step < 4; step++)
                 {
                     var frame = (await ClipProtocol.ReadFrameAsync(a, Token))!;
                     seen.Add(frame);
                     await ClipProtocol.WriteFrameAsync(b, frame, Token);
-                    if (step is 1 or 2)
+                    if (step < 3)
                         await ClipProtocol.WriteFrameAsync(a, (await ClipProtocol.ReadFrameAsync(b, Token))!, Token);
                 }
             });

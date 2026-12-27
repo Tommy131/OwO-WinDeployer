@@ -3,19 +3,17 @@ using System.Text.Json.Serialization;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
-/// <summary>Edition gate. The open-source build caps the share at <see cref="MaxPeers"/> devices
-/// (this device + N−1 remotes); a future paid build raises it and routes through a relay server.
-/// The wire <see cref="Proto"/> guards against pairing across incompatible versions.</summary>
+/// <summary>Clipboard device limit and protocol compatibility.</summary>
 public static class ClipEdition
 {
-    /// <summary>Total devices allowed in one clipboard share, including this machine. OSS = 2.</summary>
+    /// <summary>Total devices allowed in one clipboard share, including this machine.</summary>
     public const int MaxPeers = 2;
 
     /// <summary>Max simultaneous remote links = devices − this one.</summary>
-    public static int MaxLinks => Math.Max(1, MaxPeers - 1);
+    public const int MaxLinks = MaxPeers - 1;
 
     /// <summary>Wire protocol version; bumped on any breaking change to the handshake / message shapes.</summary>
-    public const int Proto = 2;
+    public const int Proto = 4;
 
     /// <summary>Magic marker so we never mistake an unrelated TCP/UDP packet for a clip peer.</summary>
     public const string Magic = "OWOCLIP1";
@@ -46,6 +44,10 @@ public sealed class ClipEntry
 
     /// <summary>Unix-ms creation time; rendered locally in the viewer.</summary>
     public long CreatedAtUnix { get; set; }
+
+    /// <summary>Logical board order, independent of the displayed creation time.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long OrderStamp { get; set; }
 
     [JsonIgnore] public DateTime CreatedAt => DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtUnix).LocalDateTime;
 

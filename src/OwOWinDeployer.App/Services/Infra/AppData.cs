@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using OwOWinDeployer.Core.Backup;
 
@@ -9,11 +10,23 @@ namespace OwOWinDeployer.App.Services.Infra;
 public static partial class AppData
 {
     public const string Settings = "app:settings", Pets = "app:pets", Connections = "app:connections";
+    internal const string ClipSettingsFile = "clipsync.json";
     public static readonly string[] Groups = { Settings, Pets, Connections };
 
     private static readonly string[] SettingsFiles = { "settings.json", "launcher.json", "backup.json" };
     private static readonly string[] ConnectionFiles =
-        { "ftp.json", "ftp-clients.json", "ftp-client-groups.json", "gnome-remote-desktop.json", "clipsync.json", "cloudflare.json", "quota.json" };
+        { "ftp.json", "ftp-clients.json", "ftp-client-groups.json", "gnome-remote-desktop.json", ClipSettingsFile, "cloudflare.json", "quota.json" };
+
+    internal static bool IsClipSettings(string path)
+        => Path.GetFileName(path).Equals(ClipSettingsFile, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsClipIdentity(string name)
+        => name.Equals("InstanceId", StringComparison.OrdinalIgnoreCase) || name.Equals("DeviceName", StringComparison.OrdinalIgnoreCase);
+
+    internal static void StripClipIdentity(JsonObject settings)
+    {
+        foreach (var name in settings.Select(p => p.Key).Where(IsClipIdentity).ToArray()) settings.Remove(name);
+    }
 
     [GeneratedRegex(@"^pets\\(replaced\\)?[^\\]+\.pet\.json$", RegexOptions.IgnoreCase)]
     private static partial Regex PetFile();
@@ -67,7 +80,16 @@ public static partial class AppData
             {
                 Source = group,
                 Name = group,
-                Transform = (_, bytes, include) => AppDataSecrets.Export(bytes, byName, include, unprotect),
+                Transform = (path, bytes, include) =>
+                {
+                    if (group == Connections && IsClipSettings(path))
+                    {
+                        if (AppDataSecrets.Parse(bytes) is not JsonObject clip) return null;
+                        StripClipIdentity(clip);
+                        bytes = AppDataSecrets.Bytes(clip);
+                    }
+                    return AppDataSecrets.Export(bytes, byName, include, unprotect);
+                },
             };
             foreach (var relative in Files(root, group))
             {

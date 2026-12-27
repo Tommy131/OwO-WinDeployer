@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace OwOWinDeployer.App.Services.Clip;
 
 // ── handshake messages (plaintext JSON frames, exchanged before the session key exists) ──────────────
-// Initiator → joiner: ClipHello once. Then, per PIN attempt:
+// Initiator → joiner: ClipHello once. Joiner → initiator: accepted protocol number. Then, per PIN attempt:
 //   initiator ClipRound1 → joiner ClipReplyB → initiator ClipRound2 → joiner ClipConfirmB → initiator ClipAuthA.
 // The numbers are J-PAKE values (see ClipPake); System.Text.Json writes byte[] as base64.
 
@@ -59,18 +59,41 @@ public sealed class ClipAuthA
 
 // ── session messages (carried inside AES-GCM frames after pairing) ───────────────────────────────────
 
-public enum ClipWireKind { Board, Entry, Delete }
+public enum ClipWireKind { Unknown, Entry, Delete, HistoryEntry, DeleteBatch }
 
 /// <summary>One application message over an established (encrypted) link.</summary>
 public sealed class ClipWire
 {
     public ClipWireKind Kind { get; set; }
-    /// <summary>Entry payload for <see cref="ClipWireKind.Entry"/>.</summary>
+    /// <summary>One live or catch-up entry.</summary>
     public ClipEntry? Entry { get; set; }
-    /// <summary>Whole board for <see cref="ClipWireKind.Board"/> (sent right after pairing).</summary>
-    public List<ClipEntry>? Entries { get; set; }
     /// <summary>Target id for <see cref="ClipWireKind.Delete"/>.</summary>
     public string? EntryId { get; set; }
+    [JsonConverter(typeof(ClipDeletedIdsConverter))]
+    public string[]? DeletedIds { get; set; }
+}
+
+internal sealed class ClipDeletedIdsConverter : JsonConverter<string[]>
+{
+    public ClipDeletedIdsConverter() { }
+
+    public override string[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw new JsonException();
+        var ids = new List<string>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (ids.Count >= ClipBoardSync.DeleteBatchSize || reader.TokenType != JsonTokenType.String
+                || reader.ValueSpan.Length > 128 * 6 || reader.GetString() is not { Length: > 0 and <= 128 } id)
+                throw new JsonException();
+            ids.Add(id);
+        }
+        if (reader.TokenType != JsonTokenType.EndArray) throw new JsonException();
+        return ids.ToArray();
+    }
+
+    public override void Write(Utf8JsonWriter writer, string[] value, JsonSerializerOptions options)
+        => JsonSerializer.Serialize(writer, value, options);
 }
 
 /// <summary>Length-prefixed framing + JSON (de)serialization over a stream. Each frame is a 4-byte
