@@ -16,7 +16,7 @@ internal static class PetBundleStorage
     internal static string DailyFolder => "pet-backups";
     internal static string DailyFile => $"pet-care-{DateTime.Now:yyyy-MM-dd}.json";
 
-    internal static Dictionary<string, byte[]?> Capture(string careFile, out IReadOnlyList<string> skippedDesigns)
+    internal static Dictionary<string, byte[]?> Capture(string careFile, out IReadOnlyList<string> skippedDesigns, bool skipUnreadableDesigns = false)
     {
         var root = Root(careFile);
         var files = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase);
@@ -39,7 +39,8 @@ internal static class PetBundleStorage
                 }
             }
             catch (Exception e) when (design && (e is PetBundleException { Reason: PetBundleProblem.Invalid or PetBundleProblem.TooLarge }
-                or PetDesignException or DecoderFallbackException))
+                or PetDesignException or DecoderFallbackException
+                || skipUnreadableDesigns && e is PetBundleException { Reason: PetBundleProblem.ReadFailed }))
             {
                 skipped.Add(name);
                 continue;

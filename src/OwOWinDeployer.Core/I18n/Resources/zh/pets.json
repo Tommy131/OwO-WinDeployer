@@ -1,4 +1,5 @@
 {
+  "pets.follow.activeDesignUnavailable": "当前宠物的外观无法读取，它会留在本机。请修复外观或换一只宠物。",
   "pets.follow.damaged": "宠物连接文件已损坏。",
   "pets.follow.partial": "有一个自制外观没能复制，其余存档已共享。",
   "pets.follow.useLocal": "使用本机的宠物",
