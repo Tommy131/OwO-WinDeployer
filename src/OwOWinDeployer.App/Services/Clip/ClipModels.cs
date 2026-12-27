@@ -15,6 +15,7 @@ public sealed class ClipEntry
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Guid ShareGrant { get; set; }
+    public string? SharePeer { get; set; }
 
     /// <summary>Text payload (Kind == Text). Rich text is captured as its plain-text projection.</summary>
     public string? Text { get; set; }

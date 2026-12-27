@@ -292,6 +292,97 @@ public sealed class ClipBoardSyncTests : IDisposable
         Assert.Equal(board.Snapshot().Select(e => e.Id), Open(A, persist: true).Snapshot().Select(e => e.Id));
     }
 
+    [Fact]
+    public void LockedHistoryIsMergedBeforeTheNextSuccessfulSave()
+    {
+        ClipConfigStore.SaveHistory(A, [Entry("on-disk", 1)]);
+        var file = Path.Combine(A, "clipsync-history.json");
+        var original = File.ReadAllBytes(file);
+        ClipBoardSync board;
+        using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            board = Open(A, persist: true);
+            Assert.True(board.AddLocal(Entry("while-locked", 2)));
+        }
+        Assert.Equal(original, File.ReadAllBytes(file));
+        Assert.True(board.AddLocal(Entry("after-unlock", 3)));
+        Assert.Equal(new[] { "after-unlock", "while-locked", "on-disk" },
+            Open(A, persist: true).Snapshot().Select(e => e.Id));
+    }
+
+    [Fact]
+    public void CorruptHistoryIsBackedUpAndReadableRecordsAfterABadRecordSurvive()
+    {
+        Directory.CreateDirectory(A);
+        var file = Path.Combine(A, "clipsync-history.json");
+        var first = JsonSerializer.Serialize(Entry("first", 1));
+        var last = JsonSerializer.Serialize(Entry("last", 2));
+        var original = $"[{first},{{\"Text\":42}},{last}]";
+        File.WriteAllText(file, original);
+        var board = Open(A, persist: true);
+        Assert.True(board.HistoryRecovered);
+        Assert.Equal(original, File.ReadAllText(Assert.Single(Directory.GetFiles(A, "*.broken-*"))));
+        Assert.True(board.AddLocal(Entry("new", 3)));
+        Assert.Equal(new[] { "new", "last", "first" }, Open(A, persist: true).Snapshot().Select(e => e.Id));
+    }
+
+    [Fact]
+    public void TruncatedHistoryKeepsReadablePrefixAndTheOriginalBytes()
+    {
+        Directory.CreateDirectory(A);
+        var file = Path.Combine(A, "clipsync-history.json");
+        var original = "[" + JsonSerializer.Serialize(Entry("complete", 1)) + ",{";
+        File.WriteAllText(file, original);
+        var board = Open(A, persist: true);
+        Assert.True(board.HistoryRecovered);
+        Assert.Equal("complete", Assert.Single(board.Snapshot()).Id);
+        Assert.Equal(original, File.ReadAllText(Assert.Single(Directory.GetFiles(A, "*.broken-*"))));
+    }
+
+    [Fact]
+    public void OversizeTextReportsRejectionForLocalAndReceivedEntries()
+    {
+        var board = Open(A);
+        var reports = 0;
+        board.OversizeText += () => reports++;
+        var entry = Entry("large", 1);
+        entry.Text = new string('x', ClipBoardSync.MaxTextLength + 1);
+        Assert.False(board.AddLocal(entry));
+        Assert.False(board.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = entry }).Changed);
+        Assert.Equal(2, reports);
+        Assert.Empty(board.Snapshot());
+    }
+
+    [Fact]
+    public void OldEntriesAndDeletesStayWithTheirOriginalPeerAcrossGrants()
+    {
+        var originalPeer = new string('A', 64);
+        var otherPeer = new string('B', 64);
+        var firstGrant = Guid.NewGuid();
+        var laterGrant = Guid.NewGuid();
+        var a = Open(A, persist: true);
+        var b = Open(B, persist: true);
+        var item = Entry("secret", 1);
+        item.ShareGrant = firstGrant;
+        item.SharePeer = originalPeer;
+        Assert.True(a.AddLocal(item));
+        var copy = Entry("secret", 1);
+        copy.ShareGrant = firstGrant;
+        Assert.True(b.Receive(new ClipWire { Kind = ClipWireKind.Entry, Entry = copy }, firstGrant, originalPeer).Changed);
+
+        var delete = new ClipWire { Kind = ClipWireKind.Delete, EntryId = "secret" };
+        Assert.False(a.Receive(delete, laterGrant, otherPeer).Changed);
+        Assert.Single(a.Snapshot());
+        Assert.True(a.Delete("secret"));
+        a = Open(A, persist: true);
+        Assert.Empty(a.CatchUp(laterGrant, new string('C', 64)).Skip(1));
+        Assert.DoesNotContain(a.CatchUp(laterGrant, otherPeer), wire => wire.DeletedIds?.Contains("secret") == true);
+        var pending = Assert.Single(a.CatchUp(laterGrant, originalPeer).Skip(1));
+        Assert.Equal(new[] { "secret" }, pending.DeletedIds);
+        Assert.True(b.Receive(pending, laterGrant, originalPeer).Changed);
+        Assert.Empty(Open(B, persist: true).Snapshot());
+    }
+
     private sealed class TestClock(TimeSpan offset = default) : TimeProvider
     {
         private readonly DateTimeOffset _now = DateTimeOffset.UtcNow + offset;

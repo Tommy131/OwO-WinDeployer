@@ -20,6 +20,8 @@ public sealed class ListenTogether : IDisposable
 {
     private const string Feature = "music";
     private const double ProbeEvery = 0.5, ReplyEvery = 0.25, PacketsPerSecond = 16, Burst = 12;
+    internal const double ListeningLifetime = 10;
+    private const double RenewListeningEvery = 3;
     private static DeviceHub? _hub;
     private static ListenTogether? _shared;
 
@@ -28,6 +30,7 @@ public sealed class ListenTogether : IDisposable
     private readonly Func<double> _now;
     private readonly Func<double, Groove?> _hear;
     private readonly Action<bool> _listen;
+    private readonly Func<bool> _wantsMusic;
     private Session? _session;
     private Task<bool>? _sending;
     private bool _disposed;
@@ -36,11 +39,13 @@ public sealed class ListenTogether : IDisposable
     {
         public readonly string Peer;
         public readonly ClockOffset Clock = new();
-        public readonly GrooveSender Sender = new();
-        public readonly GrooveFollower Follower;
+        public GrooveSender Sender = new();
+        public GrooveFollower Follower;
         public double Tokens = Burst, RefilledAt, ProbeAfter, ReplyAfter;
         public double HeardAt = double.NegativeInfinity;
         public double? Ping;
+        public bool LocalListening, AnnouncedListening;
+        public double RenewAt, ListeningUntil = double.NegativeInfinity, InterestSentAt = double.NegativeInfinity;
 
         public Session(string peer, double now)
         {
@@ -49,7 +54,7 @@ public sealed class ListenTogether : IDisposable
         }
     }
 
-    /// <summary>Call on the UI thread, before starting the hub. The channel determines when the ear is needed.</summary>
+    /// <summary>Call on the UI thread, before starting the hub.</summary>
     public static void Attach(DeviceHub hub)
     {
         var app = Application.Current;
@@ -59,7 +64,7 @@ public sealed class ListenTogether : IDisposable
 
         var link = new HubLink(hub, app.Dispatcher);
         var together = new ListenTogether(link, () => MusicSense.Clock, now => MusicEar.Shared.ForSharing(now),
-            on => MusicEar.Shared.Share(on));
+            on => MusicEar.Shared.Share(on, TimeSpan.FromSeconds(ListeningLifetime)), () => MusicEar.Shared.IsOn);
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromMilliseconds(50) };
         timer.Tick += (_, _) => together.Poll();
         link.Opened += _ => timer.Start();
@@ -79,9 +84,9 @@ public sealed class ListenTogether : IDisposable
     internal static MusicPlayback Hear(double now, Groove? local, PlayerSignal? player, bool sounds) =>
         _shared?.Playback(now, local, player, sounds) ?? new(local, player, sounds);
 
-    internal ListenTogether(IMusicLink link, Func<double> now, Func<double, Groove?> hear, Action<bool> listen)
+    internal ListenTogether(IMusicLink link, Func<double> now, Func<double, Groove?> hear, Action<bool> listen, Func<bool> wantsMusic)
     {
-        (_link, _now, _hear, _listen) = (link, now, hear, listen);
+        (_link, _now, _hear, _listen, _wantsMusic) = (link, now, hear, listen, wantsMusic);
         link.Opened += Open;
         link.Closed += Close;
         link.Received += Receive;
@@ -92,8 +97,8 @@ public sealed class ListenTogether : IDisposable
         lock (_gate)
         {
             if (_disposed || _session?.Peer == peer) return;
+            if (_session != null) _listen(false);
             _session = new Session(peer, _now());
-            _listen(true);
         }
     }
 
@@ -111,7 +116,7 @@ public sealed class ListenTogether : IDisposable
     {
         lock (_gate)
         {
-            if (local == null && _session?.Follower.At(now) is { } remote)
+            if (_wantsMusic() && local == null && _session?.Follower.At(now) is { } remote)
                 return new(remote, null, true, Remote: true, FollowBeat: true);
             return new(local, player, sounds, FollowBeat: _session != null);
         }
@@ -121,10 +126,29 @@ public sealed class ListenTogether : IDisposable
     {
         lock (_gate)
         {
-            if (_session is not { } session || Busy) return;
+            if (_session is not { } session) return;
             var now = _now();
-            if (session.Sender.Update(now, _hear(now)) is { } outbound) Send(session, outbound);
-            else Probe(session, now);
+            if (session.ListeningUntil != double.NegativeInfinity && now >= session.ListeningUntil)
+                StopSharing(session);
+
+            var listening = _wantsMusic();
+            if (!listening && session.LocalListening)
+            {
+                session.Follower = new(session.Clock);
+                session.HeardAt = double.NegativeInfinity;
+            }
+            session.LocalListening = listening;
+            if (Busy) return;
+            if (listening != session.AnnouncedListening || listening && now >= session.RenewAt)
+            {
+                session.AnnouncedListening = listening;
+                session.RenewAt = now + RenewListeningEvery;
+                Send(session, BeatMessage.Interest(now, listening));
+                return;
+            }
+            if (now < session.ListeningUntil && session.Sender.Update(now, _hear(now)) is { } outbound)
+                Send(session, outbound);
+            else if (listening) Probe(session, now);
         }
     }
 
@@ -143,7 +167,16 @@ public sealed class ListenTogether : IDisposable
 
             switch (message.Kind)
             {
-                case BeatMessageKind.Ping when !Busy && arrived >= session.ReplyAfter:
+                case BeatMessageKind.Listening or BeatMessageKind.NotListening when message.SentAt > session.InterestSentAt:
+                    session.InterestSentAt = message.SentAt;
+                    if (message.Kind == BeatMessageKind.Listening)
+                    {
+                        session.ListeningUntil = arrived + ListeningLifetime;
+                        _listen(true);
+                    }
+                    else StopSharing(session);
+                    break;
+                case BeatMessageKind.Ping when arrived < session.ListeningUntil && !Busy && arrived >= session.ReplyAfter:
                     session.ReplyAfter = arrived + ReplyEvery;
                     Send(session, BeatMessage.Pong(message.SentAt, arrived, _now()));
                     break;
@@ -151,7 +184,7 @@ public sealed class ListenTogether : IDisposable
                     if (session.Clock.AddSample(message.PingSentAt, message.PingReceivedAt, message.SentAt, arrived))
                         session.Ping = null;
                     break;
-                case BeatMessageKind.Beat or BeatMessageKind.Stop:
+                case BeatMessageKind.Beat or BeatMessageKind.Stop when _wantsMusic():
                     session.Clock.Expire(arrived);
                     if (session.Follower.Receive(message, arrived))
                     {
@@ -161,6 +194,13 @@ public sealed class ListenTogether : IDisposable
                     break;
             }
         }
+    }
+
+    private void StopSharing(Session session)
+    {
+        session.ListeningUntil = double.NegativeInfinity;
+        session.Sender = new();
+        _listen(false);
     }
 
     private void Probe(Session session, double now)

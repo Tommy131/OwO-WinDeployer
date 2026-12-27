@@ -30,6 +30,7 @@ public sealed class ClipSyncViewModel : LocalizedObject
             OnPropertyChanged(nameof(SharingStatus));
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         });
+        if (_manager.HistoryRecovered) _log.Enqueue(Localizer.T("devices.clipHistoryRecovered"));
         _manager.Log += line => OnUi(() =>
         {
             _log.Enqueue(line);

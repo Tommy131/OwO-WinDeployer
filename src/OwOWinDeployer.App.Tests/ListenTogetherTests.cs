@@ -67,9 +67,9 @@ public class ListenTogetherTests
         rig.Advance(1);
         Assert.Contains(rig.Sent, x => x.Message.Kind == BeatMessageKind.Stop);
         Assert.Null(rig.PetPlayback().Groove);
-        var packets = rig.Sent.Count;
+        var packets = rig.Sent.Count(x => x.From == 0);
         rig.Advance(120);
-        Assert.Equal(packets, rig.Sent.Count);
+        Assert.Equal(packets, rig.Sent.Count(x => x.From == 0));
         rig.Allow(false, true);
         Assert.False(rig.SenderListening);
         var samples = rig.SourceReads;
@@ -144,13 +144,55 @@ public class ListenTogetherTests
         rig.A.BlockedWrite = new();
         rig.AllowBoth();
         rig.Advance(15);
-        Assert.Single(rig.Sent);
+        Assert.Single(rig.Sent, x => x.From == 0);
         rig.A.BlockedWrite.SetResult(false);
         rig.A.BlockedWrite = null;
         rig.Advance(1);
         Assert.True(rig.PetPlayback().Remote);
         Assert.All(rig.Sent.Where(x => x.From == 0 && x.Message.Kind == BeatMessageKind.Beat),
             x => Assert.Equal((x.At - Rig.Start) * Rig.Bpm / 60, x.Message.Groove.Beats, 6));
+    }
+
+    [Fact]
+    public void OpenChannelWaitsForListeningAndStopsOnWithdrawalOrLostRenewals()
+    {
+        using var rig = new Rig { Playing = true, WantsMusic = false };
+        rig.AllowBoth();
+        rig.Advance(12);
+        Assert.False(rig.SenderListening);
+        Assert.Equal(0, rig.SourceReads);
+        Assert.Empty(rig.Sent);
+
+        rig.WantsMusic = true;
+        rig.Advance(1);
+        Assert.True(rig.SenderListening);
+        Assert.True(rig.PetPlayback().Remote);
+        rig.WantsMusic = false;
+        rig.Advance(0.25);
+        Assert.Contains(rig.Sent, x => x.Message.Kind == BeatMessageKind.NotListening);
+        Assert.False(rig.SenderListening);
+        Assert.False(rig.PetPlayback().Remote);
+
+        rig.WantsMusic = true;
+        rig.Advance(20);
+        Assert.True(rig.SenderListening);
+        rig.BlockPet = true;
+        rig.Advance(11);
+        Assert.False(rig.SenderListening);
+        var reads = rig.SourceReads;
+        rig.Advance(1);
+        Assert.Equal(reads, rig.SourceReads);
+    }
+
+    [Fact]
+    public void EarExpiresSharingWithoutDispatcherPolling()
+    {
+        var time = new ManualTimers();
+        var ear = new MusicEar(time);
+        ear.Share(true, TimeSpan.FromSeconds(10));
+        time.Now = 11 * time.TimestampFrequency;
+        time.Fire();
+        Assert.True(time.Timer.Disposed);
     }
 
     [Fact]
@@ -189,6 +231,8 @@ public class ListenTogetherTests
     {
         private TimerCallback? _callback;
         public int Created;
+        public long Now;
+        public override long GetTimestamp() => Now;
         public ManualTimer Timer = new();
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
@@ -219,7 +263,8 @@ public class ListenTogetherTests
         private bool _open;
         public double NowA { get; private set; } = Start;
         public double NowB => NowA + Offset;
-        public bool Playing, BlockSender;
+        public bool Playing, BlockSender, BlockPet;
+        public bool WantsMusic = true;
         public bool SenderListening { get; private set; }
         public int SourceReads { get; private set; }
         public Func<int, BeatMessage, double> Delay { get; init; } = (_, _) => 0;
@@ -231,8 +276,8 @@ public class ListenTogetherTests
         {
             A = new TestLink(bytes => Send(0, bytes));
             B = new TestLink(bytes => Send(1, bytes));
-            Sender = new ListenTogether(A, () => NowA, _ => { SourceReads++; return Playing ? LocalGroove : null; }, on => SenderListening = on);
-            Pet = new ListenTogether(B, () => NowB, _ => null, _ => { });
+            Sender = new ListenTogether(A, () => NowA, _ => { SourceReads++; return Playing ? LocalGroove : null; }, on => SenderListening = on, () => false);
+            Pet = new ListenTogether(B, () => NowB, _ => null, _ => { }, () => WantsMusic);
         }
 
         public Groove LocalGroove => new((NowA - Start) * Bpm / 60, Bpm, 0.6, MusicMood.Happy);
@@ -259,7 +304,7 @@ public class ListenTogetherTests
             Sent.Add((from, NowA, message));
             var endpoint = from == 0 ? A : B;
             if (endpoint.BlockedWrite is { } blocked) return blocked.Task;
-            if (!(from == 0 && BlockSender))
+            if (!(from == 0 ? BlockSender : BlockPet))
             {
                 var to = 1 - from;
                 var due = Math.Max(_lastArrival[to], NowA + Delay(from, message));

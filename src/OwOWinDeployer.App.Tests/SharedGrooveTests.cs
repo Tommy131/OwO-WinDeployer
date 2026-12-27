@@ -6,6 +6,19 @@ namespace OwOWinDeployer.App.Tests;
 
 public class SharedGrooveTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InterestMessagesRequireExactLengthAndValidTime(bool listening)
+    {
+        var message = BeatMessage.Interest(3, listening);
+        var bytes = message.Encode();
+        Assert.Equal(message, BeatMessage.Parse(bytes));
+        Assert.Null(BeatMessage.Parse(bytes[..^1]));
+        Assert.Null(BeatMessage.Parse([.. bytes, 0]));
+        Assert.Null(BeatMessage.Parse(BeatMessage.Interest(double.NaN, listening).Encode()));
+    }
+
     [Fact]
     public void BeatMessage_CarriesOnlyTimingAndDanceInputs()
     {

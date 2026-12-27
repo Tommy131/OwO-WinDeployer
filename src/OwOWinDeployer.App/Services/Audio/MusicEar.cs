@@ -21,6 +21,8 @@ public sealed class MusicEar
     private volatile bool _petListening, _wanted;
     private bool _sharing, _working, _capturing, _watchingPlayer;
     private int _petSession;
+    private long _sharedAt;
+    private TimeSpan? _shareFor;
 
     /// <summary>One for the whole app, so that everybody hears the same.</summary>
     public static MusicEar Shared { get; } = new(TimeProvider.System);
@@ -47,7 +49,11 @@ public sealed class MusicEar
         return Taught is { } mood ? music with { Mood = mood, IsTaught = true } : music;
     }
 
-    internal Groove? ForSharing(double now) => _wanted ? _sense.At(now) : null;
+    internal Groove? ForSharing(double now)
+    {
+        lock (_gate)
+            return _sharing && !SharingExpired() ? _sense.At(now) : null;
+    }
 
     /// <summary>The song that plays, while somebody wants to know; null when its name cannot be read.</summary>
     public string? Song => _song;
@@ -107,9 +113,11 @@ public sealed class MusicEar
         set => Demand(pet: value);
     }
 
-    internal void Share(bool on) => Demand(sharing: on);
+    internal void Share(bool on, TimeSpan? lease = null) => Demand(sharing: on, lease: lease);
 
-    private void Demand(bool? pet = null, bool? sharing = null)
+    private bool SharingExpired() => _shareFor is { } duration && _timers.GetElapsedTime(_sharedAt) >= duration;
+
+    private void Demand(bool? pet = null, bool? sharing = null, TimeSpan? lease = null)
     {
         lock (_gate)
         {
@@ -119,7 +127,12 @@ public sealed class MusicEar
                 _petListening = local;
                 if (!local) (_song, _onlyNow) = (null, null);
             }
-            if (sharing is { } remote) _sharing = remote;
+            if (sharing is { } remote)
+            {
+                _sharing = remote;
+                _shareFor = lease;
+                _sharedAt = _timers.GetTimestamp();
+            }
             var wanted = _petListening || _sharing;
             if (wanted == _wanted) return;
             _wanted = wanted;
@@ -134,6 +147,11 @@ public sealed class MusicEar
         lock (_gate)
         {
             if (_working || _timer == null) return;
+            if (_sharing && SharingExpired())
+            {
+                _sharing = false;
+                _wanted = _petListening;
+            }
             _working = true;
             (wanted, pet) = (_wanted, _petListening);
         }
