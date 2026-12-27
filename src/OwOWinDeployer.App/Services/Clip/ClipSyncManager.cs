@@ -11,7 +11,7 @@ namespace OwOWinDeployer.App.Services.Clip;
 /// are guarded by <see cref="_gate"/>. Change events may fire on any thread — the VM marshals them.</summary>
 public sealed class ClipSyncManager : IDisposable
 {
-    private readonly PeerDiscovery _discovery = new();
+    private readonly PeerDiscovery _discovery;
     private readonly ClipboardMonitor _monitor = new();
     private readonly List<ClipLink> _links = new();
     private readonly string _root;
@@ -28,6 +28,9 @@ public sealed class ClipSyncManager : IDisposable
     public string SelfName => _config.DeviceName;
     public int MaxLinks => ClipEdition.MaxLinks;
     public int MaxPeers => ClipEdition.MaxPeers;
+    public bool HistoryCleanupFailed { get; private set; }
+    internal Action? BeforeAdmission { get; set; }
+    internal Action<bool>? BeforeLinkAdded { get; set; }
 
     public IReadOnlyList<ClipPeer> Peers => _discovery.Peers;
     public IReadOnlyList<ClipLink> Links { get { lock (_gate) return _links.ToList(); } }
@@ -46,12 +49,14 @@ public sealed class ClipSyncManager : IDisposable
 
     public ClipSyncManager() : this(AppPaths.DataRoot) { }
 
-    internal ClipSyncManager(string root)
+    internal ClipSyncManager(string root, PeerDiscovery? discovery = null)
     {
         _root = root;
+        _discovery = discovery ?? new();
         _config = ClipConfigStore.Load(root);
         _board = new ClipBoardSync(root);
-        _board.Load(_config);
+        HistoryCleanupFailed = !_board.Load(_config);
+        _discovery.SetIdentity(_config.InstanceId);
         _discovery.PeersChanged += () => PeersChanged?.Invoke();
         _discovery.Log += m => Log?.Invoke(m);
         _discovery.RenewIdentity = RenewIdentity;
@@ -65,6 +70,8 @@ public sealed class ClipSyncManager : IDisposable
     public void Start()
     {
         if (Running) return;
+        lock (_gate) HistoryCleanupFailed = !_board.RetryHistoryCleanup();
+        ReportHistoryCleanup();
         if (string.IsNullOrWhiteSpace(_config.InstanceId))
         {
             _config = ClipConfigStore.RenewIdentity(_root, _config) ?? _config;
@@ -164,10 +171,12 @@ public sealed class ClipSyncManager : IDisposable
     internal void AdoptLink(ClipLink link, CancellationToken ct)
     {
         IEnumerable<ClipWire> history;
+        BeforeAdmission?.Invoke();
         lock (_gate)
         {
             try { CheckAdmission(link.PeerId, ct); }
             catch { link.Dispose(); throw; }
+            BeforeLinkAdded?.Invoke(Monitor.IsEntered(_gate));
             history = _board.CatchUp();
             link.MessageReceived += OnLinkMessage;
             link.Closed += OnLinkClosed;
@@ -257,7 +266,8 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Clear this device's board view only (does not delete on peers).</summary>
     public void ClearLocal()
     {
-        lock (_gate) _board.ClearLocal();
+        lock (_gate) HistoryCleanupFailed = !_board.ClearLocal();
+        ReportHistoryCleanup();
         BoardChanged?.Invoke();
     }
 
@@ -336,7 +346,10 @@ public sealed class ClipSyncManager : IDisposable
     /// <summary>Apply edited settings live where possible (name, auto-apply, persistence, image cap) and
     /// persist them. Port / discovery-port changes take effect on the next start (returns true if a restart
     /// is needed to fully apply).</summary>
-    public bool UpdateConfig(ClipSyncConfig edited)
+    public bool UpdateConfig(ClipSyncConfig edited) => UpdateConfig(edited, out _);
+
+    /// <summary>Reports whether old clipboard history could be removed when persistence is off.</summary>
+    public bool UpdateConfig(ClipSyncConfig edited, out bool historyRemoved)
     {
         var restartNeeded = Running && (edited.Port != _config.Port || edited.DiscoveryPort != _config.DiscoveryPort);
         lock (_gate)
@@ -345,9 +358,11 @@ public sealed class ClipSyncManager : IDisposable
             edited.DiscoveryInterface = _config.DiscoveryInterface;
             _config = edited;
             ClipConfigStore.Save(_root, _config);
-            _board.UpdateConfig(_config);
+            historyRemoved = _board.UpdateConfig(_config);
+            HistoryCleanupFailed = !historyRemoved;
         }
 
+        ReportHistoryCleanup();
         _monitor.MaxImageBytes = _config.MaxImageBytes;
         _discovery.UpdateName(_config.DeviceName);
         BoardChanged?.Invoke();
@@ -358,11 +373,16 @@ public sealed class ClipSyncManager : IDisposable
     {
         lock (_gate)
         {
-            if (_cts is not { IsCancellationRequested: false } || _config.InstanceId != previousId) return null;
+            if (_cts is { IsCancellationRequested: true } || _config.InstanceId != previousId) return null;
             if (ClipConfigStore.RenewIdentity(_root, _config) is not { } renewed) return null;
             _config = renewed;
             return renewed.InstanceId;
         }
+    }
+
+    private void ReportHistoryCleanup()
+    {
+        if (HistoryCleanupFailed) Log?.Invoke(Localizer.T("clip.log.historyCleanupFailed"));
     }
 
     public void Dispose() => Stop();

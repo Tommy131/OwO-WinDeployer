@@ -8,7 +8,8 @@ namespace OwOWinDeployer.App.Services.Clip;
 /// Removed IDs are saved separately so reconnects respect deletions even without persisted history.</summary>
 public static class ClipConfigStore
 {
-    private const string HistoryFile = "clipsync-history.json", RemovedFile = "clipsync-removed.json";
+    private const string HistoryFile = "clipsync-history.json", RemovedFile = "clipsync-removed.json",
+        BoardStateFile = "clipsync-board-state.json";
 
     private static readonly JsonSerializerOptions Opt = new()
     {
@@ -41,13 +42,37 @@ public static class ClipConfigStore
     internal static IEnumerable<string> LoadRemovedIds(string root)
         => DataFile.Read<List<string>>(Path.Combine(root, RemovedFile), Opt) ?? new();
 
-    internal static void SaveRemovedIds(string root, IEnumerable<string> ids)
-        => DataFile.Write(Path.Combine(root, RemovedFile), ids, Opt);
+    internal static ClipBoardState LoadBoardState(string root)
+        => DataFile.Read<ClipBoardState>(Path.Combine(root, BoardStateFile), Opt) ?? new();
+
+    internal static void SaveBoardState(string root, ClipBoardState state)
+        => DataFile.Write(Path.Combine(root, BoardStateFile), state, Opt);
 
     /// <summary>Remove any persisted history (called when the user turns persistence off or clears the board).</summary>
-    internal static void ClearHistory(string root)
+    internal static bool ClearHistory(string root)
     {
-        try { File.Delete(Path.Combine(root, HistoryFile)); }
-        catch { /* best effort */ }
+        try
+        {
+            var ok = true;
+            foreach (var file in Directory.GetFiles(root, HistoryFile + "*"))
+            {
+                var name = Path.GetFileName(file);
+                if (!name.Equals(HistoryFile, StringComparison.OrdinalIgnoreCase)
+                    && !name.Equals(HistoryFile + ".tmp", StringComparison.OrdinalIgnoreCase)
+                    && !name.StartsWith(HistoryFile + ".broken-", StringComparison.OrdinalIgnoreCase)) continue;
+                try { File.Delete(file); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ok = false; }
+            }
+            return ok;
+        }
+        catch (DirectoryNotFoundException) { return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
+}
+
+internal sealed class ClipBoardState
+{
+    public long Clock { get; set; }
+    public long ClearedThrough { get; set; }
+    public string[] DeletedIds { get; set; } = [];
 }

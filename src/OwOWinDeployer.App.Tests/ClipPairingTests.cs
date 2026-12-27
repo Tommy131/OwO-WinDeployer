@@ -156,7 +156,7 @@ public sealed class ClipPairingTests : IDisposable
         var accepting = Accept((_, _) => { prompted = true; return Task.FromResult<string?>(null); });
         using var old = new TcpClient();
         await old.ConnectAsync(IPAddress.Loopback, Port, Token);
-        var hello = """{"Magic":"OWOCLIP1","Proto":2,"Id":"a","Name":"Old"}"""u8.ToArray();
+        var hello = """{"Magic":"OWOCLIP1","Proto":3,"Id":"a","Name":"Old"}"""u8.ToArray();
         await ClipProtocol.WriteFrameAsync(old.GetStream(), hello, Token);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => accepting);
@@ -168,21 +168,21 @@ public sealed class ClipPairingTests : IDisposable
     public async Task Inviter_does_not_dial_a_peer_that_announces_an_older_protocol()
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => ClipLink.ConnectAsync(Peer(proto: 2), "482913", "initiator-id", "Initiator", Token));
+            () => ClipLink.ConnectAsync(Peer(proto: 3), "482913", "initiator-id", "Initiator", Token));
 
         Assert.Equal(Localizer.T("clip.err.protoMismatch"), error.Message);
         Assert.False(_listener.Pending());
     }
 
     [Fact]
-    public async Task Manual_dial_explains_when_a_v2_listener_closes_after_hello()
+    public async Task Manual_dial_explains_when_a_v3_listener_closes_after_hello()
     {
-        Assert.Equal(3, ClipEdition.Proto);
+        Assert.Equal(4, ClipEdition.Proto);
         var dialing = Invite("482913");
         using (var old = await _listener.AcceptTcpClientAsync(Token))
         {
             var hello = await ClipProtocol.ReadFrameAsync(old.GetStream(), Token, ClipProtocol.MaxHandshakeFrame);
-            Assert.Equal(3, ClipProtocol.FromJson<ClipHello>(hello!)!.Proto);
+            Assert.Equal(4, ClipProtocol.FromJson<ClipHello>(hello!)!.Proto);
         }
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => dialing);
         Assert.Equal(Localizer.T("clip.err.protoMismatch"), error.Message);

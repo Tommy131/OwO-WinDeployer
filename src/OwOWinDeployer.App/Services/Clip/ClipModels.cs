@@ -13,7 +13,7 @@ public static class ClipEdition
     public const int MaxLinks = MaxPeers - 1;
 
     /// <summary>Wire protocol version; bumped on any breaking change to the handshake / message shapes.</summary>
-    public const int Proto = 3;
+    public const int Proto = 4;
 
     /// <summary>Magic marker so we never mistake an unrelated TCP/UDP packet for a clip peer.</summary>
     public const string Magic = "OWOCLIP1";
@@ -44,6 +44,10 @@ public sealed class ClipEntry
 
     /// <summary>Unix-ms creation time; rendered locally in the viewer.</summary>
     public long CreatedAtUnix { get; set; }
+
+    /// <summary>Logical board order, independent of the displayed creation time.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long OrderStamp { get; set; }
 
     [JsonIgnore] public DateTime CreatedAt => DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtUnix).LocalDateTime;
 
