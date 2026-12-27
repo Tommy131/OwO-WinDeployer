@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Net;
@@ -13,7 +14,11 @@ namespace OwOWinDeployer.App.ViewModels.Link;
 public sealed class MyDevicesViewModel : LocalizedObject
 {
     private readonly MyDevices _devices;
-    private readonly DispatcherTimer _countdown;
+    private readonly DispatcherTimer _countdown, _networkTimer;
+    private readonly DeviceFirewallState _firewall = new(TimeProvider.System);
+    private DeviceNetworkSnapshot _network = DeviceNetworkSnapshot.Empty;
+    private bool _visible, _networkReading, _networkRefreshPending, _needsFirewall;
+    private long _lastNetworkRead;
     private LinkDevice? _peer;
     private bool _busy, _firewallBusy, _manual, _powerToysInstalled;
     private string? _code, _messageKey, _firewallKey, _startKey;
@@ -26,12 +31,20 @@ public sealed class MyDevicesViewModel : LocalizedObject
         Features = LinkFeatures.Names.Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
+        _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _networkTimer.Tick += (_, _) =>
+        {
+            UpdateFirewallVisibility();
+            if (TimeProvider.System.GetElapsedTime(_lastNetworkRead) >= TimeSpan.FromSeconds(5))
+                _ = RefreshNetworkAsync();
+        };
         ShowCodeCommand = new RelayCommand(_ => ShowCode(), _ => CanPair && !_busy && !HasCode);
         CloseCodeCommand = new RelayCommand(_ => Hub?.ClosePairing());
         PairCommand = new RelayCommand(async _ => await PairAsync(), _ => CanPair && !_busy);
         UnpairCommand = new RelayCommand(_ => Unpair(), _ => HasPeer);
         RetryCommand = new RelayCommand(_ => Apply(), _ => CanRetry);
-        FirewallCommand = new RelayCommand(async _ => await AllowFirewallAsync(), _ => !_firewallBusy);
+        FirewallCommand = new RelayCommand(async _ => await AllowFirewallAsync(), _ => !_firewallBusy && NeedsFirewall);
+        NetworkSettingsCommand = new RelayCommand(_ => OpenNetworkSettings());
         _devices.HubCreated += hub => hub.Changed += OnHubChanged;
         Refresh();
     }
@@ -43,6 +56,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public RelayCommand UnpairCommand { get; }
     public RelayCommand RetryCommand { get; }
     public RelayCommand FirewallCommand { get; }
+    public RelayCommand NetworkSettingsCommand { get; }
     public RelayCommand? OpenClipboardCommand { get; set; }
     public RelayCommand? InstallPowerToysCommand { get; set; }
     public bool PowerToysInstalled { get => _powerToysInstalled; set => Set(ref _powerToysInstalled, value); }
@@ -80,30 +94,71 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string? Code => _code;
     public bool HasCode => _code != null;
     public string Remaining => Localizer.Format("devices.remaining", (int)Math.Ceiling((Hub?.PairingRemaining ?? TimeSpan.Zero).TotalSeconds));
-    public string LocalAddresses => string.Join(Environment.NewLine, ToType(Adapters()));
+    public string LocalAddresses => string.Join(Environment.NewLine, _network.Addresses);
+    public bool HasPublicNetwork => _network.HasPublic;
 
-    /// <summary>The addresses worth typing at the other computer. Adapters of virtual machines have no gateway; the port
-    /// is the one the other computer already suggests.</summary>
-    internal static IEnumerable<string> ToType(IReadOnlyCollection<(string Ip, bool HasGateway)> adapters)
-        => (adapters.Any(a => a.HasGateway) ? adapters.Where(a => a.HasGateway) : adapters).Select(a => a.Ip).Distinct();
-
-    private static List<(string, bool)> Adapters()
+    public void ShowPage()
     {
+        if (_visible) return;
+        _visible = true;
+        NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+        _networkTimer.Start();
+        Refresh();
+        _ = RefreshNetworkAsync();
+    }
+
+    public void HidePage()
+    {
+        if (!_visible) return;
+        _visible = false;
+        NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        _networkTimer.Stop();
+    }
+
+    private void OnNetworkChanged(object? sender, EventArgs e)
+        => _networkTimer.Dispatcher.InvokeAsync(() => _ = RefreshNetworkAsync());
+
+    private async Task RefreshNetworkAsync()
+    {
+        if (!_visible) return;
+        if (_networkReading) { _networkRefreshPending = true; return; }
+        _networkReading = true;
         try
         {
-            return NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .Select(n => n.GetIPProperties())
-                .SelectMany(p => p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
-                    .Select(a => (a.Address.ToString(), p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))))
-                .ToList();
+            do
+            {
+                _networkRefreshPending = false;
+                _lastNetworkRead = TimeProvider.System.GetTimestamp();
+                var snapshot = await Task.Run(DeviceNetworkSnapshot.Read);
+                if (!_visible) return;
+                _network = snapshot;
+                OnPropertyChanged(nameof(LocalAddresses));
+                OnPropertyChanged(nameof(HasPublicNetwork));
+            } while (_networkRefreshPending);
         }
-        catch (NetworkInformationException) { return new(); }
+        finally { _networkReading = false; }
     }
+
+    private void OpenNetworkSettings()
+    {
+        try { Process.Start(new ProcessStartInfo("ms-settings:network-status") { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            _firewallKey = "devices.networkSettingsFailed";
+            OnPropertyChanged(nameof(FirewallMessage));
+            OnPropertyChanged(nameof(HasFirewallMessage));
+        }
+    }
+
     public string Message => _messageKey == null ? "" : Localizer.T(_messageKey);
     public string StartMessage => _startKey == null ? "" : Localizer.Format(_startKey, LinkEdition.TcpPort);
-    /// <summary>Two computers that are connected have nothing to open.</summary>
-    public bool NeedsFirewall => Running && _peer?.Online != true;
+    public bool NeedsFirewall => _needsFirewall;
+
+    private void UpdateFirewallVisibility()
+    {
+        if (!Set(ref _needsFirewall, _firewall.Update(Running, _peer), nameof(NeedsFirewall))) return;
+        CommandManager.InvalidateRequerySuggested();
+    }
     public bool HasFirewallMessage => _firewallKey != null;
     public string FirewallMessage => _firewallKey == null ? "" : Localizer.T(_firewallKey);
 
@@ -128,6 +183,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public void Refresh()
     {
         _peer = Hub?.Devices.FirstOrDefault();
+        UpdateFirewallVisibility();
         var next = Hub?.Discovered ?? [];
         var selected = Selected?.Fingerprint;
         if (!Candidates.SequenceEqual(next))
