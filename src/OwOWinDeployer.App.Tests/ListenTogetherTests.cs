@@ -154,6 +154,37 @@ public class ListenTogetherTests
     }
 
     [Fact]
+    public void LocalMusicOffStillDancesToRemoteBeatsWithoutOpeningLocalCapture()
+    {
+        var time = new ManualTimers();
+        var ear = new MusicEar(time);
+        var availabilityChanges = 0;
+        ear.DanceAvailabilityChanged += () => availabilityChanges++;
+        using var rig = new Rig(ear) { Playing = true };
+        var flow = new MusicFlow();
+        var scene = default(MusicScene);
+        ear.SetPetListening(canDance: true, localSound: false);
+        rig.AllowBoth();
+        rig.Advance(3, () => scene = Render(flow, rig.NowB, rig.PetPlayback()));
+
+        Assert.False(ear.IsOn);
+        Assert.True(rig.Pet.CanReceive);
+        Assert.True(rig.SenderListening);
+        Assert.True(rig.PetPlayback().Remote);
+        Assert.Equal(MusicPhase.Dancing, scene.Phase);
+        Assert.Null(ear.Song);
+        Assert.Equal(0, time.Created);
+
+        ear.SetPetListening(canDance: false, localSound: false);
+        rig.Advance(1);
+        Assert.False(rig.Pet.CanReceive);
+        Assert.False(rig.PetPlayback().Remote);
+        Assert.False(rig.SenderListening);
+        Assert.Equal(2, availabilityChanges);
+        Assert.Equal(0, time.Created);
+    }
+
+    [Fact]
     public void OpenChannelWaitsForListeningAndStopsOnWithdrawalOrLostRenewals()
     {
         using var rig = new Rig { Playing = true, WantsMusic = false };
@@ -204,11 +235,11 @@ public class ListenTogetherTests
         Assert.False(ear.IsOn);
         Assert.Null(ear.Now);
         Assert.Null(ear.Song);
-        ear.IsOn = true;
+        ear.SetPetListening(canDance: true, localSound: true);
         ear.Share(false);
         Assert.True(ear.IsOn);
         ear.Share(true);
-        ear.IsOn = false;
+        ear.SetPetListening(canDance: false, localSound: true);
         Assert.False(ear.IsOn);
         Assert.Equal(1, time.Created);
         Assert.Equal(1, time.Timer.Changes);
@@ -272,17 +303,22 @@ public class ListenTogetherTests
         public readonly TestLink A, B;
         public readonly ListenTogether Sender, Pet;
 
-        public Rig()
+        private readonly MusicEar? _ear;
+
+        public Rig(MusicEar? ear = null)
         {
+            _ear = ear;
             A = new TestLink(bytes => Send(0, bytes));
             B = new TestLink(bytes => Send(1, bytes));
             Sender = new ListenTogether(A, () => NowA, _ => { SourceReads++; return Playing ? LocalGroove : null; }, on => SenderListening = on, () => false);
-            Pet = new ListenTogether(B, () => NowB, _ => null, _ => { }, () => WantsMusic);
+            Pet = new ListenTogether(B, () => NowB, now => ear?.ForSharing(now),
+                on => ear?.Share(on, TimeSpan.FromSeconds(ListenTogether.ListeningLifetime)),
+                () => ear?.CanDance ?? WantsMusic);
         }
 
         public Groove LocalGroove => new((NowA - Start) * Bpm / 60, Bpm, 0.6, MusicMood.Happy);
         public MusicPlayback PetPlayback(Groove? local = null, PlayerSignal? player = null, bool sounds = false)
-            => Pet.Playback(NowB, local, player, sounds);
+            => Pet.Playback(NowB, local ?? _ear?.LocalAt(NowB), player ?? _ear?.Player, sounds || _ear?.IsSounding == true);
 
         public void AllowBoth() => Allow(true, true);
 

@@ -13,6 +13,7 @@
   "devices.capacity": "Die Community-Edition unterstützt {0} Computer einschließlich dieses Geräts. Trennen Sie die Kopplung, um einen anderen Computer hinzuzufügen.",
   "devices.feature.clipboard": "Zwischenablage",
   "devices.feature.pets": "Haustier kommt mit",
+  "devices.musicPetUnavailable": "Das Haustier auf diesem Computer kann gerade nicht tanzen.",
   "devices.feature.music": "Gemeinsam Musik hören",
   "devices.consentUnknown": "Der andere Computer ist offline, seine Einstellung ist nicht bekannt.",
   "devices.consentYes": "Auf dem anderen Computer ebenfalls eingeschaltet.",

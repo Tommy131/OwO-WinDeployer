@@ -64,7 +64,7 @@ public sealed class ListenTogether : IDisposable
 
         var link = new HubLink(hub, app.Dispatcher);
         var together = new ListenTogether(link, () => MusicSense.Clock, now => MusicEar.Shared.ForSharing(now),
-            on => MusicEar.Shared.Share(on, TimeSpan.FromSeconds(ListeningLifetime)), () => MusicEar.Shared.IsOn);
+            on => MusicEar.Shared.Share(on, TimeSpan.FromSeconds(ListeningLifetime)), () => MusicEar.Shared.CanDance);
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromMilliseconds(50) };
         timer.Tick += (_, _) => together.Poll();
         link.Opened += _ => timer.Start();
@@ -79,6 +79,13 @@ public sealed class ListenTogether : IDisposable
             together.Dispose();
             (_shared, _hub) = (null, null);
         };
+    }
+
+    internal static bool CanHearRemote => _shared?.CanReceive == true;
+
+    internal bool CanReceive
+    {
+        get { lock (_gate) return _session != null && _wantsMusic(); }
     }
 
     internal static MusicPlayback Hear(double now, Groove? local, PlayerSignal? player, bool sounds) =>

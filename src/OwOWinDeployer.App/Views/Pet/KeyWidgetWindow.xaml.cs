@@ -54,7 +54,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _keyboard.LocksChanged += _ => ShowLocks();
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
         Buddy.Music = now => ListenTogether.Hear(now, _ear.LocalAt(now), _ear.Player, _ear.IsSounding);
-        Buddy.Hears = () => _ear.IsOn;
+        Buddy.Hears = () => _ear.IsOn || ListenTogether.CanHearRemote;
         Buddy.NewSong = _ear.NewSong;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;
@@ -103,6 +103,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         SourceInitialized += (_, _) => ApplyWindowStyles();
         Loaded += (_, _) => Place();
         IsVisibleChanged += (_, _) => Watch();
+        Buddy.IsVisibleChanged += (_, _) => Listen();
         PetLibrary.Changed += ApplySettings;
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
@@ -116,7 +117,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             _care.BundleReplaced -= ReloadPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
             _care.PreparingDeparture -= FinishOutingForDeparture;
             Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings;
-            _keyboard.Dispose(); _ear.IsOn = false; EndTrip(); _crossing?.Close();
+            _keyboard.Dispose(); _ear.SetPetListening(canDance: false, localSound: false); EndTrip(); _crossing?.Close();
             _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop();
         };
         ApplySettings();
@@ -336,7 +337,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void Listen()
     {
         var s = SettingsStore.Load();
-        _ear.IsOn = _care.CanCare && IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+        var canDance = _care.CanCare && IsVisible && Buddy.IsVisible && Buddy.IsLive && !_paused && !Buddy.IsAway
+            && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+        _ear.SetPetListening(canDance, s.KeyWidgetMusic);
     }
 
     /// <summary>How long it listens at most before it shows that it knows the song: by then the mood is usually clear.</summary>
@@ -372,7 +375,6 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         }
         if (IsVisible && !_paused) _showSpeed.Start(); else _showSpeed.Stop();
         ShowSpeed();
-        Listen();
         KeyText.Text = "";
         KeyChip.Visibility = Visibility.Collapsed;
         PauseGlyph.Text = _paused ? "\uE768" : "\uE769";
@@ -380,6 +382,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PauseButton.ToolTip = action;
         AutomationProperties.SetName(PauseButton, action);
         ShowLocks();
+        Listen();
     }
 
     private void OnTap(KeyTap tap)
@@ -450,6 +453,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     private void GoOut(Trip where)
     {
+        Listen();
         var s = SettingsStore.Load();
         _trip = new PetTripWindow(Buddy.Design, where, Math.Clamp(s.KeyWidgetScale, 0.5, 2), DesktopWindow.ScaleOf(this), () => Buddy.FeetOnScreen, DesktopWindow.WorkArea(this), Buddy.Lines, s.KeyWidgetClickThrough);
         var left = DateTime.UtcNow;
@@ -458,9 +462,10 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         {
             _landOuting = null;
             _trip = null;
-            if (where == Trip.Rouse) { Buddy.BackToBed(); return; }
+            if (where == Trip.Rouse) { Buddy.BackToBed(); Listen(); return; }
             var news = _care.Outing(DateTime.UtcNow - left, DateTime.UtcNow, Today);
             Buddy.ComeHome(welcome: called, news == null ? null : PetStatus.Phrase("outing", news));
+            Listen();
         };
         _trip.Show();
     }
@@ -496,7 +501,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _trip = null;
         _keyboard.Stop();
         _showSpeed.Stop();
-        _ear.IsOn = false;
+        _ear.SetPetListening(canDance: false, localSound: false);
         Buddy.PutDown();
         Buddy.LeaveForGood();
         BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromSeconds(0.9)));
