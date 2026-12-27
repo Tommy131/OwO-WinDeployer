@@ -419,8 +419,7 @@ public class PetCareTests
             Assert.Equal(Enum.GetValues<BondCause>().Length, lines.Count);
             var texts = lines.Select(l => l.Text).Concat(new[] { history.Title, history.TotalText });
             Assert.All(texts, t => Assert.DoesNotMatch(@"^$|pets\.|\{\d", t));
-            history.ShowCommand.Execute("2");
-            Assert.All(history.Days.SelectMany(d => d.Lines), l => Assert.StartsWith("−", l.By));
+            Assert.All(lines, l => Assert.Equal(l.Change.By < 0, l.By.StartsWith("−")));
         }
         finally { Localizer.SetLanguage(before); }
     }
@@ -506,7 +505,7 @@ public class PetCareTests
                 {
                     var text = Pet(id).Diary(topic, "42");
                     Assert.DoesNotMatch(@"^$|pets\.|\{\d", text);
-                    if (topic is "loves" or "dislikes" or "days" or "typing" or "firstTry" or "mealGood" or "boredOfFood" or "missedFav") Assert.Contains("42", text);
+                    if (topic is "loves" or "dislikes" or "days" or "typing" or "fainted" or "song" or "firstTry" or "mealGood" or "boredOfFood" or "missedFav") Assert.Contains("42", text);
                     written.Add(text);
                 }
             Assert.Equal(written.Count, written.Distinct().Count());
@@ -517,7 +516,8 @@ public class PetCareTests
                 {
                     DiaryKind.Bond => "Close",
                     DiaryKind.Days => "30",
-                    DiaryKind.Typing => "420",
+                    DiaryKind.Typing or DiaryKind.Fainted => "420",
+                    DiaryKind.Song => "Blue - Someone",
                     DiaryKind.Loves or DiaryKind.Dislikes or DiaryKind.FirstTry or DiaryKind.MealGood or DiaryKind.BoredOfFood or DiaryKind.MissedFav => "Fish",
                     _ => ""
                 }));
@@ -662,7 +662,7 @@ public class PetCareTests
     }
 
     [Fact]
-    public void BondHistory_PerDay_Calendar_Range_AndRollupOver400()
+    public void BondHistory_PerDay_Calendar_AndRollupOver400()
     {
         var care = With("owl");
         var baseAt = new DateTime(2026, 2, 1, 10, 0, 0, DateTimeKind.Local);
@@ -680,19 +680,15 @@ public class PetCareTests
         Assert.True(care.Of("owl").BondDaySums["2026-02-01"] > 0);
 
         var vm = new PetBondViewModel(new PetStatus(Pet("owl"), care), care, new DateOnly(2026, 2, 6));
-        Assert.True(vm.IsDayMode);
         Assert.Equal(new DateOnly(2026, 2, 6), vm.SelectedDay);
         Assert.True(vm.CalendarMarks.ContainsKey(new DateOnly(2026, 2, 1)));
         Assert.True(vm.PrevDayCommand.CanExecute(null));
         vm.PrevDayCommand.Execute(null);
         Assert.True(vm.SelectedDay < new DateOnly(2026, 2, 6));
 
-        vm.RangeCommand.Execute("1"); // 7 days
-        Assert.True(vm.IsRangeMode && vm.Is7Days);
-        Assert.NotEmpty(vm.RangeDays);
         vm.SelectDayCommand.Execute(new DateOnly(2026, 2, 1));
-        Assert.True(vm.IsDayMode);
         Assert.Equal(new DateOnly(2026, 2, 1), vm.SelectedDay);
+        Assert.True(vm.IsCurrentDayRolledUp);
     }
 
     [Fact]
@@ -742,7 +738,7 @@ public class PetCareTests
             try
             {
                 Localizer.SetLanguage("zh");
-                Assert.Contains("（2）", status.Journal.Page!.Date);
+                Assert.Contains("第 2 页", status.Journal.Page!.Weekday);
             }
             finally { Localizer.SetLanguage(prevLocale); }
 

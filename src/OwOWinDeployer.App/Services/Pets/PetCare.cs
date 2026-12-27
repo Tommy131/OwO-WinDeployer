@@ -59,9 +59,9 @@ public enum Taste { Fine, Loved, Disliked }
 public enum Serving { Eaten, Loved, Pushed, Full, Pestered, None }
 
 /// <summary>What is written into the diary. The names are also the topics of <see cref="PetDesign.DiaryTopics"/>.</summary>
-public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken }
+public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken, Petted, Greeted, Carried, Drank, Fainted, Musing, Incident, Song }
 
-/// <param name="Detail">The snack, the stage, the level, the number of days or the keys per minute, depending on the kind.</param>
+/// <param name="Detail">The snack, the stage, the level, the number of days the keys per minute or the song, depending on the kind.</param>
 /// <param name="At">Local time.</param>
 public sealed record DiaryEntry(DateOnly Day, DiaryKind Kind, string Detail = "", TimeOnly? At = null, int Variant = 0);
 
@@ -69,7 +69,10 @@ public sealed record DiaryEntry(DateOnly Day, DiaryKind Kind, string Detail = ""
 public enum PetNeed { Hungry, Thirsty, Glum }
 
 /// <summary>Why the friendship grew or suffered. The names are also the keys of the text (<c>pets.why.&lt;name&gt;</c>).</summary>
-public enum BondCause { Day, Friend, Meal, Treat, Drink, Stroke, Greet, Carry, Ride, Poked, Overpoked, Grabbed, Overstroked, Sick, Pestered, Woken }
+public enum BondCause { Day, Friend, Meal, Treat, Drink, Stroke, Greet, Carry, Ride, Poked, Overpoked, Grabbed, Overstroked, Sick, Pestered, Woken, Fainted, Song }
+
+/// <summary>What a pet does when it comes round after watching the typing for too long.</summary>
+public enum FaintGift { None, Bond, Snack, Mood }
 
 /// <param name="At">Local time.</param>
 /// <param name="Detail">The snack or the friend, depending on the cause.</param>
@@ -111,6 +114,11 @@ public sealed class PetRecord
     /// <summary>What the user has found out about its taste.</summary>
     public List<Snack> Tasted { get; set; } = new();
     public List<DiaryEntry> Diary { get; set; } = new();
+    /// <summary>How often it gave something after a faint on <see cref="FaintDay"/>.</summary>
+    public int FaintGifts { get; set; }
+    public DateOnly FaintDay { get; set; }
+    /// <summary>Its favourite songs by name, because the user put them here and wants to find them again. The newest last.</summary>
+    public List<string> Songs { get; set; } = new();
     /// <summary>What has happened for the first time. Kept apart from the diary, whose old months move to the archive.</summary>
     public List<DiaryKind> Firsts { get; set; } = new();
     /// <summary>The last night it slept on the desktop.</summary>
@@ -145,6 +153,8 @@ public sealed class PetHousehold
     public NightLog Nights { get => _nights; set => _nights = value ?? new(); }
     public string? Current { get; set; }
     public Dictionary<string, string> Names { get; set; } = new();
+    /// <summary>What the pets call the user. Nothing means they just say "you".</summary>
+    public string? UserName { get; set; }
     public Dictionary<string, PetRecord> Pets { get; set; } = new();
     /// <summary>For the user to read, until it is dismissed.</summary>
     public PetTrouble? Trouble { get; set; }
@@ -188,9 +198,16 @@ public sealed partial class PetCare
         [BondCause.Poked] = new(-1.5, Minutes(1)), [BondCause.Overpoked] = new(-2), [BondCause.Grabbed] = new(-1.5, Minutes(1)), [BondCause.Overstroked] = new(-0.5, Minutes(1)),
         [BondCause.Sick] = new(-2, Minutes(0.3)), [BondCause.Pestered] = new(-1, Minutes(0.3)),
         [BondCause.Woken] = new(-2, Minutes(1)),
+        [BondCause.Fainted] = new(2), [BondCause.Song] = new(2),
     };
     /// <summary>From here on somebody types fast, in keys per minute.</summary>
     public const double FastTyping = 300;
+    /// <summary>From here on it cannot follow for long.</summary>
+    public const double DizzyingTyping = 420;
+    public const int MostFaintGifts = 2;
+    public const int MostSongs = 100, MostSongLetters = 160;
+    /// <summary>Something comes to its mind now and then, but it does not write a novel.</summary>
+    public const int MostIdeas = 4;
     /// <summary>The points at which the next <see cref="BondStage"/> begins.</summary>
     public static readonly double[] Stages = { 0, 30, 100, 250, 500 };
     /// <summary>The 20 bond level thresholds (5 stages × 4 levels each).</summary>
@@ -251,6 +268,14 @@ public sealed partial class PetCare
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length == 0) Household.Names.Remove(id);
         else Household.Names[id] = trimmed.Length > 24 ? trimmed[..24] : trimmed;
+        Done(utc);
+    }
+
+    /// <summary>What the pets call the user; nothing to go back to "you".</summary>
+    public void CallUser(string? name, DateTime utc)
+    {
+        var trimmed = name?.Trim() ?? "";
+        Household.UserName = trimmed.Length == 0 ? null : trimmed.Length > PetWords.MostLetters ? trimmed[..PetWords.MostLetters] : trimmed;
         Done(utc);
     }
 
@@ -330,7 +355,21 @@ public sealed partial class PetCare
         var step = hours * MoodPerHour;
         pet.Mood = pet.Mood > settled ? Math.Max(settled, pet.Mood - step) : Math.Min(settled, pet.Mood + step);
         var supplied = Household.LastSupplyUtc;
-        if (StartDay(utc, today) | (CheckSupply(utc) > 0) | Notice(pet, utc, today) || Household.LastSupplyUtc < supplied || utc - _savedAt >= SaveEvery || utc < _savedAt) Done(utc);
+        if (Wonder(pet, time, utc, today) | StartDay(utc, today) | (CheckSupply(utc) > 0) | Notice(pet, utc, today) || Household.LastSupplyUtc < supplied || utc - _savedAt >= SaveEvery || utc < _savedAt) Done(utc);
+    }
+
+    /// <summary>Time together until the next idea.</summary>
+    private TimeSpan? _untilIdea;
+
+    /// <summary>A thought or a small event of the day, at no particular moment.</summary>
+    private bool Wonder(PetRecord pet, TimeSpan time, DateTime utc, DateOnly today)
+    {
+        _untilIdea ??= Minutes(8 + _random.NextDouble() * 30);
+        if ((_untilIdea -= time) > TimeSpan.Zero) return false;
+        _untilIdea = Minutes(50 + _random.NextDouble() * 80);
+        if (pet.MetOn == null || pet.Diary.Count(d => d.Day == today && d.Kind is DiaryKind.Musing or DiaryKind.Incident) >= MostIdeas) return false;
+        Write(pet, utc, today, _random.Next(2) == 0 ? DiaryKind.Musing : DiaryKind.Incident);
+        return true;
     }
 
     /// <summary>Writes down what it is missing, once until that is better again.</summary>
@@ -447,7 +486,7 @@ public sealed partial class PetCare
         pet.Watered = Math.Min(100, pet.Watered + Glass);
         Cheer(design, pet, 3);
         Affect(pet, BondCause.Drink, utc, today);
-        Once(pet, utc, today, DiaryKind.FirstDrink);
+        if (!Once(pet, utc, today, DiaryKind.FirstDrink)) Daily(pet, utc, today, DiaryKind.FirstDrink, DiaryKind.Drank);
         Done(utc);
         return Serving.Eaten;
     }
@@ -467,15 +506,25 @@ public sealed partial class PetCare
     {
         // Always nice, but it only counts now and then.
         if (Please(BondCause.Stroke, 6, utc, today) is not { } pet) return;
-        Once(pet, utc, today, DiaryKind.FirstStroke);
+        if (!Once(pet, utc, today, DiaryKind.FirstStroke)) Daily(pet, utc, today, DiaryKind.FirstStroke, DiaryKind.Petted);
         Done(utc);
     }
 
     /// <summary>A friendly click.</summary>
-    public void Greet(DateTime utc, DateOnly today) { if (Please(BondCause.Greet, 2, utc, today) != null) Done(utc); }
+    public void Greet(DateTime utc, DateOnly today)
+    {
+        if (Please(BondCause.Greet, 2, utc, today) is not { } pet) return;
+        OnceToday(pet, utc, today, DiaryKind.Greeted);
+        Done(utc);
+    }
 
     /// <summary>It was carried somewhere and set down gently.</summary>
-    public void Carry(DateTime utc, DateOnly today) { if (Please(BondCause.Carry, 2, utc, today) != null) Done(utc); }
+    public void Carry(DateTime utc, DateOnly today)
+    {
+        if (Please(BondCause.Carry, 2, utc, today) is not { } pet) return;
+        Daily(pet, utc, today, DiaryKind.FirstLift, DiaryKind.Carried);
+        Done(utc);
+    }
 
     public void Lift(DateTime utc, DateOnly today)
     {
@@ -543,11 +592,73 @@ public sealed partial class PetCare
         if (_pet is not { } design || keysPerMinute < FastTyping) return;
         var pet = Of(design.Id);
         Cheer(design, pet, 3);
-        if (keysPerMinute > Household.FastestTyping * 1.02)
+        Clock(pet, keysPerMinute, utc, today);
+        Done(utc);
+    }
+
+    private void Clock(PetRecord pet, double keysPerMinute, DateTime utc, DateOnly today)
+    {
+        if (keysPerMinute <= Household.FastestTyping * 1.02) return;
+        Household.FastestTyping = Math.Round(keysPerMinute);
+        OnceToday(pet, utc, today, DiaryKind.Typing, Household.FastestTyping.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>It tried to follow the fingers and keeled over. When it comes round it has something for the user: a patient pet
+    /// likes them more, a hungry one had a snack hidden, a playful one is simply in high spirits. Only the first faints of a
+    /// day bring anything, so that nobody hammers on the keys for it.</summary>
+    public (FaintGift Gift, Snack? Snack) Faint(double keysPerMinute, DateTime utc, DateOnly today)
+    {
+        if (_pet is not { } design || keysPerMinute < FastTyping) return default;
+        var pet = Of(design.Id);
+        Clock(pet, keysPerMinute, utc, today);
+        OnceToday(pet, utc, today, DiaryKind.Fainted, Math.Round(keysPerMinute).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (pet.FaintDay != today) (pet.FaintDay, pet.FaintGifts) = (today, 0);
+        (FaintGift Gift, Snack? Snack) given = default;
+        if (pet.FaintGifts < MostFaintGifts)
         {
-            Household.FastestTyping = Math.Round(keysPerMinute);
-            OnceToday(pet, utc, today, DiaryKind.Typing, Household.FastestTyping.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            pet.FaintGifts++;
+            var temper = design.Temper;
+            var at = _random.NextDouble() * (temper.Patience + temper.Appetite + temper.Playful);
+            given.Gift = at < temper.Patience ? FaintGift.Bond : at < temper.Patience + temper.Appetite ? FaintGift.Snack : FaintGift.Mood;
+            if (given.Gift == FaintGift.Snack && (given.Snack = Stock(design)) == null) given.Gift = FaintGift.Mood;   // no room left
+            if (given.Gift == FaintGift.Bond) Affect(pet, BondCause.Fainted, utc, today);
+            Cheer(design, pet, given.Gift == FaintGift.Mood ? 15 : 3);
         }
+        Done(utc);
+        return given;
+    }
+
+    // ── favourite songs ──────────────────────────────────────────────────────
+    /// <summary>Small differences in spacing and capitals do not matter.</summary>
+    public bool LikesSong(string id, string? song)
+        => song != null && Household.Pets.GetValueOrDefault(id)?.Songs is { Count: > 0 } songs && Fingerprint(song) is var known && songs.Any(s => Fingerprint(s) == known);
+
+    private static string Fingerprint(string song) => Audio.SongMoods.Fingerprint(Shortened(song));
+    private static string Shortened(string song) => song.Trim() is var name && name.Length > MostSongLetters ? name[..MostSongLetters] : song.Trim();
+
+    /// <summary>Adds a song to the favourites of a pet or takes it off again.</summary>
+    /// <returns>Whether anything changed; the list has room for <see cref="MostSongs"/>.</returns>
+    public bool LoveSong(string id, string song, bool love, DateTime utc)
+    {
+        song = Shortened(song);
+        if (song.Length == 0 || LikesSong(id, song) == love) return false;
+        var songs = Of(id).Songs;
+        if (!love) songs.RemoveAll(s => Fingerprint(s) == Fingerprint(song));
+        else if (songs.Count >= MostSongs) return false;
+        else songs.Add(song);
+        Done(utc);
+        return true;
+    }
+
+    /// <summary>One of its favourites plays. That always lifts its mood, but counts for the friendship and the diary only once
+    /// a day, so that a song on repeat brings nothing.</summary>
+    public void HearFavourite(string song, DateTime utc, DateOnly today)
+    {
+        if (_pet is not { } design || !LikesSong(design.Id, song)) return;
+        var pet = Of(design.Id);
+        var first = OnceToday(pet, utc, today, DiaryKind.Song, Shortened(song));
+        Cheer(design, pet, first ? 10 : 2);
+        if (first) Affect(pet, BondCause.Song, utc, today);
         Done(utc);
     }
 
@@ -742,6 +853,12 @@ public sealed partial class PetCare
         return true;
     }
 
+    /// <summary>What happens on most days, but not on the day on which it happened for the first time: that has its own entry.</summary>
+    private void Daily(PetRecord pet, DateTime utc, DateOnly today, DiaryKind first, DiaryKind kind)
+    {
+        if (!pet.Diary.Any(d => d.Kind == first && d.Day == today)) OnceToday(pet, utc, today, kind);
+    }
+
     /// <summary>A diary that says the same thing ten times a day is no fun to read.</summary>
     private bool OnceToday(PetRecord pet, DateTime utc, DateOnly today, DiaryKind kind, string detail = "")
     {
@@ -759,7 +876,14 @@ public sealed partial class PetCare
         else
         {
             var pick = _random.Next(variantCount);
-            if (prev != null && pick == (prev.Variant % variantCount + variantCount) % variantCount)
+            if (variantCount > 8)
+            {
+                // Plenty to choose from: nothing that is still in the reader's mind.
+                var recent = pet.Diary.Where(e => e.Kind == kind).TakeLast(variantCount - 3).Select(e => e.Variant).ToHashSet();
+                var fresh = Enumerable.Range(0, variantCount).Where(v => !recent.Contains(v)).ToList();
+                pick = fresh[_random.Next(fresh.Count)];
+            }
+            else if (prev != null && pick == (prev.Variant % variantCount + variantCount) % variantCount)
                 pick = (pick + 1 + _random.Next(variantCount - 1)) % variantCount;
             variant = pick;
         }

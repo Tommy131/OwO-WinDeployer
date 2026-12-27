@@ -255,6 +255,16 @@
       "en": ["{speed}… like a shower on piano keys", "Your fingertips… a meteor shower, {speed}"],
       "de": ["{speed} … wie Regen auf Klaviertasten", "Deine Fingerspitzen … Sternschnuppen, {speed}"]
     },
+    "song": {
+      "zh": ["嘘……它来了，我等了一整天。", "这首歌里，有一小片我的天空。"],
+      "en": ["Shh… there it is. I waited all day.", "There is a small piece of my sky in this song."],
+      "de": ["Pst … da ist es. Ich habe den ganzen Tag gewartet.", "In diesem Lied steckt ein Stück von meinem Himmel."]
+    },
+    "faint": {
+      "zh": ["字……下成了雪……我……埋进去了……", "慢一些……好么……天空……倒过来了……"],
+      "en": ["Letters… falling like snow… I am… covered…", "Slower… please… the sky… is upside down…"],
+      "de": ["Buchstaben … wie Schnee … ich bin … zugedeckt …", "Langsamer … bitte … der Himmel … steht kopf …"]
+    },
     "bye": {
       "zh": ["风来接我了……明天见", "把今天折好，放进口袋里"],
       "en": ["The wind has come for me… see you", "I fold today and put it in my pocket"],
@@ -375,6 +385,30 @@
       "de": "Wenn man sich dreht, wird die Welt zu einer bunten Linie. Das will ich behalten." },
     "typing": { "zh": "今天的键盘声是一场急雨，{0}。我坐在屋檐下，听得入了神。",
       "en": "Your keys were a sudden shower today, {0}. I sat under the eaves and listened.",
-      "de": "Deine Tasten waren heute ein Platzregen, {0}. Ich saß unter dem Vordach und lauschte." }
+      "de": "Deine Tasten waren heute ein Platzregen, {0}. Ich saß unter dem Vordach und lauschte." },
+    "petted": { "zh": "手心落下来，像傍晚落在屋顶上。我就不说话了。",
+      "en": "Your hand came down like evening on a roof. I had no words left.",
+      "de": "Deine Hand kam herab wie der Abend auf ein Dach. Da hatte ich keine Worte mehr." },
+    "greeted": { "zh": "你轻轻一点，像雨滴敲了敲窗。我应了一声。",
+      "en": "You tapped softly, like a raindrop on the window. I answered.",
+      "de": "Du hast leise getippt, wie ein Regentropfen ans Fenster. Ich habe geantwortet." },
+    "carried": { "zh": "被带到另一片天空底下。云没有变，心情变了一点。",
+      "en": "Carried to another piece of sky. The clouds were the same, my mood was not quite.",
+      "de": "Unter ein anderes Stück Himmel getragen. Die Wolken blieben gleich, meine Stimmung nicht ganz." },
+    "drank": { "zh": "杯子里有一小片天。我把它喝掉了，现在天在我心里。",
+      "en": "There was a small piece of sky in the glass. I drank it. Now it is in me.",
+      "de": "Im Glas lag ein Stückchen Himmel. Ich habe es getrunken. Jetzt ist es in mir." },
+    "song": { "zh": "《{0}》轻轻落下来，像一根羽毛。我没有动，怕它飞走。",
+      "en": "“{0}” came down softly, like a feather. I kept still so that it would stay.",
+      "de": "„{0}“ sank leise herab wie eine Feder. Ich hielt still, damit es bleibt." },
+    "fainted": { "zh": "{0}，像一场流星雨。我抬头看了太久，就躺进了星星里。",
+      "en": "{0}, like a shower of stars. I looked up too long and lay down among them.",
+      "de": "{0}, wie ein Sternschnuppenregen. Ich sah zu lange hinauf und legte mich dazwischen." },
+    "musing": { "zh": ["今天的心事很轻，放在羽毛上也不会掉下来。", "{user}，你不说话的时候，房间像一首只有休止符的歌。我也喜欢。", "窗外的光慢慢变成蓝色。那一会儿，整个世界都像我。"],
+      "en": ["What is on my mind today is so light that it could rest on a feather.", "{user}, when you are silent, the room is a song made of rests. I like that too.", "Outside the light slowly turned blue. For a while the whole world looked like me."],
+      "de": ["Was mich heute beschäftigt, ist so leicht, dass es auf einer Feder liegen könnte.", "{user}, wenn du schweigst, ist das Zimmer ein Lied aus lauter Pausen. Auch das mag ich.", "Draußen wurde das Licht langsam blau. Eine Weile sah die ganze Welt aus wie ich."] },
+    "incident": { "zh": ["一粒灰尘在光里跳舞。我是唯一的观众，鼓了掌。", "哼了一段曲子，忘了结尾。也许它本来就没有结尾。", "写了一首三行的诗，第二行被风吹走了。剩下的两行也够了。"],
+      "en": ["A speck of dust danced in the light. I was the only audience, and I clapped.", "Hummed a tune and forgot the ending. Perhaps it never had one.", "Wrote a poem of three lines. The wind took the second. Two are enough."],
+      "de": ["Ein Staubkorn tanzte im Licht. Ich war das einzige Publikum und habe geklatscht.", "Eine Melodie gesummt und das Ende vergessen. Vielleicht hatte sie nie eins.", "Ein Gedicht mit drei Zeilen geschrieben. Die zweite nahm der Wind. Zwei genügen."] }
   }
 }

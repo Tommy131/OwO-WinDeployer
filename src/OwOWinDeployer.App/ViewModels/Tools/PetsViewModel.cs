@@ -68,8 +68,11 @@ public sealed class PetsViewModel : LocalizedObject
         CopyCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { ShellOps.RevealInExplorer(PetLibrary.SaveAsTemplate(c.Design)); Note = Localizer.T("pets.copied"); }); });
         ImportCommand = new RelayCommand(_ => Import());
         FolderCommand = new RelayCommand(_ => Try(() => { Directory.CreateDirectory(PetLibrary.Folder); PetLibrary.Watch(); Open(PetLibrary.Folder); }));
-        GuideCommand = new RelayCommand(_ => Try(() => Open(PetCommunity.GuideUrl + (Localizer.Current == "zh" ? "Desktop-Pet-zh.md" : "Desktop-Pet.md"))));
+        GuideCommand = new RelayCommand(_ => Try(() => Open(PetCommunity.GuideUrl + (Localizer.Current == "zh" ? "Desktop-Pet-zh" : "Desktop-Pet"))));
         TeachCommand = new RelayCommand(p => { if (p is MoodChoice c) { MusicEar.Shared.Teach(c.Mood); Listen(); } });
+        LoveSongCommand = new RelayCommand(_ => { if (_picked is { } card && MusicEar.Shared.Song is { } song) { _care.LoveSong(card.Design.Id, song, true, DateTime.UtcNow); Listen(); } });
+        ForgetSongCommand = new RelayCommand(p => { if (_picked is { } card && p is string song) { _care.LoveSong(card.Design.Id, song, false, DateTime.UtcNow); Listen(); } });
+        HearMusicCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetMusic = true; Listen(); } });
         ForgetMoodCommand = new RelayCommand(_ => { MusicEar.Shared.Teach(null); Listen(); });
         BrowseCommand = new RelayCommand(_ => _ = BrowseAsync(), _ => !IsBusy);
         PetLibrary.Changed += Refresh;
@@ -222,10 +225,11 @@ public sealed class PetsViewModel : LocalizedObject
 
     private void RenamePet(PetCard card)
     {
-        var dlg = new PetRenameDialog(card.Name, card.Design.Name);
+        var dlg = new PetRenameDialog(card.Name, card.Design.Name, _care.Household.UserName ?? "");
         if (Application.Current?.MainWindow is { IsLoaded: true } mw) dlg.Owner = mw;
         if (dlg.ShowDialog() != true) return;
         _care.Rename(card.Design.Id, dlg.ResultName, DateTime.UtcNow);
+        _care.CallUser(dlg.UserName, DateTime.UtcNow);
         Refresh();
     }
 
@@ -260,6 +264,9 @@ public sealed class PetsViewModel : LocalizedObject
     public RelayCommand GuideCommand { get; }
     public RelayCommand BrowseCommand { get; }
     public RelayCommand TeachCommand { get; }
+    public RelayCommand LoveSongCommand { get; }
+    public RelayCommand ForgetSongCommand { get; }
+    public RelayCommand HearMusicCommand { get; }
     public RelayCommand ForgetMoodCommand { get; }
     public RelayCommand? ShowCommand { get; private set; }
 
@@ -318,6 +325,13 @@ public sealed class PetsViewModel : LocalizedObject
         var music = on ? ear.Now : null;
         Hearing = !on ? Localizer.T("pets.hear.wait") : Bedtime.IsNow ? Localizer.T("pets.hear.asleep") : Describe(music);
         CanTeach = music != null;
+        var playing = music != null ? ear.Song : null;
+        var liked = _picked is { } card2 && _care.LikesSong(card2.Design.Id, playing);
+        IsMusicOff = _settings?.KeyWidgetMusic == false;
+        CanLoveSong = playing != null && !liked && _picked?.Status?.Songs.Count < PetCare.MostSongs;
+        SongText = IsMusicOff ? Localizer.T("pets.songs.off")
+            : playing != null ? Localizer.Format(liked ? "pets.songs.liked" : "pets.songs.playing", playing)
+            : Localizer.T(music != null ? "pets.songs.noName" : "pets.songs.none");
         IsTaught = music?.IsTaught == true;
         TeachText = ear.Song is { } song ? Localizer.Format(IsTaught ? "pets.teach.known" : "pets.teach.song", song) : Localizer.T("pets.teach.noName");
         var choices = MoodChoice.All.Select(m => new MoodChoice(m, music?.Mood == m)).ToList();
@@ -325,6 +339,12 @@ public sealed class PetsViewModel : LocalizedObject
     }
 
     public IReadOnlyList<MoodChoice> Moods { get; private set; } = Array.Empty<MoodChoice>();
+    private bool _canLoveSong, _isMusicOff;
+    private string _songText = "";
+    /// <summary>What plays, or how to get a song into the list.</summary>
+    public string SongText { get => _songText; private set => Set(ref _songText, value); }
+    public bool CanLoveSong { get => _canLoveSong; private set => Set(ref _canLoveSong, value); }
+    public bool IsMusicOff { get => _isMusicOff; private set => Set(ref _isMusicOff, value); }
     private bool _canTeach, _isTaught;
     private string _teachText = "";
     public bool CanTeach { get => _canTeach; private set => Set(ref _canTeach, value); }

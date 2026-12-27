@@ -49,19 +49,20 @@ public sealed class PetDesign
     public static readonly string[] Occasions =
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
-        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback", "gotobed", "woken",
+        "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback", "gotobed", "woken", "faint", "song",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>
     public static readonly string[] Antics = { "lookAround", "yawn", "stretch", "hum", "dance" };
 
     /// <summary>What it can write about in its diary; the common texts are in the language files as <c>pets.diary.*</c>.
-    /// A <c>{0}</c> becomes the snack, the number of days or the typing speed.</summary>
+    /// A <c>{0}</c> becomes the snack, the number of days, the typing speed or the song.</summary>
     public static readonly string[] DiaryTopics =
     {
         "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "firstTry", "mealGood", "boredOfFood", "missedFav", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days", "levelUp", "woken",
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
         "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing", "dream", "outing",
+        "petted", "greeted", "carried", "drank", "fainted", "musing", "incident", "song",
     };
     private const int MaxDiaryLength = 200, MaxHabitLength = 160, MaxDiaryVariants = 12;
     private readonly Dictionary<(string Topic, string Language), IReadOnlyList<string>> _diary = new();
@@ -170,7 +171,7 @@ public sealed class PetDesign
         else if (Localizer.Has("pets.diary." + topic)) pool.Add(Localizer.T("pets.diary." + topic));
 
         if (pool.Count < 5)
-            for (var i = 2; i <= 8; i++)
+            for (var i = 2; i <= 30; i++)
                 if (Localizer.Has($"pets.diary.{topic}.{i}"))
                     pool.Add(Localizer.T($"pets.diary.{topic}.{i}"));
         return pool;

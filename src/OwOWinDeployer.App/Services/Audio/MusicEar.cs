@@ -45,8 +45,12 @@ public sealed class MusicEar
     public string? Song => _song;
     public MusicMood? Taught => _song is { } song ? SongMoods.Get(song) : _onlyNow;
 
-    /// <summary>Keeps the name of the song up to date for the next seconds. Without a corrected song and without this,
-    /// names are never read.</summary>
+    /// <summary>The pet has favourite songs and must know which one plays.</summary>
+    public bool KnowsFavourites { get; set; }
+    private bool ReadsNames => KnowsFavourites || SongMoods.Count > 0 || Clock - _askedAt < AskedFor;
+
+    /// <summary>Keeps the name of the song up to date for the next seconds. Without a corrected song, a favourite one and
+    /// this, names are never read.</summary>
     public void AskForSong() { _askedAt = Clock; if (_wanted) _ = ReadSongAsync(); }
 
     /// <summary>The guess was wrong. Null goes back to guessing. A song without a name is only corrected until it ends.</summary>
@@ -79,7 +83,7 @@ public sealed class MusicEar
         (_onlyNow, _song) = (null, null);
         _sense.StartOver();
         // Only reads a name where it would be read anyway.
-        if (SongMoods.Count > 0 || Clock - _askedAt < AskedFor) _ = ReadSongAsync();
+        if (ReadsNames) _ = ReadSongAsync();
     }
 
     public Hearing Last => _sense.Last;
@@ -106,7 +110,7 @@ public sealed class MusicEar
             if (_wanted) _player.Refresh(); else _player.Stop();
             _quietLooks = _wanted && Sounds() ? 0 : _quietLooks + 1;
             var capture = _wanted && (_quietLooks == 0 || _capturing && _quietLooks < QuietLooksToStop);
-            if (capture && (SongMoods.Count > 0 || Clock - _askedAt < AskedFor)) _ = ReadSongAsync();
+            if (capture && ReadsNames) _ = ReadSongAsync();
             if (capture == _capturing) return;
             _capturing = capture;
             if (capture) _capture.Start(); else _capture.Stop();

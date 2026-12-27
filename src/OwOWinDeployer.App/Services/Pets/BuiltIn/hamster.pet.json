@@ -252,6 +252,16 @@
       "en": ["{speed}?! An earthquake? Do I move the supplies?", "Your hands… faster than a hawk! {speed}!"],
       "de": ["{speed}?! Ein Erdbeben? Muss ich die Vorräte retten?", "Deine Hände … schneller als ein Falke! {speed}!"]
     },
+    "song": {
+      "zh": ["吱！！这首比瓜子还香！", "腮帮子塞满了，还是要跟着唱！"],
+      "en": ["Squeak!! This beats sunflower seeds!", "Cheeks full, singing along anyway!"],
+      "de": ["Quiek!! Das ist besser als Sonnenblumenkerne!", "Backen voll, ich singe trotzdem mit!"]
+    },
+    "faint": {
+      "zh": ["地、地震……粮食……先救粮食……", "装死……这次……不是装的……"],
+      "en": ["E-earthquake… the food… save the food…", "Playing dead… only… I’m not playing…"],
+      "de": ["E-Erdbeben … das Futter … rettet das Futter …", "Totstellen … nur … diesmal echt …"]
+    },
     "bye": {
       "zh": ["粮食带齐了，撤！", "没人看见吧？我搬家了哦"],
       "en": ["Supplies packed. Retreat!", "Nobody saw that? Off I go"],
@@ -372,6 +382,30 @@
       "de": "Wie im Laufrad, nur ohne Laufen! Spart Kraft! Spart Futter! Genial!" },
     "typing": { "zh": "听到 {0} 的敲击声，以为地震了，先把粮食搬到了安全的地方。",
       "en": "Heard typing at {0}. Took it for an earthquake and moved my supplies to safety.",
-      "de": "Tippen mit {0} gehört. Für ein Erdbeben gehalten und die Vorräte in Sicherheit gebracht." }
+      "de": "Tippen mit {0} gehört. Für ein Erdbeben gehalten und die Vorräte in Sicherheit gebracht." },
+    "petted": { "zh": "又被摸了。腮帮子里藏着三粒瓜子，差点笑出来露馅。",
+      "en": "Petted again. I had three seeds in my cheeks and nearly gave them away by laughing.",
+      "de": "Wieder gestreichelt. Ich hatte drei Kerne in den Backen und hätte sie fast vor Lachen verraten." },
+    "greeted": { "zh": "有根手指点了点我。确认过了，不是老鹰，是你。",
+      "en": "A finger tapped me. I checked: not a hawk. It was you.",
+      "de": "Ein Finger hat mich angetippt. Geprüft: kein Falke. Du warst es." },
+    "carried": { "zh": "被搬走了！数了数粮食：都在。新地方没有老鹰，批准入住。",
+      "en": "Got moved! Counted my food: all there. No hawks at the new place. Approved.",
+      "de": "Wurde umgezogen! Futter gezählt: alles da. Am neuen Ort keine Falken. Genehmigt." },
+    "drank": { "zh": "喝了水。想存一点在腮帮子里，结果漏了。水不能囤，记下来。",
+      "en": "Drank water. Tried to store some in my cheeks. It leaked. Water cannot be hoarded. Noted.",
+      "de": "Wasser getrunken. Wollte etwas in den Backen lagern. Lief aus. Wasser kann man nicht hamstern. Notiert." },
+    "song": { "zh": "把《{0}》藏进腮帮子里了，冬天拿出来慢慢听。",
+      "en": "Stored “{0}” in my cheeks. That will do for the winter.",
+      "de": "„{0}“ in den Backen verstaut. Das reicht für den Winter." },
+    "fainted": { "zh": "{0}，比我的跑轮还快！眼前一黑，醒来先数粮食：一粒没少。",
+      "en": "{0}, faster than my wheel! Everything went dark. Woke up, counted the food: all there.",
+      "de": "{0}, schneller als mein Laufrad! Alles wurde dunkel. Aufgewacht, Futter gezählt: nichts fehlt." },
+    "musing": { "zh": ["今天很有安全感。粮食够吃九天，你就在旁边。", "{user}，如果只剩最后一粒瓜子，我会分你一半。……小的那一半。", "有点担心冬天。查了一下，屏幕里没有冬天。还是先囤着。"],
+      "en": ["I feel very safe today. Food for nine days, and you right here.", "{user}, if there were only one seed left, I would give you half. … The smaller half.", "A little worried about winter. Looked it up: there is no winter in the screen. I will stock up anyway."],
+      "de": ["Heute fühle ich mich sehr sicher. Futter für neun Tage, und du gleich nebenan.", "{user}, wäre nur noch ein Kern übrig, bekämst du die Hälfte. … Die kleinere.", "Ein bisschen Sorge wegen des Winters. Nachgesehen: Im Bildschirm gibt es keinen. Ich hamstere trotzdem."] },
+    "incident": { "zh": ["挖到一个上个月藏的零食！我真了不起。藏的时候也很了不起。", "你打了个喷嚏，我躲了四分钟。安全第一。", "把粮食按大小排好，又按颜色排了一遍。今天很充实。"],
+      "en": ["Dug up a snack from last month! I am brilliant. I was brilliant when I hid it, too.", "You sneezed and I hid for four minutes. Safety first.", "Sorted the food by size, then again by colour. A full day."],
+      "de": ["Einen Snack vom letzten Monat ausgegraben! Ich bin genial. Beim Verstecken war ich es auch.", "Du hast geniest, und ich habe mich vier Minuten versteckt. Sicher ist sicher.", "Das Futter nach Größe sortiert, dann noch einmal nach Farbe. Ein erfüllter Tag."] }
   }
 }

@@ -185,22 +185,6 @@ public sealed class PetReworkTests : IDisposable
     }
 
     [Fact]
-    public void GainsOnly_DoesNotShowNetSumsAsGains()
-    {
-        var care = With("owl");
-        var record = care.Of("owl");
-        record.BondDaySums["2025-12-01"] = 5;
-        var vm = new PetBondViewModel(new PetStatus(PetLibrary.Get("owl"), care), care, Day);
-        var old = new DateOnly(2025, 12, 1);
-        Assert.True(vm.CalendarMarks.ContainsKey(old));
-        Assert.False(vm.HidesRolledUp);
-        vm.ShowCommand.Execute("1");
-        Assert.False(vm.CalendarMarks.ContainsKey(old));
-        Assert.DoesNotContain(vm.ActiveDays, d => d == old);
-        Assert.True(vm.HidesRolledUp);
-    }
-
-    [Fact]
     public void EightHoursOfAttention_AddOnlyWhatThePausesAllow()
     {
         var care = With("owl");

@@ -3,7 +3,7 @@ using System.Windows.Input;
 
 namespace OwOWinDeployer.App.Views.Tools;
 
-/// <summary>Every change of the friendship with a pet: per-day inspection, month calendar, and range summaries.</summary>
+/// <summary>Every change of the friendship with a pet: day by day, with a month calendar.</summary>
 public partial class PetBondDialog : Window
 {
     public PetBondDialog(PetBondViewModel vm)
@@ -14,7 +14,6 @@ public partial class PetBondDialog : Window
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) { Close(); e.Handled = true; return; }
-            if (!vm.IsDayMode) return;
             if (e.Key == Key.Left && vm.PrevDayCommand.CanExecute(null)) { vm.PrevDayCommand.Execute(null); e.Handled = true; }
             else if (e.Key == Key.Right && vm.NextDayCommand.CanExecute(null)) { vm.NextDayCommand.Execute(null); e.Handled = true; }
         };

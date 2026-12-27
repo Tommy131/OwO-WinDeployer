@@ -247,12 +247,13 @@ public sealed class PetExchangeDialog : Window
     private static Brush Brush(string key) => (Brush)Application.Current.FindResource(key);
 }
 
-/// <summary>Prompt to give a pet a custom name (or clear back to its default name).</summary>
+/// <summary>The two names: that of the pet, and what the pets call the user. An empty box goes back to the default.</summary>
 public sealed class PetRenameDialog : Window
 {
     public string? ResultName { get; private set; }
+    public string? UserName { get; private set; }
 
-    public PetRenameDialog(string currentName, string defaultName)
+    public PetRenameDialog(string currentName, string defaultName, string userName)
     {
         Title = Localizer.T("pets.rename");
         Width = 400;
@@ -263,12 +264,18 @@ public sealed class PetRenameDialog : Window
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
 
         var root = new StackPanel { Margin = new Thickness(20) };
-        root.Children.Add(new TextBlock { Text = Localizer.Format("pets.rename.prompt", defaultName), FontSize = 13.5, Foreground = Brush("TextPrimary"), TextWrapping = TextWrapping.Wrap });
-        var box = new TextBox { Text = currentName, MaxLength = 24, FontSize = 14, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 12, 0, 4) };
-        if (Application.Current.TryFindResource(typeof(TextBox)) is Style tbStyle) box.Style = tbStyle;
-        AutomationProperties.SetName(box, Localizer.T("pets.rename"));
-        root.Children.Add(box);
-        root.Children.Add(new TextBlock { Text = Localizer.T("pets.rename.hint"), FontSize = 12, Foreground = Brush("TextTertiary"), TextWrapping = TextWrapping.Wrap });
+        TextBox Ask(string label, string hint, string value, double above)
+        {
+            root.Children.Add(new TextBlock { Text = label, FontSize = 13.5, Foreground = Brush("TextPrimary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, above, 0, 0) });
+            var input = new TextBox { Text = value, MaxLength = PetWords.MostLetters, FontSize = 14, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 6, 0, 4) };
+            if (Application.Current.TryFindResource(typeof(TextBox)) is Style style) input.Style = style;
+            AutomationProperties.SetName(input, label);
+            root.Children.Add(input);
+            root.Children.Add(new TextBlock { Text = hint, FontSize = 12, Foreground = Brush("TextTertiary"), TextWrapping = TextWrapping.Wrap });
+            return input;
+        }
+        var box = Ask(Localizer.Format("pets.rename.prompt", defaultName), Localizer.T("pets.rename.hint"), currentName, 0);
+        var user = Ask(Localizer.T("pets.rename.user"), Localizer.T("pets.rename.userHint"), userName, 18);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 80, IsCancel = true };
@@ -279,7 +286,7 @@ public sealed class PetRenameDialog : Window
         var ok = new Button { Content = Localizer.T("common.save"), MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style pri) ok.Style = pri;
         AutomationProperties.SetName(ok, Localizer.T("common.save"));
-        ok.Click += (_, _) => { ResultName = box.Text.Trim(); DialogResult = true; };
+        ok.Click += (_, _) => { (ResultName, UserName) = (box.Text.Trim(), user.Text.Trim()); DialogResult = true; };
 
         btns.Children.Add(cancel);
         btns.Children.Add(ok);

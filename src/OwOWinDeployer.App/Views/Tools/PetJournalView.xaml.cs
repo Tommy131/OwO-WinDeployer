@@ -4,14 +4,15 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Tools;
 
-/// <summary>The diary of the pet on the stage: fixed-height ruled pages with calendar jump.</summary>
+/// <summary>The diary of the pet on the stage: ruled pages of a fixed height that turn like those of a book, with a calendar to jump.</summary>
 public partial class PetJournalView : UserControl
 {
-    private const double LineHeight = 30, BottomSignatureSpace = 150;
+    private const double LineHeight = 30;
     private PetJournal? _journal;
     private int _number;
     private FontFamily _handFont = new("Segoe UI");
@@ -43,7 +44,7 @@ public partial class PetJournalView : UserControl
     {
         if (DataContext is not PetStatus status) return;
         var textWidth = Paper.ActualWidth > 80 ? Paper.ActualWidth - 60 : 280;
-        var usableHeight = Math.Max(120, (Paper.ActualHeight > 0 ? Paper.ActualHeight : Paper.Height) - BottomSignatureSpace);
+        var usableHeight = Math.Max(120, (Paper.ActualHeight > 0 ? Paper.ActualHeight : Paper.Height) - LineHeight);   // the last line is the signature
         var typeface = new Typeface(_handFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
@@ -55,22 +56,23 @@ public partial class PetJournalView : UserControl
                 MaxTextWidth = textWidth,
                 LineHeight = LineHeight,
             };
-            var lines = Math.Max(1, (int)Math.Ceiling(ft.Height / LineHeight));
-            return lines * LineHeight + 30;
+            var lines = Math.Max(1, (int)Math.Round(ft.Height / LineHeight));   // a little more than whole lines with some fonts
+            return lines * LineHeight + LineHeight;
         }
 
-        status.SetPagination(usableHeight, Measure);
+        status.SetPagination(usableHeight + LineHeight, Measure);   // no gap after the last entry
     }
 
     private void Open(bool isHere)
     {
-        if (_journal != null) _journal.PropertyChanged -= OnChanged;
+        if (_journal != null) { _journal.PropertyChanged -= OnChanged; _journal.Turning -= Remember; }
+        Settle();
         _journal = isHere ? (DataContext as PetStatus)?.Journal : null;
         if (_journal == null) return;
         _journal.PropertyChanged += OnChanged;
+        _journal.Turning += Remember;
         _number = _journal.Number;
         if (DataContext is PetStatus { Design: var pet }) Tape.Fill = new SolidColorBrush(pet.Tone);
-        Turn(1);
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e)
@@ -92,12 +94,59 @@ public partial class PetJournalView : UserControl
             _journal.JumpToDay(picked);
     }
 
+    // ── turning a page ──────────────────────────────────────────────────────
+    private static readonly TimeSpan TurnTime = TimeSpan.FromMilliseconds(520);
+    /// <summary>Where the page is held, in units of this view.</summary>
+    private const double Binding = 17;
+    private RenderTargetBitmap? _old;
+
+    /// <summary>The page as it looks before its words change.</summary>
+    private void Remember()
+    {
+        Settle();
+        _old = null;
+        if (!SystemParameters.ClientAreaAnimation || !IsVisible || Leaf.ActualWidth < 1 || Leaf.ActualHeight < 1) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var picture = new RenderTargetBitmap((int)Math.Ceiling(Leaf.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(Leaf.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        // Through a brush, so that the place of the page in the window does not matter.
+        var visual = new DrawingVisual();
+        using (var draw = visual.RenderOpen())
+            draw.DrawRectangle(new VisualBrush(Leaf) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, Leaf.ActualWidth, Leaf.ActualHeight), Stretch = Stretch.Fill }, null, new Rect(0, 0, Leaf.ActualWidth, Leaf.ActualHeight));
+        picture.Render(visual);
+        picture.Freeze();
+        _old = picture;
+    }
+
+    /// <summary>On to a newer page: the old one swings up and over to the left, and the new one is already there underneath.
+    /// Back to an older page: that one swings in from the left and covers the other. Seen from above, a page that turns
+    /// around its binding only gets narrower; the free edge rises a little and shadows do the rest.</summary>
     private void Turn(int direction)
     {
-        if (!SystemParameters.ClientAreaAnimation) return;
-        var shift = new TranslateTransform();
-        Sheet.RenderTransform = shift;
-        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(18 * direction, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        Sheet.BeginAnimation(OpacityProperty, new DoubleAnimation(0.1, 1, TimeSpan.FromMilliseconds(220)));
+        if (_old is not { } old) return;
+        _old = null;
+        var isNewer = direction > 0;
+        FrameworkElement page = isNewer ? Over : Leaf;
+        var shade = isNewer ? OverShade : LeafShade;
+        if (isNewer) (OverPicture.Source, Over.Visibility) = (old, Visibility.Visible);
+        else (Under.Source, Under.Visibility) = (old, Visibility.Visible);
+
+        var width = new ScaleTransform(isNewer ? 1 : 0, 1, Binding, 0);
+        var rise = new SkewTransform(0, 0, Binding, 0);
+        page.RenderTransform = new TransformGroup { Children = { width, rise } };
+        // Seen from above the width is the cosine of the angle, so an even turn starts slowly and gets faster.
+        var swing = new DoubleAnimation(isNewer ? 1 : 0, isNewer ? 0 : 1, TurnTime) { EasingFunction = new SineEase { EasingMode = isNewer ? EasingMode.EaseIn : EasingMode.EaseOut } };
+        swing.Completed += (_, _) => { if (ReferenceEquals((page.RenderTransform as TransformGroup)?.Children[0], width)) Settle(); };
+        rise.BeginAnimation(SkewTransform.AngleYProperty, new DoubleAnimation(isNewer ? 0 : -11, isNewer ? -11 : 0, TurnTime) { EasingFunction = swing.EasingFunction });
+        shade.BeginAnimation(OpacityProperty, new DoubleAnimation(isNewer ? 0 : 1, isNewer ? 1 : 0, TurnTime));
+        width.BeginAnimation(ScaleTransform.ScaleXProperty, swing);
+    }
+
+    /// <summary>All pages lie flat, and the pictures are let go.</summary>
+    private void Settle()
+    {
+        Leaf.RenderTransform = Over.RenderTransform = Transform.Identity;
+        foreach (var shade in new[] { LeafShade, OverShade }) { shade.BeginAnimation(OpacityProperty, null); shade.Opacity = 0; }
+        Over.Visibility = Under.Visibility = Visibility.Collapsed;
+        OverPicture.Source = Under.Source = null;
     }
 }

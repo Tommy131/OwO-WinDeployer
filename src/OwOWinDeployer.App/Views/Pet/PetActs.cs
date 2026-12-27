@@ -452,6 +452,20 @@ public static class PetActs
         Face = PetFace.Happy, Floating = Floating.Hearts, Rise = 9 * Bell(t, 0.7), Tilt = 4 * Wave(t / 0.8) * Plateau(t, 1.6), Tail = Wave(t / 0.5) * Plateau(t, 1.6), Ears = 0.6 * Bell(t, 1.6),
     });
 
+    /// <summary>That is its song! Up with both arms, and round it goes.</summary>
+    public static readonly PetAct Favourite = new(2.8, t => new()
+    {
+        Face = PetFace.Happy, Floating = Floating.Hearts, Mouth = 0.4 * Bell(t, 1.2), Rise = 14 * Math.Abs(Wave(t / 1.4)) * Plateau(t, 2.8), Tilt = 8 * Wave(t / 1.4) * Plateau(t, 2.8), Tail = Wave(t / 0.5) * Plateau(t, 2.8), Ears = 0.8 * Plateau(t, 2.8),
+        LeftWing = Between(LeftDown, LeftUp, Plateau(t, 2.8)), RightWing = Between(RightDown, RightUp, Plateau(t, 2.8)),
+    });
+
+    /// <summary>A sad song that it loves: hands on the heart, eyes closed, a slow sway.</summary>
+    public static readonly PetAct Touched = new(3.4, t => new()
+    {
+        Face = PetFace.Happy, Floating = Floating.Hearts, Lids = 0.8 * Plateau(t, 3.4), Tilt = 5 * Wave(t / 3.4), Stretch = -0.03 * Plateau(t, 3.4), Tail = 0.4 * Wave(t / 1.7), Ears = 0.4 * Plateau(t, 3.4),
+        LeftWing = Between(LeftDown, new Point(98, 116), Plateau(t, 3.4)), RightWing = Between(RightDown, new Point(122, 116), Plateau(t, 3.4)),
+    });
+
     /// <summary>Leans into the hand. Starts again as long as the stroking goes on.</summary>
     public static readonly PetAct Stroked = new(1.6, t => new() { Face = PetFace.Happy, Floating = Floating.Hearts, Tilt = 5 * Wave(t / 1.6), Stretch = -0.03 * Bell(t, 1.6), Tail = 0.6 * Wave(t / 0.8), Ears = 0.5 * Bell(t, 1.6) });
 
@@ -476,6 +490,17 @@ public static class PetActs
 
     /// <summary>Stars before the eyes, but not for long.</summary>
     public static readonly PetAct Tipsy = new(1.7, t => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = 9 * Wave(t / 0.85) * (1 - t / 1.7), Stretch = 0.02 * Wave(t / 0.4) });
+
+    /// <summary>Follows the fingers with its eyes, faster and faster, then keels over, lies there and shakes itself awake.</summary>
+    public static readonly PetAct Faint = new(5.4, t => t switch
+    {
+        < 1.3 => new() { Gaze = new Vector(9 * Wave(t * (1.5 + 2 * t)), 6), Tilt = 3 * Wave(t * (1.5 + 2 * t)), Ears = 0.5 * Plateau(t, 1.3) },
+        < 2.1 => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = -14 * Wave((t - 1.3) / 0.8) },
+        < 2.5 => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = 46 * Math.Pow((t - 2.1) / 0.4, 2), Rise = -16 * (t - 2.1) / 0.4 },
+        < 4.2 => new() { Face = PetFace.Dizzy, Floating = Floating.Stars, Tilt = 46 - 5 * Bell(t - 2.5, 0.35), Rise = -16, Stretch = 0.015 * Wave((t - 2.5) / 0.85) },
+        < 4.8 => new() { Lids = 0.6 * (4.8 - t) / 0.6, Tilt = 46 * (4.8 - t) / 0.6, Rise = -16 * (4.8 - t) / 0.6 },
+        _ => new() { Tilt = 7 * Wave((t - 4.8) * 5) * (5.4 - t) / 0.6, Ears = 0.6 * Bell(t - 4.8, 0.6) },
+    });
 
     /// <summary>A growling stomach.</summary>
     public static readonly PetAct Hungry = new(2.8, t => new()

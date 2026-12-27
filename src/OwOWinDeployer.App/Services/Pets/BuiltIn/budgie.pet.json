@@ -255,6 +255,16 @@
       "en": ["Wow, wow, wow! {speed}! Your hands can fly!", "{speed}! Faster than I talk! How?!"],
       "de": ["Wow, wow, wow! {speed}! Deine Hände fliegen!", "{speed}! Schneller, als ich rede! Wie?!"]
     },
+    "song": {
+      "zh": ["啾啾啾！我会！我会！全首都会！", "一起唱！三、二、一，啾——！"],
+      "en": ["Chirp chirp! I know it! All of it!", "Sing along! Three, two, one, chiiirp!"],
+      "de": ["Piep piep! Das kann ich! Komplett!", "Sing mit! Drei, zwei, eins, pieeep!"]
+    },
+    "faint": {
+      "zh": ["太快啦太快啦太——啾。", "我、我追得上！我追得……咚。"],
+      "en": ["Too fast too fast too— chirp.", "I can keep up! I can keep… thud."],
+      "de": ["Zu schnell, zu schnell, zu – piep.", "Ich komme mit! Ich komme … plumps."]
+    },
     "bye": {
       "zh": ["忘了说！拜拜拜拜拜！", "还有一句！明天见！好了没了！"],
       "en": ["Forgot to say! Bye bye bye!", "One more thing! See you! Okay, that’s all!"],
@@ -375,6 +385,30 @@
       "de": "Karussell!! Ich bin ein Tornado!! Der schnellste grüne Tornado der Welt!! Nochmal!!" },
     "typing": { "zh": "{0}！！你的手指比我的嘴还快！不可能！可是真的！",
       "en": "{0}!! Your fingers beat my beak! Impossible! But true!",
-      "de": "{0}!! Deine Finger sind schneller als mein Schnabel! Unmöglich! Aber wahr!" }
+      "de": "{0}!! Deine Finger sind schneller als mein Schnabel! Unmöglich! Aber wahr!" },
+    "petted": { "zh": "又被摸头啦！！左边也要！右边也要！！",
+      "en": "Head rubs again!! Left side too! Right side too!!",
+      "de": "Wieder gekrault!! Links auch! Rechts auch!!" },
+    "greeted": { "zh": "你点我啦！我说了十七个你好！你听到几个？",
+      "en": "You tapped me! I said hello seventeen times! How many did you hear?",
+      "de": "Du hast mich angetippt! Ich habe siebzehnmal Hallo gesagt! Wie viele hast du gehört?" },
+    "carried": { "zh": "我明明会飞，可是你带我飞更好玩！！再来！！",
+      "en": "I can fly, but flying with you is more fun!! Again!!",
+      "de": "Ich kann ja fliegen, aber mit dir ist es lustiger!! Nochmal!!" },
+    "drank": { "zh": "喝水的时候没法说话！憋死我了！喝完补了三百句！",
+      "en": "You cannot talk while drinking! Terrible! I made up for it with three hundred words!",
+      "de": "Beim Trinken kann man nicht reden! Furchtbar! Danach dreihundert Wörter nachgeholt!" },
+    "song": { "zh": "《{0}》！！我唱了主唱、和声还有鼓！嗓子哑了！值得！",
+      "en": "“{0}”!! I sang the lead, the harmony and the drums! Hoarse now! Worth it!",
+      "de": "„{0}“!! Ich habe Hauptstimme, Chor und Schlagzeug gesungen! Heiser! Hat sich gelohnt!" },
+    "fainted": { "zh": "{0}！！我用头跟着你的手指点，点着点着就看见星星了！好漂亮！",
+      "en": "{0}!! I nodded along with your fingers until I saw stars! So pretty!",
+      "de": "{0}!! Ich habe mit deinen Fingern mitgenickt, bis ich Sterne sah! So schön!" },
+    "musing": { "zh": ["今天超级开心！原因？不知道！要原因吗？！", "我安静了一会儿。在想下一句说什么。想好了！什么都想说！！", "{user}！我想到一首歌！只有一句！我唱了一下午！！"],
+      "en": ["Super happy today! Why? No idea! Do I need a reason?!", "I was quiet for a bit. I was thinking what to say next. Got it! Everything!!", "{user}! I made up a song! It has one line! I sang it all afternoon!!"],
+      "de": ["Heute superglücklich! Warum? Keine Ahnung! Braucht man einen Grund?!", "Kurz war ich still. Ich habe überlegt, was ich als Nächstes sage. Ich weiß es! Alles!!", "{user}! Ich habe ein Lied erfunden! Es hat eine Zeile! Ich habe es den ganzen Nachmittag gesungen!!"] },
+    "incident": { "zh": ["在黑屏幕里看见一只超帅的鸟！它学我！我学它！最后打平！", "有一条通知弹出来，我抢先念给大家听！可惜大家都不在！", "练习倒着站！成功了！！然后就正过来了！"],
+      "en": ["Saw a very handsome bird in the dark screen! It copied me! I copied it! A draw!", "A notification popped up and I read it out to everybody! Too bad nobody was there!", "Practised standing upside down! It worked!! Then I was the right way up again!"],
+      "de": ["Im dunklen Bildschirm einen sehr schönen Vogel gesehen! Er machte mir alles nach! Ich ihm auch! Unentschieden!", "Eine Benachrichtigung kam, und ich habe sie allen vorgelesen! Schade, dass keiner da war!", "Kopfüber stehen geübt! Geklappt!! Dann war ich wieder richtig herum!"] }
   }
 }

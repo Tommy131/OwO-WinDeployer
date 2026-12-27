@@ -39,13 +39,14 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     public KeyWidgetWindow()
     {
         InitializeComponent();
+        Buddy.Lines.Names = () => (_care.Household.UserName, _care.DisplayName(Buddy.Design));
         _hideKeys = OneShot(1200, () => KeyChip.Visibility = Visibility.Collapsed);
         // The gap between the pet and the buttons is see-through and does not count as "over the window".
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
         _hideToolsAfterTouch = OneShot(5000, () => Tools.Visibility = Visibility.Collapsed);
 
         _showSpeed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); SpendTime(); Dawn(); SendToBed(); };
+        _showSpeed.Tick += (_, _) => { ShowSpeed(); Listen(); HearSong(); SpendTime(); Dawn(); SendToBed(); };
         SpeedChip.MouseLeftButtonDown += (_, e) => { e.Handled = true; TypingTestRequested?.Invoke(); };
         MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
@@ -200,8 +201,10 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     // ── fast typing ──
     /// <summary>Not for a short burst, and not all the time.</summary>
     private static readonly TimeSpan FastFor = TimeSpan.FromSeconds(5), AdmirePause = TimeSpan.FromMinutes(12);
+    /// <summary>So long it can follow fast typing before its head spins.</summary>
+    private static readonly TimeSpan StrainedFor = TimeSpan.FromSeconds(20), FaintPause = TimeSpan.FromMinutes(25);
     private DateTime? _fastSince;
-    private DateTime _nextAdmire;
+    private DateTime _nextAdmire, _nextFaint;
     private double _fastest;
 
     private void Admire(DateTime now)
@@ -209,7 +212,15 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         if (_meter.PerMinute(now) is not { } speed || speed < PetCare.FastTyping) { (_fastSince, _fastest) = (null, 0); return; }
         _fastSince ??= now;
         _fastest = Math.Max(_fastest, speed);
-        if (now - _fastSince < FastFor || now < _nextAdmire || !Buddy.Admire(PetStatus.Speed(speed))) return;
+        if (now - _fastSince < FastFor) return;
+        if ((_fastest >= PetCare.DizzyingTyping || now - _fastSince >= StrainedFor) && now >= _nextFaint && Buddy.CanWatch)
+        {
+            (_nextFaint, _nextAdmire) = (now + FaintPause, now + AdmirePause);
+            var (gift, snack) = _care.Faint(_fastest, now, Today);
+            Buddy.Faint(PetStatus.Speed(_fastest), gift, snack);
+            return;
+        }
+        if (now < _nextAdmire || !Buddy.Admire(PetStatus.Speed(speed))) return;
         _nextAdmire = now + AdmirePause;
         _care.Admire(_fastest, now, Today);
     }
@@ -254,6 +265,27 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     {
         var s = SettingsStore.Load();
         _ear.IsOn = IsVisible && !_paused && s.KeyWidgetMusic && s.KeyWidgetShowPet && !Bedtime.IsNow && UserPresence.MayDisturb && UserPresence.Idle < IdlePlan.StillAfter;
+    }
+
+    /// <summary>How long it listens at most before it shows that it knows the song: by then the mood is usually clear.</summary>
+    private static readonly TimeSpan MoodWait = TimeSpan.FromSeconds(12);
+    private string? _enjoyed, _heard;
+    private DateTime _heardAt;
+
+    /// <summary>One of its favourites? It is delighted once for each time the song comes up, not again when it is repeated or
+    /// goes on after a pause.</summary>
+    private void HearSong()
+    {
+        var id = Buddy.Design.Id;
+        _ear.KnowsFavourites = _care.Household.Pets.GetValueOrDefault(id)?.Songs.Count > 0;
+        var music = _ear.KnowsFavourites ? _ear.Now : null;
+        if (music is not { } now || _ear.Song is not { } song) { Buddy.LovesSong = false; return; }
+        if (song != _heard) (_heard, _heardAt, _enjoyed) = (song, DateTime.UtcNow, null);
+        Buddy.LovesSong = _care.LikesSong(id, song);
+        if (!Buddy.LovesSong) { _enjoyed = null; return; }
+        if (_enjoyed == id || now.Mood == MusicMood.Unknown && DateTime.UtcNow - _heardAt < MoodWait || !Buddy.Enjoy(now.Mood)) return;
+        _enjoyed = id;
+        _care.HearFavourite(song, DateTime.UtcNow, Today);
     }
 
     private void Watch()

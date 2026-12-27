@@ -258,6 +258,16 @@
       "en": ["{speed}? Hmph, I nearly pounced", "Fingers that quick… are you teasing me? {speed}"],
       "de": ["{speed}? Hmpf, fast wäre ich gesprungen", "So flinke Finger … willst du mich reizen? {speed}"]
     },
+    "song": {
+      "zh": ["耳朵只是碰巧竖起来的。……再放一遍。", "喵。这首，勉强算我的。"],
+      "en": ["My ears just happened to perk up. …Play it again.", "Meow. This one is mine. More or less."],
+      "de": ["Meine Ohren haben sich nur zufällig aufgestellt. … Noch mal.", "Miau. Das hier gehört mir. Mehr oder weniger."]
+    },
+    "faint": {
+      "zh": ["哼，这点速度……我才不会……咚。", "我是自己……想躺下的……别误会……"],
+      "en": ["Hmph, that speed is nothing… I would never… thud.", "I chose… to lie down… don’t get ideas…"],
+      "de": ["Hmpf, dieses Tempo … macht mir gar … plumps.", "Ich wollte mich … sowieso … hinlegen … klar?"]
+    },
     "bye": {
       "zh": ["哼，走了走了，才不会想你", "下班。明天记得带罐头"],
       "en": ["Hmph, I’m off. I won’t miss you", "Done for today. Bring a can tomorrow"],
@@ -378,6 +388,30 @@
       "de": "Ein paar Runden, und das Fell stand ab. … Steht mir. Morgen um dieselbe Zeit." },
     "typing": { "zh": "仆人打字打到了 {0}。我把尾巴放在键盘上，它居然没停。有点意思。",
       "en": "The servant typed at {0}. I put my tail on the keys and it did not stop. Interesting.",
-      "de": "Der Diener tippte mit {0}. Ich legte den Schwanz auf die Tasten, und er hörte nicht auf. Interessant." }
+      "de": "Der Diener tippte mit {0}. Ich legte den Schwanz auf die Tasten, und er hörte nicht auf. Interessant." },
+    "petted": { "zh": "仆人今天的按摩手法合格。呼噜声是意外，不代表认可。",
+      "en": "The servant’s massage was adequate today. The purring was an accident, not praise.",
+      "de": "Die Massage des Dieners war heute annehmbar. Das Schnurren war ein Versehen, kein Lob." },
+    "greeted": { "zh": "被点了一下。我用眨眼回应。对猫来说，这已经是长篇大论了。",
+      "en": "I was tapped. I answered with a blink. For a cat, that is a speech.",
+      "de": "Wurde angetippt. Ich habe mit einem Blinzeln geantwortet. Für eine Katze ist das eine Rede." },
+    "carried": { "zh": "仆人抬着我巡视了领地。轿子有点晃，下次注意。",
+      "en": "The servant carried me around my territory. The ride was bumpy. Do better.",
+      "de": "Der Diener trug mich durch mein Revier. Die Sänfte wackelte. Bitte nachbessern." },
+    "drank": { "zh": "喝了水。杯子没有推下桌，因为今天心情好。",
+      "en": "Drank water. Did not push the glass off the table, because I am in a good mood.",
+      "de": "Wasser getrunken. Das Glas nicht vom Tisch geschoben, weil ich gute Laune habe." },
+    "song": { "zh": "放了《{0}》。我没有高兴，尾巴高兴了，那是它自己的事。",
+      "en": "“{0}” played. I was not pleased. My tail was, and that is its own business.",
+      "de": "„{0}“ lief. Ich habe mich nicht gefreut. Mein Schwanz schon, das ist seine Sache." },
+    "fainted": { "zh": "{0}。我没有晕倒，我是在用后背检查地板。检查了好几秒。",
+      "en": "{0}. I did not faint. I inspected the floor with my back. For several seconds.",
+      "de": "{0}. Ich bin nicht umgekippt. Ich habe den Boden mit dem Rücken geprüft. Mehrere Sekunden lang." },
+    "musing": { "zh": ["今天什么都不想干。和昨天一样，但是今天更坚定。", "有那么一秒钟觉得仆人挺可爱。已经过去了。", "{user}，我允许你今天早点休息。不是关心，是键盘太吵。"],
+      "en": ["I do not want to do anything today. Same as yesterday, but with more conviction.", "For one second I found the servant rather sweet. It passed.", "{user}, you have my permission to stop early today. Not that I care. The keys are loud."],
+      "de": ["Heute will ich nichts tun. Wie gestern, aber entschlossener.", "Eine Sekunde lang fand ich den Diener ganz reizend. Ist vorbei.", "{user}, du darfst heute früher Schluss machen. Nicht aus Fürsorge. Die Tasten sind laut."] },
+    "incident": { "zh": ["鼠标箭头从我面前溜过去三次。第四次，我会认真的。", "盯着墙角看了十分钟。那里什么也没有。它知道我知道。", "发现一处阳光，睡了一觉。阳光挪走了，我没挪。阳光的错。"],
+      "en": ["The mouse pointer slipped past me three times. The fourth time I will be serious.", "Stared at a corner for ten minutes. There was nothing there. It knows that I know.", "Found a patch of sun and took a nap. The sun moved, I did not. Its fault."],
+      "de": ["Der Mauszeiger ist dreimal an mir vorbeigehuscht. Beim vierten Mal mache ich Ernst.", "Zehn Minuten in eine Ecke gestarrt. Da war nichts. Es weiß, dass ich es weiß.", "Einen Sonnenfleck gefunden und geschlafen. Die Sonne rückte weiter, ich nicht. Ihre Schuld."] }
   }
 }

@@ -235,15 +235,28 @@ public sealed class PetLines(Random random)
 
     public PetDesign? Design { get; set; }
 
+    /// <summary>What it calls the user, and the name the user gave it.</summary>
+    public Func<(string? User, string Me)>? Names { get; set; }
+
+    /// <summary>When it may start with the name of the user: something nice, or something it wants.</summary>
+    private static readonly HashSet<string> Personal = new() { "hello", "back", "stroked", "treat", "meal", "drink", "landed", "hungry", "thirsty", "glum", "fast", "forgive", "gotobed", "bedtime", "night", "bye" };
+
     /// <summary>A line of the group in the current language, never the same twice in a row.</summary>
     public string Pick(string group)
     {
+        // Somebody who was given a name likes to say it, whatever its own greetings are.
+        if (group is "hello" or "back" && Names?.Invoke() is var (friend, me0) && (!string.IsNullOrWhiteSpace(friend) || me0 != Design?.Name) && random.Next(3) == 0) group = "named";
         var lines = new List<string>();
         for (var i = 1; Localizer.Has($"pet.say.{group}.{i}"); i++) lines.Add(Localizer.T($"pet.say.{group}.{i}"));
         // Its own lines make the character, so it keeps to them. With only one for this occasion it adds the common ones.
         if (Design?.Lines(group) is { Count: > 0 } own && (lines.Count == 0 || own.Count > 1 || random.Next(5) < 2 && own[0] != _last)) lines = own.ToList();
         lines.Remove(lines.Count > 1 ? _last : "");
-        return lines.Count == 0 ? "" : _last = lines[random.Next(lines.Count)];
+        if (lines.Count == 0) return "";
+        _last = lines[random.Next(lines.Count)];
+        var (user, me) = Names?.Invoke() ?? (null, Design?.Name ?? "");
+        var words = PetWords.Fill(_last, user, me);
+        // Not every time: nobody says a name in every sentence.
+        return !string.IsNullOrWhiteSpace(user) && Personal.Contains(group) && random.Next(3) == 0 ? PetWords.Address(words, user) : words;
     }
 
     /// <summary>A greeting sometimes refers to the situation.</summary>

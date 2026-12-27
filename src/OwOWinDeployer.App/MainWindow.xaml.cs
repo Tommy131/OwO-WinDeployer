@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
         vm.Tasks.Cheered += line => _keyWidget?.Cheer(Localizer.T(line));
-        vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet }.Pick("hungry"));
+        vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.Household.UserName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
         // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
         var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
         vm.Quota.TellNow = guard.TellNowAsync;
@@ -285,6 +285,17 @@ public partial class MainWindow : Window
             var music = vm.Settings.KeyWidgetMusic;
             if (!Bedtime.IsNow) actions.Insert(0, new("\uE805", Localizer.T("panel.sendOut"), widget.SendOut));
             actions.Insert(actions.Count - 2, new("\uE8D6", Localizer.T(music ? "panel.musicOff" : "panel.musicOn"), () => vm.Settings.KeyWidgetMusic = !music));
+            if (music && MusicEar.Shared.Now != null)
+            {
+                var (pet, liked) = (PetLibrary.Get(vm.Settings.KeyWidgetPet).Id, false);
+                liked = PetCare.Shared.LikesSong(pet, MusicEar.Shared.Song);
+                // Opening the panel asks for the name; it is there by the time of the click, or there is none.
+                actions.Insert(actions.Count - 2, new(liked ? "\uEA92" : "\uEB51", Localizer.T(liked ? "panel.songForget" : "panel.songLove"), () =>
+                {
+                    if (MusicEar.Shared.Song is { } song) PetCare.Shared.LoveSong(pet, song, !liked, DateTime.UtcNow);
+                    else RestoreAndNavigate(vm.GoToPets);
+                }));
+            }
             actions.Insert(actions.Count - 2, new("\uEB52", Localizer.T("panel.changePet"), () => RestoreAndNavigate(vm.GoToPets)));
         }
         if (!widget.IsPaused && widget.CanMuteTonight) actions.Insert(0, new("\uE708", Localizer.T("panel.muteTonight"), widget.MuteTonight));

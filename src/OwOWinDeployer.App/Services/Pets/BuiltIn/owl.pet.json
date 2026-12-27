@@ -239,6 +239,16 @@
       "en": ["{speed}! Inspired fingers cannot be stopped", "So fast! I can’t read along, {speed}!"],
       "de": ["{speed}! Inspirierte Finger hält nichts auf", "So schnell! Ich komme nicht mit, {speed}!"]
     },
+    "song": {
+      "zh": ["咕！这首的谱子，我倒着都能背。", "请安静，我的歌开始了。"],
+      "en": ["Hoo! I know this score by heart, even backwards.", "Silence, please. My song begins."],
+      "de": ["Uhu! Diese Noten kann ich sogar rückwärts.", "Ruhe bitte. Mein Lied beginnt."]
+    },
+    "faint": {
+      "zh": ["字太快……书页……自己翻起来了……", "学者……需要……躺一下……"],
+      "en": ["Too fast… the pages… turn by themselves…", "A scholar… needs… to lie down…"],
+      "de": ["Zu schnell … die Seiten … blättern sich selbst um …", "Eine Gelehrte … muss sich … kurz hinlegen …"]
+    },
     "bye": {
       "zh": ["书签夹好了，明天从这一页继续", "晚安。眼睛也要休息哦"],
       "en": ["Bookmark’s in. We continue here tomorrow", "Good night. Rest your eyes, too"],
@@ -359,6 +369,30 @@
       "de": "Ich wurde herumgewirbelt und habe laut gelacht. Bitte nichts meinen Kollegen in der Bibliothek sagen." },
     "typing": { "zh": "你的手指今天跑出了 {0}。我翻页都跟不上，只好鼓掌。",
       "en": "Your fingers reached {0} today. I could not turn pages that fast, so I applauded.",
-      "de": "Deine Finger schafften heute {0}. So schnell kann ich nicht blättern, also habe ich applaudiert." }
+      "de": "Deine Finger schafften heute {0}. So schnell kann ich nicht blättern, also habe ich applaudiert." },
+    "petted": { "zh": "你又摸了摸我的头。书签掉了，我没去捡。",
+      "en": "You stroked my head again. The bookmark fell out. I let it lie.",
+      "de": "Du hast mir wieder über den Kopf gestrichen. Das Lesezeichen fiel heraus. Ich ließ es liegen." },
+    "greeted": { "zh": "{user}，你点了我一下，我从第 42 页抬起头来。值得。",
+      "en": "{user}, you tapped me and I looked up from page 42. Worth it.",
+      "de": "{user}, du hast mich angetippt, und ich sah von Seite 42 auf. Hat sich gelohnt." },
+    "carried": { "zh": "换了张书桌。光线更好，适合读长一点的句子。",
+      "en": "Moved to another desk. Better light, good for longer sentences.",
+      "de": "An einen anderen Schreibtisch gezogen. Besseres Licht, gut für längere Sätze." },
+    "drank": { "zh": "喝水时没有弄湿书页。学者的基本功。",
+      "en": "Drank without wetting a single page. A scholar’s basic skill.",
+      "de": "Getrunken, ohne eine Seite nass zu machen. Das kleine Einmaleins der Gelehrten." },
+    "song": { "zh": "《{0}》。已收入馆藏，编号一，永久保存。",
+      "en": "“{0}”. Added to the archive as number one, to be kept for ever.",
+      "de": "„{0}“. Ins Archiv aufgenommen, Nummer eins, für immer." },
+    "fainted": { "zh": "今天的实验：用眼睛追 {0}。结论：不要追。",
+      "en": "Today’s experiment: following {0} by eye. Conclusion: do not.",
+      "de": "Heutiger Versuch: {0} mit den Augen verfolgen. Ergebnis: lieber nicht." },
+    "musing": { "zh": ["有些日子像序言，平平淡淡，但少了它就读不懂后面。", "{user}，我在想，如果你是一本书，我大概会舍不得读完。", "今天心情像旧书的味道，说不清，但是安心。"],
+      "en": ["Some days are like a preface: plain, but nothing after them makes sense without.", "{user}, I was thinking: if you were a book, I would not want to finish you.", "Today my mood is like the smell of old books. Hard to explain, but comforting."],
+      "de": ["Manche Tage sind wie ein Vorwort: schlicht, aber ohne sie versteht man den Rest nicht.", "{user}, ich dachte gerade: Wärst du ein Buch, ich würde es nicht zu Ende lesen wollen.", "Meine Laune ist heute wie der Geruch alter Bücher. Schwer zu erklären, aber tröstlich."] },
+    "incident": { "zh": ["在第 7 页发现一只书虫。我们商量好了：它吃页边，我读中间。", "想把脖子转一整圈看看背后，转到一半想起来，书上说不行。", "你去倒水的时候，我替你看着光标。它一步也没有跑。"],
+      "en": ["Met a bookworm on page 7. We made a deal: it eats the margins, I read the middle.", "Tried to turn my head all the way round. Halfway I remembered that the book says it cannot be done.", "While you were getting water I watched your cursor. It did not run away."],
+      "de": ["Auf Seite 7 einen Bücherwurm getroffen. Abgemacht: Er frisst den Rand, ich lese die Mitte.", "Wollte den Kopf einmal ganz herumdrehen. Auf halbem Weg fiel mir ein: Laut Buch geht das nicht.", "Während du Wasser geholt hast, habe ich auf deinen Cursor aufgepasst. Er ist nicht weggelaufen."] }
   }
 }

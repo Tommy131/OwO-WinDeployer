@@ -12,6 +12,10 @@
         <Setter Property="Foreground" Value="{DynamicResource PaperInk}" /><Setter Property="FontFamily" Value="{DynamicResource HandFont}" /><Setter Property="FontSize" Value="{DynamicResource HandSize}" />
         <Setter Property="LineHeight" Value="30" /><Setter Property="LineStackingStrategy" Value="BlockLineHeight" /><Setter Property="TextWrapping" Value="Wrap" />
       </Style>
+      <!-- the shadow on a page in the air: dark at the binding, darker again at the edge that comes up -->
+      <LinearGradientBrush x:Key="Fold" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#66000000" Offset="0" /><GradientStop Color="#14000000" Offset="0.35" /><GradientStop Color="#00000000" Offset="0.6" /><GradientStop Color="#40000000" Offset="1" />
+      </LinearGradientBrush>
       <DataTemplate x:Key="Entry">
         <DockPanel Margin="0,0,0,30">
           <Grid x:Name="Art" DockPanel.Dock="Right" Width="46" Height="46" VerticalAlignment="Top" Margin="10,4,0,-20">
@@ -31,20 +35,11 @@
     <Border Background="{DynamicResource PaperBg}" BorderBrush="{DynamicResource PaperLine}" BorderThickness="1" CornerRadius="6,14,14,6" Margin="6,8,0,-5" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><RotateTransform Angle="0.9" /></Border.RenderTransform></Border>
     <Border Background="{DynamicResource PaperBg}" BorderBrush="{DynamicResource PaperLine}" BorderThickness="1" CornerRadius="6,14,14,6" Margin="3,4,3,-2" />
     <Border Background="{DynamicResource PaperBg}" BorderBrush="{DynamicResource PaperLine}" BorderThickness="1" CornerRadius="6,14,14,6" Margin="0,0,6,0">
+      <!-- while a page turns: the picture of the old one, underneath when turning back and on top when turning on -->
+      <Image x:Name="Under" Stretch="Fill" Visibility="Collapsed" />
+    </Border>
+    <Border x:Name="Leaf" Background="{DynamicResource PaperBg}" BorderBrush="{DynamicResource PaperLine}" BorderThickness="1" CornerRadius="6,14,14,6" Margin="0,0,6,0">
       <Grid>
-        <!-- the binding -->
-        <Rectangle Width="12" HorizontalAlignment="Left" Margin="10,14">
-          <Rectangle.Fill>
-            <DrawingBrush TileMode="Tile" Viewport="0,0,12,30" ViewportUnits="Absolute" Viewbox="0,0,12,30" ViewboxUnits="Absolute" Stretch="None" AlignmentX="Left" AlignmentY="Top">
-              <DrawingBrush.Drawing>
-                <DrawingGroup>
-                  <GeometryDrawing Brush="Transparent" Geometry="M 0,0 H 12 V 30 H 0 Z" />
-                  <GeometryDrawing Brush="{DynamicResource PageBg}"><GeometryDrawing.Pen><Pen Brush="{DynamicResource PaperLine}" Thickness="1" /></GeometryDrawing.Pen><GeometryDrawing.Geometry><EllipseGeometry Center="6,15" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry></GeometryDrawing>
-                </DrawingGroup>
-              </DrawingBrush.Drawing>
-            </DrawingBrush>
-          </Rectangle.Fill>
-        </Rectangle>
         <Rectangle Width="1" HorizontalAlignment="Left" Fill="{DynamicResource Rose}" Opacity="0.35" Margin="34,0,0,0" />
         <!-- a strip of tape, in the colour of the pet -->
         <Rectangle x:Name="Tape" Width="86" Height="20" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-9,0,0" Opacity="0.5"><Rectangle.RenderTransform><RotateTransform Angle="-3" CenterX="43" CenterY="10" /></Rectangle.RenderTransform></Rectangle>
@@ -57,12 +52,9 @@
         </StackPanel>
 
         <DockPanel Margin="52,24,24,14" Visibility="{Binding Journal.IsOpen, Converter={StaticResource BoolToVis}}">
+          <!-- the row of the buttons, which do not turn with the page -->
+          <Border DockPanel.Dock="Bottom" Height="46" />
           <!-- whose diary, and which page -->
-          <Grid DockPanel.Dock="Bottom" Margin="-6,8,-6,0">
-            <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76B;" HorizontalAlignment="Left" Command="{Binding Journal.OlderCommand}" ToolTip="{DynamicResource S.pets.journal.older}" AutomationProperties.Name="{DynamicResource S.pets.journal.older}" />
-            <TextBlock Text="{Binding Journal.PlaceShort}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Journal.PlaceText}" AutomationProperties.LiveSetting="Polite" />
-            <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76C;" HorizontalAlignment="Right" Command="{Binding Journal.NewerCommand}" ToolTip="{DynamicResource S.pets.journal.newer}" AutomationProperties.Name="{DynamicResource S.pets.journal.newer}" />
-          </Grid>
           <Grid x:Name="Sheet">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,8">
@@ -91,25 +83,46 @@
                 </DrawingBrush>
               </Border.Background>
               <DockPanel>
-                <!-- signed, with a picture of itself -->
-                <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,0,0,12">
-                  <pet:PetPreview Design="{Binding Design}" Height="124" />
-                  <TextBlock FontFamily="{DynamicResource HandFont}" FontSize="{DynamicResource HandSize}" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Center"><Run Text="—" /><Run Text=" " /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
-                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hand}" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"><Run Text="—" /><Run Text=" " /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
                 <StackPanel>
+                <ItemsControl ItemsSource="{Binding Journal.Page.Notes}" ItemTemplate="{StaticResource Entry}" Focusable="False" />
                 <StackPanel Visibility="{Binding Journal.Page.HasThought, Converter={StaticResource BoolToVis}}">
                   <Grid Height="30">
                     <Border HorizontalAlignment="Left" VerticalAlignment="Center" b:Capsule.UpTo="9" BorderBrush="{DynamicResource Rose}" BorderThickness="1" Background="{DynamicResource PaperBg}" Padding="9,1"><TextBlock Text="{DynamicResource S.pets.journal.today}" FontSize="12" Foreground="{DynamicResource Rose}" /></Border>
                   </Grid>
                   <ContentControl Content="{Binding Journal.Page.Thought}" ContentTemplate="{StaticResource Entry}" Focusable="False" />
                 </StackPanel>
-                <ItemsControl ItemsSource="{Binding Journal.Page.Notes}" ItemTemplate="{StaticResource Entry}" Focusable="False" />
                 </StackPanel>
               </DockPanel>
             </Border>
           </Grid>
         </DockPanel>
+        <Rectangle x:Name="LeafShade" IsHitTestVisible="False" Opacity="0" Margin="-1" Fill="{StaticResource Fold}" />
       </Grid>
     </Border>
+    <Grid x:Name="Over" Margin="0,0,6,0" IsHitTestVisible="False" Visibility="Collapsed">
+      <Image x:Name="OverPicture" Stretch="Fill" />
+      <Rectangle x:Name="OverShade" Opacity="0" Fill="{StaticResource Fold}" />
+    </Grid>
+    <Grid Margin="0,0,6,0">
+        <!-- the binding -->
+        <Rectangle Width="12" HorizontalAlignment="Left" Margin="11,15" IsHitTestVisible="False">
+          <Rectangle.Fill>
+            <DrawingBrush TileMode="Tile" Viewport="0,0,12,30" ViewportUnits="Absolute" Viewbox="0,0,12,30" ViewboxUnits="Absolute" Stretch="None" AlignmentX="Left" AlignmentY="Top">
+              <DrawingBrush.Drawing>
+                <DrawingGroup>
+                  <GeometryDrawing Brush="Transparent" Geometry="M 0,0 H 12 V 30 H 0 Z" />
+                  <GeometryDrawing Brush="{DynamicResource PageBg}"><GeometryDrawing.Pen><Pen Brush="{DynamicResource PaperLine}" Thickness="1" /></GeometryDrawing.Pen><GeometryDrawing.Geometry><EllipseGeometry Center="6,15" RadiusX="5" RadiusY="5" /></GeometryDrawing.Geometry></GeometryDrawing>
+                </DrawingGroup>
+              </DrawingBrush.Drawing>
+            </DrawingBrush>
+          </Rectangle.Fill>
+        </Rectangle>
+      <Grid VerticalAlignment="Bottom" Margin="46,0,24,14" Visibility="{Binding Journal.IsOpen, Converter={StaticResource BoolToVis}}">
+        <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76B;" HorizontalAlignment="Left" Command="{Binding Journal.OlderCommand}" ToolTip="{DynamicResource S.pets.journal.older}" AutomationProperties.Name="{DynamicResource S.pets.journal.older}" />
+        <TextBlock Text="{Binding Journal.PlaceShort}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Journal.PlaceText}" AutomationProperties.LiveSetting="Polite" />
+        <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76C;" HorizontalAlignment="Right" Command="{Binding Journal.NewerCommand}" ToolTip="{DynamicResource S.pets.journal.newer}" AutomationProperties.Name="{DynamicResource S.pets.journal.newer}" />
+      </Grid>
+    </Grid>
   </Grid>
 </UserControl>

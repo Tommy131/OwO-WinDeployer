@@ -9,7 +9,7 @@ public static class PetCommunity
 {
     private const int MaxPets = 300;
     public static readonly string BaseUrl = $"https://raw.githubusercontent.com/{AppInfo.Repo}/main/pets/";
-    public static readonly string GuideUrl = $"https://github.com/{AppInfo.Repo}/blob/main/docs/wiki/";
+    public const string GuideUrl = AppInfo.RepoUrl + "/wiki/";
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient()

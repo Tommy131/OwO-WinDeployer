@@ -23,16 +23,11 @@ public sealed record BondLine(BondChange Change)
 /// <summary>A day with everything that happened, the latest first.</summary>
 public sealed record BondDay(string Label, string Sum, bool IsGain, IReadOnlyList<BondLine> Lines);
 
-/// <summary>Compact daily summary row for 7d / 30d / All range view.</summary>
-public sealed record BondDaySummary(DateOnly Day, string Label, string Sum, bool IsGain);
-
-/// <summary>Where the friendship with a pet comes from: per-day inspection, month calendar, and range summaries.</summary>
+/// <summary>Where the friendship with a pet comes from: day by day, with a month calendar.</summary>
 public sealed class PetBondViewModel : ObservableObject
 {
     private readonly PetRecord _record;
     private readonly DateOnly _today;
-    private int _filter;
-    private int _rangeMode; // 0 = single day, 1 = 7d, 2 = 30d, 3 = all
     private DateOnly _selectedDay;
 
     public PetBondViewModel(PetStatus status, PetCare care, DateOnly today)
@@ -45,8 +40,6 @@ public sealed class PetBondViewModel : ObservableObject
         if (gained == 0) Gained = "0";
         if (lost == 0) Lost = "0";
 
-        ShowCommand = new RelayCommand(p => { if (int.TryParse(p as string, out var filter)) { _filter = filter; Fill(); } });
-        RangeCommand = new RelayCommand(p => { if (int.TryParse(p as string, out var mode)) { _rangeMode = Math.Clamp(mode, 0, 3); UpdateView(); } });
         PrevDayCommand = new RelayCommand(_ => StepDay(-1), _ => DayIndex > 0);
         NextDayCommand = new RelayCommand(_ => StepDay(1), _ => DayIndex >= 0 && DayIndex < ActiveDays.Count - 1);
         SelectDayCommand = new RelayCommand(p =>
@@ -54,7 +47,6 @@ public sealed class PetBondViewModel : ObservableObject
             if (p is DateOnly d)
             {
                 _selectedDay = d;
-                _rangeMode = 0;
                 UpdateView();
             }
         });
@@ -70,21 +62,9 @@ public sealed class PetBondViewModel : ObservableObject
     public string Lost { get; }
     public string Room { get; }
 
-    public RelayCommand ShowCommand { get; }
-    public RelayCommand RangeCommand { get; }
     public RelayCommand PrevDayCommand { get; }
     public RelayCommand NextDayCommand { get; }
     public RelayCommand SelectDayCommand { get; }
-
-    public bool ShowsAll => _filter == 0;
-    public bool ShowsGains => _filter == 1;
-    public bool ShowsLosses => _filter == 2;
-
-    public bool IsDayMode => _rangeMode == 0;
-    public bool IsRangeMode => _rangeMode > 0;
-    public bool Is7Days => _rangeMode == 1;
-    public bool Is30Days => _rangeMode == 2;
-    public bool IsAllRange => _rangeMode == 3;
 
     public IReadOnlyList<BondDay> Days { get; private set; } = Array.Empty<BondDay>();
     public bool IsEmpty => ActiveDays.Count == 0;
@@ -99,11 +79,6 @@ public sealed class PetBondViewModel : ObservableObject
     public IReadOnlyList<BondLine> CurrentLines { get; private set; } = Array.Empty<BondLine>();
     public bool HasCurrentLines => CurrentLines.Count > 0;
     public bool IsCurrentDayRolledUp { get; private set; }
-    /// <summary>Gains or losses alone are asked for, and there are older days of which only the net sum is known.</summary>
-    public bool HidesRolledUp => _filter != 0 && _record.BondDaySums is { Count: > 0 };
-
-    public IReadOnlyList<BondDaySummary> RangeDays { get; private set; } = Array.Empty<BondDaySummary>();
-    public string RangeTotalText { get; private set; } = "";
     public IReadOnlyDictionary<DateOnly, CalendarDayMark> CalendarMarks { get; private set; } = new Dictionary<DateOnly, CalendarDayMark>();
 
     private static string Number(double value) => value.ToString("0.##", CultureInfo.GetCultureInfo(Localizer.Current));
@@ -122,19 +97,17 @@ public sealed class PetBondViewModel : ObservableObject
 
     private void Fill()
     {
-        var filtered = _record.Bonds.Where(b => _filter == 0 || b.By > 0 == (_filter == 1)).ToList();
-        Days = filtered.AsEnumerable().Reverse().GroupBy(b => DateOnly.FromDateTime(b.At)).Select(g =>
+        Days = _record.Bonds.AsEnumerable().Reverse().GroupBy(b => DateOnly.FromDateTime(b.At)).Select(g =>
         {
             var sum = Math.Round(g.Sum(b => b.By), 2);
             return new BondDay(Label(g.Key), FormatSum(sum), sum >= 0, g.Select(b => new BondLine(b)).ToList());
         }).ToList();
 
         var dayNets = new Dictionary<DateOnly, double>();
-        foreach (var g in filtered.GroupBy(b => DateOnly.FromDateTime(b.At)))
+        foreach (var g in _record.Bonds.GroupBy(b => DateOnly.FromDateTime(b.At)))
             dayNets[g.Key] = Math.Round(g.Sum(b => b.By), 2);
 
-        // A net sum is neither a gain nor a loss, so the two filters leave it out.
-        if (_filter == 0 && _record.BondDaySums != null)
+        if (_record.BondDaySums != null)
         {
             foreach (var (key, val) in _record.BondDaySums)
             {
@@ -172,40 +145,17 @@ public sealed class PetBondViewModel : ObservableObject
             CurrentDaySum = FormatSum(net);
             CurrentDayIsGain = net >= 0;
             CurrentLines = _record.Bonds
-                .Where(b => DateOnly.FromDateTime(b.At) == _selectedDay && (_filter == 0 || b.By > 0 == (_filter == 1)))
+                .Where(b => DateOnly.FromDateTime(b.At) == _selectedDay)
                 .Reverse()
                 .Select(b => new BondLine(b))
                 .ToList();
-            var hasRolledUp = _record.BondDaySums?.ContainsKey(_selectedDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) == true;
-            IsCurrentDayRolledUp = _filter == 0 && hasRolledUp;
+            IsCurrentDayRolledUp = _record.BondDaySums?.ContainsKey(_selectedDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) == true;
         }
-
-        DateOnly? cutoff = _rangeMode switch
-        {
-            1 => _today.AddDays(-6),
-            2 => _today.AddDays(-29),
-            _ => null,
-        };
-        var rangeList = ActiveDays
-            .Where(d => cutoff == null || d >= cutoff.Value)
-            .OrderByDescending(d => d)
-            .Select(d =>
-            {
-                var net = _dayNets[d];
-                return new BondDaySummary(d, Label(d), FormatSum(net), net >= 0);
-            })
-            .ToList();
-        RangeDays = rangeList;
-        var total = Math.Round(ActiveDays.Where(d => cutoff == null || d >= cutoff.Value).Sum(d => _dayNets[d]), 2);
-        RangeTotalText = Localizer.Format("pets.bond.rangeTotal", FormatSum(total), rangeList.Count);
 
         foreach (var name in new[]
         {
-            nameof(Days), nameof(IsEmpty), nameof(ShowsAll), nameof(ShowsGains), nameof(ShowsLosses),
-            nameof(IsDayMode), nameof(IsRangeMode), nameof(Is7Days), nameof(Is30Days), nameof(IsAllRange),
-            nameof(SelectedDay), nameof(CurrentDayLabel), nameof(CurrentDaySum), nameof(CurrentDayIsGain),
-            nameof(CurrentLines), nameof(HasCurrentLines), nameof(IsCurrentDayRolledUp), nameof(HidesRolledUp),
-            nameof(RangeDays), nameof(RangeTotalText), nameof(CalendarMarks),
+            nameof(Days), nameof(IsEmpty), nameof(SelectedDay), nameof(CurrentDayLabel), nameof(CurrentDaySum), nameof(CurrentDayIsGain),
+            nameof(CurrentLines), nameof(HasCurrentLines), nameof(IsCurrentDayRolledUp), nameof(CalendarMarks),
         }) OnPropertyChanged(name);
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }

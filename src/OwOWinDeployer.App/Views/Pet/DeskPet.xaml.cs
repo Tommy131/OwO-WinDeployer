@@ -279,11 +279,15 @@ public partial class DeskPet : UserControl
         _later.Enqueue((Lines.Pick(fun ? "whee" : "annoyed"), over + 0.1));
     }
 
+    private BondChange? _held;
+
     /// <summary>Shows for a moment how much closer or further apart they are now.</summary>
     public void Show(BondChange change)
     {
         // Asleep it shows nothing, unless that is what woke it.
         if (!IsVisible || IsAway || _night && change.Cause != BondCause.Woken) return;
+        // First it keels over; how much it liked that shows when it is up again.
+        if (change.Cause == BondCause.Fainted && _held != change) { _held = change; return; }
         ChangeText.Text = PetStatus.Signed(change.By) + (change.By > 0 ? " ♥" : " ♡");
         ChangeText.SetResourceReference(TextBlock.ForegroundProperty, change.By > 0 ? "Rose" : "TextSecondary");
         Change.Visibility = Visibility.Visible;
@@ -319,11 +323,39 @@ public partial class DeskPet : UserControl
     /// <summary>The user types so fast that it looks up.</summary>
     public bool Admire(string speed)
     {
-        if (!CanEat || _act != null || _offered != null || !MayTalk()) return false;
-        // The number and its unit stay on one line.
-        Play(PetActs.Amazed, Lines.Pick("fast").Replace("{speed}", speed.Replace(" ", "\u00A0").Replace("/", "/\u2060")), 0.25);
+        if (!CanWatch) return false;
+        Play(PetActs.Amazed, Lines.Pick("fast").Replace("{speed}", OneLine(speed)), 0.25);
         return true;
     }
+
+    /// <summary>Free to watch the typing, and allowed to talk about it.</summary>
+    public bool CanWatch => CanEat && _act == null && _offered == null && MayTalk();
+
+    /// <summary>The typing was too much for it. What it says afterwards tells what it brought along.</summary>
+    public void Faint(string speed, FaintGift gift, Snack? snack)
+    {
+        Play(PetActs.Faint.Then(gift == FaintGift.None ? PetActs.Glance : PetActs.Proud), Lines.Pick("faint").Replace("{speed}", OneLine(speed)), 1.5);
+        if (gift != FaintGift.None) _later.Enqueue((Lines.Pick("faint" + gift.ToString().ToLowerInvariant()).Replace("{snack}", snack is { } s ? SnackNames.Of(s) : ""), PetActs.Faint.Seconds + 0.1));
+    }
+
+    /// <summary>One of its favourite songs plays; it dances with hearts, except to sad music.</summary>
+    public bool LovesSong { get; set; }
+
+    /// <summary>It has recognised its song. Null for the mood that is not clear yet.</summary>
+    /// <returns>Whether it could show that now.</returns>
+    public bool Enjoy(MusicMood mood)
+    {
+        if (!CanWatch) return false;
+        var soft = mood is MusicMood.Sad or MusicMood.Tender;
+        // The hands stay free for typing.
+        Play(_typing != TypingMood.None ? PetActs.Proud : soft ? PetActs.Touched : PetActs.Favourite, Lines.Pick(soft ? "songsoft" : "song"), 0.3);
+        // That was the word about this song; the next one comes later.
+        (_musicSaid, _saidMood, _nextMoodLine) = (_now, mood, _now.AddSeconds(40));
+        return true;
+    }
+
+    /// <summary>The number and its unit stay on one line.</summary>
+    private static string OneLine(string speed) => speed.Replace(" ", "\u00A0").Replace("/", "/\u2060");
 
     private PetPose Hang(double ms)
     {
@@ -704,7 +736,16 @@ public partial class DeskPet : UserControl
         if (!_still) _seconds += ms / 1000;
         _doingTime += ms / 1000;
         _actTime += ms / 1000;
-        if (_act != null && _later.TryPeek(out var line) && _actTime >= line.At) { _later.Dequeue(); Say(line.Words); }
+        if (_act != null && _later.TryPeek(out var line) && _actTime >= line.At)
+        {
+            _later.Dequeue();
+            Say(line.Words);
+            if (_held is { } held && _later.Count == 0)
+            {
+                if (DateTime.Now - held.At < TimeSpan.FromSeconds(15)) Show(held);
+                _held = null;
+            }
+        }
         if (_act != null && _actTime >= _act.Seconds) _act = null;
         var pointer = PointerOffset();
         if (pointer is { } offset && IsVisible) Watch(offset, _now);
@@ -716,6 +757,8 @@ public partial class DeskPet : UserControl
             Doing.Drowsy => PetActs.NodOff(_doingTime), Doing.Asleep => PetActs.Sleep(_seconds),
             _ => default,
         };
+        // Now and then the notes become hearts.
+        if (LovesSong && _act == null && Doing == Doing.Dancing && goal.Floating == Floating.Notes && _seconds % 10 < 4) goal = goal with { Floating = Floating.Hearts };
         if (Animate && !_still && !IsLifted) goal = PetActs.Fidget(goal, _seconds);
         var pose = Animate ? Soften(goal, ms) : goal with { Tilt = 0, Rise = 0, Stretch = 0, Slide = 0, Tail = 0, Ears = 0, LeftWing = null, RightWing = null, Held = null };
         _shown = pose;
