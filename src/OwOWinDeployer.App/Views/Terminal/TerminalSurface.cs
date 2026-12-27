@@ -250,8 +250,38 @@ public sealed class TerminalSurface : FrameworkElement
     {
         var f = cell.Fg < 0 ? defFg : FromRgb(cell.Fg);
         var b = cell.Bg < 0 ? defBg : FromRgb(cell.Bg);
-        if ((cell.Flags & VtCell.Inverse) != 0) (f, b) = (b, f);
-        return (f, b);
+        if ((cell.Flags & VtCell.Inverse) != 0) return (b, f);
+        // A program that sets the ground as well knows what it does.
+        return (cell.Bg < 0 ? Readable(f, b) : f, b);
+    }
+
+    private const double LeastContrast = 4.5;
+    private static readonly Dictionary<(Color, Color), Color> Darker = new();
+
+    /// <summary>Programs choose their colours for a black screen: yellow or light grey cannot be read on a white one. There
+    /// the text gets darker, in the same hue, until it can.</summary>
+    internal static Color Readable(Color text, Color ground)
+    {
+        if (Luminance(ground) < 0.4) return text;
+        if (Darker.TryGetValue((text, ground), out var known)) return known;
+        var found = text;
+        for (var share = 1.0; Contrast(found, ground) < LeastContrast && share > 0; share -= 0.02)
+            found = Color.FromRgb((byte)(text.R * share), (byte)(text.G * share), (byte)(text.B * share));
+        // A picture drawn with coloured text has any number of colours.
+        if (Darker.Count > 4000) Darker.Clear();
+        return Darker[(text, ground)] = found;
+    }
+
+    private static double Contrast(Color a, Color b)
+    {
+        double x = Luminance(a), y = Luminance(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    private static double Luminance(Color c)
+    {
+        static double Part(byte v) { var x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * Part(c.R) + 0.7152 * Part(c.G) + 0.0722 * Part(c.B);
     }
 
     // ── input ────────────────────────────────────────────────────────────────
