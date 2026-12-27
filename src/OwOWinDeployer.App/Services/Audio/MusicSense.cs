@@ -30,7 +30,7 @@ public readonly record struct Feeling(double Major, double Hits, double Voice, d
 /// <summary>The music at one moment: beats counted since it began (whole numbers are on the beat) and how lively it is, 0 … 1.</summary>
 /// <param name="IsTaught">The user said so.</param>
 /// <param name="HasBeat">False when no beat stands out; the count then runs at a leisurely pace of its own.</param>
-public readonly record struct Groove(double Beats, double Bpm, double Energy, MusicMood Mood = MusicMood.Unknown, bool HasBeat = true, bool IsTaught = false);
+public readonly record struct Groove(double Beats, double Bpm, double Energy, MusicMood Mood = MusicMood.Unknown, bool HasBeat = true, bool IsTaught = false, SongSection Section = SongSection.Verse);
 
 /// <summary>Tells music from speech and noise, and follows its beat. Notes stay on a pitch and then change, and
 /// something returns regularly; the pitch of speech glides, and speech pauses. Independent of the volume.
@@ -47,6 +47,7 @@ public sealed class MusicSense : IAudioSink
     private const double SlowestBeat = 60, FastestBeat = 180, OwnPace = 72;
 
     private readonly object _gate = new();
+    private readonly SongSections _sections = new();
     private readonly float[] _ring = new float[ToneSize];
     private readonly Complex[] _fluxFft = new Complex[FluxSize], _toneFft = new Complex[ToneSize];
     private readonly float[] _fluxWindow = Hann(FluxSize), _toneWindow = Hann(ToneSize);
@@ -87,6 +88,7 @@ public sealed class MusicSense : IAudioSink
         lock (_gate)
         {
             Array.Clear(_notes);
+            _sections.Reset();
             (_musicSince, _feelLooks, _moodLooks, _mood, _nextMood) = (Time(), 0, 0, MusicMood.Unknown, MusicMood.Unknown);
         }
     }
@@ -100,7 +102,7 @@ public sealed class MusicSense : IAudioSink
             {
                 var now = Time();
                 if (!_music || now - _heardAt > SilentSeconds) return null;
-                return new Groove(_count + (now - _origin) / _period, 60 / _period, _liveliness, _mood, _hasBeat);
+                return new Groove(_count + (now - _origin) / _period, 60 / _period, _liveliness, _mood, _hasBeat, Section: _sections.Current);
             }
         }
     }
@@ -125,6 +127,7 @@ public sealed class MusicSense : IAudioSink
         _heardAt = double.NegativeInfinity;
         _music = _hasBeat = false;
         Array.Clear(_notes);
+        _sections.Reset();
         (_hits, _voice, _roar, _musicSince, _lostAt, _valence, _arousal, _moodLooks, _feelLooks, _mood, _nextMood) = (0, 0, 0, 0, double.NegativeInfinity, 0, 0, 0, 0, MusicMood.Unknown, MusicMood.Unknown);
         (Last, LastFeeling) = (default, default);
     }
@@ -280,8 +283,9 @@ public sealed class MusicSense : IAudioSink
 
     /// <summary>Drums make music lively; then a cheerful key is happy and a gloomy one wild. Without them, singing is
     /// tender rather than cheerful even in a major key: that is how most ballads about a lost love are written.</summary>
-    public static MusicMood MoodOf(double valence, double arousal, double voice)
-        => arousal > 0.6 ? valence > 0.2 ? MusicMood.Happy : MusicMood.Wild
+    /// <param name="now">The mood so far: it takes a little more to leave it than it took to stay.</param>
+    public static MusicMood MoodOf(double valence, double arousal, double voice, MusicMood now = MusicMood.Unknown)
+        => arousal > (now == MusicMood.Unknown ? 0.6 : now is MusicMood.Happy or MusicMood.Wild ? 0.55 : 0.65) ? valence > 0.2 ? MusicMood.Happy : MusicMood.Wild
             : voice > 0.5 ? valence > -0.2 ? MusicMood.Tender : MusicMood.Sad
             : valence > 0.05 ? MusicMood.Calm : MusicMood.Sad;
 
@@ -319,7 +323,7 @@ public sealed class MusicSense : IAudioSink
         _voice += (voice - _voice) * share;
         LastFeeling = new Feeling(major, _hits, _voice, _valence, _arousal);
         if (now - _musicSince < MoodAfterSeconds) return;
-        var mood = MoodOf(_valence, _arousal, _voice);
+        var mood = MoodOf(_valence, _arousal, _voice, now - _musicSince < 25 ? MusicMood.Unknown : _mood);
         _moodLooks = mood == _nextMood ? _moodLooks + 1 : 0;
         _nextMood = mood;
         // The first guess rests on little, so it may be corrected quickly; later the mood is kept steady.
@@ -351,12 +355,25 @@ public sealed class MusicSense : IAudioSink
         _music = _music ? _votes > 0 && (music || _votes > 3) : _votes >= 3;
         if (!_music) { if (was) _lostAt = now; return; }
         // After a quiet passage it is still the same song.
-        if (!was && now - _lostAt > 8) (_musicSince, _feelLooks, _mood, _nextMood) = (now, 0, MusicMood.Unknown, MusicMood.Unknown);
+        if (!was && now - _lostAt > 8)
+        {
+            (_musicSince, _feelLooks, _mood, _nextMood) = (now, 0, MusicMood.Unknown, MusicMood.Unknown);
+            _sections.Reset();
+        }
         if (!was) { _votes = 9; (_count, _origin, _period, _liveliness) = (0, now, 60 / OwnPace, energy); }
         _liveliness += (energy - _liveliness) * 0.25;
         _hasBeat = clarity > 0.12;
         FollowBeat(now, _hasBeat ? period : 60 / OwnPace, _hasBeat, hops);
         Feel(now, attacks, hops);
+        _sections.Hear(now, Intensity(Math.Min(hops, (int)(2 * HopRate))));
+    }
+
+    /// <summary>How much is going on: loudness in decibels, raised by many onsets and by a bright sound.</summary>
+    private double Intensity(int hops)
+    {
+        double power = 0;
+        for (var i = 0; i < hops; i++) power += Math.Pow(10, _levels.Back(i) / 10);
+        return Decibel(power / hops) + 3 * Math.Log2(Math.Max(0.2, _onsets.Mean(hops))) + 20 * _roar;
     }
 
     public static bool IsMusic(in Hearing h)

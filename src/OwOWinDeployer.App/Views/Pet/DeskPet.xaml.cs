@@ -691,6 +691,7 @@ public partial class DeskPet : UserControl
         Board.Advance(ms);
         var hears = IsLive && IsVisible && !_night && Hears();
         _music = hears ? Music() : null;
+        _flow.Playful = Design.Temper.Playful;
         if (hears) _scene = _flow.Step(Environment.TickCount64 / 1000.0, _music, Player());
         else { _flow.Reset(); _scene = default; }
         if (_scene.NewSong) { NewSong(); _saidMood = MusicMood.Unknown; }
@@ -708,7 +709,7 @@ public partial class DeskPet : UserControl
 
         var goal = IsLifted ? Hang(ms) : _offered != null && Animate ? Beg() : _act?.At(_actTime) ?? Doing switch
         {
-            Doing.Dancing when _scene.Phase != MusicPhase.Off => PetActs.Listening(_scene, Design.Temper.Playful, _typing != TypingMood.None),
+            Doing.Dancing when _scene.Phase != MusicPhase.Off => PetActs.Listening(_scene, _typing != TypingMood.None),
             Doing.Awake or Doing.Bored when _scene.Phase == MusicPhase.Calming => PetActs.Listening(_scene),
             Doing.Drowsy => PetActs.NodOff(_doingTime), Doing.Asleep => PetActs.Sleep(_seconds),
             _ => default,

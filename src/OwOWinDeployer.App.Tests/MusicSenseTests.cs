@@ -217,6 +217,73 @@ public class MusicSenseTests
         Assert.Equal(MusicMood.Happy, sense.Now!.Value.Mood);
     }
 
+    /// <summary>A song with a beat whose parts differ in loudness and in how much the drums do.</summary>
+    private double Part(double t, SongSection part) => part switch
+    {
+        SongSection.Chorus => 1.25 * (0.8 * Drums(t, 120) + Harmony(t, 120)) + 0.12 * Math.Exp(-(t * 8 % 1) / 8 * 40) * Noise,
+        SongSection.Quiet => 0.25 * Harmony(t, 120),
+        _ => 0.7 * (0.6 * Drums(t, 120) + Harmony(t, 120)),
+    };
+
+    /// <summary>The sections heard, with the time each was first told.</summary>
+    private List<(double At, SongSection Section)> Sections(double seconds, Func<double, double> sound)
+    {
+        var (heard, _) = Hear(seconds, sound);
+        var told = new List<(double, SongSection)> { (6, SongSection.Verse) };
+        for (var i = 0; i < heard.Count; i++)
+            if (heard[i] is { } g && g.Section != told[^1].Item2) told.Add((6 + (i + 1) * 0.02, g.Section));
+        return told;
+    }
+
+    [Fact]
+    public void ChorusVerseAndQuietParts_AreFound_WithinAFewSeconds()
+    {
+        (double From, SongSection Part)[] song = { (0, SongSection.Verse), (20, SongSection.Chorus), (40, SongSection.Verse), (60, SongSection.Quiet), (80, SongSection.Chorus) };
+        var told = Sections(100, t => Part(t, song.Last(p => p.From <= t).Part));
+        Assert.True(told.Count == song.Length, string.Join(", ", told));
+        for (var i = 1; i < song.Length; i++)
+        {
+            Assert.Equal(song[i].Part, told[i].Section);
+            Assert.InRange(told[i].At - song[i].From, 0, 6);
+        }
+    }
+
+    [Fact]
+    public void AnEvenSong_HasNoSections()
+        => Assert.Single(Sections(70, t => Part(t, SongSection.Verse)));
+
+    [Fact]
+    public void ASlowRise_IsNoNewSection()
+        => Assert.Single(Sections(70, t => (0.5 + t / 100) * Part(t, SongSection.Verse)));
+
+    [Fact]
+    public void Sections_DoNotFlicker()
+    {
+        var sections = new SongSections();
+        var changes = new List<double>();
+        var last = sections.Current;
+        for (var i = 0; i < 400; i++)
+        {
+            sections.Hear(i * 0.5, i / 6 % 2 == 0 ? -20 : -10);       // three seconds each
+            if (sections.Current == last) continue;
+            (last, _) = (sections.Current, 0);
+            changes.Add(i * 0.5);
+        }
+        Assert.All(changes.Zip(changes.Skip(1)), p => Assert.True(p.Second - p.First >= SongSections.Shortest));
+    }
+
+    [Fact]
+    public void AnEnergyAtTheThreshold_DoesNotGoBackAndForth()
+    {
+        var level = MusicFlow.LevelOf(MusicMood.Unknown, 0.6, -1);
+        foreach (var energy in new[] { 0.63, 0.61, 0.64, 0.60, 0.66 }) Assert.Equal(level, MusicFlow.LevelOf(MusicMood.Unknown, energy, level));
+        Assert.Equal(2, MusicFlow.LevelOf(MusicMood.Unknown, 0.68, level));
+        Assert.Equal(2, MusicFlow.LevelOf(MusicMood.Unknown, 0.6, 2));
+        Assert.Equal(1, MusicFlow.LevelOf(MusicMood.Unknown, 0.56, 2));
+        Assert.Equal(MusicMood.Wild, MusicSense.MoodOf(-0.5, 0.58, 0, MusicMood.Wild));
+        Assert.Equal(MusicMood.Sad, MusicSense.MoodOf(-0.5, 0.62, 0, MusicMood.Sad));
+    }
+
     [Fact]
     public void Listening_IsOffByDefault() => Assert.False(new AppSettings().KeyWidgetMusic);
 }

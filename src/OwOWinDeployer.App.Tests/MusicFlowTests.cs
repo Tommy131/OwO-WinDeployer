@@ -1,3 +1,4 @@
+using System.Windows;
 using OwOWinDeployer.App.Services.Audio;
 using OwOWinDeployer.App.Views.Pet;
 using OwOWinDeployer.Core.I18n;
@@ -189,6 +190,85 @@ public class MusicFlowTests
         s.State = PlayerState.Paused;
         s.Run(8);
         Assert.Equal(MusicPhase.Dancing, s.Scene.Phase);
+    }
+
+    /// <summary>Every part of a pose that moves a joint; a wing that is not placed hangs.</summary>
+    private static double[] Joints(PetPose p)
+    {
+        Point left = p.LeftWing ?? new Point(52, 142), right = p.RightWing ?? new Point(168, 142);
+        return new[] { p.Tilt, p.Rise, p.Stretch, p.Slide, p.Tail, p.Ears, p.Lids, left.X, left.Y, right.X, right.Y };
+    }
+
+    /// <summary>The most each joint moves in one frame while one dance simply goes on.</summary>
+    private static double[] FastestInDancing()
+    {
+        // Lids, ears and the like hardly move within a dance; a passage may move them this much per frame.
+        var most = new[] { 0, 0, 0, 0, 0, 0.1, 0.06, 0, 0, 0, 0d };
+        foreach (var mood in Enum.GetValues<MusicMood>())
+            foreach (var section in Enum.GetValues<SongSection>())
+                foreach (var level in new[] { 0, 1, 2 })
+                    for (var beat = 0d; beat < 160; beat += Tick * Bpm / 60)
+                    {
+                        var next = beat + Tick * Bpm / 60;
+                        // The turn to the next dance is left out: it is not part of the movement.
+                        if (Math.Floor(beat / PetActs.DanceBeats) != Math.Floor(next / PetActs.DanceBeats)) continue;
+                        var style = new DanceStyle(mood, level, section);
+                        var (a, b) = (Joints(PetActs.Dancing(beat, style)), Joints(PetActs.Dancing(next, style)));
+                        for (var i = 0; i < most.Length; i++) most[i] = Math.Max(most[i], 1.15 * Math.Abs(b[i] - a[i]));
+                    }
+        return most;
+    }
+
+    [Fact]
+    public void ChangesOfMoodEnergyAndSection_ArePassedOver_WithoutAJump()
+    {
+        var most = FastestInDancing();
+        var flow = new MusicFlow();
+        var random = new Random(5);
+        MusicScene last = default;
+        var (mood, section, energy) = (MusicMood.Happy, SongSection.Verse, 0.5);
+        var passages = 0;
+        for (var i = 1; i <= 20000; i++)
+        {
+            var time = i * Tick;
+            // Something changes every few seconds, sometimes back again before the passage is through.
+            if (i % 37 == 0 && random.Next(3) == 0) mood = (MusicMood)random.Next(6);
+            if (i % 130 == 0) section = (SongSection)random.Next(3);
+            energy = 0.5 + 0.4 * Math.Sin(time / 3);
+            var scene = flow.Step(time, new Groove(time * Bpm / 60, Bpm, energy, mood, Section: section));
+            if (scene.OldShare > 0 && last.OldShare == 0) passages++;
+            if (i > 200 && Math.Floor(scene.Beats / PetActs.DanceBeats) == Math.Floor(last.Beats / PetActs.DanceBeats))
+            {
+                var (a, b) = (Joints(PetActs.Listening(last)), Joints(PetActs.Listening(scene)));
+                for (var j = 0; j < most.Length; j++) Assert.True(Math.Abs(b[j] - a[j]) <= most[j] + 1e-9, $"joint {j} moved {Math.Abs(b[j] - a[j]):F2} > {most[j]:F2} at {time:F2}");
+            }
+            last = scene;
+        }
+        Assert.InRange(passages, 50, int.MaxValue);
+    }
+
+    [Fact]
+    public void ANewMood_IsTakenOverOnABeat_AndTurnedAroundWhenItComesBack()
+    {
+        var flow = new MusicFlow();
+        MusicScene Step(int i, MusicMood mood, SongSection section = SongSection.Verse)
+            => flow.Step(i * Tick, new Groove(i * Tick * Bpm / 60, Bpm, 0.5, mood, Section: section));
+        var i = 1;
+        for (; i <= 205; i++) Step(i, MusicMood.Happy);
+        var scene = Step(i++, MusicMood.Sad);
+        Assert.Equal(MusicMood.Happy, scene.Style.Mood);                       // not between two beats
+        while (scene.Style.Mood != MusicMood.Sad) scene = Step(i++, MusicMood.Sad);
+        Assert.InRange(scene.Beats % 1, 0, 0.11);
+        Assert.InRange(scene.OldShare, 0.9, 1);
+        for (var k = 0; k < 20; k++) scene = Step(i++, MusicMood.Sad);       // halfway
+        var sad = 1 - scene.OldShare;
+        while (scene.Style.Mood != MusicMood.Happy) scene = Step(i++, MusicMood.Happy);
+        Assert.InRange(scene.OldShare, sad - 0.3, sad + 0.3);
+        for (var k = 0; k < 100; k++) scene = Step(i++, MusicMood.Happy);
+        Assert.Equal((MusicMood.Happy, 0d), (scene.Style.Mood, scene.OldShare));
+        // Another section waits for the next bar.
+        while (scene.Style.Section != SongSection.Chorus) scene = Step(i++, MusicMood.Happy, SongSection.Chorus);
+        Assert.InRange(scene.Beats % 4, 0, 0.11);
     }
 
     [Theory]

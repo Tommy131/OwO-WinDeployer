@@ -13,11 +13,22 @@ public enum MusicPhase { Off, Dancing, Waiting, Finished, Listening, Calming }
 /// <summary>What has just happened; told once.</summary>
 public enum MusicCue { None, Paused, Finished, Changed, Flicking, Resumed, Over }
 
+/// <summary>What a dance is chosen by.</summary>
+/// <param name="Level">0 calm, 1 lively, 2 wild; only counts where the energy chooses the dance.</param>
+public readonly record struct DanceStyle(MusicMood Mood, int Level, SongSection Section = SongSection.Verse);
+
 /// <param name="Amplitude">How big the movement is, 0 … 1. It only ever changes gradually.</param>
 /// <param name="Beats">The count the movement follows; it never jumps.</param>
 /// <param name="NewSong">What was judged about the song before no longer counts.</param>
 public readonly record struct MusicScene(MusicPhase Phase, double Amplitude, double Beats, double Energy, MusicMood Mood, MusicCue Cue = MusicCue.None, bool NewSong = false)
 {
+    public DanceStyle Style { get; init; }
+    /// <summary>The dance that is passing out, and how much of it is still there, 1 … 0.</summary>
+    public DanceStyle Old { get; init; }
+    public double OldShare { get; init; }
+    /// <summary>How much bigger (below zero: smaller) the movement is because of the energy.</summary>
+    public double Lift { get; init; }
+
     public bool IsOn => Phase is not (MusicPhase.Off or MusicPhase.Calming);
     public bool Headphones => IsOn;
 }
@@ -32,6 +43,8 @@ public sealed class MusicFlow
     public const double Nodding = 0.3;
     private const double OwnPace = 72, LongestStep = 0.2, NearEnd = 3, QuietInASong = 4, SoundElsewhere = 3,
         EarsUp = 1.2, ResumeGrace = 4, LeastListening = 2, MostListening = 20, SameChange = 1, QuickWindow = 12;
+    private const double BlendBeats = 4, LevelMargin = 0.05, LiftPerSecond = 0.1;
+    private const int BarBeats = 4;
     private const int Quick = 3;
 
     private readonly Queue<double> _changes = new();
@@ -41,12 +54,20 @@ public sealed class MusicFlow
     private double _amplitude, _beats, _bpm = OwnPace, _energy;
     private MusicMood _mood;
     private bool _played, _skipped, _flicking, _wasHalted;
+    private DanceStyle _style, _old;
+    private SongSection _section;
+    private int _level = -1;
+    private double _blend = 1, _lift;
+
+    /// <summary>The temper of the pet: a playful one dances as if the music had more energy.</summary>
+    public double Playful { get; set; } = 1;
 
     public void Reset()
     {
         _changes.Clear();
         (_phase, _before, _now, _quietSince, _pausedSince) = (MusicPhase.Off, null, double.NaN, double.NaN, double.NaN);
         (_amplitude, _beats, _bpm, _energy, _mood, _played, _flicking, _wasHalted) = (0, 0, OwnPace, 0, MusicMood.Unknown, false, false, false);
+        (_style, _old, _section, _level, _blend, _lift) = (default, default, SongSection.Verse, -1, 1, 0);
         (_endedAt, _changedAt, _nearEndAt) = (double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity);
     }
 
@@ -136,6 +157,7 @@ public sealed class MusicFlow
             if (_phase == MusicPhase.Dancing && music.Mood != MusicMood.Unknown) _mood = music.Mood;
         }
         var period = 60 / _bpm;
+        var before = _beats;
         _beats += passed / period;
         // Slide towards the heard beat by the fraction only, so that no beat is skipped or repeated.
         if (heard is { HasBeat: true } beat && !halted) _beats += Math.IEEERemainder(beat.Beats - _beats, 1) * Math.Min(1, passed * 2);
@@ -150,7 +172,45 @@ public sealed class MusicFlow
         };
         // Down over a beat and a half, up over two.
         _amplitude += Math.Clamp(target - _amplitude, -passed / (1.5 * period), passed / (2 * period));
-        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong);
+        ChooseDance(before, passed / period, heard, halted);
+        var share = _blend * _blend * (3 - 2 * _blend);
+        return new MusicScene(_phase, _amplitude, _beats, _energy, _mood, cue, newSong) { Style = _style, Old = _old, OldShare = 1 - share, Lift = _lift };
+    }
+
+    /// <summary>Which dance it is. A change of mood or energy begins on a beat, one of section on a bar; old and new are
+    /// then mixed over a few beats.</summary>
+    private void ChooseDance(double before, double beatsPassed, Groove? heard, bool halted)
+    {
+        // Too small to see a dance: whatever comes next needs no passage.
+        var unseen = _amplitude <= Nodding;
+        if (heard is { } music && !halted && _phase == MusicPhase.Dancing)
+        {
+            if (unseen || Math.Floor(_beats / BarBeats) != Math.Floor(before / BarBeats)) _section = music.Section;
+            var target = Math.Clamp((music.Energy - 0.6) * 0.3, -0.15, 0.15);
+            _lift += Math.Clamp(target - _lift, -LiftPerSecond * beatsPassed * 60 / _bpm, LiftPerSecond * beatsPassed * 60 / _bpm);
+        }
+        _level = LevelOf(_mood, _energy + 0.25 * (Playful - 1), _level);
+        var wanted = new DanceStyle(_mood, _level, _section);
+        if (unseen) (_style, _old, _blend) = (wanted, wanted, 1);
+        else if (Math.Floor(_beats) != Math.Floor(before))
+        {
+            // Back again during a change: turn around where it is. Anything else waits until the change is through.
+            if (_blend < 1 && wanted == _old) (_style, _old, _blend) = (_old, _style, 1 - _blend);
+            else if (_blend >= 1 && wanted != _style) (_old, _style, _blend) = (_style, wanted, 0);
+        }
+        _blend = Math.Min(1, _blend + beatsPassed / BlendBeats);
+    }
+
+    /// <summary>Calm, lively or wild by the energy, with room around the limits so that it does not go back and forth.</summary>
+    public static int LevelOf(MusicMood mood, double energy, int was)
+    {
+        int Above(double limit, int level) => energy > limit + (was < 0 ? 0 : was >= level ? -LevelMargin : LevelMargin) ? 1 : 0;
+        return mood switch
+        {
+            MusicMood.Unknown => Above(0.3, 1) + Above(0.62, 2),
+            MusicMood.Happy => 1 + Above(0.7, 2),
+            _ => 1,
+        };
     }
 
     public static bool Hums(MusicMood mood) => mood is MusicMood.Happy or MusicMood.Wild;
