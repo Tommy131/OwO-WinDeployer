@@ -36,6 +36,8 @@ public static partial class WingetErrors
         [0x8A150105] = "disk",
         [0x8A150106] = "memory",
         [0x8A150107] = "network",
+        // Windows' own codes: no such host, no connection, no answer in time, connection lost.
+        [0x80072EE7] = "offline", [0x80072EFD] = "offline", [0x80072EE2] = "offline", [0x80072EFE] = "offline",
         [0x8A150109] = "restartToFinish", [0x8A15010B] = "restartToFinish",
         [0x8A15010A] = "restartFirst",
         [0x8A15008E] = "technology", [0x8A150114] = "technology",

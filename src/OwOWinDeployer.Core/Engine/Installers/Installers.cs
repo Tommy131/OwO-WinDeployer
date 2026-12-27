@@ -118,10 +118,14 @@ public sealed class PortableInstaller : IInstaller
     /// <summary>The program is already in its folder and is fetched again.</summary>
     public bool Updating { get; init; }
 
+    /// <summary>The catalog has a placeholder where the user is meant to choose a file first.</summary>
+    public static bool IsAddress(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+
     public async Task<StepOutcome> RunAsync(CatalogItem item, EngineContext ctx)
     {
         var ins = item.Install;
         if (ins.Url is null || ins.ExtractTo is null) return StepOutcome.Fail("portable needs url + extractTo");
+        if (!IsAddress(ins.Url)) return StepOutcome.Fail(Localizer.T("engine.install.noAddress"));
 
         var dest = ctx.Path.Resolve(item.InstallPathOverride ?? ins.ExtractTo);
         var dlDir = ctx.DownloadDir ?? System.IO.Path.GetTempPath();

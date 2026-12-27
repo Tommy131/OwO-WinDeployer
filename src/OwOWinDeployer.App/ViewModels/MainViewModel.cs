@@ -1588,6 +1588,7 @@ public sealed class MainViewModel : LocalizedObject
         {
             var ctx = NewCtx(out var ct);
             var plan = await _engine.BuildPlanAsync(selected, _resolver);
+            foreach (var p in plan.Where(p => p.Status == PlanStatus.ToInstall)) await WinLibs.FillAsync(p.Item);
             Progress.BeginRun(RunOps.Install, plan.Count(p => p.Status == PlanStatus.ToInstall));
 
             CatalogItem? current = null;

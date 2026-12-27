@@ -9,6 +9,7 @@ public class WingetErrorsTests
     [Theory]
     [InlineData("winget exit -1978335189", "noUpdate", "0x8A15002B")]
     [InlineData("winget exit -1978335224", "download", "0x8A150008")]
+    [InlineData("winget exit -2147012889", "offline", "0x80072EE7")]
     [InlineData("winget exit -1978335209", "noVersion", "0x8A150017")]
     [InlineData("winget exit -1978335212", "noPackage", "0x8A150014")]
     [InlineData("winget exit -1978334971", "disk", "0x8A150105")]

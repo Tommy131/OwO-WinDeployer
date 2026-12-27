@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using OwOWinDeployer.Core.Engine.Installers;
 using OwOWinDeployer.Core.I18n;
+using OwOWinDeployer.Core.Models;
 using OwOWinDeployer.Core.Util;
 
 namespace OwOWinDeployer.App.Services.Software;
@@ -24,6 +26,23 @@ public static class WinLibs
             result.Add(Variant(name, url));
         }
         return Sort(result);
+    }
+
+    /// <summary>The catalog has no address for these, as each release has several builds.</summary>
+    public static bool NeedsAddress(CatalogItem item)
+        => item.Id is "mingw" or "mingw-builds" && !PortableInstaller.IsAddress(item.Install.Url);
+
+    /// <summary>For a batch, where nobody is asked: the recommended build. Without a connection the address stays as it was,
+    /// and the installer says what is missing.</summary>
+    public static async Task FillAsync(CatalogItem item, Func<bool, Task<List<WinLibsVariant>>>? fetch = null)
+    {
+        if (!NeedsAddress(item)) return;
+        try
+        {
+            var found = await (fetch ?? (item.Id == "mingw" ? GetVariantsAsync : GetMingwBuildsAsync))(Environment.Is64BitOperatingSystem);
+            if (found.Count > 0) item.Install.Url = found[0].Url;
+        }
+        catch (Exception ex) { AuditLog.App($"查询 {item.Name} 的编译版失败：{ex.Message}"); }
     }
 
     /// <summary>niXman mingw-builds-binaries — .7z assets (needs 7-Zip to extract).</summary>
