@@ -80,7 +80,8 @@ public static class ClipProtocol
             Modifiers = { type =>
             {
                 if (type.Type == typeof(ClipEntry))
-                    type.Properties.Single(p => p.Name == nameof(ClipEntry.ShareGrant)).ShouldSerialize = (_, _) => false;
+                    foreach (var property in type.Properties.Where(p => p.Name is nameof(ClipEntry.ShareGrant) or nameof(ClipEntry.SharePeer)))
+                        property.ShouldSerialize = (_, _) => false;
             } },
         },
         Converters = { new JsonStringEnumConverter() },

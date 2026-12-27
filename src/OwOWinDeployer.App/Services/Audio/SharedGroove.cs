@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 
 namespace OwOWinDeployer.App.Services.Audio;
 
-public enum BeatMessageKind : byte { Beat = 1, Stop, Ping, Pong }
+public enum BeatMessageKind : byte { Beat = 1, Stop, Ping, Pong, Listening, NotListening }
 
 /// <summary>Beat state and clock timing. A packet never identifies the song or carries audio.</summary>
 public sealed record BeatMessage(BeatMessageKind Kind, double SentAt, Groove Groove = default,
@@ -16,6 +16,9 @@ public sealed record BeatMessage(BeatMessageKind Kind, double SentAt, Groove Gro
         new(BeatMessageKind.Beat, sentAt, groove with { IsTaught = false, Section = SongSection.Verse });
 
     public static BeatMessage Stop(double sentAt) => new(BeatMessageKind.Stop, sentAt);
+    public static BeatMessage Interest(double sentAt, bool listening)
+        => new(listening ? BeatMessageKind.Listening : BeatMessageKind.NotListening, sentAt);
+
     public static BeatMessage Ping(double sentAt) => new(BeatMessageKind.Ping, sentAt);
     public static BeatMessage Pong(double pingSentAt, double remoteReceivedAt, double repliedAt) =>
         new(BeatMessageKind.Pong, repliedAt, default, pingSentAt, remoteReceivedAt);
@@ -24,7 +27,7 @@ public sealed record BeatMessage(BeatMessageKind Kind, double SentAt, Groove Gro
     {
         BeatMessageKind.Beat => BeatSize,
         BeatMessageKind.Stop => StopSize,
-        BeatMessageKind.Ping => PingSize,
+        BeatMessageKind.Ping or BeatMessageKind.Listening or BeatMessageKind.NotListening => PingSize,
         BeatMessageKind.Pong => PongSize,
         _ => 0,
     };
@@ -71,6 +74,8 @@ public sealed record BeatMessage(BeatMessageKind Kind, double SentAt, Groove Gro
         {
             case BeatMessageKind.Stop: return Stop(sentAt);
             case BeatMessageKind.Ping: return Ping(sentAt);
+            case BeatMessageKind.Listening or BeatMessageKind.NotListening:
+                return Interest(sentAt, kind == BeatMessageKind.Listening);
             case BeatMessageKind.Pong:
                 var ping = Read(data, 10);
                 var arrived = Read(data, 18);

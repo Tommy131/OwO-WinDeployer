@@ -67,6 +67,7 @@
   "devices.clipActive": "Zwischenablage verbunden",
   "devices.clipWaiting": "Zwischenablage wartet auf den anderen Computer",
   "devices.clipOff": "Geben Sie zur Synchronisierung die Zwischenablage unter „Meine Geräte“ auf beiden Computern frei.",
+  "devices.clipHistoryRecovered": "Der beschädigte Zwischenablageverlauf wurde gesichert. Lesbare Einträge wurden übernommen.",
   "devices.clipTooLarge": "Dieser Zwischenablageeintrag ist zu groß zum Teilen.",
   "usage.gate.devices.use": "Koppeln Sie Ihre Computer, um ausgewählte Funktionen gemeinsam zu nutzen.",
   "usage.gate.devices.risk": "Geben Sie nur die Funktionen frei, die Sie teilen möchten.",

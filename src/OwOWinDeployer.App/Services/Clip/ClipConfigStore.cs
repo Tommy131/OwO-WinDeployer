@@ -57,28 +57,72 @@ public static class ClipConfigStore
         return Save(root, renewed, omitHistoryPolicy) ? renewed : null;
     }
 
-    internal static bool ReadHistory(string root, Action<ClipEntry> accept, Func<int> retained, out bool trimmed)
+    internal static bool ReadHistory(string root, Func<ClipEntry, bool> accept, out bool recovered)
     {
-        trimmed = false;
-        try
+        var path = Path.Combine(root, HistoryFile);
+        recovered = false;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var stream = File.OpenRead(Path.Combine(root, HistoryFile));
-            // Read old history one record at a time so an oversized file never becomes a second board in memory.
-            var entries = JsonSerializer.DeserializeAsyncEnumerable<ClipEntry>(stream, Opt).GetAsyncEnumerator();
-            var count = 0;
+            var invalid = false;
+            var malformed = false;
             try
             {
-                while (entries.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                using var stream = File.OpenRead(path);
+                // Deserialize records independently so a bad value cannot hide later records.
+                var entries = JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(stream, Opt).GetAsyncEnumerator();
+                try
                 {
-                    count++;
-                    if (entries.Current is { } entry) accept(entry);
+                    while (entries.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                    {
+                        try
+                        {
+                            if (entries.Current.Deserialize<ClipEntry>(Opt) is not { } entry || !accept(entry)) invalid = true;
+                        }
+                        catch (JsonException) { invalid = true; }
+                    }
                 }
+                finally { entries.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
             }
-            finally { entries.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
-            trimmed = retained() < count;
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return true; }
+            catch (JsonException) { malformed = true; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 2) return false;
+                Thread.Sleep(20);
+                continue;
+            }
+
+            // Do not replace malformed history until the original bytes have been preserved.
+            if (!invalid && !malformed) return true;
+            if (DataFile.SetAside(path) is not { } copy) return false;
+            if (malformed && !RecoverPrefix(copy, accept)) return false;
+            recovered = true;
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
+        return false;
+    }
+
+    private static bool RecoverPrefix(string copy, Func<ClipEntry, bool> accept)
+    {
+        try
+        {
+            // Recover records buffered before a syntax error without loading unbounded history.
+            using var stream = File.OpenRead(copy);
+            if (stream.Length > 2L * ClipBoardSync.MaxBoardBytes) return false;
+            var bytes = new byte[(int)stream.Length];
+            stream.ReadExactly(bytes);
+            var reader = new Utf8JsonReader(bytes.AsSpan().StartsWith("\uFEFF"u8) ? bytes.AsSpan(3) : bytes);
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) return true;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                using var record = JsonDocument.ParseValue(ref reader);
+                try { if (record.RootElement.Deserialize<ClipEntry>(Opt) is { } entry) accept(entry); }
+                catch (JsonException) { }
+            }
+        }
+        catch (JsonException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        return true;
     }
 
     internal static void SaveHistory(string root, IEnumerable<ClipEntry> entries)
@@ -122,4 +166,7 @@ internal sealed class ClipBoardState
     public long Sequence { get; set; }
     public string[] DeletedIds { get; set; } = [];
     public Dictionary<string, Guid>? DeletionGrants { get; set; }
+    public ClipPeerDeletion[]? PeerDeletions { get; set; }
 }
+
+internal sealed record ClipPeerDeletion(string Id, string Peer, bool Export);

@@ -67,6 +67,7 @@
   "devices.clipActive": "剪贴板已连接",
   "devices.clipWaiting": "剪贴板正在等待对方",
   "devices.clipOff": "要同步，请在两台电脑的「我的设备」中开启剪贴板。",
+  "devices.clipHistoryRecovered": "已备份损坏的剪贴板历史，并保留可读取的条目。",
   "devices.clipTooLarge": "这条剪贴板内容太大，无法共享。",
   "usage.gate.devices.use": "配对电脑后，可以共享选定的功能。",
   "usage.gate.devices.risk": "请只开启您想共享的功能。",

@@ -67,6 +67,7 @@
   "devices.clipActive": "Clipboard connected",
   "devices.clipWaiting": "Clipboard waiting for the other computer",
   "devices.clipOff": "To sync, allow Clipboard on both computers in My devices.",
+  "devices.clipHistoryRecovered": "Damaged clipboard history was backed up. Readable entries were kept.",
   "devices.clipTooLarge": "This clipboard item is too large to share.",
   "usage.gate.devices.use": "Pair your computers to share selected features.",
   "usage.gate.devices.risk": "Only allow the features you want to share.",

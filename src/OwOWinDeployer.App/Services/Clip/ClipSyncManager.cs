@@ -26,6 +26,7 @@ public sealed class ClipSyncManager : IDisposable
 
     public ClipSyncConfig Config => _config;
     public string InstanceId => _config.InstanceId;
+    public bool HistoryRecovered => _board.HistoryRecovered;
     public bool HistoryCleanupFailed { get; private set; }
     public bool Running => ActiveGrant != Guid.Empty;
     private Guid ActiveGrant => _hub is { Port: > 0 } hub ? hub.Devices.FirstOrDefault()?.ClipboardGrant ?? Guid.Empty : Guid.Empty;
@@ -44,6 +45,8 @@ public sealed class ClipSyncManager : IDisposable
         _canSaveSettings = settings.Writable;
         _historyPolicyKnown = settings.CleanupAllowed || (settings.Writable && settings.Config.PersistHistory);
         _board = new ClipBoardSync(root);
+        _board.OversizeText += ReportOversize;
+        _board.RecoveredHistory += () => Log?.Invoke(Localizer.T("devices.clipHistoryRecovered"));
         HistoryCleanupFailed = !_board.Load(_config, settings.CleanupAllowed, settings.Writable);
         _monitor.Captured += OnLocalCaptured;
         _monitor.Log += message => Log?.Invoke(message);
@@ -53,6 +56,8 @@ public sealed class ClipSyncManager : IDisposable
     internal void Attach(DeviceHub hub)
     {
         _hub = hub;
+        lock (_gate)
+            if (hub.Devices.FirstOrDefault() is { } known) _board.BindGrant(known.ClipboardGrant, known.Fingerprint);
         hub.Changed += OnHubChanged;
         hub.Opened += OnOpened;
         hub.Closed += OnClosed;
@@ -82,6 +87,8 @@ public sealed class ClipSyncManager : IDisposable
         if (next != _grant)
         {
             _grant = next;
+            if (next != Guid.Empty && _hub?.Devices.FirstOrDefault(d => d.ClipboardGrant == next) is { } peer)
+                _board.BindGrant(next, peer.Fingerprint);
             _channels.Clear();
             _board.Stop();
             BoardChanged?.Invoke();
@@ -112,7 +119,7 @@ public sealed class ClipSyncManager : IDisposable
         if (feature != Feature) return;
         var imageLimit = Math.Clamp(_config.MaxImageBytes, 1, 16 * 1024 * 1024);
         var maxPacket = Math.Max(6 * ClipBoardSync.MaxTextLength, 4 * ((imageLimit + 2) / 3)) + 8192;
-        if (bytes.Length > maxPacket) return;
+        if (bytes.Length > maxPacket) { ReportOversize(); return; }
         ClipWire? wire;
         try { wire = ClipProtocol.FromJson<ClipWire>(bytes); }
         catch (JsonException) { return; }
@@ -128,12 +135,12 @@ public sealed class ClipSyncManager : IDisposable
             if (!channel.Ready)
             {
                 if (!ClipBoardSync.IsClockMessage(wire)) return;
-                _board.Receive(wire, channel.Grant);
+                _board.Receive(wire, channel.Grant, channel.Fingerprint);
                 channel.Ready = true;
-                history = _board.CatchUp(channel.Grant).Skip(1);
+                history = _board.CatchUp(channel.Grant, channel.Fingerprint).Skip(1);
                 result = default;
             }
-            else result = _board.Receive(wire, channel.Grant);
+            else result = _board.Receive(wire, channel.Grant, channel.Fingerprint);
         }
         if (history != null) _ = SendHistoryAsync(channel, history);
         if (result.Apply is { } apply) ApplyToLocalClipboard(apply, channel);
@@ -147,6 +154,8 @@ public sealed class ClipSyncManager : IDisposable
             var grant = SyncGrant();
             if (grant == Guid.Empty) return;
             entry.ShareGrant = grant;
+            entry.SharePeer = _hub?.Devices.FirstOrDefault(d => d.ClipboardGrant == grant)?.Fingerprint;
+            if (entry.SharePeer == null) return;
             entry.OriginId = LocalOrigin;
             entry.OriginName = _config.DeviceName;
             if (!_board.AddLocal(entry)) return;
@@ -169,8 +178,10 @@ public sealed class ClipSyncManager : IDisposable
         lock (_gate)
         {
             var grant = SyncGrant();
-            var shared = grant != Guid.Empty && _board.Snapshot().Any(entry => entry.Id == entryId && entry.ShareGrant == grant);
-            removed = _board.Delete(entryId, shared ? grant : Guid.Empty);
+            var current = _hub?.Devices.FirstOrDefault(d => d.ClipboardGrant == grant && grant != Guid.Empty);
+            var entry = _board.Snapshot().FirstOrDefault(e => e.Id == entryId);
+            var shared = current != null && entry?.SharePeer == current.Fingerprint;
+            removed = _board.Delete(entryId);
             if (shared) Broadcast(new ClipWire { Kind = ClipWireKind.Delete, EntryId = entryId }, readyOnly: true);
         }
         if (removed) BoardChanged?.Invoke();
@@ -217,9 +228,11 @@ public sealed class ClipSyncManager : IDisposable
         var bytes = ClipProtocol.ToJson(wire);
         if (bytes.Length <= LinkEdition.MaxMessage)
             return await _hub!.SendAsync(channel.Fingerprint, Feature, bytes, channel.Grant).ConfigureAwait(false);
-        Log?.Invoke(Localizer.T("devices.clipTooLarge"));
+        ReportOversize();
         return true;
     }
+
+    private void ReportOversize() => Log?.Invoke(Localizer.T("devices.clipTooLarge"));
 
     private void ApplyToLocalClipboard(ClipEntry entry, Channel? from = null)
     {
