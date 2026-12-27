@@ -957,6 +957,13 @@ public sealed partial class PetCare
         return archived.Count == 0 ? active : Merge(archived, active);
     }
 
+    internal int ChoiceDiaryDays(string id, DateOnly today)
+    {
+        if (Household.Pets.GetValueOrDefault(id)?.MetOn == null) return 0;
+        // The diary shows one page for today even before any entries are written.
+        return 1 + AllDiary(id).Where(entry => entry.Day < today).Select(entry => entry.Day).Distinct().Count();
+    }
+
     /// <summary>Both lists, oldest first. What is in both counts once: a crash between writing a month and saving the
     /// rest leaves the same entries in the two places.</summary>
     private static List<DiaryEntry> Merge(IReadOnlyList<DiaryEntry> first, IReadOnlyList<DiaryEntry> second)

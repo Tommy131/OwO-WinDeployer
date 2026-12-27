@@ -1,4 +1,6 @@
 {
+  "pets.follow.previewHere": "Hier · {0} · ♥ Lv.{1} · Tage im Tagebuch: {2}",
+  "pets.follow.previewThere": "Auf {0} · {1} · ♥ Lv.{2} · Tage im Tagebuch: {3}",
   "pets.follow.activeDesignUnavailable": "Das Haustier bleibt hier, weil sein Design nicht gelesen werden kann. Reparieren Sie das Design oder wählen Sie ein anderes Haustier.",
   "pets.follow.damaged": "Die Verbindungsdateien des Haustiers sind beschädigt.",
   "pets.follow.partial": "Ein eigenes Design konnte nicht kopiert werden. Der übrige Spielstand wurde übertragen.",
