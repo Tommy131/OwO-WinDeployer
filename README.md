@@ -7,7 +7,7 @@
 
 ---
 
-Replicate your entire Windows development environment, applications, and personal dotfiles on any new machine with a single command — plus an integrated suite of system-administration, terminal, FTP, Cloudflare DDNS, LAN clipboard sync, and monitoring tools.
+Replicate your Windows development environment, applications, and personal settings on a new PC with one command. Use the built-in system, terminal, FTP, and Cloudflare DDNS tools, or pair two PCs on your LAN to share a clipboard, move your desktop pet between them, and let it dance to the beat from either PC.
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
@@ -61,7 +61,7 @@ All milestones are complete:
 | M3 | WPF Software Install Center (icon cards, per-item checkboxes) + live progress + config/export pages | ✅ |
 | M4 | Self-contained single-EXE publish + Release CI + multi-machine sync (sync/save) + version locking | ✅ |
 | M5 | System management suite (terminal · FTP · processes · services · overview · maintenance · WSL · tweaks · Cloudflare DDNS) + usage levels | ✅ |
-| M6 | LAN clipboard sync — encrypted text + image sharing over the local network (UDP discovery · PIN pairing · AES-256-GCM) | ✅ |
+| M6 | LAN device pairing and automatic reconnection, shared clipboard, desktop pet hand-over, and Listen Together | ✅ |
 
 ### Software Install Center (M1 · M3)
 
@@ -124,13 +124,14 @@ All milestones are complete:
 - **FTPS trust-on-first-use (TOFU)**: records the certificate SHA-256 on first connect (`ftp_trust.json`); a changed cert is refused as a potential MITM
 - 15-second connect/TLS timeout; persistent config (port / TLS / encoding / rate limit etc.)
 
-### Clipboard Sync (M6 · Development & operations)
+### My Devices (M6 · Development & operations)
 
-- **Discover & pair**: finds other machines on the LAN that also run OwO! Win Deployer (UDP multicast beacon — presence only), then pairs them with a one-time **6-digit PIN**. Pairing is a password-authenticated key exchange (J-PAKE), so recorded traffic reveals neither the PIN nor the **AES-256-GCM** session key of the end-to-end encrypted link. An invitation expires after 3 minutes and allows 5 tries.
-- **Share text + images**: a shared board syncs both ways — preview entries, add text manually, **delete propagates across devices**, and copy any entry back to the local clipboard. Image thumbnails + a fit-to-pane preview; click to open full size in a window.
-- **Robust discovery**: per-interface multicast + directed subnet broadcast, a **listen-NIC picker** for machines with many virtual adapters, and a **manual connect-by-IP** fallback for networks that block multicast.
-- **Optional, off by default**: *auto-mirror to the local clipboard* (true sync) and *persist history to disk*; otherwise clipboard content stays in memory and clears on exit.
-- **Device cap**: the open-source build shares up to **2 devices**; the transport is abstracted for a future relay-server build that lifts the cap beyond the LAN.
+- Pair two PCs on the LAN with a six-digit code. Pick the other PC from discovery or enter its IP address manually. Paired PCs reconnect automatically over TLS. Each feature needs both PCs to enable it.
+- **Clipboard Sync** shares text and images on a two-way board. Preview or copy an entry, add text manually, and delete individual shared entries on both PCs. Clearing the view affects only your PC. Automatic mirroring to the Windows clipboard and saving history to disk are off by default.
+- **Pet follows you** moves your desktop pet and its care progress to the paired PC when you switch to it. On first setup, choose which pet to keep active. The other save is backed up.
+- **Listen Together** lets your pet dance to the beat from the paired PC, even when the pet is hidden on the PC playing music. Only beat, tempo, mood, and energy are shared.
+- **Mouse and keyboard sharing** guides you to install Microsoft PowerToys and set up Mouse Without Borders. Use the same PowerToys version on both PCs.
+- To migrate clipboard sharing, upgrade both PCs to **2.0.0** and pair them once in **My Devices**.
 
 ### Process Manager (M5)
 
@@ -978,7 +979,7 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 |---|---|---|
 | Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
-| Development & operations | Terminal, Remote Desktop, Service Config, FTP, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
+| Development & operations | Terminal, Remote Desktop, Service Config, FTP, My Devices, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 
 Pages above your level can still be found with `Ctrl+K`: the app explains what the page does and what can go wrong, then lets you open it once or switch levels. A level only controls what is shown; it does not change what your account may do. Upgrading keeps what you saw before (Developer Mode on becomes Development & operations).
 
@@ -1008,12 +1009,13 @@ This app is built on the following open-source libraries — many thanks to thei
 | Library | Version | Purpose | License |
 |---|---|---|---|
 | [.NET 10 · WPF](https://dotnet.microsoft.com/) | 10.0 | The app framework and UI the whole application runs on | MIT |
-| [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | Audio capture & DSP — powers the desktop audio waveform widget (WASAPI loopback + FFT) | MIT |
+| [NAudio](https://github.com/naudio/NAudio) | 2.2.1 | Audio capture and signal processing for the desktop waveform widget and pet beat detection | MIT |
 | [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) | 6.3.0.90 | Code editor with line numbers and syntax highlighting (service-config editor) | MIT |
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | 2026.0.1 | SSH protocol behind the SFTP client (cryptography from BouncyCastle, MIT) | MIT |
-| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | J-PAKE key exchange for clipboard sync pairing; also used by SSH.NET | MIT |
+| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | J-PAKE for My Devices and fleet deployment pairing. Also used by SSH.NET | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | System text-to-speech for the hardware temperature voice alerts | MIT |
+| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | Optional | Separate install for Mouse Without Borders | MIT |
 | [smartmontools](https://www.smartmontools.org/) (`tools/smartctl.exe`) | 7.5 | Bundled stand-alone program that reads drive SMART data | GPL-2.0 |
 
 ---
