@@ -34,6 +34,21 @@ public sealed class FtpModeMismatchTests
     }
 
     [Fact]
+    public async Task SftpAgainstAnFtpServer_WhenTheWholeLimitEndsFirst()
+    {
+        using var server = new Greeter("220 hello\r\n");
+        Assert.Equal(Localizer.T("ftp.client.portIsFtp"), await Fail(new SftpRemoteClient { ConnectLimit = TimeSpan.FromSeconds(1) }, server.Port, FtpModes.Sftp));
+    }
+
+    [Fact]
+    public async Task ASilentServer_IsATimeout_NotAnotherService()
+    {
+        using var server = new Greeter("");
+        using var client = new SftpRemoteClient { ConnectLimit = TimeSpan.FromSeconds(1) };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.ConnectAsync(new FtpConnectionSnapshot("127.0.0.1", server.Port, FtpModes.Sftp, "u", "p", "test"), default));
+    }
+
+    [Fact]
     public async Task PlainFtpAgainstAServerThatWantsTls()
     {
         using var server = new Greeter("220 hello\r\n", "530 Please use AUTH TLS first\r\n");

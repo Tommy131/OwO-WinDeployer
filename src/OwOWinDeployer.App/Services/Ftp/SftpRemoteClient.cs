@@ -28,6 +28,9 @@ public sealed class SftpRemoteClient : IFtpRemoteClient
 
     internal static string TrustKey(string host, int port) => $"sftp://{host}:{port}";
 
+    /// <summary>How long to wait for the connection as a whole.</summary>
+    internal TimeSpan ConnectLimit { get; init; } = ConnectTimeout;
+
     // ── connecting ───────────────────────────────────────────────────────────
     // On a worker thread: decrypting a key and starting the SFTP subsystem block.
     public Task ConnectAsync(FtpConnectionSnapshot connection, CancellationToken ct)
@@ -40,7 +43,7 @@ public sealed class SftpRemoteClient : IFtpRemoteClient
         _client = client;
         client.HostKeyReceived += (_, e) => e.CanTrust = IsTrusted(c, e);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(ConnectTimeout);
+        limit.CancelAfter(ConnectLimit);
         try
         {
             await client.ConnectAsync(limit.Token).ConfigureAwait(false);
@@ -54,11 +57,13 @@ public sealed class SftpRemoteClient : IFtpRemoteClient
         {
             throw new FtpLoginException(Localizer.Format("ftp.client.loginRefused", ex.Message), ex);
         }
-        catch (Exception ex) when (IsServerError(ex))
+        // Whichever limit ends first: both take equally long.
+        catch (Exception ex) when (IsServerError(ex) || ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
             // SSH waits for an SSH greeting and only reports that none came; what did come says more.
             if (await GreetsAsFtpAsync(c.Host, c.Port, ct).ConfigureAwait(false))
                 throw new FtpLoginException(Localizer.T("ftp.client.portIsFtp"), ex);
+            if (ex is OperationCanceledException) throw;
             throw new IOException(ex.Message, ex);
         }
         Log?.Invoke($"SFTP {c.Host}:{c.Port} · {info.ServerVersion} · {info.CurrentServerEncryption} · {CurrentDir}");
