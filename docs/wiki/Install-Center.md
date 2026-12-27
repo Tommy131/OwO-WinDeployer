@@ -1,6 +1,6 @@
 # Install Center
 
-The catalog holds 357 programs in 15 categories.
+The catalog holds 358 programs in 15 categories.
 
 ## Installing
 
@@ -42,7 +42,7 @@ Note: a first install checks SHA-256 only (it catches a damaged download or one 
 
 Only files that belong to the program are removed. A program in a shared folder without an install record is refused; open the folder and handle it yourself. Leftovers found afterwards have to be ticked one by one, and nothing is deleted by default.
 
-> In v1.8.0 and earlier, deleting the configuration as well could remove unrelated files. Please update to v1.8.1.
+> In v1.8.0 and earlier, deleting the configuration as well could remove unrelated files. Please update to v1.11.0.
 
 ## Adding software
 
