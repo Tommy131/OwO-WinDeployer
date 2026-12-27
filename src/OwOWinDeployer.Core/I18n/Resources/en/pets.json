@@ -1,4 +1,5 @@
 {
+  "pets.follow.activeDesignUnavailable": "The pet stays here because its design cannot be read. Repair the design or choose another pet.",
   "pets.follow.damaged": "The pet connection files are damaged.",
   "pets.follow.partial": "A custom design could not be copied. The rest of the save was shared.",
   "pets.follow.useLocal": "Use this computer’s pet",

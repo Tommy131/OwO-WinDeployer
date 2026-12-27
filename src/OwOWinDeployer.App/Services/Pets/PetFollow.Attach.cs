@@ -27,7 +27,7 @@ public sealed partial class PetFollow
                 Volatile.Write(ref locked, e.Reason == SessionSwitchReason.SessionLock);
         };
         SystemEvents.SessionSwitch += sessionSwitch;
-        var follow = new PetFollow(new HubLink(hub, app.Dispatcher), care, () => PetLibrary.Get(settings.KeyWidgetPet).Id, selected =>
+        var follow = new PetFollow(new HubLink(hub, app.Dispatcher), care, () => settings.KeyWidgetPet, selected =>
         {
             settings.KeyWidgetPet = selected;
             if (DataFile.Write(SettingsStore.FilePath, settings, new() { WriteIndented = true }))
@@ -40,17 +40,39 @@ public sealed partial class PetFollow
                 widget?.CanReceivePet == true, widget?.TravelState ?? PetTravelState.Awake);
         }
         care.AnimateFollow = () => ReadPresence().Animate;
-        care.HomeChanged += () => app.Dispatcher.BeginInvoke(() =>
+        void Prompt() => app.Dispatcher.BeginInvoke(() =>
         {
-            if (app.MainWindow is not { IsActive: true } || !UserPresence.MayDisturb || !follow.ClaimChoicePrompt()) return;
+            if (!follow.ClaimChoicePrompt(app.MainWindow is { IsActive: true }, UserPresence.MayDisturb)) return;
             var pet = PetLibrary.Get(settings.KeyWidgetPet);
             PetFollowText.Choose(follow, care.DisplayName(pet));
         }, DispatcherPriority.Background);
+        void Activated(object? sender, EventArgs e) => Prompt();
+        care.HomeChanged += Prompt;
+        PetLibrary.Changed += follow.DesignsChanged;
+        app.Activated += Activated;
+        Window? observed = null;
+        void ObserveWindow()
+        {
+            if (ReferenceEquals(observed, app.MainWindow)) return;
+            if (observed != null) observed.Activated -= Activated;
+            observed = app.MainWindow;
+            if (observed != null) observed.Activated += Activated;
+            Prompt();
+        }
         _hub = hub;
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
-        timer.Tick += (_, _) => follow.Poll();
+        timer.Tick += (_, _) => { ObserveWindow(); follow.Poll(); };
+        ObserveWindow();
         timer.Start();
-        app.Exit += (_, _) => { timer.Stop(); SystemEvents.SessionSwitch -= sessionSwitch; };
+        app.Exit += (_, _) =>
+        {
+            timer.Stop();
+            if (observed != null) observed.Activated -= Activated;
+            app.Activated -= Activated;
+            care.HomeChanged -= Prompt;
+            PetLibrary.Changed -= follow.DesignsChanged;
+            SystemEvents.SessionSwitch -= sessionSwitch;
+        };
     }
 
     private sealed class HubLink : IPetLink
