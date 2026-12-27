@@ -49,6 +49,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         _connectFor = Right;
         var local = new FtpLocalPaneViewModel();
         local.Reported += Show;
+        Places.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Sessions));
         Places.Add(local);
         Left.Pane = local;
         _ = local.NavigateAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -234,6 +235,7 @@ public sealed class FtpClientViewModel : LocalizedObject
             while ((client = await OpenAsync(connection, stop.Token)) == null) { /* the user trusted the server's identity */ }
             var session = new FtpSessionViewModel(client, connection, AppendLog);
             session.Reported += Show;
+            session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(session.Directory) or nameof(session.IsLost)) OnPropertyChanged(nameof(Sessions)); };
             _router.Add(session.Id, connection);
             Places.Add(session);
             side.Pane = session;

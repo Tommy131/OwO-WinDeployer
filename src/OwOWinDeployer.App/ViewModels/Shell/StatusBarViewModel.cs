@@ -10,7 +10,11 @@ namespace OwOWinDeployer.App.ViewModels.Shell;
 public enum StatusTone { Active, Ok, Warn }
 
 /// <summary>One background activity in the status bar; clicking it opens the page that owns it.</summary>
-public sealed record StatusItem(string Glyph, string Text, StatusTone Tone, RelayCommand Open);
+/// <param name="Details">Shown on hover; without it the text itself, which may be cut off.</param>
+public sealed record StatusItem(string Glyph, string Text, StatusTone Tone, RelayCommand Open, string? Details = null)
+{
+    public string Tip => Details ?? Text;
+}
 
 /// <summary>Bottom bar of the main window: work that keeps running while another page is open, plus the
 /// privilege level. It only summarizes state owned by the page view-models.</summary>
@@ -84,6 +88,23 @@ public sealed class StatusBarViewModel : LocalizedObject
         OnPropertyChanged(nameof(IsIdle));
     }
 
+    /// <summary>The servers the FTP client is connected to: by name while it is one, otherwise how many.</summary>
+    internal static StatusItem? ConnectedServers(IReadOnlyList<FtpSessionViewModel> sessions, RelayCommand open)
+    {
+        if (sessions.Count == 0) return null;
+        var lost = sessions.Where(s => s.IsLost).ToList();
+        var text = lost.Count > 0 ? lost.Count == 1 ? Localizer.Format("shell.status.ftpLost", lost[0].Title) : Localizer.Format("shell.status.ftpLostMany", lost.Count)
+            : sessions.Count == 1 ? Localizer.Format("shell.status.ftpClient", sessions[0].Title) : Localizer.Format("shell.status.ftpClientMany", sessions.Count);
+        var details = sessions.Select(s => string.Join("\n", new[]
+        {
+            // A connection without a name of its own is called by its address, which the next line has too.
+            s.Details.StartsWith(s.Title, StringComparison.OrdinalIgnoreCase) ? "" : s.Title, s.Details,
+            s.Directory.Length > 0 ? Localizer.Format("shell.status.ftpFolder", s.Directory) : "",
+            s.IsLost ? Localizer.T("shell.status.ftpLostTip") : Localizer.Format("shell.status.ftpSince", s.ConnectedAt.ToString(s.ConnectedAt.Date == DateTime.Today ? "t" : "g")),
+        }.Where(line => line.Length > 0).Distinct()));
+        return new(lost.Count > 0 ? "\uE7BA" : "\uE8CE", text, lost.Count > 0 ? StatusTone.Warn : StatusTone.Ok, open, string.Join("\n\n", details));
+    }
+
     private IEnumerable<StatusItem> Collect()
     {
         foreach (var hot in _hot.Values)
@@ -95,6 +116,7 @@ public sealed class StatusBarViewModel : LocalizedObject
             yield return new("\uE8AB", $"FTP · {client.TransferSummary} · {client.AggregateSpeedText}", StatusTone.Active, _openTransfers);
         else if (client.HasFailedTransfers)
             yield return new("\uE7BA", $"FTP · {client.TransferSummary}", StatusTone.Warn, _openTransfers);
+        if (ConnectedServers(client.Sessions.ToList(), _openTransfers) is { } servers) yield return servers;
         if (_ftp.Server.Running)
             yield return new("\uE968", Localizer.T("shell.status.ftpServer"), StatusTone.Ok, _openServer);
         if (_clip.IsRunning)

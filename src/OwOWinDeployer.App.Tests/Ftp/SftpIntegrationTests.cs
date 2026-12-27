@@ -24,6 +24,7 @@ public sealed class SftpFactAttribute : FactAttribute
 }
 
 /// <summary>The SFTP client against a real SSH server on loopback.</summary>
+[Collection("Language")]
 public sealed class SftpIntegrationTests
 {
     private static readonly CancellationToken None = CancellationToken.None;
@@ -280,6 +281,10 @@ public sealed class SftpIntegrationTests
             Assert.Equal(["folder", "new.txt"], session.Entries.Where(x => !x.IsUp).Select(x => x.Name));
             await session.DeleteRowsAsync(session.Entries.Where(x => !x.IsUp).ToList());
             Assert.Empty(Directory.GetFileSystemEntries(site.Home));
+            Assert.False(session.IsLost);
+            site.Dispose();
+            await session.RefreshAsync();
+            Assert.True(session.IsLost);      // the status bar tells that the server is gone
         }
         finally { workspace.Shutdown(); }
     }

@@ -18,7 +18,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Button Command="{Binding Open}" Cursor="Hand" Margin="0,0,6,0" ToolTip="{Binding Text}" AutomationProperties.Name="{Binding Text}">
+              <Button Command="{Binding Open}" Cursor="Hand" Margin="0,0,6,0" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Text}" AutomationProperties.HelpText="{Binding Tip}">
                 <Button.Template>
                   <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource R.4}" Padding="6,3">

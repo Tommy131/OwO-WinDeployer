@@ -232,6 +232,12 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
 
     public FtpConnectionSnapshot Connection { get; }
     public CancellationToken Closed => _cts.Token;
+    /// <summary>When the connection in use was made; a reconnect starts anew.</summary>
+    public DateTime ConnectedAt { get; private set; } = DateTime.Now;
+
+    private bool _isLost;
+    /// <summary>The server dropped the connection and could not be reached again. The next action tries once more.</summary>
+    public bool IsLost { get => _isLost; internal set => Set(ref _isLost, value); }
     public override bool IsRemote => true;
     public override string Title => Connection.DisplayName;
     public override string Details => Localizer.Format("ftp.client.connectedDetails",
@@ -250,7 +256,7 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
     /// <summary>The control connection, reopened in the same folder when the server dropped it while idle.</summary>
     private async Task<IFtpRemoteClient> ReadyAsync()
     {
-        if (await _client.IsAliveAsync(_cts.Token)) return _client;
+        if (await _client.IsAliveAsync(_cts.Token)) { IsLost = false; return _client; }
         Close(_client);
         var client = FtpRemoteClients.Create(Connection);
         client.Log += _log;
@@ -259,7 +265,11 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
             await client.ConnectAsync(Connection, _cts.Token);
             if (Directory.Length > 0) await client.ChangeDirAsync(Directory, _cts.Token);
         }
-        catch { Close(client); throw; }
+        catch { Close(client); if (!_cts.IsCancellationRequested) IsLost = true; throw; }
+        ConnectedAt = DateTime.Now;
+        // Otherwise the failure that was reported when the server went away stays on the page.
+        if (IsLost) Report(Localizer.Format("ftp.client.connectedNote", Title));
+        IsLost = false;
         return _client = client;
     }
 
