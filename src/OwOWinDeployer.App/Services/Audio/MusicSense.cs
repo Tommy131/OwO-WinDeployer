@@ -106,16 +106,14 @@ public sealed class MusicSense : IAudioSink
     public bool Sounds { get { lock (_gate) return Time() - _heardAt <= SilentSeconds; } }
 
     /// <summary>The music right now, or null when none plays.</summary>
-    public Groove? Now
+    public Groove? Now => At(Time());
+
+    internal Groove? At(double now)
     {
-        get
+        lock (_gate)
         {
-            lock (_gate)
-            {
-                var now = Time();
-                if (!_music || now - _heardAt > SilentSeconds) return null;
-                return new Groove(_count + (now - _origin) / _period, 60 / _period, _liveliness, _mood, _hasBeat, Section: _sections.Current);
-            }
+            if (!_music || now - _heardAt > SilentSeconds) return null;
+            return new Groove(_count + (now - _origin) / _period, 60 / _period, _liveliness, _mood, _hasBeat, Section: _sections.Current);
         }
     }
 

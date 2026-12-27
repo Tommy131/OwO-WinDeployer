@@ -2,409 +2,211 @@ using System.Buffers.Binary;
 
 namespace OwOWinDeployer.App.Services.Audio;
 
-public enum BeatMessageKind : byte
-{
-    Beat = 1,
-    Stop = 2,
-    Ping = 3,
-    Pong = 4,
-}
+public enum BeatMessageKind : byte { Beat = 1, Stop, Ping, Pong }
 
-/// <summary>A compact binary message for sharing beat state and estimating clock offset.
-/// Never carries a song name or audio data. Untrusted bytes are rejected by <see cref="Parse"/>.</summary>
-public sealed record BeatMessage(
-    BeatMessageKind Kind,
-    double SentAt,
-    Groove Groove = default,
-    double PingSentAt = 0)
+/// <summary>Beat state and clock timing. A packet never identifies the song or carries audio.</summary>
+public sealed record BeatMessage(BeatMessageKind Kind, double SentAt, Groove Groove = default,
+    double PingSentAt = 0, double PingReceivedAt = 0)
 {
     public const byte Version = 1;
-    public const int HeaderSize = 2;
-    public const int StopSize = HeaderSize + 8;
-    public const int PingSize = HeaderSize + 8;
-    public const int PongSize = HeaderSize + 16;
-    public const int BeatSize = HeaderSize + 8 + 8 + 8 + 8 + 3;
-    public const int MaxSize = BeatSize;
+    public const int HeaderSize = 2, StopSize = 10, PingSize = 10, PongSize = 26, BeatSize = 35, MaxSize = BeatSize;
+    public const double MinBpm = 20, MaxBpm = 300, MaxBeats = 1e8, MaxTime = 1e9;
 
-    public const double MinBpm = 20;
-    public const double MaxBpm = 300;
-    /// <summary>Months of music. Beyond this a count is nonsense, and too coarse to dance to.</summary>
-    public const double MaxBeats = 1e8;
+    public static BeatMessage Beat(double sentAt, Groove groove) =>
+        new(BeatMessageKind.Beat, sentAt, groove with { IsTaught = false, Section = SongSection.Verse });
 
-    private const byte FlagHasBeat = 1 << 0;
-    private const byte FlagIsTaught = 1 << 1;
-    private const byte FlagsMask = FlagHasBeat | FlagIsTaught;
-
-    public static BeatMessage Beat(double sentAt, Groove groove) => new(BeatMessageKind.Beat, sentAt, groove);
     public static BeatMessage Stop(double sentAt) => new(BeatMessageKind.Stop, sentAt);
     public static BeatMessage Ping(double sentAt) => new(BeatMessageKind.Ping, sentAt);
-    public static BeatMessage Pong(double pingSentAt, double repliedAt) => new(BeatMessageKind.Pong, repliedAt, default, pingSentAt);
+    public static BeatMessage Pong(double pingSentAt, double remoteReceivedAt, double repliedAt) =>
+        new(BeatMessageKind.Pong, repliedAt, default, pingSentAt, remoteReceivedAt);
 
-    public byte[] Encode() => Kind switch
+    private static int Size(BeatMessageKind kind) => kind switch
     {
-        BeatMessageKind.Beat => EncodeBeat(),
-        BeatMessageKind.Stop => EncodeTime(BeatMessageKind.Stop, SentAt),
-        BeatMessageKind.Ping => EncodeTime(BeatMessageKind.Ping, SentAt),
-        BeatMessageKind.Pong => EncodePong(),
-        _ => throw new ArgumentOutOfRangeException(nameof(Kind), Kind, "Unknown message kind."),
+        BeatMessageKind.Beat => BeatSize,
+        BeatMessageKind.Stop => StopSize,
+        BeatMessageKind.Ping => PingSize,
+        BeatMessageKind.Pong => PongSize,
+        _ => 0,
     };
 
-    private byte[] EncodeTime(BeatMessageKind kind, double time)
+    public byte[] Encode()
     {
-        var bytes = new byte[HeaderSize + 8];
+        var size = Size(Kind);
+        if (size == 0) throw new ArgumentOutOfRangeException(nameof(Kind));
+        var bytes = new byte[size];
         bytes[0] = Version;
-        bytes[1] = (byte)kind;
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(2, 8), time);
+        bytes[1] = (byte)Kind;
+        Write(2, SentAt);
+        if (Kind == BeatMessageKind.Pong)
+        {
+            Write(10, PingSentAt);
+            Write(18, PingReceivedAt);
+        }
+        else if (Kind == BeatMessageKind.Beat)
+        {
+            Write(10, Groove.Beats);
+            Write(18, Groove.Bpm);
+            Write(26, Groove.Energy);
+            bytes[34] = (byte)((byte)Groove.Mood | (Groove.HasBeat ? 0x80 : 0));
+        }
         return bytes;
+
+        void Write(int offset, double value) => BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(offset), value);
     }
 
-    private byte[] EncodePong()
-    {
-        var bytes = new byte[PongSize];
-        bytes[0] = Version;
-        bytes[1] = (byte)BeatMessageKind.Pong;
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(2, 8), PingSentAt);
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(10, 8), SentAt);
-        return bytes;
-    }
+    private static double Read(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadDoubleLittleEndian(data[offset..]);
+    internal static bool ValidTime(double value) => value is >= 0 and <= MaxTime;
+    internal static bool ValidGroove(Groove groove) => groove.Beats is >= 0 and <= MaxBeats
+        && groove.Bpm is >= MinBpm and <= MaxBpm && groove.Energy is >= 0 and <= 1 && Enum.IsDefined(groove.Mood);
 
-    private byte[] EncodeBeat()
-    {
-        var bytes = new byte[BeatSize];
-        bytes[0] = Version;
-        bytes[1] = (byte)BeatMessageKind.Beat;
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(2, 8), SentAt);
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(10, 8), Groove.Beats);
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(18, 8), Groove.Bpm);
-        BinaryPrimitives.WriteDoubleLittleEndian(bytes.AsSpan(26, 8), Groove.Energy);
-        bytes[34] = (byte)Groove.Mood;
-        bytes[35] = (byte)Groove.Section;
-        bytes[36] = (byte)((Groove.HasBeat ? FlagHasBeat : 0) | (Groove.IsTaught ? FlagIsTaught : 0));
-        return bytes;
-    }
-
-    /// <summary>Parses untrusted bytes. Returns null for any invalid version, kind, length, range, NaN, infinity or enum.</summary>
     public static BeatMessage? Parse(ReadOnlySpan<byte> data)
     {
         if (data.Length < HeaderSize || data[0] != Version) return null;
+        var kind = (BeatMessageKind)data[1];
+        if (data.Length != Size(kind)) return null;
+        var sentAt = Read(data, 2);
+        if (!ValidTime(sentAt)) return null;
 
-        switch ((BeatMessageKind)data[1])
+        switch (kind)
         {
-            case BeatMessageKind.Stop:
-            {
-                if (data.Length != StopSize) return null;
-                var sentAt = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(2, 8));
-                return double.IsFinite(sentAt) ? Stop(sentAt) : null;
-            }
-            case BeatMessageKind.Ping:
-            {
-                if (data.Length != PingSize) return null;
-                var sentAt = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(2, 8));
-                return double.IsFinite(sentAt) ? Ping(sentAt) : null;
-            }
+            case BeatMessageKind.Stop: return Stop(sentAt);
+            case BeatMessageKind.Ping: return Ping(sentAt);
             case BeatMessageKind.Pong:
-            {
-                if (data.Length != PongSize) return null;
-                var pingSentAt = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(2, 8));
-                var repliedAt = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(10, 8));
-                return double.IsFinite(pingSentAt) && double.IsFinite(repliedAt) ? Pong(pingSentAt, repliedAt) : null;
-            }
+                var ping = Read(data, 10);
+                var arrived = Read(data, 18);
+                return ValidTime(ping) && ValidTime(arrived) && sentAt >= arrived
+                    && sentAt - arrived <= ClockOffset.MaxDelay ? Pong(ping, arrived, sentAt) : null;
             case BeatMessageKind.Beat:
-            {
-                if (data.Length != BeatSize) return null;
-                var sentAt = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(2, 8));
-                var beats = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(10, 8));
-                var bpm = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(18, 8));
-                var energy = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(26, 8));
-                var mood = (MusicMood)data[34];
-                var section = (SongSection)data[35];
-                var flags = data[36];
-
-                if (!double.IsFinite(sentAt) || !double.IsFinite(beats) || beats is < 0 or > MaxBeats) return null;
-                if (!double.IsFinite(bpm) || bpm is < MinBpm or > MaxBpm) return null;
-                if (!double.IsFinite(energy) || energy is < 0 or > 1) return null;
-                if (!Enum.IsDefined(mood) || !Enum.IsDefined(section)) return null;
-                if ((flags & ~FlagsMask) != 0) return null;
-
-                var groove = new Groove(beats, bpm, energy, mood, (flags & FlagHasBeat) != 0, (flags & FlagIsTaught) != 0, section);
-                return Beat(sentAt, groove);
-            }
-            default:
-                return null;
+                var groove = new Groove(Read(data, 10), Read(data, 18), Read(data, 26),
+                    (MusicMood)(data[34] & 0x7f), (data[34] & 0x80) != 0);
+                return ValidGroove(groove) ? Beat(sentAt, groove) : null;
+            default: return null;
         }
     }
 }
 
-/// <summary>Estimates <c>remoteTime - localTime</c> from ping/pong round trips.
-/// Prefers the sample with the smallest delay among recent samples and resets after a clock jump.</summary>
+/// <summary>Estimates remote minus local time. Each exchange bounds the offset even if its two delays differ.</summary>
 public sealed class ClockOffset
 {
     public const int WindowSize = 8;
-    public const double MaxAge = 60.0;
-    public const double JumpThreshold = 0.5;
+    public const double MaxAge = 60, MaxDelay = 0.5;
+    private readonly record struct Sample(double Low, double High, double At)
+    {
+        public double Delay => High - Low;
+    }
 
-    private readonly record struct Sample(double Offset, double Delay, double At);
     private readonly Queue<Sample> _samples = new(WindowSize);
-    private Sample? _pendingJump;
-
-    public bool HasOffset { get; private set; }
+    private double _lastAt;
+    public bool HasOffset => _samples.Count != 0;
     public double Offset { get; private set; }
     public double BestDelay { get; private set; }
     public int SampleCount => _samples.Count;
-
     public double ToLocal(double remoteTime) => remoteTime - Offset;
     public double ToRemote(double localTime) => localTime + Offset;
 
     public void Reset()
     {
         _samples.Clear();
-        _pendingJump = null;
-        HasOffset = false;
-        Offset = 0;
-        BestDelay = 0;
+        Offset = BestDelay = 0;
     }
 
-    /// <summary>Records one round trip. Returns false for non-finite inputs or a negative delay.</summary>
-    public bool AddSample(double sentAt, double remoteAt, double receivedAt)
+    internal void Expire(double now)
     {
-        if (!double.IsFinite(sentAt) || !double.IsFinite(remoteAt) || !double.IsFinite(receivedAt)) return false;
-        var delay = receivedAt - sentAt;
-        if (delay < 0) return false;
+        if (HasOffset && now - _lastAt > MaxAge) Reset();
+    }
 
-        var offset = remoteAt - (sentAt + receivedAt) * 0.5;
-        if (!double.IsFinite(offset)) return false;
+    public bool AddSample(double sentAt, double remoteAt, double receivedAt) =>
+        AddSample(sentAt, remoteAt, remoteAt, receivedAt);
 
-        var sample = new Sample(offset, delay, receivedAt);
+    public bool AddSample(double sentAt, double remoteReceivedAt, double remoteSentAt, double receivedAt)
+    {
+        if (!BeatMessage.ValidTime(sentAt) || !BeatMessage.ValidTime(remoteReceivedAt)
+            || !BeatMessage.ValidTime(remoteSentAt) || !BeatMessage.ValidTime(receivedAt)
+            || remoteSentAt < remoteReceivedAt || receivedAt - sentAt > MaxDelay) return false;
 
-        if (HasOffset && Math.Abs(offset - Offset) > JumpThreshold)
-        {
-            // A low-delay jump cannot be jitter (error is bounded by delay/2); otherwise wait for one confirming sample.
-            var lowDelay = delay < Math.Abs(offset - Offset) && delay <= JumpThreshold;
-            var confirmed = _pendingJump is { } prev && Math.Abs(offset - prev.Offset) <= JumpThreshold;
-            if (!lowDelay && !confirmed)
-            {
-                _pendingJump = sample;
-                return true;
-            }
+        var sample = new Sample(remoteSentAt - receivedAt, remoteReceivedAt - sentAt, receivedAt);
+        if (sample.Delay < -1e-7 || HasOffset && receivedAt < _lastAt) return false;
+        while (_samples.TryPeek(out var oldest) && (receivedAt - oldest.At > MaxAge || _samples.Count >= WindowSize))
+            _samples.Dequeue();
 
-            _samples.Clear();
-            if (confirmed && _pendingJump is { } p) _samples.Enqueue(p);
-        }
-
-        _pendingJump = null;
-        Prune(receivedAt);
-        while (_samples.Count >= WindowSize) _samples.Dequeue();
         _samples.Enqueue(sample);
-        Recompute();
+        _lastAt = receivedAt;
+        var best = sample;
+        var (low, high) = (sample.Low, sample.High);
+        foreach (var other in _samples)
+        {
+            low = Math.Max(low, other.Low);
+            high = Math.Min(high, other.High);
+            if (other.Delay < best.Delay) best = other;
+        }
+        // Drift can make old intervals disagree. Prefer the shortest exchange, newest on ties.
+        Offset = low <= high + 1e-7 ? low + (high - low) * 0.5 : best.Low + best.Delay * 0.5;
+        BestDelay = Math.Max(0, best.Delay);
         return true;
-    }
-
-    private void Prune(double now)
-    {
-        while (_samples.Count > 0)
-        {
-            var oldest = _samples.Peek();
-            if (now >= oldest.At && now - oldest.At > MaxAge) _samples.Dequeue();
-            else break;
-        }
-    }
-
-    private void Recompute()
-    {
-        if (_samples.Count == 0)
-        {
-            HasOffset = false;
-            return;
-        }
-
-        var best = _samples.Peek();
-        foreach (var s in _samples)
-            if (s.Delay < best.Delay) best = s;
-
-        HasOffset = true;
-        Offset = best.Offset;
-        BestDelay = best.Delay;
     }
 }
 
-/// <summary>Decides when a <see cref="BeatMessage"/> is worth sending: immediately on start, stop, mood, section,
-/// flag or noticeable tempo change; otherwise about once a second; never more than about 8 per second.</summary>
 public sealed class GrooveSender
 {
-    public const double KeepAliveInterval = 1.0;
-    public const double MinInterval = 0.125;
-    public const double BpmChange = 2.0;
-
-    private bool _hasSent;
-    private double _lastSentAt;
+    public const double KeepAliveInterval = 1, MinInterval = 0.125;
     private Groove? _lastGroove;
-
-    public void Reset()
-    {
-        _hasSent = false;
-        _lastSentAt = 0;
-        _lastGroove = null;
-    }
+    private double _lastSentAt = double.NegativeInfinity;
 
     public BeatMessage? Update(double now, Groove? groove)
     {
-        if (!double.IsFinite(now)) return null;
+        if (!BeatMessage.ValidTime(now) || now - _lastSentAt < MinInterval) return null;
+        if (groove is { } current && !BeatMessage.ValidGroove(current)) groove = null;
+        if (groove == null && _lastGroove == null) return null;
+        if (groove is { } latest && _lastGroove is { } prior && now - _lastSentAt < KeepAliveInterval
+            && latest.Mood == prior.Mood && latest.HasBeat == prior.HasBeat
+            && Math.Abs(latest.Bpm - prior.Bpm) < 2 && Math.Abs(latest.Energy - prior.Energy) < 0.15) return null;
 
-        if (!_hasSent)
-        {
-            if (groove is not { } first) return null;
-            return SendBeat(now, first);
-        }
-
-        // If time moved backwards, treat it as a fresh session instead of stalling forever.
-        if (now < _lastSentAt)
-            return groove is { } fresh ? SendBeat(now, fresh) : SendStop(now);
-
-        if (now - _lastSentAt < MinInterval) return null;
-
-        if (groove is not { } current)
-            return _lastGroove != null ? SendStop(now) : null;
-
-        if (_lastGroove is not { } prev || Changed(prev, current) || now - _lastSentAt >= KeepAliveInterval)
-            return SendBeat(now, current);
-
-        return null;
+        (_lastSentAt, _lastGroove) = (now, groove);
+        return groove is { } music ? BeatMessage.Beat(now, music) : BeatMessage.Stop(now);
     }
-
-    private BeatMessage SendBeat(double now, Groove groove)
-    {
-        _hasSent = true;
-        _lastSentAt = now;
-        _lastGroove = groove;
-        return BeatMessage.Beat(now, groove);
-    }
-
-    private BeatMessage SendStop(double now)
-    {
-        _hasSent = true;
-        _lastSentAt = now;
-        _lastGroove = null;
-        return BeatMessage.Stop(now);
-    }
-
-    private static bool Changed(Groove prev, Groove next) =>
-        prev.Mood != next.Mood
-        || prev.Section != next.Section
-        || prev.HasBeat != next.HasBeat
-        || prev.IsTaught != next.IsTaught
-        || Math.Abs(next.Bpm - prev.Bpm) >= BpmChange;
 }
 
-/// <summary>Continues the beat count from the latest received <see cref="BeatMessage"/> using its tempo and clock offset.
-/// Small differences are smoothed so <see cref="Groove.Beats"/> never runs backwards within a song; large ones jump.</summary>
-public sealed class GrooveFollower
+public sealed class GrooveFollower(ClockOffset? clock = null)
 {
-    public const double Timeout = 3.0;
-    public const double JumpBeats = 2.0;
+    public const double Timeout = 3;
+    private const double MaxPacketAge = 0.5, MaxAhead = 0.25, JumpBeats = 2;
+    private BeatMessage? _last;
+    private double _receivedAt, _lastBeats;
+    private bool _shown;
 
-    private readonly ClockOffset? _clock;
-    private bool _hasMsg;
-    private bool _active;
-    private double _lastMsgSentAt;
-    private double _lastReceivedAt;
-    private double _msgSentAt;
-    private double _msgBeats;
-    private double _msgBpm;
-    private Groove _groove;
-    private double _beats;
-    private double _lastSteppedAt;
-
-    public GrooveFollower(ClockOffset? clock = null) => _clock = clock;
-
-    private bool HasClock => _clock is { HasOffset: true };
-
-    public void Reset()
-    {
-        _hasMsg = false;
-        _active = false;
-        _lastMsgSentAt = 0;
-        _lastReceivedAt = 0;
-        _msgSentAt = 0;
-        _msgBeats = 0;
-        _msgBpm = 0;
-        _groove = default;
-        _beats = 0;
-        _lastSteppedAt = 0;
-    }
-
-    /// <summary>Applies a received beat or stop message. Returns false if ignored (wrong kind, invalid time, or stale).</summary>
     public bool Receive(BeatMessage message, double receivedAt)
     {
-        if (message.Kind is not (BeatMessageKind.Beat or BeatMessageKind.Stop)) return false;
-        if (!double.IsFinite(receivedAt) || !double.IsFinite(message.SentAt)) return false;
+        if (message.Kind is not (BeatMessageKind.Beat or BeatMessageKind.Stop)
+            || !BeatMessage.ValidTime(receivedAt) || !BeatMessage.ValidTime(message.SentAt)
+            || message.Kind == BeatMessageKind.Beat && !BeatMessage.ValidGroove(message.Groove)
+            || _last != null && (message.SentAt <= _last.SentAt || receivedAt < _receivedAt)) return false;
 
-        var timedOut = !_hasMsg || receivedAt - _lastReceivedAt >= Timeout;
-        var restarted = _hasMsg && _lastMsgSentAt - message.SentAt > Timeout;
-        if (!timedOut && !restarted && message.SentAt <= _lastMsgSentAt) return false;
+        if (clock is { HasOffset: true }
+            && receivedAt - clock.ToLocal(message.SentAt) is < -MaxAhead or > MaxPacketAge) return false;
 
-        _hasMsg = true;
-        _lastMsgSentAt = message.SentAt;
-        _lastReceivedAt = receivedAt;
-
-        if (message.Kind == BeatMessageKind.Stop)
-        {
-            _active = false;
-            return true;
-        }
-
-        var remoteNow = HasClock ? _clock!.ToRemote(receivedAt) : message.SentAt;
-        var expected = message.Groove.Beats + (remoteNow - message.SentAt) * (message.Groove.Bpm / 60.0);
-        if (!double.IsFinite(expected)) return false;
-        expected = Math.Max(0, expected);
-
-        var snap = !_active || timedOut || restarted || Math.Abs(expected - _beats) >= JumpBeats;
-        _active = true;
-        _groove = message.Groove;
-        _msgSentAt = message.SentAt;
-        _msgBeats = message.Groove.Beats;
-        _msgBpm = message.Groove.Bpm;
-
-        if (snap)
-        {
-            _beats = expected;
-            _lastSteppedAt = receivedAt;
-        }
-
+        if (_last?.Kind != BeatMessageKind.Beat || receivedAt - _receivedAt >= Timeout) _shown = false;
+        (_last, _receivedAt) = (message, receivedAt);
         return true;
     }
 
-    /// <summary>Returns the current extrapolated <see cref="Groove"/> at local time <paramref name="now"/>, or null if stopped or timed out.</summary>
     public Groove? At(double now)
     {
-        if (!_active || !_hasMsg || !double.IsFinite(now)) return null;
-        if (now - _lastReceivedAt >= Timeout) return null;
+        if (_last is not { Kind: BeatMessageKind.Beat } beat || !BeatMessage.ValidTime(now)
+            || now < _receivedAt || now - _receivedAt >= Timeout) return null;
 
-        var dt = Math.Max(0, now - _lastSteppedAt);
-        var advance = dt * (_msgBpm / 60.0);
-        var remoteNow = HasClock ? _clock!.ToRemote(now) : _msgSentAt + (now - _lastReceivedAt);
-        var target = _msgBeats + (remoteNow - _msgSentAt) * (_msgBpm / 60.0);
-
-        if (double.IsFinite(target))
+        var localSentAt = _receivedAt;
+        if (clock != null)
         {
-            var next = _beats + advance;
-            var error = target - next;
-            if (Math.Abs(error) >= JumpBeats)
-            {
-                _beats = target;
-            }
-            else if (advance > 0)
-            {
-                // Clamp below to -0.5 * advance so the count stays strictly monotonic while converging smoothly.
-                var correction = Math.Clamp(error * Math.Min(1.0, dt * 3.0), -advance * 0.5, advance * 0.5);
-                _beats = next + correction;
-            }
-        }
-        else
-        {
-            _beats += advance;
+            if (!clock.HasOffset) return null;
+            localSentAt = clock.ToLocal(beat.SentAt);
+            if (_receivedAt - localSentAt is < -MaxAhead or > MaxPacketAge) return null;
         }
 
-        if (now > _lastSteppedAt) _lastSteppedAt = now;
-        return _groove with { Beats = _beats };
+        var groove = beat.Groove;
+        var target = Math.Clamp(groove.Beats + (now - localSentAt) * groove.Bpm / 60, 0, BeatMessage.MaxBeats);
+        // Briefly hold a small backwards correction. A new song can reset the count.
+        if (_shown && _lastBeats - target < JumpBeats) target = Math.Max(_lastBeats, target);
+        (_lastBeats, _shown) = (target, true);
+        return groove with { Beats = target };
     }
 }

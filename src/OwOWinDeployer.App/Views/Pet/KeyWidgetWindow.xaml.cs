@@ -53,10 +53,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _keyboard.Released += Buddy.Release;
         _keyboard.LocksChanged += _ => ShowLocks();
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
-        Buddy.Music = () => _ear.Now;
+        Buddy.Music = now => ListenTogether.Hear(now, _ear.LocalAt(now), _ear.Player, _ear.IsSounding);
         Buddy.Hears = () => _ear.IsOn;
-        Buddy.Player = () => _ear.Player;
-        Buddy.Sounds = () => _ear.IsSounding;
         Buddy.NewSong = _ear.NewSong;
         Buddy.IsBedtime = () => Bedtime.IsNow;
         Buddy.MayTalk = () => UserPresence.MayDisturb;

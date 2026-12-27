@@ -79,7 +79,7 @@ public sealed class MusicFlow
     /// <param name="now">Seconds on a clock that never goes back.</param>
     /// <param name="heard">The music, or null while none is recognised.</param>
     /// <param name="sounds">Something sounds, music or not.</param>
-    public MusicScene Step(double now, Groove? heard, PlayerSignal? player = null, bool sounds = false)
+    public MusicScene Step(double now, Groove? heard, PlayerSignal? player = null, bool sounds = false, bool followBeat = false)
     {
         var passed = double.IsNaN(_now) ? 0 : Math.Clamp(now - _now, 0, LongestStep);
         _now = now;
@@ -171,7 +171,8 @@ public sealed class MusicFlow
         _beats += passed / period;
         // Slide towards the heard beat by the fraction only, so that no beat is skipped or repeated, and never so fast
         // that it shows as a hurried or dragging step.
-        if (heard is { HasBeat: true } beat && !halted) _beats += Math.Clamp(Math.IEEERemainder(beat.Beats - _beats, 1) * Math.Min(1, passed * 2), -0.2 * passed / period, 0.2 * passed / period);
+        if (followBeat && heard is { } shared && !halted) _beats = shared.Beats;
+        else if (heard is { HasBeat: true } beat && !halted) _beats += Math.Clamp(Math.IEEERemainder(beat.Beats - _beats, 1) * Math.Min(1, passed * 2), -0.2 * passed / period, 0.2 * passed / period);
 
         var target = _phase switch
         {

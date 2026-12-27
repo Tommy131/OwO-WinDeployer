@@ -7,7 +7,7 @@ namespace OwOWinDeployer.App.Tests;
 public class SharedGrooveTests
 {
     [Fact]
-    public void BeatMessage_RoundTripsAllFields()
+    public void BeatMessage_CarriesOnlyTimingAndDanceInputs()
     {
         var groove = new Groove(123.75, 128.5, 0.82, MusicMood.Wild, HasBeat: false, IsTaught: true, Section: SongSection.Chorus);
         var sent = BeatMessage.Beat(9876.543, groove);
@@ -19,7 +19,8 @@ public class SharedGrooveTests
         Assert.NotNull(parsed);
         Assert.Equal(BeatMessageKind.Beat, parsed!.Kind);
         Assert.Equal(9876.543, parsed.SentAt);
-        Assert.Equal(groove, parsed.Groove);
+        Assert.Equal(groove with { IsTaught = false, Section = SongSection.Verse }, parsed.Groove);
+        Assert.Equal(bytes, BeatMessage.Beat(sent.SentAt, groove with { IsTaught = false, Section = SongSection.Quiet }).Encode());
     }
 
     [Fact]
@@ -35,10 +36,11 @@ public class SharedGrooveTests
         Assert.Equal(BeatMessageKind.Ping, ping!.Kind);
         Assert.Equal(10.5, ping.SentAt);
 
-        var pong = BeatMessage.Parse(BeatMessage.Pong(10.5, 1245.125).Encode());
+        var pong = BeatMessage.Parse(BeatMessage.Pong(10.5, 1245.1, 1245.125).Encode());
         Assert.NotNull(pong);
         Assert.Equal(BeatMessageKind.Pong, pong!.Kind);
         Assert.Equal(10.5, pong.PingSentAt);
+        Assert.Equal(1245.1, pong.PingReceivedAt);
         Assert.Equal(1245.125, pong.SentAt);
     }
 
@@ -100,17 +102,10 @@ public class SharedGrooveTests
 
         // Undefined enum values
         var badMood = (byte[])valid.Clone();
-        badMood[34] = 200;
+        badMood[34] = 127;
         Assert.Null(BeatMessage.Parse(badMood));
-
-        var badSection = (byte[])valid.Clone();
-        badSection[35] = 200;
-        Assert.Null(BeatMessage.Parse(badSection));
-
-        // Unknown flag bits
-        var badFlags = (byte[])valid.Clone();
-        badFlags[36] = 0x04;
-        Assert.Null(BeatMessage.Parse(badFlags));
+        Assert.Null(BeatMessage.Parse(BeatMessage.Ping(-1).Encode()));
+        Assert.Null(BeatMessage.Parse(BeatMessage.Stop(BeatMessage.MaxTime + 1).Encode()));
 
         // Broken Ping / Pong / Stop
         var badStop = BeatMessage.Stop(1.0).Encode();
@@ -120,13 +115,14 @@ public class SharedGrooveTests
         var badPing = BeatMessage.Ping(1.0).Encode();
         Assert.Null(BeatMessage.Parse(badPing.AsSpan(0, badPing.Length - 1)));
 
-        var badPong = BeatMessage.Pong(1.0, 2.0).Encode();
+        var badPong = BeatMessage.Pong(1.0, 2.0, 2.1).Encode();
         BinaryPrimitives.WriteDoubleLittleEndian(badPong.AsSpan(10, 8), double.PositiveInfinity);
         Assert.Null(BeatMessage.Parse(badPong));
+        Assert.Null(BeatMessage.Parse(BeatMessage.Pong(1, 2, 1.99).Encode()));
     }
 
     [Fact]
-    public void ClockOffset_PrefersSmallestDelay_IgnoresInvalid_FollowsDrift_RecoversAfterJump()
+    public void ClockOffset_BoundsAsymmetry_RejectsInvalidAndExpiresOldSamples()
     {
         var clock = new ClockOffset();
         const double trueOffset = 50.0;
@@ -152,11 +148,11 @@ public class SharedGrooveTests
         Assert.Equal(ClockOffset.WindowSize, clock.SampleCount);
         Assert.InRange(Math.Abs(clock.Offset - (trueOffset + 0.20)), 0, 0.08);
 
-        // Clock jump after sleep (e.g. +120s)
-        const double jumpedOffset = trueOffset + 120.0;
-        Assert.True(clock.AddSample(25.0, 25.0 + jumpedOffset + 0.005, 25.01));
-        Assert.InRange(Math.Abs(clock.Offset - jumpedOffset), 0, 0.01);
+        Assert.False(clock.AddSample(21, 71, 22));
+        Assert.True(clock.AddSample(100, 150.15, 150.17, 100.17));
         Assert.Equal(1, clock.SampleCount);
+        Assert.True(clock.AddSample(101, 151, 151.02, 101.17));
+        Assert.Equal(50, clock.Offset, 6);
     }
 
     [Fact]
@@ -181,8 +177,8 @@ public class SharedGrooveTests
         Assert.Null(sender.Update(2.05, g with { Mood = MusicMood.Sad })); // rate-capped
         Assert.Equal(BeatMessageKind.Beat, sender.Update(2.13, g with { Mood = MusicMood.Sad })?.Kind);
 
-        // Section change sends
-        Assert.Equal(BeatMessageKind.Beat, sender.Update(2.3, g with { Mood = MusicMood.Sad, Section = SongSection.Chorus })?.Kind);
+        // Local teaching and arrangement flags never cause another packet.
+        Assert.Null(sender.Update(2.3, g with { Mood = MusicMood.Sad, Section = SongSection.Chorus, IsTaught = true }));
 
         // Noticeable tempo change sends
         Assert.Equal(BeatMessageKind.Beat, sender.Update(2.5, g with { Mood = MusicMood.Sad, Section = SongSection.Chorus, Bpm = 125.0 })?.Kind);
@@ -204,7 +200,7 @@ public class SharedGrooveTests
     }
 
     [Fact]
-    public void GrooveFollower_SmoothAndMonotonic_HandlesStopTimeoutOldMessagesAndRestart()
+    public void GrooveFollower_HandlesStopTimeoutAndRejectsReplaysEvenAfterSilence()
     {
         var follower = new GrooveFollower();
 
@@ -233,17 +229,13 @@ public class SharedGrooveTests
         Assert.NotNull(follower.At(14.9));
         Assert.Null(follower.At(15.0));
 
-        // Sender restart (sender clock resets to 0.5)
-        Assert.True(follower.Receive(BeatMessage.Beat(0.5, new Groove(1.0, 120.0, 0.5, MusicMood.Calm)), 15.1));
-        Assert.Equal(MusicMood.Calm, follower.At(15.2)!.Value.Mood);
-
-        // Rapid restart while still active (clock jumps back > 3s)
-        Assert.True(follower.Receive(BeatMessage.Beat(9.0, new Groove(1.5, 120.0, 0.5, MusicMood.Calm)), 15.25));
-        Assert.True(follower.Receive(BeatMessage.Beat(0.1, new Groove(0.2, 120.0, 0.5, MusicMood.Tender)), 15.3));
+        Assert.False(follower.Receive(BeatMessage.Beat(0.5, new Groove(1.0, 120.0, 0.5, MusicMood.Calm)), 15.1));
+        Assert.Null(follower.At(15.2));
+        Assert.True(follower.Receive(BeatMessage.Beat(15.2, new Groove(0.2, 120.0, 0.5, MusicMood.Tender)), 15.25));
         Assert.Equal(MusicMood.Tender, follower.At(15.3)!.Value.Mood);
 
         // Stop immediately yields null
-        Assert.True(follower.Receive(BeatMessage.Stop(0.2), 15.4));
+        Assert.True(follower.Receive(BeatMessage.Stop(15.4), 15.4));
         Assert.Null(follower.At(15.4));
     }
 
@@ -285,7 +277,8 @@ public class SharedGrooveTests
                 var up = 0.005 + rng.NextDouble() * 0.035;
                 var down = 0.005 + rng.NextDouble() * 0.035;
                 var ping = BeatMessage.Parse(BeatMessage.Ping(localNow).Encode())!;
-                var pong = BeatMessage.Parse(BeatMessage.Pong(ping.SentAt, localNow + up + offset).Encode())!;
+                var pongAt = localNow + up + offset;
+                var pong = BeatMessage.Parse(BeatMessage.Pong(ping.SentAt, pongAt, pongAt).Encode())!;
                 inFlight.Add((localNow + up + down, pong));
             }
 
