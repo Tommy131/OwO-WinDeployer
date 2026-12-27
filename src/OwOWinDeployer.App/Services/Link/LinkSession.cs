@@ -1,8 +1,10 @@
 ﻿using System.Threading.Channels;
 
+using System.Collections.Concurrent;
+
 namespace OwOWinDeployer.App.Services.Link;
 
-internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred)
+internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred, bool credits)
 {
     private sealed record Write(LinkKind Kind, int Value, string? Feature, ReadOnlyMemory<byte> Bytes,
         TaskCompletionSource<bool>? Done)
@@ -12,9 +14,13 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
 
     private readonly Channel<Write> _out = Channel.CreateBounded<Write>(new BoundedChannelOptions(16) { SingleReader = true });
     private readonly SemaphoreSlim[] _sending = LinkFeatures.Names.Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private readonly SemaphoreSlim[] _credits = LinkFeatures.Names.Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private readonly ConcurrentDictionary<int, int> _unacknowledged = new();
+    private readonly CancellationTokenSource _closed = new();
     public LinkWire Wire { get; } = wire;
     public LinkTrust Trust { get; } = trust;
     public bool Preferred { get; } = preferred;
+    public bool Credits { get; } = credits;
     public int RemoteAllowed { get; set; }
     public int Open { get; set; }
     public int[] Epochs { get; } = new int[LinkFeatures.Names.Length];
@@ -22,6 +28,28 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public SemaphoreSlim Sending(int index) => _sending[index];
     public bool Permissions(int allowed) => _out.Writer.TryWrite(new(LinkKind.Permissions, allowed, null, default, null));
     public bool Pong(int nonce) => _out.Writer.TryWrite(new(LinkKind.Pong, nonce, null, default, null));
+
+    public void ReturnCredit(int stream)
+    {
+        if (Credits && !_out.Writer.TryWrite(new(LinkKind.Credit, stream, null, default, null))) Close();
+    }
+
+    public async Task<bool> WaitForCreditAsync(int index)
+    {
+        if (!Credits) return true;
+        try { await _credits[index].WaitAsync(_closed.Token).ConfigureAwait(false); return true; }
+        catch (OperationCanceledException) { return false; }
+    }
+
+    public void ReleaseCredit(int index)
+    {
+        if (Credits) _credits[index].Release();
+    }
+
+    public void OnCredit(int stream)
+    {
+        if (_unacknowledged.TryRemove(stream, out var index)) ReleaseCredit(index);
+    }
 
     private readonly object _probeGate = new();
     private (int Nonce, TaskCompletionSource<bool> Done)? _probe;
@@ -61,7 +89,9 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     private Task<bool> Queue(LinkKind kind, string? feature, ReadOnlyMemory<byte> bytes)
     {
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        return _out.Writer.TryWrite(new(kind, 0, feature, bytes, done)) ? done.Task : Task.FromResult(false);
+        if (_out.Writer.TryWrite(new(kind, 0, feature, bytes, done))) return done.Task;
+        if (feature != null) ReleaseCredit(Array.IndexOf(LinkFeatures.Names, feature));
+        return Task.FromResult(false);
     }
 
     public async Task WriteAsync(CancellationToken ct)
@@ -91,6 +121,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                 {
                     write.Stream = ++nextStream;
                     if (write.Stream == 0) write.Stream = ++nextStream;
+                    if (Credits) _unacknowledged[write.Stream] = Array.IndexOf(LinkFeatures.Names, write.Feature);
                     await Wire.BeginDataAsync(write.Feature!, write.Bytes.Length, deadline.Token, write.Stream);
                 }
                 else
@@ -123,6 +154,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public void Close()
     {
         if (!_out.Writer.TryComplete()) return;
+        _closed.Cancel();
         lock (_probeGate) _probe?.Done.TrySetResult(false);
         Wire.Dispose();
     }

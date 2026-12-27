@@ -6,27 +6,43 @@ namespace OwOWinDeployer.App.Services.Link;
 
 public sealed partial class DeviceHub
 {
-    private readonly Queue<Action> _notifications = new();
-    private bool _notifying;
-
-    // Queue under the state lock so callbacks see transitions in order without holding it.
-    private void Notify(Action action)
+    private sealed class EventLane
     {
-        _notifications.Enqueue(action);
-        if (_notifying) return;
-        _notifying = true;
+        public readonly Queue<(Action Call, int Bytes, Action? Done)> Pending = new();
+        public bool Running;
+        public int Bytes;
+    }
+
+    // The hub has one remote slot. Each feature has an ordered lane across all sessions in that slot.
+    private readonly EventLane[] _featureEvents = LinkFeatures.Names.Select(_ => new EventLane()).ToArray();
+
+    private bool NotifyFeature(int index, Action action, int bytes = 0, bool closing = false, Action? done = null)
+    {
+        var lane = _featureEvents[index];
+        // Reserve room for Closed even when the consumer has stopped taking data.
+        if (!closing && (lane.Pending.Count >= 8 || bytes > LinkEdition.MaxMessage - lane.Bytes)) return false;
+        lane.Pending.Enqueue((action, bytes, done));
+        lane.Bytes += bytes;
+        if (lane.Running) return true;
+        lane.Running = true;
         _ = Task.Run(() =>
         {
             while (true)
             {
-                Action next;
+                (Action Call, int Bytes, Action? Done) next;
                 lock (_gate)
                 {
-                    if (!_notifications.TryDequeue(out next!)) { _notifying = false; return; }
+                    if (!lane.Pending.TryDequeue(out next)) { lane.Running = false; return; }
                 }
-                try { next(); } catch (Exception) { /* a subscriber must not stop transport */ }
+                try { next.Call(); } catch (Exception) { /* a subscriber must not stop transport */ }
+                finally
+                {
+                    lock (_gate) lane.Bytes -= next.Bytes;
+                    next.Done?.Invoke();
+                }
             }
         });
+        return true;
     }
 
     private bool _changing, _changedPending, _discoveryChanged;
@@ -60,7 +76,7 @@ public sealed partial class DeviceHub
 
     private bool Current(LinkSession session) => _sessions.GetValueOrDefault(session.Trust.Fingerprint) == session;
 
-    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, CancellationToken ct)
+    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, bool credits, CancellationToken ct)
     {
         var preferred = wire.Outbound == PreferOutbound(trust.Fingerprint);
         LinkSession? stale = null;
@@ -80,7 +96,7 @@ public sealed partial class DeviceHub
                         Detach(old, retry: false);
                         old.Close();
                     }
-                    var session = new LinkSession(wire, trust, preferred);
+                    var session = new LinkSession(wire, trust, preferred, credits);
                     session.Permissions(trust.Allowed);
                     _sessions.Add(trust.Fingerprint, session);
                     return session;
@@ -117,8 +133,12 @@ public sealed partial class DeviceHub
             if ((changed & bit) == 0) continue;
             session.Epochs[i]++;
             var feature = LinkFeatures.Names[i];
-            if ((open & bit) != 0) Notify(() => Opened?.Invoke(peer, feature));
-            else Notify(() => Closed?.Invoke(peer, feature));
+            if ((open & bit) == 0) NotifyFeature(i, () => Closed?.Invoke(peer, feature), closing: true);
+            else if (!NotifyFeature(i, () => Opened?.Invoke(peer, feature)))
+            {
+                session.Open &= ~bit;
+                session.Close();
+            }
         }
     }
 
@@ -176,7 +196,8 @@ public sealed partial class DeviceHub
         finally { session.Close(); }
     }
 
-    /// <summary>Returns false if offline or not mutually allowed. Keep the bytes stable until it completes.</summary>
+    /// <summary>Sends in feature order, waiting for the peer's receive capacity when negotiated.
+    /// Returns false if offline or not mutually allowed. Keep the bytes stable until it completes.</summary>
     public async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes)
     {
         if (bytes.Length > LinkEdition.MaxMessage) throw new ArgumentOutOfRangeException(nameof(bytes));
@@ -187,14 +208,20 @@ public sealed partial class DeviceHub
             session = _sessions.GetValueOrDefault(fingerprint);
             if (session == null || (session.Open & bit) == 0) return false;
         }
-        var sending = session.Sending(Array.IndexOf(LinkFeatures.Names, feature));
+        var index = Array.IndexOf(LinkFeatures.Names, feature);
+        var sending = session.Sending(index);
         await sending.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (!await session.WaitForCreditAsync(index).ConfigureAwait(false)) return false;
             Task<bool> send;
             lock (_gate)
             {
-                if (!Current(session) || (session.Open & bit) == 0) return false;
+                if (!Current(session) || (session.Open & bit) == 0)
+                {
+                    session.ReleaseCredit(index);
+                    return false;
+                }
                 send = session.SendAsync(feature, bytes);
             }
             return await send.ConfigureAwait(false);
@@ -239,6 +266,9 @@ public sealed partial class DeviceHub
                         break;
                     case LinkKind.Pong when header.Length == 5:
                         session.OnPong(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1)));
+                        break;
+                    case LinkKind.Credit when session.Credits && header.Length == 5:
+                        session.OnCredit(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(1)));
                         break;
                     case LinkKind.Data when header.Length >= 9:
                         BeginReceive(session, streams, header);
@@ -286,7 +316,7 @@ public sealed partial class DeviceHub
                 epoch = session.Epochs[index];
 
         var stream = new IncomingStream(length, index, epoch, _clock.GetTimestamp());
-        if (length == 0) Deliver(session, stream);
+        if (length == 0) Deliver(session, id, stream);
         else streams.Add(id, stream);
     }
 
@@ -301,19 +331,28 @@ public sealed partial class DeviceHub
         stream.Progress = _clock.GetTimestamp();
         if (stream.Offset != stream.Length) return;
         streams.Remove(id);
-        Deliver(session, stream);
+        Deliver(session, id, stream);
     }
 
-    private void Deliver(LinkSession session, IncomingStream stream)
+    private void Deliver(LinkSession session, int id, IncomingStream stream)
     {
-        if (stream.Bytes is not { } bytes) return;
-        LinkDevice peer;
         lock (_gate)
         {
-            if (!Current(session) || session.Epochs[stream.Index] != stream.Epoch) return;
-            peer = Snapshot(session.Trust);
+            if (!Current(session)) return;
+            if (stream.Bytes is not { } bytes || session.Epochs[stream.Index] != stream.Epoch)
+            {
+                session.ReturnCredit(id);
+                return;
+            }
+            var peer = Snapshot(session.Trust);
+            var feature = LinkFeatures.Names[stream.Index];
+            // End an overloaded session instead of blocking the wire reader and all other features.
+            if (!NotifyFeature(stream.Index, () =>
+            {
+                lock (_gate)
+                    if (!Current(session) || session.Epochs[stream.Index] != stream.Epoch) return;
+                Received?.Invoke(peer, feature, bytes);
+            }, bytes.Length, done: () => session.ReturnCredit(id))) session.Close();
         }
-        try { Received?.Invoke(peer, LinkFeatures.Names[stream.Index], bytes); }
-        catch (Exception) { /* A subscriber cannot stop the reader. */ }
     }
 }
