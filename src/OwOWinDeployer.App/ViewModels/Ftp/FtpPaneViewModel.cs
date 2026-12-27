@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using OwOWinDeployer.App.Services.Ftp;
+using OwOWinDeployer.App.Services.Net;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Ftp;
@@ -146,6 +147,24 @@ public sealed class FtpLocalPaneViewModel : FtpPaneViewModel
     public override bool IsRemote => false;
     public override string Title => Localizer.T("ftp.client.local");
     public override string Details => Environment.MachineName;
+
+    /// <summary>Starts explorer.exe with these arguments; replaced in tests.</summary>
+    internal Action<string> StartExplorer { get; set; } = ShellOps.StartExplorer;
+
+    /// <param name="row">The row the menu was opened on; null for the empty area.</param>
+    public void ShowInExplorer(FtpRowVm? row)
+    {
+        var path = row?.Path ?? Directory;
+        // A folder is opened; a file, or one of several selected, is marked in the folder around it. One window either way.
+        var select = row != null && (!row.IsDir || Selection.Count > 1);
+        if (path.Length > 0 && !System.IO.Directory.Exists(path) && !File.Exists(path))
+        {
+            Report(Localizer.Format("ftp.client.showMissing", path), failed: true);
+            return;
+        }
+        try { StartExplorer(ShellOps.ExplorerArguments(path, select)); }
+        catch (Exception ex) { Report(Localizer.Format("ftp.client.showFailed", ex.Message), failed: true); }
+    }
 
     protected override async Task<(string, IReadOnlyList<FtpRowVm>)> ListAsync(string? path)
     {

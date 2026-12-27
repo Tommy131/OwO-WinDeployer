@@ -14,6 +14,7 @@ A built-in FTP/FTPS server (users and permission groups, self-signed certificate
 
 - “+” at the top right of a pane opens the connection dialog, where you create, save and delete connections. Double-click a saved one to log in.
 - Saved connections can be sorted into groups: drag a connection onto a group to move it, hold Ctrl to copy it. The context menu clones a connection and renames or deletes a group. The list in a pane without a server works the same way.
+- Right-click a file, then press a letter: O open, E show in Explorer (local side only), T send to the other side, N new folder, R rename, D delete. The letters are shown at the right of the menu; the menu of the connection list has them too. They also work with an input method switched on.
 - SFTP logs in with a password or a private key file. The first connection shows the fingerprint of the host key: compare it with the one from the server's administrator before you trust it. You are asked again if it changes.
 - FTPS pins the certificate fingerprint on first connect and asks when it changes.
 - When a folder is transferred, linked folders and special files inside it are skipped and noted in the protocol log. Open the link to transfer its content. Deleting a link never touches what it points to.

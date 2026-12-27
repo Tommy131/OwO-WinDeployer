@@ -18,10 +18,13 @@ public partial class FtpPaneView : UserControl
     private FtpRowVm? _pressed;       // row under the button, while a drag may still start
     private bool _collapseOnRelease;  // pressed inside a multi-selection: keep it until we know it is no drag
     private FtpRowVm? _dropRow;
+    private FtpRowVm? _menuRow;       // row the menu was opened on; null for the empty area
 
     public FtpPaneView()
     {
         InitializeComponent();
+        Files.ContextMenu!.Opened += (_, _) => ExplorerItem.CommandParameter = _menuRow is { IsUp: false } row ? row : null;
+        Files.ContextMenuOpening += (_, e) => { if (e.CursorLeft < 0) _menuRow = RowAt(e.OriginalSource); };   // menu key, Shift+F10
         SiteList.Opened += site => Run(Side?.Workspace.ConnectSiteCommand, site);
     }
 
@@ -41,7 +44,8 @@ public partial class FtpPaneView : UserControl
     // Explorer-style: right-clicking inside the selection keeps it, elsewhere selects just that row.
     private void Files_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (RowAt(e.OriginalSource) is { } row && !Files.SelectedItems.Contains(row)) Files.SelectedItem = row;
+        _menuRow = RowAt(e.OriginalSource);   // a long press comes here too
+        if (_menuRow is { } row && !Files.SelectedItems.Contains(row)) Files.SelectedItem = row;
     }
 
     private void Files_PreviewKeyDown(object sender, KeyEventArgs e)

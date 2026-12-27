@@ -415,5 +415,9 @@
   "ftp.error.unsafeName": "远程名称不安全：{0}",
   "ftp.error.tooDeep": "文件夹层级过深：{0}",
   "ftp.error.exists": "目标文件已存在：{0}",
-  "ftp.error.cleanup": "上传没有完成，并且无法删除服务器上的不完整文件：{0}"
+  "ftp.error.cleanup": "上传没有完成，并且无法删除服务器上的不完整文件：{0}",
+  "ftp.client.showInExplorer": "在资源管理器中打开",
+  "ftp.client.showMissing": "“{0}”已经不在了，可能被删除或移走了。",
+  "ftp.client.showFailed": "打不开资源管理器：{0}",
+  "ftp.client.cloneItem": "克隆连接"
 }

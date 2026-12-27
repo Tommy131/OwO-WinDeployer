@@ -499,12 +499,18 @@
   <ControlTemplate x:Key="T.MenuItem" TargetType="MenuItem">
     <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
       <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <ContentPresenter ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Center" />
         <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" Margin="8,0,16,0" RecognizesAccessKey="True" />
+        <StackPanel x:Name="Keys" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+          <TextBlock Foreground="{DynamicResource TextSecondary}" Text="{TemplateBinding b:MenuKey.Letter}" />
+          <TextBlock Foreground="{DynamicResource TextSecondary}" x:Name="Direct" Text="{Binding InputGestureText, RelativeSource={RelativeSource TemplatedParent}, StringFormat=' · {0}'}" />
+        </StackPanel>
       </Grid>
     </Border>
     <ControlTemplate.Triggers>
+      <Trigger Property="b:MenuKey.Letter" Value="{x:Null}"><Setter TargetName="Keys" Property="Visibility" Value="Collapsed" /></Trigger>
+      <Trigger Property="InputGestureText" Value=""><Setter TargetName="Direct" Property="Visibility" Value="Collapsed" /></Trigger>
       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45" /></Trigger>
     </ControlTemplate.Triggers>

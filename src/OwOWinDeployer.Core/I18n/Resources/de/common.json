@@ -53,5 +53,8 @@
   "path.unreachable": "Dieser Ort ist gerade nicht erreichbar.",
   "path.notSaved": "„{0}“ wurde nicht gespeichert: {1}",
   "path.restSaved": "Die übrigen Einstellungen wurden gespeichert.",
-  "path.notSet": "Der Installationspfad wurde nicht auf {0} gesetzt: {1}"
+  "path.notSet": "Der Installationspfad wurde nicht auf {0} gesetzt: {1}",
+  "common.key.enter": "Enter",
+  "common.key.delete": "Entf",
+  "common.key.ctrlD": "Strg+D"
 }

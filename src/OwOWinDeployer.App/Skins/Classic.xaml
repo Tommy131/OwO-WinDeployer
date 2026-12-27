@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <!-- The original look of the app. Keep it as it is: users who prefer it chose it for that. -->
 
   <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
@@ -329,13 +330,20 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="22" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <ContentPresenter Grid.Column="0" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Center" />
         <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" Margin="8,0,4,0"
                           RecognizesAccessKey="True" TextElement.Foreground="{TemplateBinding Foreground}" />
+        <StackPanel x:Name="Keys" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,4,0">
+          <TextBlock Foreground="{DynamicResource TextSecondary}" Text="{TemplateBinding b:MenuKey.Letter}" />
+          <TextBlock Foreground="{DynamicResource TextSecondary}" x:Name="Direct" Text="{Binding InputGestureText, RelativeSource={RelativeSource TemplatedParent}, StringFormat=' · {0}'}" />
+        </StackPanel>
       </Grid>
     </Border>
     <ControlTemplate.Triggers>
+      <Trigger Property="b:MenuKey.Letter" Value="{x:Null}"><Setter TargetName="Keys" Property="Visibility" Value="Collapsed" /></Trigger>
+      <Trigger Property="InputGestureText" Value=""><Setter TargetName="Direct" Property="Visibility" Value="Collapsed" /></Trigger>
       <Trigger Property="IsHighlighted" Value="True">
         <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" />
         <Setter Property="Foreground" Value="{DynamicResource Accent}" />

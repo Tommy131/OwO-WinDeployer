@@ -53,5 +53,8 @@
   "path.unreachable": "This location cannot be reached right now.",
   "path.notSaved": "“{0}” was not saved: {1}",
   "path.restSaved": "The other settings have been saved.",
-  "path.notSet": "The install path was not set to {0}: {1}"
+  "path.notSet": "The install path was not set to {0}: {1}",
+  "common.key.enter": "Enter",
+  "common.key.delete": "Del",
+  "common.key.ctrlD": "Ctrl+D"
 }

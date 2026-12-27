@@ -35,6 +35,20 @@ public static class ShellOps
     private const uint SEE_MASK_INVOKEIDLIST = 0x0000000C;
     private const int SW_SHOW = 5;
 
+    /// <summary>The command line that makes explorer.exe show a path: an empty one is This PC, <paramref name="select"/>
+    /// marks the item in its folder instead of opening it.</summary>
+    public static string ExplorerArguments(string path, bool select)
+    {
+        if (path.Length == 0) return "shell:MyComputerFolder";
+        // A drive root keeps its backslash ("C:" means the current folder there) and goes unquoted, so that no quote
+        // follows a backslash. Everything else is quoted: explorer splits its command line at commas.
+        var target = path.Length == 3 && path[1] == ':' ? path : $"\"{path.TrimEnd('\\')}\"";
+        return select ? "/select," + target : target;
+    }
+
+    public static void StartExplorer(string arguments)
+        => Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true })?.Dispose();
+
     /// <summary>Open Explorer with the file selected (or just the containing folder). Returns false if the
     /// path is empty / missing.</summary>
     public static bool RevealInExplorer(string? path)
@@ -44,7 +58,7 @@ public static class ShellOps
         {
             if (File.Exists(path))
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                StartExplorer(ExplorerArguments(path, select: true));
                 return true;
             }
             var dir = Path.GetDirectoryName(path);

@@ -53,5 +53,8 @@
   "path.unreachable": "现在访问不到这个位置。",
   "path.notSaved": "“{0}”没有保存：{1}",
   "path.restSaved": "其他设置已保存。",
-  "path.notSet": "没有把安装路径设为 {0}：{1}"
+  "path.notSet": "没有把安装路径设为 {0}：{1}",
+  "common.key.enter": "Enter",
+  "common.key.delete": "Del",
+  "common.key.ctrlD": "Ctrl+D"
 }

@@ -1,41 +1,42 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Ftp.FtpSiteList"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <UserControl.Resources>
     <!-- The DataContext of both menus is the row they were opened on. -->
     <ContextMenu x:Key="SiteMenu" Style="{StaticResource ThemedContextMenu}">
-      <MenuItem Header="{DynamicResource S.ftp.client.connect}" Style="{StaticResource ThemedMenuItem}" CommandParameter="{Binding Site}"
+      <MenuItem Header="{DynamicResource S.ftp.client.connect}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="O" InputGestureText="{DynamicResource S.common.key.enter}" CommandParameter="{Binding Site}"
                 Command="{Binding Owner.Workspace.ConnectSiteCommand}" Visibility="{Binding Owner.Workspace.IsDialogOpen, Converter={StaticResource InverseBoolToVis}}">
         <MenuItem.Icon><TextBlock Text="&#xE839;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
       </MenuItem>
-      <MenuItem Header="{DynamicResource S.common.edit}" Style="{StaticResource ThemedMenuItem}" CommandParameter="{Binding Site}"
+      <MenuItem Header="{DynamicResource S.common.edit}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="E" CommandParameter="{Binding Site}"
                 Command="{Binding Owner.Workspace.EditSiteCommand}" Visibility="{Binding Owner.Workspace.IsDialogOpen, Converter={StaticResource InverseBoolToVis}}">
         <MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
-      <MenuItem Header="{DynamicResource S.ftp.client.clone}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.CloneCommand}" CommandParameter="{Binding}">
+      <MenuItem Header="{DynamicResource S.ftp.client.cloneItem}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="C" InputGestureText="{DynamicResource S.common.key.ctrlD}" Command="{Binding Owner.CloneCommand}" CommandParameter="{Binding}">
         <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
-      <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.Workspace.DeleteProfileCommand}" CommandParameter="{Binding Site}">
+      <MenuItem Header="{DynamicResource S.common.delete}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="D" InputGestureText="{DynamicResource S.common.key.delete}" Command="{Binding Owner.Workspace.DeleteProfileCommand}" CommandParameter="{Binding Site}">
         <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
       </MenuItem>
       <Separator Style="{StaticResource ThemedSeparator}" />
-      <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.NewGroupCommand}">
+      <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="G" Command="{Binding Owner.NewGroupCommand}">
         <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
     </ContextMenu>
     <ContextMenu x:Key="GroupMenu" Style="{StaticResource ThemedContextMenu}">
-      <MenuItem Header="{DynamicResource S.ftp.group.newHere}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.Workspace.NewInGroupCommand}" CommandParameter="{Binding GroupName}">
+      <MenuItem Header="{DynamicResource S.ftp.group.newHere}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="N" Command="{Binding Owner.Workspace.NewInGroupCommand}" CommandParameter="{Binding GroupName}">
         <MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent}" /></MenuItem.Icon>
       </MenuItem>
-      <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.NewGroupCommand}">
+      <MenuItem Header="{DynamicResource S.ftp.group.create}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="G" Command="{Binding Owner.NewGroupCommand}">
         <MenuItem.Icon><TextBlock Text="&#xE8F4;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
       <Separator Style="{StaticResource ThemedSeparator}" />
-      <MenuItem Header="{DynamicResource S.ftp.group.rename}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.RenameGroupCommand}" CommandParameter="{Binding}"
+      <MenuItem Header="{DynamicResource S.ftp.group.rename}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="R" InputGestureText="F2" Command="{Binding Owner.RenameGroupCommand}" CommandParameter="{Binding}"
                 Visibility="{Binding IsOwnGroup, Converter={StaticResource BoolToVis}}">
         <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
       </MenuItem>
-      <MenuItem Header="{DynamicResource S.ftp.group.dissolve}" Style="{StaticResource ThemedMenuItem}" Command="{Binding Owner.DeleteGroupCommand}" CommandParameter="{Binding}"
+      <MenuItem Header="{DynamicResource S.ftp.group.dissolve}" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="D" InputGestureText="{DynamicResource S.common.key.delete}" Command="{Binding Owner.DeleteGroupCommand}" CommandParameter="{Binding}"
                 Visibility="{Binding IsOwnGroup, Converter={StaticResource BoolToVis}}">
         <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
       </MenuItem>

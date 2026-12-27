@@ -21,6 +21,7 @@ public sealed class FtpSideViewModel : LocalizedObject
         UpCommand = new RelayCommand(_ => _ = Pane!.UpAsync(), _ => Ready);
         RefreshCommand = new RelayCommand(_ => _ = Pane!.RefreshAsync(), _ => Ready);
         OpenCommand = new RelayCommand(p => _ = OpenAsync(p as FtpRowVm ?? Pane!.Selected!), p => Ready && (p is FtpRowVm || Pane!.Selected != null));
+        ShowInExplorerCommand = new RelayCommand(p => (Pane as FtpLocalPaneViewModel)?.ShowInExplorer(p as FtpRowVm), _ => Ready && IsLocal);
         NewFolderCommand = new RelayCommand(_ => NewFolder(), _ => Ready && Pane!.Directory.Length > 0);
         RenameCommand = new RelayCommand(_ => Rename(), _ => Ready && Pane!.Selection is [{ CanRename: true }]);
         DeleteCommand = new RelayCommand(_ => Delete(), _ => Ready && Pane!.Selection.Count > 0 && Pane.Selection.All(x => x.CanDelete));
@@ -72,6 +73,7 @@ public sealed class FtpSideViewModel : LocalizedObject
     public RelayCommand UpCommand { get; }
     public RelayCommand RefreshCommand { get; }
     public RelayCommand OpenCommand { get; }
+    public RelayCommand ShowInExplorerCommand { get; }
     public RelayCommand NewFolderCommand { get; }
     public RelayCommand RenameCommand { get; }
     public RelayCommand DeleteCommand { get; }

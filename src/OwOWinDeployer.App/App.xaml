@@ -343,6 +343,8 @@
         <Setter Property="HorizontalOffset" Value="{DynamicResource Menu.Offset}" />
         <!-- Auto-hide leading/trailing/consecutive separators left behind by conditionally-hidden items. -->
         <Setter Property="b:MenuTidy.AutoSeparators" Value="True" />
+        <!-- A letter runs an item (b:MenuKey), so no input method may take it first. -->
+        <Setter Property="InputMethod.IsInputMethodEnabled" Value="False" />
         <Setter Property="Template" Value="{DynamicResource T.ContextMenu}" />
       </Style>
 
@@ -351,6 +353,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="Template" Value="{DynamicResource T.MenuItem}" />
+        <Setter Property="InputMethod.IsInputMethodEnabled" Value="False" />
         <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
       </Style>
 

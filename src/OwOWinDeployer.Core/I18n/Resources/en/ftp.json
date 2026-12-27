@@ -415,5 +415,9 @@
   "ftp.error.unsafeName": "Unsafe remote name: {0}",
   "ftp.error.tooDeep": "The folder tree is too deep: {0}",
   "ftp.error.exists": "The destination file already exists: {0}",
-  "ftp.error.cleanup": "The upload did not finish, and the partial remote file could not be removed: {0}"
+  "ftp.error.cleanup": "The upload did not finish, and the partial remote file could not be removed: {0}",
+  "ftp.client.showInExplorer": "Show in Explorer",
+  "ftp.client.showMissing": "“{0}” is no longer there; it may have been deleted or moved.",
+  "ftp.client.showFailed": "Could not open Explorer: {0}",
+  "ftp.client.cloneItem": "Clone connection"
 }

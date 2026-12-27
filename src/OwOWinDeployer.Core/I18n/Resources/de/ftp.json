@@ -415,5 +415,9 @@
   "ftp.error.unsafeName": "Unsicherer Name auf dem Server: {0}",
   "ftp.error.tooDeep": "Die Ordnerstruktur ist zu tief: {0}",
   "ftp.error.exists": "Die Zieldatei ist bereits vorhanden: {0}",
-  "ftp.error.cleanup": "Der Upload wurde nicht abgeschlossen, und die unvollständige Datei auf dem Server konnte nicht entfernt werden: {0}"
+  "ftp.error.cleanup": "Der Upload wurde nicht abgeschlossen, und die unvollständige Datei auf dem Server konnte nicht entfernt werden: {0}",
+  "ftp.client.showInExplorer": "Im Explorer anzeigen",
+  "ftp.client.showMissing": "„{0}“ ist nicht mehr vorhanden; vermutlich wurde es gelöscht oder verschoben.",
+  "ftp.client.showFailed": "Explorer konnte nicht geöffnet werden: {0}",
+  "ftp.client.cloneItem": "Verbindung duplizieren"
 }
