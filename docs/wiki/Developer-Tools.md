@@ -25,11 +25,7 @@ A built-in FTP/FTPS server (users and permission groups, self-signed certificate
 - The built-in server offers FTP/FTPS only. To let others reach this computer over SFTP, enable the OpenSSH server of Windows.
 
 ## Clipboard sync
-Two machines on the same LAN share text and images. One shows a 6-digit PIN, the other enters it; the link is then encrypted with AES-256-GCM. This edition allows 2 devices.
-
-- Pairing uses a password-authenticated key exchange (J-PAKE): someone recording the network traffic can neither work out the PIN nor decrypt what you share.
-- An invitation expires after 3 minutes and allows 5 tries. Each invitation has a new PIN.
-- Both computers need a version with the same pairing protocol. Versions up to 1.7.0 cannot pair with newer ones: update both.
+Clipboard sync now connects through **My devices** to share text and pictures between two paired computers. See [My devices](My-Devices) for pairing, switches, and troubleshooting.
 
 ## Remote desktop
 Saved remote desktop connections. Each one has a type:

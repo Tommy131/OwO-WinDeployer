@@ -12,6 +12,7 @@ Set up a new Windows PC in one go: software, toolchain, environment and dotfiles
 | [备份与恢复](Config-Sync-zh) | [Backup and restore](Config-Sync) |
 | [系统维护与磁盘清理](System-Maintenance-zh) | [System maintenance and disk cleanup](System-Maintenance) |
 | [开发与运维工具](Developer-Tools-zh) | [Developer tools and toolbox](Developer-Tools) |
+| [我的设备](My-Devices-zh) | [My devices](My-Devices) |
 | [命令行](CLI-zh) | [Command line](CLI) |
 | [桌面宠物](Desktop-Pet-zh) | [Desktop pets](Desktop-Pet) |
 | [常见问题与从源码构建](FAQ-zh) | [FAQ and building from source](FAQ) |

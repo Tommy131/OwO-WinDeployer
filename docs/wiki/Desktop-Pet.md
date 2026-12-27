@@ -29,6 +29,14 @@ A pet types along with you, follows the pointer with its eyes, reacts to clicks,
 - **Importing a pet with the same id**: keep both, or replace yours; the replaced one stays in `pets/replaced/`.
 - **Right-click panel**: the six shortcuts in the middle are yours. Hold one to drag or remove it; search for a page or installed software and click + to add it.
 
+## The pet follows you
+
+When two computers are paired and both have **Pet follows you** turned on, one pet moves with you between them. After about 12 seconds of use on the other computer, it walks over (at most once a minute). The first time, choose which pet stays; the other save is backed up. If the other computer is off, click **Bring pet here**. See [My devices](My-Devices).
+
+## Listening together
+
+With **Listen together** turned on at both computers, music on one makes the pet on the other dance to the beat. Only beat, tempo, mood, and energy are sent—never sound or song names—and favourite songs are not recognised from the other computer. See [My devices](My-Devices).
+
 ## Make your own
 
 A pet is one `.pet.json` text file. You do not need to program: the app takes care of the movements, the typing, the music and the trips. You draw the pet and write its lines.
