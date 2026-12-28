@@ -373,6 +373,30 @@ public sealed class InputStateTests
         Assert.False(a.State.Button(1, false, Inside));
     }
 
+    // Windows never saw the press that went to the other computer, so its button state says nothing about the hold.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePetStaysInTheHandAfterTheReturnUntilTheButtonIsReleased(bool releaseMissed)
+    {
+        var a = new Rig();
+        a.Cross();
+        a.State.Button(1, true, Inside);
+        a.State.Receive(new(InputKind.Return, a.Sent[0].Lease, 32767 | 65536), false);
+        a.State.Reconcile(_ => false, _ => false);
+        Assert.True(a.Effect(InputEffect.CarriedIn));
+        Assert.False(a.Effect(InputEffect.CarryCancelled));
+        if (releaseMissed)
+        {
+            Assert.False(a.State.Button(1, true, Inside));
+            Assert.Single(a.Actions.Where(x => x.Effect == InputEffect.CarryDropped));
+            Assert.False(a.State.Button(1, false, Inside));
+        }
+        else Assert.True(a.State.Button(1, false, Inside));
+        Assert.Single(a.Actions.Where(x => x.Effect == InputEffect.CarryDropped));
+        Assert.Equal(new(InputKind.CarryEnd, a.Sent[0].Lease), a.Sent[^1]);
+    }
+
     [Fact]
     public void ReleasingDuringTheReturnStillDropsOnTheComputerThatReceivedThePet()
     {

@@ -53,6 +53,8 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         {
             var bit = 1 << button;
             if (((_physicalButtons | _detachedButtons) & bit) == 0 || buttonDown(button)) continue;
+            // Windows was told that the button is up, or never heard of the press, so it cannot say when the pet is let go.
+            if (button == 1 && _localCarry && _swallowLeft) continue;
             _physicalButtons &= ~bit;
             _detachedButtons &= ~bit;
             if (button == 1) { _swallowLeft = false; if (_localCarry) Stop(); }
@@ -148,6 +150,15 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         if (down) _physicalButtons |= bit;
         else _physicalButtons &= ~bit;
         if (Role == InputRole.Receiving) Stop(keepButton: down ? button : 0);
+        if (button == 1 && down && _localCarry && _swallowLeft)
+        {
+            // The release was missed, for example on a secure screen. This press is a new one.
+            _swallowLeft = _localCarry = false;
+            _detachedButtons &= ~bit;
+            Effect(InputEffect.CarryDropped, point);
+            Send(InputKind.CarryEnd);
+            return false;
+        }
         if (button == 1 && !down && _swallowLeft)
         {
             _swallowLeft = false;
