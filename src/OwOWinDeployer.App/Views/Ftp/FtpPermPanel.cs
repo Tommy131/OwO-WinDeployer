@@ -24,7 +24,11 @@ internal sealed class FtpPermPanel
     private readonly List<(FtpPerm Flag, CheckBox Box)> _boxes = new();
     private readonly List<Button> _presets = new();
 
-    public FrameworkElement Build()
+    private RadioButton? _readOnly;
+    private RadioButton? _full;
+    private RadioButton? _custom;
+
+    public FrameworkElement Build(bool segmented = false)
     {
         var outer = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         outer.Children.Add(new TextBlock { Text = Localizer.T("ftp.perm.title"), FontSize = 12, Foreground = Brush("TextTertiary"), Margin = new Thickness(0, 4, 0, 4) });
@@ -41,6 +45,30 @@ internal sealed class FtpPermPanel
             if (grid.RowDefinitions.Count <= i / 2) grid.RowDefinitions.Add(new RowDefinition());
             grid.Children.Add(cb);
             _boxes.Add((flag, cb));
+        }
+        if (segmented)
+        {
+            var track = new Border { HorizontalAlignment = HorizontalAlignment.Left };
+            track.SetResourceReference(FrameworkElement.StyleProperty, "SegmentTrack");
+            var choices = new WrapPanel();
+            _readOnly = Choice("ftp.perm.presetReadOnly");
+            _full = Choice("ftp.perm.presetFull");
+            _custom = Choice("ftp.perm.custom");
+            foreach (var choice in new[] { _readOnly, _full, _custom }) choices.Children.Add(choice);
+            track.Child = choices;
+            outer.Children.Add(track);
+            outer.Children.Add(grid);
+            return outer;
+
+            RadioButton Choice(string key)
+            {
+                var radio = new RadioButton();
+                radio.SetResourceReference(FrameworkElement.StyleProperty, "SegmentRadio");
+                radio.SetResourceReference(ContentControl.ContentProperty, $"S.{key}");
+                radio.Checked += (_, _) => grid.Visibility = _custom?.IsChecked == true
+                    ? Visibility.Visible : Visibility.Collapsed;
+                return radio;
+            }
         }
         outer.Children.Add(grid);
 
@@ -64,10 +92,14 @@ internal sealed class FtpPermPanel
     public void Set(FtpPerm p)
     {
         foreach (var (flag, box) in _boxes) box.IsChecked = p.HasFlag(flag);
+        if (_custom != null)
+            (p == FtpPerm.ReadOnly ? _readOnly! : p == FtpPerm.Full ? _full! : _custom).IsChecked = true;
     }
 
     public FtpPerm Get()
     {
+        if (_readOnly?.IsChecked == true) return FtpPerm.ReadOnly;
+        if (_full?.IsChecked == true) return FtpPerm.Full;
         var p = FtpPerm.None;
         foreach (var (flag, box) in _boxes) if (box.IsChecked == true) p |= flag;
         return p;
@@ -77,6 +109,7 @@ internal sealed class FtpPermPanel
     {
         foreach (var (_, box) in _boxes) box.IsEnabled = enabled;
         foreach (var b in _presets) b.IsEnabled = enabled;
+        if (_custom != null) _custom.IsEnabled = _readOnly!.IsEnabled = _full!.IsEnabled = enabled;
     }
 
     private static Brush Brush(string key) => Application.Current.TryFindResource(key) as Brush ?? Brushes.Gray;

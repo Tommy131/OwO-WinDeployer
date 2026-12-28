@@ -17,6 +17,7 @@ public sealed class FtpViewModel : ObservableObject
     {
         Config = new FtpConfigViewModel();
         Server = new FtpServerViewModel(_server, () => Config.Snapshot());
+        Config.AttachServer(Server);
         Client = new FtpClientViewModel();
         _current = Server;
 

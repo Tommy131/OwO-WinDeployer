@@ -18,7 +18,8 @@ public sealed class FtpGroupDialog : Window
 
     public FtpGroup? Result { get; private set; }
 
-    public FtpGroupDialog(FtpGroup? existing, IReadOnlyList<string>? otherNames = null)
+    public FtpGroupDialog(FtpGroup? existing, IReadOnlyList<string>? otherNames = null,
+        Func<List<FtpMount>, bool>? persistMounts = null)
     {
         _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         Title = existing == null ? Localizer.T("ftp.group.addTitle") : Localizer.Format("ftp.group.editTitle", existing.Name);
@@ -31,7 +32,7 @@ public sealed class FtpGroupDialog : Window
         _name = FtpUserDialog.Tb(existing?.Name ?? "");
         _home = FtpUserDialog.Tb(existing?.Home ?? "");
         _desc = FtpUserDialog.Tb(existing?.Description ?? "");
-        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text);
+        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text, persistMounts);
 
         var root = new StackPanel { Margin = new Thickness(20) };
         root.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.group.nameLabel")));
@@ -61,10 +62,12 @@ public sealed class FtpGroupDialog : Window
         cancel.Click += (_, _) => DialogResult = false;
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
-        root.Children.Add(buttons);
-
-        Content = root;
-        SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
+        Content = FtpUserDialog.ScrollLayout(root, buttons);
+        SourceInitialized += (_, _) =>
+        {
+            ThemeManager.ApplyTitleBar(this);
+            MaxHeight = DesktopWindow.WorkAreaSize(Owner ?? this).Height;
+        };
     }
 
     private void OnOk()
@@ -72,6 +75,7 @@ public sealed class FtpGroupDialog : Window
         var name = _name.Text.Trim();
         if (name.Length == 0) { Dialogs.Show(Localizer.T("ftp.group.nameRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         if (_otherNames.Contains(name)) { Dialogs.Show(Localizer.T("ftp.group.addDuplicate"), Title, MessageBoxButton.OK, MessageBoxImage.Warning); _name.Focus(); _name.SelectAll(); return; }
+        if (!_mounts.Finish()) return;
         Result = new FtpGroup
         {
             Name = name,
