@@ -22,7 +22,6 @@ public static class ToastService
             var logoElement = logo != null && File.Exists(logo)
                 ? $"<image placement=\"appLogoOverride\" src=\"{SecurityElement.Escape(logo)}\"/>"
                 : "";
-
             var actions = action == null ? "" :
                 $"<actions><action content=\"{SecurityElement.Escape(action)}\" arguments=\"open\" activationType=\"foreground\"/></actions>";
             var xml = new XmlDocument();

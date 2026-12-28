@@ -84,7 +84,7 @@ public sealed partial class DeviceHub
 
     private bool Current(LinkSession session) => _sessions.GetValueOrDefault(session.Trust.Fingerprint) == session;
 
-    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, bool credits, CancellationToken ct)
+    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, LinkHello hello, CancellationToken ct)
     {
         var preferred = wire.Outbound == PreferOutbound(trust.Fingerprint);
         LinkSession? stale = null;
@@ -104,7 +104,10 @@ public sealed partial class DeviceHub
                         Detach(old, retry: false);
                         old.Close();
                     }
-                    var session = new LinkSession(wire, trust, preferred, credits);
+                    var session = new LinkSession(wire, trust, preferred, hello.Credits)
+                    {
+                        RemotePort = hello.Port is > 0 and <= 65535 ? hello.Port : 0,
+                    };
                     if ((trust.Allowed & ClipboardBit) != 0 && trust.ClipboardOffer == Guid.Empty)
                         SavePermissions(trust, trust.Allowed, Guid.NewGuid(), default);
                     session.Permissions(trust.Allowed, trust.ClipboardOffer);
@@ -284,6 +287,7 @@ public sealed partial class DeviceHub
         if (!_trust.ContainsKey(fingerprint)) return false;
         LinkState.Save(_stateFile, Fingerprint, _trust.Values.Where(p => p.Fingerprint != fingerprint));
         _trust.Remove(fingerprint);
+        FileTransfers?.RevokePeer(fingerprint);
         _lastWorking.Remove(fingerprint);
         _run?.Retries.Remove(fingerprint);
         return true;
@@ -316,6 +320,7 @@ public sealed partial class DeviceHub
         if (feature == InputShare.Feature) return false;
         if (bytes.Length > LinkEdition.MaxMessage) throw new ArgumentOutOfRangeException(nameof(bytes));
         var bit = LinkFeatures.Bit(feature);
+        if (feature == Files.DeviceFiles.Feature) return false;
         LinkSession? session;
         CancellationToken permission;
         var index = Array.IndexOf(LinkFeatures.Names, feature);
@@ -528,7 +533,8 @@ public sealed partial class DeviceHub
             throw new IOException("Invalid device stream");
         var epoch = -1;
         lock (_gate)
-            if (index >= 0 && index != InputIndex && Current(session) && (session.Open & (1 << index)) != 0
+            if (index >= 0 && index != InputIndex && LinkFeatures.Names[index] != Files.DeviceFiles.Feature
+                && Current(session) && (session.Open & (1 << index)) != 0
                 && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize))
                 epoch = session.Epochs[index];
 

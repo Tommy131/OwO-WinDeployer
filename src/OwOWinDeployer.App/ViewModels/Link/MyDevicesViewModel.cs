@@ -32,6 +32,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
+        FileTransfers = new(devices);
         Typing = new(devices, () => _peer, AllowTyping);
         Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f != "input").Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         InputSharing = new(this, devices);
@@ -98,6 +99,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public bool CanRetry => Enabled && !Running;
     public bool CanPair => Running && !HasPeer;
     public bool HasPeer => _peer != null;
+    public bool ShowFileTransfers => HasPeer || Hub?.FileTransfers?.Jobs.Any(j => j.Finished != null) == true;
     public string PeerName => _peer?.Name is { Length: > 0 } name ? name : Localizer.T("devices.unnamed");
     public bool HasPair => _connection.State != DeviceConnectionState.NotPaired;
     public bool IsConnected => _connection.State == DeviceConnectionState.Connected;
@@ -165,6 +167,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
     public TypingCardViewModel Typing { get; }
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
+    public Files.FileTransfersViewModel FileTransfers { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
     public bool HasCandidates => Candidates.Count > 0;
     public LinkPeer? Selected { get => _selected; set => Set(ref _selected, value); }

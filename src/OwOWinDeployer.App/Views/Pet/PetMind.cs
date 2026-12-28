@@ -232,11 +232,31 @@ public sealed class StrokeWatch
 public sealed class PetLines(Random random)
 {
     private string _last = "";
+    private readonly Dictionary<string, int> _travelVariants = new();
 
     public PetDesign? Design { get; set; }
 
     /// <summary>What it calls the user, and the name the user gave it.</summary>
     public Func<(string? User, string Me)>? Names { get; set; }
+
+    internal (string Text, PetSouvenir Item) Travel(string group, bool caption = false)
+    {
+        var own = caption ? null : Design?.Lines(group);
+        var common = new List<string>();
+        var prefix = caption ? "pets.cross.narration." : "pet.say.";
+        for (var i = 1; Localizer.Has($"{prefix}{group}.{i}"); i++) common.Add(Localizer.T($"{prefix}{group}.{i}"));
+        // A single custom line can alternate with the common lines.
+        var lines = own is { Count: > 1 } ? own : (own ?? []).Concat(common).ToArray();
+        if (lines.Count == 0) return ("", PetSouvenir.None);
+        var index = TravelVariant(prefix + group, lines.Count);
+        var (user, me) = Names?.Invoke() ?? (null, Design?.Name ?? "");
+        var ownCount = own?.Count ?? 0;
+        return (PetWords.Fill(lines[index], user, me), group == "callHome"
+            ? PetCrossingWords.Souvenir(Design, index < ownCount, index < ownCount ? index : index - ownCount) : PetSouvenir.None);
+    }
+
+    internal int TravelVariant(string key, int count) =>
+        _travelVariants[key] = PetCrossingWords.Pick(count, _travelVariants.GetValueOrDefault(key, -1), random);
 
     /// <summary>When it may start with the name of the user: something nice, or something it wants.</summary>
     private static readonly HashSet<string> Personal = new() { "hello", "back", "stroked", "treat", "meal", "drink", "landed", "hungry", "thirsty", "glum", "fast", "forgive", "gotobed", "bedtime", "night", "bye" };

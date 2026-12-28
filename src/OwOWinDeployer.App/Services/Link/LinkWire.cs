@@ -13,11 +13,11 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd, UrgentInput,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd, Files, UrgentInput,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
-    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null, bool Credits = false);
+    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null, bool Credits = false, int Port = 0);
 
 internal sealed class LinkWire : IDisposable
 {
@@ -49,6 +49,15 @@ internal sealed class LinkWire : IDisposable
     public bool Outbound { get; }
     internal SslProtocols Protocol => _tls.SslProtocol;
     public IPAddress RemoteAddress { get; }
+    internal Stream FileStream
+    {
+        get
+        {
+            _client.SendBufferSize = 1024 * 1024;
+            _client.ReceiveBufferSize = 1024 * 1024;
+            return _tls;
+        }
+    }
 
     private LinkWire(TcpClient client, SslStream tls, bool outbound)
     {

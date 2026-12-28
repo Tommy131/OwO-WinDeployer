@@ -181,10 +181,15 @@ public sealed partial class DeviceHub : IDisposable
             var hello = await wire.ReadHelloAsync(deadline.Token);
             if (hello.Kind == LinkKind.PairStart)
                 await AnswerPairAsync(run, wire, hello, deadline.Token);
+            else if (hello.Kind == LinkKind.Files)
+            {
+                lock (_gate) run.Incoming.RemoveAll(p => p.Client == client);
+                await AcceptFilesAsync(wire);
+            }
             else if (hello.Kind == LinkKind.Connect && Trusted(run, wire.PeerFingerprint) is { } trusted)
             {
-                session = await AttachAsync(run, wire, trusted, hello.Credits, deadline.Token);
-                if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready, Credits: hello.Credits), deadline.Token);
+                session = await AttachAsync(run, wire, trusted, hello, deadline.Token);
+                if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready, Credits: hello.Credits, Port: Port), deadline.Token);
             }
         }
         catch (Exception ex) when (LinkWire.IsLinkError(ex))
@@ -339,9 +344,9 @@ public sealed partial class DeviceHub : IDisposable
                 {
                     using var deadline = Deadline(run.Token, LinkWire.HandshakeTimeout);
                     wire = await DialCandidateAsync(peer, deadline.Token);
-                    await wire.WriteHelloAsync(new(LinkKind.Connect, Credits: true), deadline.Token);
+                    await wire.WriteHelloAsync(new(LinkKind.Connect, Credits: true, Port: Port), deadline.Token);
                     var ready = await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
-                    session = await AttachAsync(run, wire, trust, ready.Credits, deadline.Token);
+                    session = await AttachAsync(run, wire, trust, ready, deadline.Token);
                     if (session == null) continue;
                     lock (_gate) MarkConnected(run, session, peer);
                     break;
@@ -396,6 +401,7 @@ public sealed partial class DeviceHub : IDisposable
             if (_disposed) return;
             _disposed = true;
             Stop();
+            FileTransfers?.Dispose();
             _identity.Dispose();
         }
     }

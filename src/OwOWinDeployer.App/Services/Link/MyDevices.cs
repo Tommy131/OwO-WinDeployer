@@ -14,8 +14,12 @@ namespace OwOWinDeployer.App.Services.Link;
 
 public sealed class MyDevices : IDisposable
 {
-    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot,
-        onCreate: ListenTogether.Attach, windowsInput: true, watchNetwork: true));
+    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot, onCreate: hub =>
+    {
+        ListenTogether.Attach(hub);
+        var files = hub.EnableFileTransfers(Files.FilePaths.DefaultFolder());
+        files.Received += Files.FileTransferActions.NotifyReceipt;
+    }, windowsInput: true, watchNetwork: true));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;

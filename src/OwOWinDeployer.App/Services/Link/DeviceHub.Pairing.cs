@@ -218,6 +218,7 @@ public sealed partial class DeviceHub
             if (!CanRemember(run, wire.PeerFingerprint, attempt, window)) return false;
             var peer = new LinkTrust(wire.PeerFingerprint, LinkState.CleanName(name), 0);
             LinkState.Save(_stateFile, Fingerprint, _trust.Values.Where(p => p.Fingerprint != peer.Fingerprint).Append(peer));
+            FileTransfers?.RevokePeer(peer.Fingerprint);
             _trust[peer.Fingerprint] = peer;
             if (address != null) _lastWorking[peer.Fingerprint] = address;
             run.Retries.Remove(peer.Fingerprint);

@@ -3,6 +3,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using OwOWinDeployer.App.Services.Link.Files;
+using OwOWinDeployer.App.ViewModels.Link.Files;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Ftp;
 
@@ -23,12 +26,40 @@ public partial class FtpPaneView : UserControl
     public FtpPaneView()
     {
         InitializeComponent();
-        Files.ContextMenu!.Opened += (_, _) => ExplorerItem.CommandParameter = _menuRow is { IsUp: false } row ? row : null;
+        Files.ContextMenu!.Opened += (_, _) =>
+        {
+            ExplorerItem.CommandParameter = _menuRow is { IsUp: false } row ? row : null;
+            var peer = Side?.IsLocal == true && _menuRow is { IsUp: false }
+                ? DeviceFiles.AllowedPeer(MyDevices.Shared.Hub) : null;
+            SendToDeviceItem.Visibility = peer == null ? Visibility.Collapsed : Visibility.Visible;
+            SendToDeviceItem.Header = Localizer.Format("deviceFiles.sendTo", peer?.Name is { Length: > 0 } name
+                ? name : Localizer.T("devices.unnamed"));
+        };
         Files.ContextMenuOpening += (_, e) => { if (e.CursorLeft < 0) _menuRow = RowAt(e.OriginalSource); };   // menu key, Shift+F10
         SiteList.Opened += site => Run(Side?.Workspace.ConnectSiteCommand, site);
     }
 
     private FtpSideViewModel? Side => DataContext as FtpSideViewModel;
+
+    private async void SendToDevice(object sender, RoutedEventArgs e)
+    {
+        if (Side is not { IsLocal: true } side || _menuRow is not { IsUp: false } row) return;
+        try
+        {
+            var hub = MyDevices.Shared.Hub;
+            if (hub?.FileTransfers is not { } service || DeviceFiles.AllowedPeer(hub) is not { } peer) return;
+            var paths = DeviceSendPaths(row, Files.SelectedItems.OfType<FtpRowVm>());
+            var error = await FileTransfersViewModel.QueueAsync(service, peer.Fingerprint, paths);
+            side.Workspace.Show(Localizer.T(error ?? "deviceFiles.queued"), error != null);
+        }
+        catch (Exception) { side.Workspace.Show(Localizer.T("deviceFiles.failed"), true); }
+    }
+
+    internal static string[] DeviceSendPaths(FtpRowVm clicked, IEnumerable<FtpRowVm> selection)
+    {
+        var selected = selection.Where(item => !item.IsUp).ToArray();
+        return selected.Contains(clicked) ? selected.Select(item => item.Path).ToArray() : [clicked.Path];
+    }
 
     // ── selection and opening ────────────────────────────────────────────────
     private void Files_SelectionChanged(object sender, SelectionChangedEventArgs e)

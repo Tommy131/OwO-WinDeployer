@@ -54,6 +54,7 @@
         <Button Style="{StaticResource MiniButton}" MinHeight="32" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{DynamicResource S.quota.watchLinkOpen}" Command="{Binding Settings.QuotasCommand}" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.trips}" IsChecked="{Binding Settings.KeyWidgetTrips}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.tripsDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
+        <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pets.cross.narration}" IsChecked="{Binding Settings.KeyWidgetTripNarration}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.farewell}" IsChecked="{Binding Settings.KeyWidgetFarewell}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.farewellDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.music}" IsChecked="{Binding Settings.KeyWidgetMusic}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />

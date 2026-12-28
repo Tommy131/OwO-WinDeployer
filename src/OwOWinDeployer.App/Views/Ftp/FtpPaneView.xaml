@@ -167,6 +167,8 @@
                         Command="{Binding PlacementTarget.DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                 <MenuItem.Icon><TextBlock Text="&#xE838;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
               </MenuItem>
+              <MenuItem x:Name="SendToDeviceItem" Style="{StaticResource ThemedMenuItem}" b:MenuKey.Letter="S"
+                        Visibility="Collapsed" Click="SendToDevice" />
               <MenuItem Header="{Binding PlacementTarget.DataContext.SendText, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Style="{StaticResource ThemedMenuItem}"
                         b:MenuKey.Letter="T"
                         Command="{Binding PlacementTarget.DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
