@@ -52,7 +52,7 @@
       </TextBlock>
       <TextBlock x:Name="UserSwitchError" Style="{StaticResource InputError}" />
       <DockPanel Margin="0,0,0,8" Visibility="{Binding NeedsRestart, Converter={StaticResource BoolToVis}}">
-        <Button Content="{DynamicResource S.ftp.config.restart}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Command="{Binding RestartCommand}" Visibility="{Binding CanRestart, Converter={StaticResource BoolToVis}}" />
+        <Button Content="{DynamicResource S.ftp.config.restart}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding RestartCommand}" Visibility="{Binding CanRestart, Converter={StaticResource BoolToVis}}" />
         <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.ftp.config.pendingRestart}" TextWrapping="Wrap" VerticalAlignment="Center" />
       </DockPanel>
     </StackPanel>
@@ -74,7 +74,7 @@
                 <DataTemplate>
                   <Border Style="{StaticResource Row}">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Style="{DynamicResource MiniButton}" b:MenuButton.IsOn="True"
+                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
                               AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                         <Button.ContextMenu>
@@ -84,7 +84,7 @@
                           </ContextMenu>
                         </Button.ContextMenu>
                       </Button>
-                      <Button Content="{DynamicResource S.common.edit}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                      <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                       <CheckBox DockPanel.Dock="Right" Style="{DynamicResource SettingSwitch}" Margin="8,0"
                                 IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{DynamicResource S.ftp.user.enabled}" Click="UserSwitchClick" />
                       <StackPanel VerticalAlignment="Center">
@@ -138,7 +138,7 @@
                                       Tag="{DynamicResource S.ftp.config.certHelp}">
                 <StackPanel>
                   <DockPanel>
-                    <Button Content="{DynamicResource S.ftp.config.browse}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseCert" />
+                    <Button Content="{DynamicResource S.ftp.config.browse}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseCert" />
                     <TextBox x:Name="CertPath" AutomationProperties.Name="{DynamicResource S.ftp.config.cert}" Text="{Binding CertPath, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource InputError}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=CertPath, FallbackValue=''}" />
@@ -149,7 +149,7 @@
               <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.certKey}">
                 <StackPanel>
                   <DockPanel>
-                    <Button Content="{DynamicResource S.ftp.config.browse}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseKey" />
+                    <Button Content="{DynamicResource S.ftp.config.browse}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseKey" />
                     <TextBox x:Name="KeyPath" AutomationProperties.Name="{DynamicResource S.ftp.config.certKey}" Text="{Binding KeyPath, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource InputError}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=KeyPath, FallbackValue=''}" />
@@ -160,7 +160,7 @@
               <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.certPassword}">
                 <StackPanel>
                   <DockPanel>
-                    <Button Content="{DynamicResource S.ftp.config.clearCert}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="ClearCertificate" />
+                    <Button Content="{DynamicResource S.ftp.config.clearCert}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="ClearCertificate" />
                     <PasswordBox x:Name="CertificatePassword" AutomationProperties.Name="{DynamicResource S.ftp.config.certPassword}" LostFocus="SavePassword" />
                   </DockPanel>
                   <TextBlock x:Name="PasswordError" Style="{StaticResource InputError}" />
@@ -232,7 +232,7 @@
                   <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.anonHome}">
                     <StackPanel>
                       <DockPanel>
-                        <Button Content="{DynamicResource S.ftp.config.browse}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseAnonymousHome" />
+                        <Button Content="{DynamicResource S.ftp.config.browse}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseAnonymousHome" />
                         <TextBox x:Name="AnonymousHome" AutomationProperties.Name="{DynamicResource S.ftp.config.anonHome}" Text="{Binding AnonymousHome, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                       </DockPanel>
                       <TextBlock Style="{StaticResource InputError}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=AnonymousHome, FallbackValue=''}" />
@@ -256,7 +256,7 @@
               <StackPanel>
                 <Border Style="{StaticResource RowFirst}">
                   <DockPanel>
-                    <Button Content="{DynamicResource S.ftp.group.add}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Command="{Binding AddGroupCommand}" />
+                    <Button Content="{DynamicResource S.ftp.group.add}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding AddGroupCommand}" />
                     <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.ftp.group.title}" />
                   </DockPanel>
                 </Border>
@@ -267,7 +267,7 @@
                     <DataTemplate>
                       <Border Style="{StaticResource Row}">
                         <DockPanel>
-                          <Button DockPanel.Dock="Right" Style="{DynamicResource MiniButton}" b:MenuButton.IsOn="True"
+                          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
                                   AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                                   Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                             <Button.ContextMenu>
@@ -277,7 +277,7 @@
                               </ContextMenu>
                             </Button.ContextMenu>
                           </Button>
-                          <Button Content="{DynamicResource S.common.edit}" Style="{DynamicResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                          <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                           <StackPanel VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Name}" TextWrapping="Wrap" />
                             <b:PathTextBlock Path="{Binding Home}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" />
