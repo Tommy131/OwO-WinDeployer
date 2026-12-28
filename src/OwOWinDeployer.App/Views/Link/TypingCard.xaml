@@ -16,7 +16,7 @@
         <ComboBoxItem Content="{DynamicResource S.typingShare.large}" />
       </ComboBox>
       <WrapPanel Margin="0,8,0,0">
-        <Button Command="{Binding TogglePause}" Margin="0,0,6,0">
+        <Button Command="{Binding TogglePause}" Margin="0,0,6,0" AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource MiniButton}">
               <Setter Property="Content" Value="{DynamicResource S.typingShare.pauseAction}" />

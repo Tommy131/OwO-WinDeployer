@@ -538,7 +538,8 @@ public sealed class DeviceFilesTests(ITestOutputHelper output) : IAsyncLifetime
         await A.EnqueueAsync(_b.Fingerprint, [Source("latest.txt", "")]);
         await Until(() => B.Jobs.Any(j => j.Name == "latest.txt" && j.State == TransferState.Done));
         Assert.Equal(50, B.Jobs.Length);
-        Assert.Equal(50, Directory.GetFiles(Path.Combine(_root, "b", "device-files"), "*.job").Length);
+        // The record of the oldest one goes right after the newest is done.
+        await Until(() => Directory.GetFiles(Path.Combine(_root, "b", "device-files"), "*.job").Length == 50);
     }
 
     [Fact]
