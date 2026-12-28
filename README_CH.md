@@ -7,7 +7,7 @@
 
 ---
 
-一键在新电脑上**复刻 Windows 开发环境、应用与个人配置**，同时提供内置的系统管理、终端、FTP 和 Cloudflare DDNS 工具。两台电脑在局域网内配对后，还能共享剪贴板、让桌宠跟着你走，或让它跟着另一台电脑的节拍跳舞。
+一键在新电脑上**复刻 Windows 开发环境、应用与个人配置**，同时提供内置的系统管理、终端、FTP 和 Cloudflare DDNS 工具。两台电脑在局域网内配对后，还能共享剪贴板、互传文件、共用一套键盘和鼠标，桌宠也会跟着你换电脑。
 
 支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
 
@@ -126,9 +126,11 @@
 
 - 两台电脑在局域网内用六位码配对。可以从发现列表选择，也能手动输入对方的 IP 地址。配对后通过 TLS 自动重连，每项功能都要在两台电脑上开启。
 - **剪贴板同步**可双向共享文本和图片，支持预览、复制、手动添加文本和跨设备逐条删除。清空视图只影响本机。自动镜像到 Windows 剪贴板和历史落盘默认关闭。
-- **宠物跟着你走**会在切换电脑时移交桌宠和养成进度。首次开启时选一只继续养，另一份存档会备份。
-- **一起听歌**让桌宠跟着另一台电脑的节拍跳舞，即使播放端没有显示宠物也能用。只共享拍位、速度、情绪和能量。
-- **键鼠共享**提供 Microsoft PowerToys 安装引导和「无界鼠标」设置说明。两台电脑使用相同的 PowerToys 版本。
+- **宠物跟着你走**：两台电脑养同一只桌宠。你在哪台打字，它就飞、钻地道或爬到哪台；也可以从右键菜单派它过去，或用鼠标拖过屏幕边缘。换宠物、名字、日记和习惯两边一致，断线期间各自的进度会自动合并。
+- **一起听歌**让桌宠跟着另一台电脑的音乐跳舞，并告诉你在放哪首歌。发送节拍、速度、情绪、能量、歌名和歌手，不发送声音。
+- **互传文件**：拖放、粘贴，或从 FTP 客户端发送。断线后接着传，传完核对内容，不覆盖已有文件。
+- **键鼠共享**：鼠标推过屏幕边缘就能操作另一台，不需要别的软件。快速按三次 Esc 或按 Ctrl+Alt+F12 返回本机。
+- **打字同步**：在一台上打字，另一台实时显示。默认关闭，经过加密，不发送密码框、密码管理器、终端里的内容和粘贴的文字。
 - 原来使用剪贴板同步的用户需把两台电脑都升到 **2.0.0**，再到「我的设备」配对一次。
 
 ### 进程管理（M5）
@@ -1009,7 +1011,7 @@ owodeploy <命令> [选项]
 | [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | 我的设备与批量部署配对使用的 J-PAKE，SSH.NET 也使用此库 | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | 硬件传感器（CPU/GPU 功耗、温度、负载），用于系统概览 / 温度监控 | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | 系统语音合成（TTS），用于硬件温度语音告警 | MIT |
-| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | 可选 | 独立安装，提供「无界鼠标」键鼠共享 | MIT |
+| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | 可选 | 可从软件安装中心安装 | MIT |
 | [smartmontools](https://www.smartmontools.org/)（`tools/smartctl.exe`） | 7.5 | 随附的独立程序，读取硬盘 SMART 信息 | GPL-2.0 |
 
 ---

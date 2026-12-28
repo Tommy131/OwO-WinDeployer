@@ -7,7 +7,7 @@
 
 ---
 
-Replicate your Windows development environment, applications, and personal settings on a new PC with one command. Use the built-in system, terminal, FTP, and Cloudflare DDNS tools, or pair two PCs on your LAN to share a clipboard, move your desktop pet between them, and let it dance to the beat from either PC.
+Replicate your Windows development environment, applications, and personal settings on a new PC with one command. Use the built-in system, terminal, FTP, and Cloudflare DDNS tools, or pair two PCs on your LAN to share a clipboard, files, one keyboard and mouse, and a desktop pet that moves between them.
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
@@ -128,9 +128,11 @@ All milestones are complete:
 
 - Pair two PCs on the LAN with a six-digit code. Pick the other PC from discovery or enter its IP address manually. Paired PCs reconnect automatically over TLS. Each feature needs both PCs to enable it.
 - **Clipboard Sync** shares text and images on a two-way board. Preview or copy an entry, add text manually, and delete individual shared entries on both PCs. Clearing the view affects only your PC. Automatic mirroring to the Windows clipboard and saving history to disk are off by default.
-- **Pet follows you** moves your desktop pet and its care progress to the paired PC when you switch to it. On first setup, choose which pet to keep active. The other save is backed up.
-- **Listen Together** lets your pet dance to the beat from the paired PC, even when the pet is hidden on the PC playing music. Only beat, tempo, mood, and energy are shared.
-- **Mouse and keyboard sharing** guides you to install Microsoft PowerToys and set up Mouse Without Borders. Use the same PowerToys version on both PCs.
+- **Pet follows you** keeps one pet on both PCs: it goes to the PC you type on, by its own way of flying, digging, or climbing. Send it from its menu or drag it across the screen edge. The chosen pet, names, diary, and habits stay the same on both. Progress made while disconnected is merged.
+- **Listen Together** lets your pet dance to the music on the paired PC and tells you which song is playing. Beat, tempo, mood, energy, title, and artist are sent, never sound.
+- **Send files** by dropping, pasting, or from the FTP client. Transfers resume after a lost connection, are verified, and never overwrite a file.
+- **Keyboard and mouse sharing**: push the pointer past the screen edge to control the other PC. No other program is needed. Press Esc three times or Ctrl+Alt+F12 to return.
+- **Live typing** shows what you type on one PC on the other. It is off by default, encrypted, and leaves out password fields, password managers, terminals, and pasted text.
 - To migrate clipboard sharing, upgrade both PCs to **2.0.0** and pair them once in **My Devices**.
 
 ### Process Manager (M5)
@@ -1015,7 +1017,7 @@ This app is built on the following open-source libraries — many thanks to thei
 | [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | J-PAKE for My Devices and fleet deployment pairing. Also used by SSH.NET | MIT |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | 0.9.4 | Hardware sensors (CPU/GPU power, temperature, load) for the system overview / temperature monitor | MPL-2.0 / MIT |
 | [System.Speech](https://www.nuget.org/packages/System.Speech) | 9.0.0 | System text-to-speech for the hardware temperature voice alerts | MIT |
-| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | Optional | Separate install for Mouse Without Borders | MIT |
+| [Microsoft PowerToys](https://github.com/microsoft/PowerToys) | Optional | Can be installed from the Install Center | MIT |
 | [smartmontools](https://www.smartmontools.org/) (`tools/smartctl.exe`) | 7.5 | Bundled stand-alone program that reads drive SMART data | GPL-2.0 |
 
 ---

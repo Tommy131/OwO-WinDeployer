@@ -31,11 +31,11 @@ A pet types along with you, follows the pointer with its eyes, reacts to clicks,
 
 ## The pet follows you
 
-When two computers are paired and both have **Pet follows you** turned on, one pet moves with you between them. After about 12 seconds of use on the other computer, it walks over (at most once a minute). The first time, choose which pet stays; the other save is backed up. If the other computer is off, click **Bring pet here**. See [My devices](My-Devices).
+When two computers are paired and both have **Pet follows you** turned on, one pet moves with you between them: type a few letters on the other computer and it flies, digs, or climbs over. You can also send it from its right-click menu or drag it past the edge of the screen. The chosen pet, names, diary, and habits stay the same on both, and progress made while disconnected is merged afterwards. The first time, choose which pets to keep; a pet you have on both computers can be put together. See [My devices](My-Devices).
 
 ## Listening together
 
-With **Listen together** turned on at both computers, music on one makes the pet on the other dance to the beat. Only beat, tempo, mood, and energy are sent—never sound or song names—and favourite songs are not recognised from the other computer. See [My devices](My-Devices).
+With **Listen together** turned on at both computers, music on one makes the pet on the other dance to the beat. It also says which song is playing there. Beat, tempo, mood, energy, title, and artist are sent, never sound. Favourite songs are not recognised from the other computer. See [My devices](My-Devices).
 
 ## Make your own
 

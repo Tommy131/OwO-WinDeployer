@@ -1,6 +1,6 @@
 # My devices
 
-Pair two computers on the same local network to share the clipboard, your desktop pet, and music beats.
+Pair two computers on the same local network to share the clipboard, your desktop pet, files, keyboard, and mouse.
 
 Both computers need version **2.0.0** and must be on the same local network. The community edition links 2 computers, including this one.
 
@@ -16,15 +16,22 @@ After pairing, the two computers reconnect on their own, including after sleep. 
 
 If you updated from 1.12 or earlier, pair the two computers once more.
 
+## Connection state
+
+The top of the page, the sidebar, and the bottom of the window show whether the other computer is connected, reconnecting, or offline. When it is offline you see when it was last online and can click **Try now**. With **Tell me when the connection drops and returns** on, you get a notice after 10 seconds without a connection and another one when it is back.
+
 ## Shared features
 
-Each switch below works only when it is turned on at **both** computers:
+Each switch works only when it is turned on at **both** computers:
 
 | Switch | What it does |
 |---|---|
 | Clipboard | Shares copied text and pictures |
-| Pet follows you | Moves one desktop pet to whichever computer you use |
-| Listen together | Makes the pet on one computer dance to music on the other |
+| Pet follows you | Moves one desktop pet to whichever computer you use and keeps both pet houses the same |
+| Listen together | Makes the pet on one computer dance to music on the other and tells you what is playing |
+| File sharing | Sends files and folders straight to the other computer |
+| Show typing on each other’s screens | Shows what you type on one computer live on the other |
+| Allow keyboard and mouse sharing | Lets one keyboard and mouse control both computers |
 
 ## Clipboard
 
@@ -37,27 +44,53 @@ Each switch below works only when it is turned on at **both** computers:
 
 ## Pet follows you
 
-- You keep one pet and one save. It lives on one computer at a time.
-- After about 12 seconds of use on the other computer, the pet walks over. It moves at most once a minute.
-- The first time you turn this on, choose which pet stays. The other save is backed up automatically.
-- Bedtime, music, and reminder settings stay on each computer.
-- If the other computer is turned off, click **Bring pet here** to continue from the last save on this one. Any newer progress over there is backed up separately when it returns.
+- The pet is on one computer at a time. The chosen pet, names, diary, snacks, and habits such as bedtime are the same on both within seconds.
+- It goes where you type: a few quick letters bring it over at once. Both computers must allow key sensing for this. Without typing, it comes after about 12 seconds of use, at most once a minute.
+- Pets that fly fly over, diggers take a tunnel, and climbers climb.
+- Right-click the pet to send it to the other desktop or call it back.
+- With keyboard and mouse sharing on, you can grab the pet, drag it past the edge of the screen, and drop it on the other computer.
+- A pet you can see does not leave by itself for a computer where the desktop pet is hidden. Calling it from the menu still works.
+- The first time, you choose which pets to keep. A pet that exists on both computers can be put together, with both diaries. Saves you do not pick are backed up and can be brought back.
+- If the other computer is turned off, click **Bring pet here** to carry on. When it returns, the progress from both computers is merged automatically.
 
 ## Listen together
 
-- Play music on one computer and the pet on the other dances to it.
-- Only beat, tempo, mood, and energy are sent. Sound and song names are never sent.
+- Play music on one computer and the pet on the other puts on headphones, dances, and says which song is playing. **My devices** shows the title and artist too.
+- The pet has to be on the computer in front of you to dance to the other one.
+- Beat, tempo, mood, energy, and the title and artist from the player are sent. Sound is never sent.
 - A favourite song is not recognised from the other computer.
 
-## Share your mouse and keyboard
+## Send files
 
-**My devices** includes a shortcut to Microsoft PowerToys. If it is not installed, click **Find PowerToys in the software center**.
+- Drop files or folders on the **Send files** card, paste them, or click **Choose files** or **Choose folder**. In the FTP client you can right-click a local file to send it.
+- Received files go to **OwO Received Files** in Downloads unless you choose another folder. A file with the same name is never overwritten.
+- After a lost connection, the transfer continues where it stopped and is checked at the end.
+- Received files are marked as coming from another computer, so Windows may ask once more before it runs a program.
 
-Once installed, open PowerToys and turn on **Mouse Without Borders**. Both computers need the same PowerToys version, and pairing for mouse and keyboard is done inside PowerToys.
+## Show typing on each other’s screens
+
+- With this on at both computers, text you type on one appears on the other, in any language. For Chinese you see the characters you picked. The text disappears after about 6 seconds and can be copied.
+- **What is sent**: the text you type on this computer. It is encrypted, goes only to the paired computer, and is neither saved nor logged.
+- **What is not sent**: password fields, common password managers, terminals, remote desktop windows, and pasted text.
+- Some programs do not mark their password fields, so the app cannot recognise them. Click **Sharing typing · Pause** on the screen before you type anything private.
+
+## Share keyboard and mouse
+
+1. Turn on **Allow keyboard and mouse sharing** at both computers.
+2. In the picture, put the other computer where it really stands: left, right, above, or below.
+3. Push the pointer past that edge of the screen. Pointer and keyboard are now on the other computer. Push back to return.
+
+- Press Esc three times quickly, or Ctrl+Alt+F12, to return at any time. The shortcut can be changed.
+- If the connection drops, keyboard and mouse are back within about a second. Nothing has to be set up again afterwards.
+- While an app is full screen, the pointer stays here unless you change that.
+- The lock screen, Windows permission prompts, and apps running as administrator cannot be controlled. This is a Windows limit.
+- PowerToys is not needed. If Mouse Without Borders is running, close it first because the two interfere.
 
 ## Privacy
 
-The connection is encrypted and goes directly from computer to computer. Nothing passes through a server.
+The connection is encrypted and goes directly from computer to computer. Nothing passes through a server. It uses the certificates confirmed during pairing, so others on the network cannot read it.
+
+Pair only with a computer you trust. With keyboard and mouse sharing on, the other computer can be used to control this one as if someone sat in front of it.
 
 ## When it does not work
 
