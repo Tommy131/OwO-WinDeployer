@@ -90,7 +90,7 @@ public sealed class PathListDialog : Window
             foreach (var width in new[] { new GridLength(1, GridUnitType.Star), new GridLength(72), GridLength.Auto, GridLength.Auto, GridLength.Auto })
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
 
-            var box = new TextBox { Text = _paths[at], FontSize = 12.5, Padding = new Thickness(8, 5, 8, 5) };
+            var box = new TextBox { Text = _paths[at], FontSize = 13, Padding = new Thickness(8, 5, 8, 5) };
             AutomationProperties.SetName(box, Localizer.Format("env.list.line", at + 1));
             box.TextChanged += (_, _) => { _paths[at] = box.Text; Mark(); };
             row.Children.Add(box);

@@ -196,26 +196,20 @@
       </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
+  <!-- The parts of a page: the same look as SegmentRadio, with a symbol. They stand in a SegmentTrack. -->
   <ControlTemplate x:Key="T.ToolTab" TargetType="ToggleButton">
-    <Border x:Name="B" Background="Transparent" b:Capsule.IsOn="True" Padding="14,7" Margin="0,0,4,0">
-      <Grid>
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="14" VerticalAlignment="Center"
-                     Margin="0,0,8,0" Foreground="{TemplateBinding Foreground}" />
-          <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
-        </StackPanel>
-        <Border x:Name="Bar" Width="18" Height="3" Margin="0,0,0,-6" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
-      </Grid>
+    <Border x:Name="B" Background="Transparent" b:Capsule.IsOn="True" Padding="14,6">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="14" VerticalAlignment="Center"
+                   Margin="0,0,8,0" Foreground="{TemplateBinding Foreground}" />
+        <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+      </StackPanel>
     </Border>
     <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-        <Setter TargetName="B" Property="Background" Value="{DynamicResource MiniBg}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      </Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
       <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" />
-        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="B" Property="Background" Value="{DynamicResource PrimaryBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}" />
       </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>

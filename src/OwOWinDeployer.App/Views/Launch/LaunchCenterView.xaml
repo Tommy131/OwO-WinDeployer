@@ -33,7 +33,7 @@
         <ItemsControl ItemsSource="{Binding Items}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,8">
+              <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
                 <Border.InputBindings>
                   <MouseBinding MouseAction="LeftDoubleClick"
                                 Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -57,7 +57,7 @@
                   <!-- Title + target -->
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
@@ -74,13 +74,13 @@
                               Visibility="{Binding RunAsAdmin, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,3,0" />
-                          <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
+                          <TextBlock Text="{DynamicResource S.launcher.badge.admin}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                       </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}"
+                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{DynamicResource S.launcher.missing}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource FailFg}"
+                    <TextBlock Text="{DynamicResource S.launcher.missing}" FontSize="12" Foreground="{DynamicResource FailFg}"
                                Margin="0,3,0,0" TextWrapping="Wrap" Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}" />
                   </StackPanel>
 

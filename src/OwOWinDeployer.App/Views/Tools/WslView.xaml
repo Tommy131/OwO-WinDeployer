@@ -21,7 +21,7 @@
       </StackPanel>
     </DockPanel>
 
-    <TextBlock Grid.Row="1" Text="{Binding Note}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="0,10,0,0" TextWrapping="Wrap">
+    <TextBlock Grid.Row="1" Text="{Binding Note}" FontSize="13" Foreground="{DynamicResource TextTertiary}" Margin="0,10,0,0" TextWrapping="Wrap">
       <TextBlock.Style>
         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
           <Style.Triggers><DataTrigger Binding="{Binding Note}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
@@ -30,7 +30,7 @@
     </TextBlock>
 
     <!-- Install row (only when the WSL feature is enabled) -->
-    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,11" Margin="0,12,0,0"
+    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,8" Margin="0,12,0,0"
             Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.install}" Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" Margin="10,0,0,0" Command="{Binding InstallCommand}" />
@@ -43,7 +43,7 @@
     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,12,-24,0" Padding="0,0,24,0">
       <StackPanel>
         <!-- the Windows feature is still off -->
-        <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,2,0,0" Visibility="{Binding FeatureDisabled, Converter={StaticResource BoolToVis}}">
+        <Border Style="{StaticResource Card}" Padding="16" Margin="0,2,0,0" Visibility="{Binding FeatureDisabled, Converter={StaticResource BoolToVis}}">
           <StackPanel>
             <TextBlock Text="{DynamicResource S.wsl.feature.disabled.title}" FontSize="15" FontWeight="SemiBold" />
             <DockPanel Margin="0,14,0,0">
@@ -59,15 +59,15 @@
               <TextBlock Text="{DynamicResource S.wsl.step3}" FontSize="13" TextWrapping="Wrap" Margin="12,3,0,0" />
             </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-              <Button Content="{DynamicResource S.wsl.btn.enableFeature}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" Command="{Binding EnableFeatureCommand}" />
-              <Button Content="{DynamicResource S.wsl.btn.openFeatures}" Style="{StaticResource MiniButton}" Height="34" Padding="14,0" Margin="8,0,0,0" Command="{Binding OpenFeaturesCommand}" />
+              <Button Content="{DynamicResource S.wsl.btn.enableFeature}" Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" Command="{Binding EnableFeatureCommand}" />
+              <Button Content="{DynamicResource S.wsl.btn.openFeatures}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="8,0,0,0" Command="{Binding OpenFeaturesCommand}" />
             </StackPanel>
           </StackPanel>
         </Border>
         <ItemsControl ItemsSource="{Binding Distros}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="14,11" Margin="0,0,0,8">
+              <Border Style="{StaticResource Card}" Padding="16,8" Margin="0,0,0,8">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -75,27 +75,27 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Grid.Column="0" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                       <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource AccentBg}" VerticalAlignment="Center"
                               Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.wsl.badge.default}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="{DynamicResource S.wsl.badge.default}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
                       </Border>
                       <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
                               Visibility="{Binding Running, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
                           <Ellipse Width="6" Height="6" Fill="{DynamicResource OkFg}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                          <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource OkFg}" />
+                          <TextBlock Text="{DynamicResource S.wsl.badge.running}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource OkFg}" />
                         </StackPanel>
                       </Border>
                     </StackPanel>
-                    <TextBlock FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0">
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0">
                       <Run Text="{Binding State, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Version, Mode=OneWay}" />
                     </TextBlock>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource S.common.start}" Style="{StaticResource InfoButton}" Height="30" Padding="14,0"
+                    <Button Content="{DynamicResource S.common.start}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0"
                             Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                    <Button Style="{StaticResource MiniButton}" Width="32" Height="30" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    <Button Style="{StaticResource MiniButton}" Width="32" Height="32" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
                       <Button.ContextMenu>
                         <ContextMenu Style="{StaticResource ThemedContextMenu}">

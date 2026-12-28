@@ -38,7 +38,7 @@
             </ContextMenu>
           </Button.ContextMenu>
         </Button>
-        <TextBlock Text="{DynamicResource S.deviceFiles.title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{DynamicResource S.deviceFiles.title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
       </DockPanel>
       <StackPanel DataContext="{Binding Switch}" Margin="0,4,0,0" Visibility="{Binding DataContext.HasPeer, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"

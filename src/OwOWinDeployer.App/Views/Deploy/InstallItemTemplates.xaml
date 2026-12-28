@@ -100,7 +100,7 @@
           <Grid Width="36" Height="36" HorizontalAlignment="Left">
             <Border CornerRadius="{DynamicResource R.8}" Background="{Binding ChipBackground}"
                     Visibility="{Binding ShowLetter, Converter={StaticResource BoolToVis}}">
-              <TextBlock Text="{Binding Badge}" FontSize="17" FontWeight="SemiBold"
+              <TextBlock Text="{Binding Badge}" FontSize="18" FontWeight="SemiBold"
                          Foreground="{Binding ChipForeground}"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
@@ -121,7 +121,7 @@
             <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
           </StackPanel>
         </Grid>
-        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,0"
+        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,0"
                    TextTrimming="CharacterEllipsis" />
         <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                    TextWrapping="Wrap" Height="32" Margin="0,2,0,0" />
@@ -178,7 +178,7 @@
                  Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
         </Grid>
         <StackPanel Grid.Column="2" Margin="12,0" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"
                      TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
         </StackPanel>

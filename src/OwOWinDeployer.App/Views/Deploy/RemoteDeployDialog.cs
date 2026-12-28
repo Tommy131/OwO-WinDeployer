@@ -38,7 +38,7 @@ public sealed class RemoteDeployDialog : Window
 
         root.Children.Add(At(new TextBlock
         {
-            Text = Localizer.T("remote.subtitle"), TextWrapping = TextWrapping.Wrap, FontSize = 12.5,
+            Text = Localizer.T("remote.subtitle"), TextWrapping = TextWrapping.Wrap, FontSize = 13,
             Foreground = Brush("TextSecondary"), Margin = new Thickness(0, 0, 0, 12),
         }, 0));
 

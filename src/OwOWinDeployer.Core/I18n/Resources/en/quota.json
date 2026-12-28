@@ -1,6 +1,5 @@
 {
   "quota.title": "AI quotas",
-  "quota.subtitle": "See what is left of your AI subscriptions and API balances.",
   "quota.refresh": "Refresh",
   "quota.add": "Add account",
   "quota.remove": "Remove",

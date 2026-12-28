@@ -11,9 +11,9 @@
           <TextBlock Text="&#xE721;" FontFamily="{DynamicResource IconFont}" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
                      Foreground="{DynamicResource TextTertiary}" />
           <Grid>
-            <TextBox x:Name="Box" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" FontSize="16" Padding="8,6"
+            <TextBox x:Name="Box" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="8,6"
                      AutomationProperties.Name="{DynamicResource S.shell.search.placeholder}" />
-            <TextBlock Text="{DynamicResource S.shell.search.placeholder}" FontSize="14" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"
+            <TextBlock Text="{DynamicResource S.shell.search.placeholder}" FontSize="13" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource TextTertiary}" TextTrimming="CharacterEllipsis">
               <TextBlock.Style>
                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">

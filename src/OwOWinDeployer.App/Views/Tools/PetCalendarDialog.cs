@@ -18,7 +18,7 @@ public sealed class PetCalendarDialog : Window
 {
     private readonly IReadOnlyDictionary<DateOnly, CalendarDayMark> _marks;
     private readonly DateOnly _selected;
-    private readonly TextBlock _monthTitle = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _monthTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly UniformGrid _daysGrid = new() { Columns = 7, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _prevBtn = new(), _nextBtn = new();
     private DateOnly _month;
@@ -79,7 +79,7 @@ public sealed class PetCalendarDialog : Window
             weekGrid.Children.Add(new TextBlock
             {
                 Text = abbrev[(int)dow],
-                FontSize = 11.5,
+                FontSize = 12,
                 Foreground = Brush("TextTertiary"),
                 TextAlignment = TextAlignment.Center,
                 Margin = new Thickness(0, 2, 0, 2),
@@ -91,7 +91,7 @@ public sealed class PetCalendarDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = Localizer.T("pets.calendar.jump"),
-            FontSize = 11.5,
+            FontSize = 12,
             Foreground = Brush("TextTertiary"),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 10, 0, 0),
@@ -156,7 +156,7 @@ public sealed class PetCalendarDialog : Window
             stack.Children.Add(new TextBlock
             {
                 Text = day.ToString(),
-                FontSize = 12.5,
+                FontSize = 13,
                 FontWeight = isSelected || hasMark ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = hasMark ? Brush(isSelected ? "Accent" : "TextPrimary") : Brush("TextTertiary"),
                 HorizontalAlignment = HorizontalAlignment.Center,

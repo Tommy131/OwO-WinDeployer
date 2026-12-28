@@ -64,6 +64,11 @@ public sealed class BackupViewModel : LocalizedObject
     public RelayCommand LegacyCommand { get; }
     public RelayCommand RestartCommand { get; }
 
+    private bool _showInstructions;
+    /// <summary>The instruction files of coding agents only mean something to the people who use such agents.</summary>
+    public bool ShowInstructions { get => _showInstructions; private set => Set(ref _showInstructions, value); }
+    public void SetLevel(UsageLevel level) => ShowInstructions = level == UsageLevel.Full;
+
     public BackupViewModel()
     {
         PickGroups = CollectionViewSource.GetDefaultView(Picks);

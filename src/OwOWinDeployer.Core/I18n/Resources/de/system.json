@@ -129,7 +129,6 @@
   "proc.title": "Prozess-Manager",
   "proc.toggle.all": "Alle Prozesse anzeigen",
   "proc.toggle.lib": "Nur Bibliotheksprozesse anzeigen",
-  "proc.toggle.tip": "Zwischen „alle Prozesse“ und „nur Bibliotheksprozesse“ wechseln",
   "startup.badge.disabled": "Deaktiviert",
   "startup.badge.enabled": "Aktiviert",
   "startup.badge.needAdmin": "Admin erforderlich",
@@ -163,8 +162,6 @@
   "sysov.activation.unknown": "Aktivierungsstatus unbekannt",
   "sysov.activation.grace": "Verbleibende Kulanzzeit: ~{0} Tage",
   "sysov.gpu.label": "Grafik",
-  "sysov.adminRun": "Als Administrator ausführen",
-  "sysov.adminRun.full": "Diese App als Administrator ausführen",
   "sysov.battery.charge": "Akku {0}%",
   "sysov.cpu.cores": "{0} Kerne {1} Threads",
   "sysov.disk.free": "{0} frei / {1}",
@@ -369,5 +366,6 @@
   "sysov.detail.grace": "Kulanzfrist",
   "sysov.detail.drive": "Laufwerk",
   "startup.scope.user": "Nur dieser Benutzer",
-  "startup.scope.all": "Alle Benutzer"
+  "startup.scope.all": "Alle Benutzer",
+  "sysov.smart.help": "SMART: was ein Laufwerk über seinen Zustand aufzeichnet. Details per Klick auf das Laufwerk."
 }

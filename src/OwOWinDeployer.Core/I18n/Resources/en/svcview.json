@@ -14,5 +14,6 @@
   "svc.view.collect": "Collect",
   "svc.view.view": "View",
   "svc.view.clear": "Clear",
-  "svc.view.noLogs": "No logs yet. They appear once the server runs."
+  "svc.view.noLogs": "No logs yet. They appear once the server runs.",
+  "svc.cert.help": "Self-signed: made on this computer. It encrypts, but browsers warn that they do not trust it."
 }

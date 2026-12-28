@@ -25,7 +25,7 @@ public sealed class InputDialog : Window
 
         _box = new TextBox
         {
-            Text = initial, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6),
+            Text = initial, FontSize = 13, Padding = new Thickness(8, 6, 8, 6),
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_box, prompt);

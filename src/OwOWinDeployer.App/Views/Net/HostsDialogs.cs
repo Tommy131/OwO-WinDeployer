@@ -132,13 +132,13 @@ internal sealed class HostsEntryWindow : Window
 
     private static TextBox Box(string text) => new()
     {
-        Text = text, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
+        Text = text, FontSize = 13, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
         Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
     };
 
     private static TextBlock ErrorLine() => new()
     {
-        FontSize = 11.5, Foreground = Brush("FailFg"), Margin = new Thickness(2, 3, 0, 0),
+        FontSize = 12, Foreground = Brush("FailFg"), Margin = new Thickness(2, 3, 0, 0),
         Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap,
     };
 
@@ -196,14 +196,14 @@ internal sealed class HostsGroupWindow : Window
         });
         _box = new TextBox
         {
-            Text = current ?? "", FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
+            Text = current ?? "", FontSize = 13, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 0),
             Background = AppBrush("CardBg"), Foreground = AppBrush("TextPrimary"), BorderBrush = AppBrush("FieldEdge"),
         };
         System.Windows.Automation.AutomationProperties.SetName(_box, Localizer.T("hosts.dlg.group.prompt"));
         root.Children.Add(_box);
         _error = new TextBlock
         {
-            FontSize = 11.5, Foreground = AppBrush("FailFg"), Margin = new Thickness(2, 3, 0, 0),
+            FontSize = 12, Foreground = AppBrush("FailFg"), Margin = new Thickness(2, 3, 0, 0),
             Visibility = Visibility.Collapsed,
         };
         root.Children.Add(_error);

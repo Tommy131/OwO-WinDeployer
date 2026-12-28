@@ -11,7 +11,7 @@ namespace OwOWinDeployer.App.Views.Terminal;
 /// readable on top.</summary>
 public sealed class CodeRain : FrameworkElement
 {
-    private const double RowH = 15, FontSize = 12.5, PxPerFrame = 1.0;
+    private const double RowH = 15, FontSize = 13, PxPerFrame = 1.0;
 
     private readonly Typeface _tf = new(new FontFamily("Cascadia Mono, Consolas, Consolas"),
         FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);

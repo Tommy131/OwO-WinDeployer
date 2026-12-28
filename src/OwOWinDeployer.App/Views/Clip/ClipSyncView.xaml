@@ -9,20 +9,27 @@
     </Grid.RowDefinitions>
 
     <StackPanel>
-      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.clip.page.title}" />
-      <TextBlock Text="{DynamicResource S.devices.clipSubtitle}" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding SharingStatus}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
-      <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0" Visibility="{Binding ShowMigration, Converter={StaticResource BoolToVis}}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13">
+          <Hyperlink Command="{Binding OpenDevicesCommand}" Foreground="{DynamicResource Accent}"><Run Text="{DynamicResource S.clip.goDevices}" /></Hyperlink>
+        </TextBlock>
+        <StackPanel>
+          <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.clip.page.title}" />
+          <TextBlock Text="{Binding SharingStatus}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+        </StackPanel>
+      </DockPanel>
+      <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,8,0,0" Visibility="{Binding ShowMigration, Converter={StaticResource BoolToVis}}">
         <TextBlock Text="{DynamicResource S.devices.migration}" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" />
       </Border>
 
-      <WrapPanel Margin="0,12,0,0">
-        <ToggleButton Content="{DynamicResource S.clip.tab.board}" Style="{StaticResource MiniToggle}" Margin="0,0,8,4"
-                      IsChecked="{Binding IsBoardTab, Mode=OneWay}" Command="{Binding ShowBoardCommand}" />
-        <ToggleButton Content="{DynamicResource S.clip.tab.settings}" Style="{StaticResource MiniToggle}" Margin="0,0,8,4"
-                      IsChecked="{Binding IsSettingsTab, Mode=OneWay}" Command="{Binding ShowSettingsCommand}" />
-        <Button Content="{DynamicResource S.devices.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenDevicesCommand}" Margin="0,0,0,4" />
-      </WrapPanel>
+      <Border Style="{DynamicResource SegmentTrack}" Margin="0,12,0,0">
+        <WrapPanel>
+          <ToggleButton Content="{DynamicResource S.clip.tab.board}" Style="{StaticResource ToolTab}" Tag="&#xE77F;"
+                        IsChecked="{Binding IsBoardTab, Mode=OneWay}" Command="{Binding ShowBoardCommand}" />
+          <ToggleButton Content="{DynamicResource S.clip.tab.settings}" Style="{StaticResource ToolTab}" Tag="&#xE713;"
+                        IsChecked="{Binding IsSettingsTab, Mode=OneWay}" Command="{Binding ShowSettingsCommand}" />
+        </WrapPanel>
+      </Border>
     </StackPanel>
 
     <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False" Margin="0,10,0,0"

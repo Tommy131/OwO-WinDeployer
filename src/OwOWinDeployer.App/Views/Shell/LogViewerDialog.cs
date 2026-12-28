@@ -26,7 +26,7 @@ public sealed class LogViewerDialog : Window
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var pathTb = new TextBlock { Text = path, FontSize = 11.5, FontFamily = new FontFamily("Consolas"), Foreground = Brush("TextSecondary"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path };
+        var pathTb = new TextBlock { Text = path, FontSize = 12, FontFamily = new FontFamily("Consolas"), Foreground = Brush("TextSecondary"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path };
         Grid.SetRow(pathTb, 0);
         root.Children.Add(pathTb);
 

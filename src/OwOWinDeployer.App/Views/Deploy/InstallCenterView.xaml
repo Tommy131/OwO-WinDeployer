@@ -32,14 +32,14 @@
         <TextBlock Text="{Binding Subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>
-      <Button Grid.Column="1" b:TourSpot.Key="usage.tour.install" Content="{Binding StartLabel}" Style="{StaticResource PrimaryButton}" Height="34" Padding="18,0" VerticalAlignment="Top"
+      <Button Grid.Column="1" b:TourSpot.Key="usage.tour.install" Content="{Binding StartLabel}" Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" VerticalAlignment="Top"
               Command="{Binding StartCommand}" ToolTip="{Binding StartHint}" ToolTipService.ShowOnDisabled="True"
               AutomationProperties.HelpText="{Binding StartHint}" />
 
       <!-- 统一用右/下外边距（不用左边距），换行后每一行都从左侧对齐 -->
       <WrapPanel Grid.Row="1" Margin="0,12,8,0">
         <!-- 搜索框（带水印 + 清除按钮） -->
-        <Grid Width="200" Height="32" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.searchTip}">
+        <Grid Width="164" Height="32" Margin="0,0,8,6" ToolTip="{DynamicResource S.install.searchTip}">
           <TextBox AutomationProperties.Name="{DynamicResource S.install.searchWatermark}" VerticalContentAlignment="Center" Padding="8,0,26,0"
                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
           <TextBlock Text="{DynamicResource S.install.searchWatermark}" Foreground="{DynamicResource TextTertiary}" Margin="10,0,0,0"
@@ -141,7 +141,7 @@
             <StackPanel>
               <DockPanel Margin="0,0,0,8">
                 <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterReset}" Style="{StaticResource MiniButton}" Command="{Binding ResetFilterCommand}" Margin="12,0,0,0" />
-                <TextBlock Text="{DynamicResource S.install.filterState}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.install.filterState}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
               </DockPanel>
               <Border Style="{DynamicResource SegmentTrack}">
                 <StackPanel Orientation="Horizontal">
@@ -152,7 +152,7 @@
               </Border>
               <DockPanel Margin="0,14,0,6">
                 <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterClear}" Style="{StaticResource MiniButton}" Command="{Binding HideAllGroupsCommand}" Margin="12,0,0,0" ToolTip="{DynamicResource S.install.filterClearTip}" />
-                <TextBlock Text="{DynamicResource S.install.filterTitle}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.install.filterTitle}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
               </DockPanel>
               <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <ItemsControl ItemsSource="{Binding CategoryFilters}" Focusable="False">

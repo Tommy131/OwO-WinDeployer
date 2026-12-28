@@ -139,7 +139,7 @@
                       <DockPanel>
                         <common:Avatar x:Name="Face" Picture="{Binding Picture}" Person="{Binding Name}" Width="{DynamicResource Shell.FaceSize}" Height="{DynamicResource Shell.FaceSize}" />
                         <StackPanel x:Name="Words" Margin="12,0,0,0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                         </StackPanel>
                       </DockPanel>
@@ -168,7 +168,7 @@
                 ToolTip="{Binding HiddenText}" AutomationProperties.Name="{Binding HiddenText}">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding HiddenText}" FontSize="{DynamicResource Fs.11h}" Margin="8,0,0,0" Style="{StaticResource RailText}"
+            <TextBlock Text="{Binding HiddenText}" FontSize="12" Margin="8,0,0,0" Style="{StaticResource RailText}"
                        VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="170" />
           </StackPanel>
         </Button>
@@ -241,8 +241,8 @@
     <Border Grid.Row="1" Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
             BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
       <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
-        <TextBlock Text="{DynamicResource S.look.trial.title}" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
-        <TextBlock Text="{DynamicResource S.look.trial.body}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,14" />
+        <TextBlock Text="{DynamicResource S.look.trial.title}" FontSize="15" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="{DynamicResource S.look.trial.body}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,14" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
           <Button Style="{StaticResource MiniButton}" Command="{Binding RevertCommand}" Content="{DynamicResource S.look.trial.revert}" />
           <Button Style="{StaticResource PrimaryButton}" Command="{Binding KeepCommand}" Content="{DynamicResource S.look.trial.keep}" Margin="8,0,0,0" />

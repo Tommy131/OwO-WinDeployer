@@ -29,7 +29,7 @@
     </DockPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel>
-        <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
+        <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
         <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" Focusable="False" />
         <StackPanel Visibility="{Binding HasTop, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding TopTitle}" Style="{StaticResource GroupTitle}" Margin="0,16,0,4" />

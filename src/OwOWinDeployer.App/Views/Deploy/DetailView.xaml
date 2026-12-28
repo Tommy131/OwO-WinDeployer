@@ -66,7 +66,7 @@
     <!-- Margin right -24 / Padding right 24: scrollbar flush at the page's outer edge, content unchanged. -->
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,16,-24,0" Padding="0,0,24,0">
      <StackPanel>
-      <Border Style="{StaticResource Card}" Padding="18">
+      <Border Style="{StaticResource Card}" Padding="16">
        <StackPanel Grid.IsSharedSizeScope="True">
         <Grid Margin="0,0,0,12">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -137,9 +137,9 @@
        </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Padding="18" Margin="0,14,0,0">
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
         <StackPanel>
-          <TextBlock Text="{DynamicResource S.detail.actions}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+          <TextBlock Text="{DynamicResource S.detail.actions}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
 
           <StackPanel Margin="0,0,0,12" Visibility="{Binding CanSetPath, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{DynamicResource S.detail.installPath}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
@@ -160,12 +160,12 @@
             <TextBlock Text="{Binding PathHint}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
-          <!-- 运行：启动（绿）/ 结束进程（红，仅运行时）/ 重启（蓝） -->
+          <!-- 运行：启动 / 结束进程（仅运行时）/ 重启 -->
           <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVis}}">
-            <Button Content="{DynamicResource S.detail.launch}" Style="{StaticResource OkButton}" Command="{Binding LaunchCommand}" Margin="0,0,8,0" />
+            <Button Content="{DynamicResource S.detail.launch}" Style="{StaticResource MiniButton}" Command="{Binding LaunchCommand}" Margin="0,0,8,0" />
             <Button Content="{DynamicResource S.detail.stop}" Style="{StaticResource DangerButton}" Command="{Binding StopCommand}" Margin="0,0,8,0"
                     Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.detail.stop.tip}" />
-            <Button Content="{DynamicResource S.detail.restart}" Style="{StaticResource InfoButton}" Command="{Binding RestartCommand}" ToolTip="{DynamicResource S.detail.restart.tip}" />
+            <Button Content="{DynamicResource S.detail.restart}" Style="{StaticResource MiniButton}" Command="{Binding RestartCommand}" ToolTip="{DynamicResource S.detail.restart.tip}" />
           </StackPanel>
 
           <!-- 管理：一个主按钮 + 更多菜单（降级 / 卸载） -->

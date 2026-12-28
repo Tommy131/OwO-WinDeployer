@@ -12,8 +12,8 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
     <StackPanel Margin="20,16,20,12">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="12,0,0,2" />
-        <TextBlock Text="{Binding HomeText}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="12,0,0,2" />
+        <TextBlock Text="{Binding HomeText}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
       </DockPanel>
       <TextBlock Text="{DynamicResource S.pets.home.rule}" Style="{StaticResource Explain}" Margin="0,4,0,0" />
     </StackPanel>

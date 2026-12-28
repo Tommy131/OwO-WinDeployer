@@ -109,7 +109,7 @@ public sealed class PowerViewModel : LocalizedObject
         base.OnCultureChanged();
         foreach (var p in Presets) p.RaiseAllPropertiesChanged();
         foreach (var p in Plans) p.RaiseAllPropertiesChanged();
-        if (ActivePlanName.Length > 0) ActivePlanName = ResolveActiveName(Plans.Select(p => p.Plan).ToList());
+        if (ActivePlanName.Length > 0) ActivePlanName = ResolveActiveName(_all);
     }
 
     private string _activePlanName = "";
@@ -119,21 +119,31 @@ public sealed class PowerViewModel : LocalizedObject
     public string Note { get => _note; set { if (Set(ref _note, value)) OnPropertyChanged(nameof(HasNote)); } }
     public bool HasNote => !string.IsNullOrEmpty(_note);
 
+    private List<PowerPlan> _all = new();
+    public bool HasPlans => Plans.Count > 0;
+
+    internal static List<PowerPlan> Others(IEnumerable<PowerPlan> plans, IEnumerable<string> shown)
+        => plans.Where(p => !shown.Any(s => Same(s, p.Guid))).ToList();
+
     private void Reload()
     {
         List<PowerPlan> plans;
         try { plans = PowerPlans.List(); }
         catch { plans = new(); }
         _activeGuid = PowerPlans.ActiveGuid() ?? plans.FirstOrDefault(p => p.Active)?.Guid ?? "";
+        _all = plans;
         var hasUltimate = plans.Any(p => Same(p.Guid, PowerPlans.UltimatePerformance));
 
+        // The cards above already stand for the plans of Windows itself.
+        var others = Others(plans, Presets.Select(p => p.Guid));
         // Rebuilding the list after a switch would move the page under the pointer.
-        if (Plans.Select(p => (p.Plan.Guid, p.Plan.Name)).SequenceEqual(plans.Select(p => (p.Guid, p.Name))))
+        if (Plans.Select(p => (p.Plan.Guid, p.Plan.Name)).SequenceEqual(others.Select(p => (p.Guid, p.Name))))
             foreach (var row in Plans) row.IsActive = Same(row.Guid, _activeGuid);
         else
         {
             Plans.Clear();
-            foreach (var p in plans) Plans.Add(new PowerPlanRowViewModel(p, Same(p.Guid, _activeGuid)));
+            foreach (var p in others) Plans.Add(new PowerPlanRowViewModel(p, Same(p.Guid, _activeGuid)));
+            OnPropertyChanged(nameof(HasPlans));
         }
 
         foreach (var preset in Presets)

@@ -14,7 +14,7 @@ public sealed class FtpUserDialog : Window
     private readonly FtpUser? _existing;
     private readonly HashSet<string> _otherNames;
     private readonly TextBox _name;
-    private readonly PasswordBox _pw = new() { FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6) };
+    private readonly PasswordBox _pw = new() { FontSize = 13, Padding = new Thickness(8, 6, 8, 6) };
     private readonly ComboBox _group = new();
     private readonly TextBox _home;
     private readonly CheckBox _useGroup = new() { Content = Localizer.T("ftp.user.useGroupPerms"), Margin = new Thickness(0, 8, 0, 0) };

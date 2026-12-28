@@ -38,13 +38,13 @@ public sealed class UpdateAvailableDialog : Window
         header.Children.Add(new TextBlock
         {
             Text = Localizer.Format("update.dialog.heading", check.Latest),
-            FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = B("TextPrimary"),
+            FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B("TextPrimary"),
             TextWrapping = TextWrapping.Wrap,
         });
         header.Children.Add(new TextBlock
         {
             Text = Localizer.Format("update.dialog.versionLine", check.Current, check.Latest),
-            FontSize = 12.5, Foreground = B("TextSecondary"), Margin = new Thickness(0, 3, 0, 0),
+            FontSize = 13, Foreground = B("TextSecondary"), Margin = new Thickness(0, 3, 0, 0),
         });
         if (!string.IsNullOrWhiteSpace(check.ReleaseName) && check.ReleaseName != check.Tag)
             header.Children.Add(new TextBlock
@@ -78,7 +78,7 @@ public sealed class UpdateAvailableDialog : Window
             });
             btext.Children.Add(new TextBlock
             {
-                Text = Localizer.T("update.prerelease.warn"), FontSize = 12.5, Foreground = B("TextPrimary"),
+                Text = Localizer.T("update.prerelease.warn"), FontSize = 13, Foreground = B("TextPrimary"),
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0),
             });
             brow.Children.Add(btext);

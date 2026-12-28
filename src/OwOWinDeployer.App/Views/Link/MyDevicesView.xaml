@@ -61,7 +61,7 @@
                 </TextBlock>
               </Grid>
               <StackPanel>
-                <TextBlock Text="{Binding ConnectionName}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
+                <TextBlock Text="{Binding ConnectionName}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"
                            Visibility="{Binding HasPair, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Text="{Binding ConnectionText}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding PeerSong}" TextWrapping="Wrap" Margin="0,4,0,0">
@@ -91,7 +91,7 @@
         <common:FillGrid MinTile="290" Gap="12">
           <Border Style="{StaticResource Card}" Padding="16" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.devices.showCodeTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource S.devices.showCodeTitle}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
               <TextBlock Text="{DynamicResource S.devices.showCodeHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
               <Button Content="{DynamicResource S.devices.showCode}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
                       Command="{Binding ShowCodeCommand}" Visibility="{Binding HasCode, Converter={StaticResource InverseBoolToVis}}" />
@@ -109,7 +109,7 @@
           </Border>
           <Border Style="{StaticResource Card}" Padding="16" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.devices.enterCode}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource S.devices.enterCode}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
               <CheckBox Content="{DynamicResource S.devices.manual}" IsChecked="{Binding Manual}" Margin="0,8,0,8" />
               <StackPanel Visibility="{Binding Manual, Converter={StaticResource InverseBoolToVis}}">
                 <TextBlock Text="{DynamicResource S.devices.selectLabel}" Style="{StaticResource FieldLabel}" />
@@ -145,7 +145,7 @@
           </Border>
           <Border Style="{StaticResource Card}" Padding="16" Visibility="{Binding NeedsFirewall, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-              <TextBlock Text="{DynamicResource S.devices.firewallTitle}" FontSize="14" FontWeight="SemiBold" />
+              <TextBlock Text="{DynamicResource S.devices.firewallTitle}" FontSize="15" FontWeight="SemiBold" />
               <TextBlock Text="{DynamicResource S.devices.firewallHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
               <Button Content="{DynamicResource S.devices.firewall}" Style="{StaticResource MiniButton}"
                       Command="{Binding FirewallCommand}" HorizontalAlignment="Left" />

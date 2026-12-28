@@ -94,4 +94,11 @@ internal static class SearchWords
 
     /// <summary>What a program is for, in the words of someone who does not know its name.</summary>
     internal static string Purpose(string id) => string.Join(' ', Purposes.Where(p => p.Ids.Contains(id, StringComparer.OrdinalIgnoreCase)).Select(p => p.Words));
+
+    public static string Theme(string key) => key switch
+    {
+        "light" => "浅色 白天 亮色 light day hell Tag",
+        "dark" => "深色 夜间模式 暗黑 dark night dunkel Nacht Dunkelmodus",
+        _ => "跟随系统 自动 system auto automatisch wie Windows",
+    };
 }

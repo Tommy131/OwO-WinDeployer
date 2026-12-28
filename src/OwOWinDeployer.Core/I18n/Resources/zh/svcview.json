@@ -14,5 +14,6 @@
   "svc.view.collect": "采集",
   "svc.view.view": "查看",
   "svc.view.clear": "清空",
-  "svc.view.noLogs": "还没有日志，启动服务后会出现。"
+  "svc.view.noLogs": "还没有日志，启动服务后会出现。",
+  "svc.cert.help": "自签名证书：自己生成，能加密，但浏览器会提示不受信任。"
 }

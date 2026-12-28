@@ -15,14 +15,16 @@
     </StackPanel>
 
     <!-- tab bar -->
-    <WrapPanel Grid.Row="1" Margin="0,14,0,0">
-      <ToggleButton Content="{DynamicResource S.ftp.tab.server}" Style="{StaticResource ToolTab}" Tag="&#xE968;"
-                    IsChecked="{Binding IsServerTab, Mode=OneWay}" Command="{Binding ShowServerCommand}" />
-      <ToggleButton Content="{DynamicResource S.ftp.tab.config}" Style="{StaticResource ToolTab}" Tag="&#xE713;"
-                    IsChecked="{Binding IsConfigTab, Mode=OneWay}" Command="{Binding ShowConfigCommand}" />
-      <ToggleButton Content="{DynamicResource S.ftp.tab.client}" Style="{StaticResource ToolTab}" Tag="&#xE8B7;"
-                    IsChecked="{Binding IsClientTab, Mode=OneWay}" Command="{Binding ShowClientCommand}" />
-    </WrapPanel>
+    <Border Style="{DynamicResource SegmentTrack}" Grid.Row="1" Margin="0,12,0,0">
+      <WrapPanel>
+        <ToggleButton Content="{DynamicResource S.ftp.tab.server}" Style="{StaticResource ToolTab}" Tag="&#xE968;"
+                      IsChecked="{Binding IsServerTab, Mode=OneWay}" Command="{Binding ShowServerCommand}" />
+        <ToggleButton Content="{DynamicResource S.ftp.tab.config}" Style="{StaticResource ToolTab}" Tag="&#xE713;"
+                      IsChecked="{Binding IsConfigTab, Mode=OneWay}" Command="{Binding ShowConfigCommand}" />
+        <ToggleButton Content="{DynamicResource S.ftp.tab.client}" Style="{StaticResource ToolTab}" Tag="&#xE8B7;"
+                      IsChecked="{Binding IsClientTab, Mode=OneWay}" Command="{Binding ShowClientCommand}" />
+      </WrapPanel>
+    </Border>
 
     <ContentControl Grid.Row="2" Content="{Binding Current}" Focusable="False" Margin="0,14,0,0"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

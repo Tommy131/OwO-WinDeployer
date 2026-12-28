@@ -20,7 +20,7 @@
       <StackPanel>
 
         <!-- Active plan + refresh -->
-        <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,16">
+        <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -32,7 +32,7 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock Text="{DynamicResource S.power.active.label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
               <TextBlock Text="{Binding ActivePlanName}" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,0" />
-              <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource OkFg}" Margin="0,3,0,0"
+              <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
                          TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="2" Style="{StaticResource PageRefresh}"
@@ -58,14 +58,14 @@
                     <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                     <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource AccentBg}" VerticalAlignment="Center"
                             Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.power.activeBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
+                      <TextBlock Text="{DynamicResource S.power.activeBadge}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
                     </Border>
                   </StackPanel>
-                  <Button DockPanel.Dock="Bottom" Content="{Binding ActionLabel}" Style="{StaticResource InfoButton}" Height="32"
+                  <Button DockPanel.Dock="Bottom" Content="{Binding ActionLabel}" Style="{StaticResource MiniButton}" Height="32"
                           Visibility="{Binding CanApply, Converter={StaticResource BoolToVis}}"
                           Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding}" />
-                  <TextBlock Text="{Binding Detail}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,16" />
+                  <TextBlock Text="{Binding Detail}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,16" />
                 </DockPanel>
                 <Border.Style>
                   <Style TargetType="Border" BasedOn="{StaticResource Card}">
@@ -82,12 +82,13 @@
         </ItemsControl>
 
         <!-- All registered plans -->
-        <TextBlock Text="{DynamicResource S.power.allTitle}" FontSize="15" FontWeight="SemiBold" Margin="2,22,0,10" />
+        <TextBlock Text="{DynamicResource S.power.allTitle}" FontSize="15" FontWeight="SemiBold" Margin="2,22,0,10"
+                   Visibility="{Binding HasPlans, Converter={StaticResource BoolToVis}}" />
         <ItemsControl ItemsSource="{Binding Plans}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><common:FillGrid MinTile="300" Gap="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="14,10" MinHeight="48" ToolTip="{Binding ShortGuid}">
+              <Border Style="{StaticResource Card}" Padding="16,8" MinHeight="48" ToolTip="{Binding ShortGuid}">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -95,14 +96,14 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                       <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource AccentBg}" VerticalAlignment="Center"
                               Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.power.activeBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="{DynamicResource S.power.activeBadge}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource Accent}" />
                       </Border>
                     </StackPanel>
                   </StackPanel>
-                  <Button Grid.Column="1" Content="{Binding ActionLabel}" Style="{StaticResource InfoButton}" VerticalAlignment="Center"
+                  <Button Grid.Column="1" Content="{Binding ActionLabel}" Style="{StaticResource MiniButton}" VerticalAlignment="Center"
                           Visibility="{Binding CanApply, Converter={StaticResource BoolToVis}}"
                           Command="{Binding DataContext.ApplyPlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding}" />

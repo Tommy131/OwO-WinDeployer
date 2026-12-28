@@ -30,7 +30,7 @@
   "engine.doctor.notOnPathFix": "重新登录或将其 bin 目录加入 PATH。",
   "engine.doctor.notOnPathTitle": "{0} 不在 PATH",
   "engine.doctor.pathDupDetail": "{0} 个目录在 PATH 中重复：\n{1}",
-  "engine.doctor.pathDupFix": "去重可加快命令解析；可在「环境变量」页清理。",
+  "engine.doctor.pathDupFix": "去重可加快命令解析；可在“环境变量”页清理。",
   "engine.doctor.pathDupTitle": "PATH 重复项",
   "engine.doctor.pathMissingDetail": "{0} 个 PATH 目录不存在：\n{1}",
   "engine.doctor.pathMissingFix": "删除这些条目可消除 shell 启动告警。",

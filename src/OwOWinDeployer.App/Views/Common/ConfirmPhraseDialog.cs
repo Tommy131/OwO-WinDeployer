@@ -65,14 +65,14 @@ public sealed class ConfirmPhraseDialog : Window
         {
             Text = Localizer.Format("settings.reset.confirm.typePrompt", requiredPhrase),
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 12.5,
+            FontSize = 13,
             Foreground = Brush("TextSecondary"),
             Margin = new Thickness(0, 0, 0, 8),
         });
 
         _box = new TextBox
         {
-            FontSize = 14,
+            FontSize = 13,
             FontFamily = new FontFamily("Consolas"),
             Padding = new Thickness(8, 7, 8, 7),
             Background = Brush("CardBg"),

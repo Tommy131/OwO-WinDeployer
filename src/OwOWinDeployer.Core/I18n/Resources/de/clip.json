@@ -1,17 +1,13 @@
 {
   "nav.clip": "Zwischenablage-Sync",
-
   "clip.page.title": "Zwischenablage-Sync",
   "clip.page.subtitle": "Zwischenablage zwischen PCs im selben Netzwerk teilen.",
-
   "clip.tab.peers": "Geräte & Kopplung",
   "clip.tab.board": "Geteilte Zwischenablage",
   "clip.tab.settings": "Einstellungen",
-
   "clip.status.label": "Freigabe:",
   "clip.status.running": "An",
   "clip.status.stopped": "Aus",
-
   "clip.peers.self": "Dieses Gerät: {0}",
   "clip.peers.capacity": "Verbunden {0}/{1} · max. {2} Geräte",
   "clip.peers.start": "Freigabe starten",
@@ -39,7 +35,6 @@
   "clip.peers.manualSelf": "Das ist die Adresse dieses PCs. Auf dem anderen PC Teilen starten und dessen IP eingeben.",
   "clip.peers.nicLabel": "Lausch-Netzwerkkarte",
   "clip.peers.nicAll": "Alle Netzwerkkarten (auto)",
-
   "clip.log.discoveryStarted": "Erkennung gestartet · Multicast-Gruppe {0} + gerichteter Broadcast · NICs {1}",
   "clip.log.discoveryStopped": "Erkennung gestoppt",
   "clip.log.peerFound": "Gerät „{0}“ gefunden ({1})",
@@ -59,7 +54,6 @@
   "clip.log.frameDropped": "Beschädigten Frame von „{0}“ verworfen",
   "clip.log.linkInterrupted": "Verbindung zu „{0}“ unterbrochen: {1}",
   "clip.log.capacity": "Bis zu {0} Geräte können teilen ({1}/{2} verbunden).",
-
   "clip.err.alreadyLinked": "Dieses Gerät ist bereits in der Freigabe",
   "clip.err.pinFailed": "Kopplung fehlgeschlagen: zu oft falscher PIN",
   "clip.err.notClip": "Keine OwO-Zwischenablage-Verbindung",
@@ -68,13 +62,10 @@
   "clip.err.mitm": "Peer-Überprüfung fehlgeschlagen (möglicher Man-in-the-Middle)",
   "clip.err.peerClosed": "Der Peer hat die Verbindung während des Handshakes geschlossen",
   "clip.err.badHandshake": "Fehlerhafte Handshake-Nachricht",
-
   "clip.role.initiator": "Einlader",
   "clip.role.joiner": "Beitretender",
-
   "clip.kind.text": "Text",
   "clip.kind.image": "Bild",
-
   "clip.board.imageMeta": "Bild {0}×{1} · {2} KB",
   "clip.board.count": "{0} Einträge",
   "clip.board.addPlaceholder": "Text zur geteilten Zwischenablage hinzufügen…",
@@ -89,7 +80,6 @@
   "clip.board.copied": "In die Zwischenablage dieses PCs kopiert.",
   "clip.board.previewHint": "Wähle einen Eintrag, um ihn hier vorzuschauen.",
   "clip.board.viewFull": "Klicken für volle Größe",
-
   "clip.settings.sectionIdentity": "Gerät und Netzwerk",
   "clip.settings.deviceName": "Gerätename",
   "clip.settings.port": "Verbindungsport (TCP)",
@@ -109,7 +99,6 @@
   "clip.settings.nameRequired": "Bitte einen Gerätenamen eingeben.",
   "clip.settings.invalidPort": "Ports müssen Zahlen zwischen 1 und 65535 sein.",
   "clip.settings.portsClash": "Kopplungsport und Erkennungsport müssen unterschiedlich sein.",
-
   "clip.pin.title": "Zwischenablage-Freigabe beitreten",
   "clip.pin.prompt": "„{0}“ möchte die Zwischenablage teilen. PIN vom anderen Bildschirm eingeben:",
   "clip.pin.hint": "6 Ziffern. Die Freigabe startet nur bei übereinstimmendem PIN.",
@@ -123,5 +112,6 @@
   "clip.a11y.history": "Verlauf der Zwischenablage",
   "clip.a11y.preview": "Inhalt des ausgewählten Eintrags",
   "clip.a11y.peerPort": "Port des anderen Computers",
-  "clip.a11y.peerIp": "IP-Adresse des anderen Computers"
+  "clip.a11y.peerIp": "IP-Adresse des anderen Computers",
+  "clip.goDevices": "Verbindung und Kopplung"
 }

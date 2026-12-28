@@ -120,7 +120,7 @@
   "ftp.config.errLimit": "Gib eine ganze Zahl zwischen 0 und 2147483647 ein.",
   "ftp.config.errDirectory": "Der Ordner fehlt oder lässt sich nicht öffnen.",
   "ftp.config.errSave": "Speichern fehlgeschlagen. Versuche es erneut.",
-  "ftp.config.certHelp": "Leer lassen, um ein selbstsigniertes Zertifikat zu erzeugen.",
+  "ftp.config.certHelp": "Leer: Es wird eines erstellt. Es verschlüsselt, aber Clients fragen einmal, ob sie ihm vertrauen sollen.",
   "ftp.config.listenHelp": "0.0.0.0 lauscht auf allen IPv4-Schnittstellen.",
   "ftp.config.limitHelp": "Mit 0 ist die Verbindungszahl unbegrenzt.",
   "ftp.config.pasvIpHelp": "Gib die öffentliche IPv4-Adresse für NAT ein oder lass das Feld leer.",
@@ -223,7 +223,7 @@
   "ftp.server.noConnections.title": "Keine Verbindungen",
   "ftp.server.noConnections": "Angemeldete Clients erscheinen hier, sobald der Server läuft.",
   "ftp.server.notStarted": "Nicht gestartet",
-  "ftp.server.reachable": "Erreichbare Adressen (Clients melden sich über eine dieser Adressen + den Steuerport an)",
+  "ftp.server.reachable": "Diese Adresse auf einem anderen Computer eingeben",
   "ftp.server.readConfigFailed": "Konfiguration konnte nicht gelesen werden: {0}",
   "ftp.server.running": "Läuft",
   "ftp.server.start": "▶ Starten",
@@ -436,5 +436,7 @@
   "ftp.client.showInExplorer": "Im Explorer anzeigen",
   "ftp.client.showMissing": "„{0}“ ist nicht mehr vorhanden; vermutlich wurde es gelöscht oder verschoben.",
   "ftp.client.showFailed": "Explorer konnte nicht geöffnet werden: {0}",
-  "ftp.client.cloneItem": "Verbindung duplizieren"
+  "ftp.client.cloneItem": "Verbindung duplizieren",
+  "ftp.server.otherAddresses": "Andere Netzwerkkarten und dieser Computer: {0}",
+  "ftp.config.tlsHelp": "Explizit: erst verbinden, dann verschlüsseln (Port 21). Implizit: von Anfang an verschlüsselt (Port 990)."
 }

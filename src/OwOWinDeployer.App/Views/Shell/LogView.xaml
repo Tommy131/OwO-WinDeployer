@@ -29,7 +29,7 @@
       <Grid>
       <common:EmptyState Glyph="&#xE7C3;" Title="{DynamicResource S.log.empty.title}" Hint="{DynamicResource S.log.empty.hint}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
       <TextBox AutomationProperties.Name="{DynamicResource S.nav.logs}" x:Name="OutBox" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True"
-               FontFamily="{DynamicResource MonoFont}" FontSize="12.5" TextWrapping="NoWrap" BorderThickness="0"
+               FontFamily="{DynamicResource MonoFont}" FontSize="13" TextWrapping="NoWrap" BorderThickness="0"
                Background="Transparent" VerticalContentAlignment="Top" Padding="10"
                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                TextChanged="OutBox_TextChanged">

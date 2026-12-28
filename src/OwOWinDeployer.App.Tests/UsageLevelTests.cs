@@ -98,6 +98,14 @@ public class UsageLevelTests
     }
 
     [Fact]
+    public void OtherPowerPlans_LeaveOutTheOnesWithACard()
+    {
+        OwOWinDeployer.App.Services.Sys.PowerPlan Plan(string guid) => new(guid, guid, false);
+        var others = OwOWinDeployer.App.ViewModels.Sys.PowerViewModel.Others(new[] { Plan("AA"), Plan("bb"), Plan("cc") }, new[] { "aa", "BB", "dd" });
+        Assert.Equal("cc", Assert.Single(others).Guid);
+    }
+
+    [Fact]
     public void EveryLevel_HasThreeExamples()
         => Assert.All(Enum.GetValues<UsageLevel>(), l => Assert.Equal(3, new OwOWinDeployer.App.Views.Common.UsageCard(l).Examples.Count));
 

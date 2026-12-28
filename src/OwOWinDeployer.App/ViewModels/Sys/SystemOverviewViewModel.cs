@@ -350,7 +350,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     {
         var list = new List<DetailAction>();
         if (page != null && _pages.Contains(page)) list.Add(new(Localizer.T(key), new RelayCommand(_ => Leave(() => OpenCommand?.Execute(page)))));
-        if (admin && !Elevated) list.Add(new(Localizer.T("sysov.adminRun"), new RelayCommand(_ => Leave(() => App.RelaunchElevated("nav.systemOverview")))));
+        if (admin && !Elevated) list.Add(new(Localizer.T("common.relaunchAdmin"), new RelayCommand(_ => Leave(() => App.RelaunchElevated("nav.systemOverview")))));
         return list;
     }
 

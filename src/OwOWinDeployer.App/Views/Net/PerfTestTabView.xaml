@@ -10,7 +10,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="14" Margin="0,0,0,10">
+    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,10">
       <Border.InputBindings><KeyBinding Key="Enter" Command="{Binding RunCommand}" /></Border.InputBindings>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -77,46 +77,46 @@
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
       <StackPanel>
         <UniformGrid Columns="2">
-          <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,5,10">
+          <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,5,10">
             <StackPanel>
               <DockPanel Margin="0,0,0,6">
                 <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.8}" Padding="8,1" Background="{DynamicResource AccentBg}">
-                  <TextBlock Text="{Binding SendSpeedBadge}" FontSize="{DynamicResource Fs.11h}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                  <TextBlock Text="{Binding SendSpeedBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
                 </Border>
-                <TextBlock Text="{DynamicResource S.nettools.chart.sendSpeed}" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.nettools.chart.sendSpeed}" FontSize="13" VerticalAlignment="Center" />
               </DockPanel>
               <vnet:SparkChart Height="44" Series="{Binding SendSpeedSeries}" Stroke="{DynamicResource Accent}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Padding="12,10" Margin="5,0,0,10">
+          <Border Style="{StaticResource Card}" Padding="12,8" Margin="5,0,0,10">
             <StackPanel>
               <DockPanel Margin="0,0,0,6">
                 <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.8}" Padding="8,1" Background="{DynamicResource OkBg}">
-                  <TextBlock Text="{Binding RecvSpeedBadge}" FontSize="{DynamicResource Fs.11h}" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
+                  <TextBlock Text="{Binding RecvSpeedBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
                 </Border>
-                <TextBlock Text="{DynamicResource S.nettools.chart.recvSpeed}" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.nettools.chart.recvSpeed}" FontSize="13" VerticalAlignment="Center" />
               </DockPanel>
               <vnet:SparkChart Height="44" Series="{Binding RecvSpeedSeries}" Stroke="{DynamicResource OkFg}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,5,10">
+          <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,5,10">
             <StackPanel>
               <DockPanel Margin="0,0,0,6">
                 <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.8}" Padding="8,1" Background="{DynamicResource AccentBg}">
-                  <TextBlock Text="{Binding SendPktBadge}" FontSize="{DynamicResource Fs.11h}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                  <TextBlock Text="{Binding SendPktBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
                 </Border>
-                <TextBlock Text="{DynamicResource S.nettools.chart.sendPkt}" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.nettools.chart.sendPkt}" FontSize="13" VerticalAlignment="Center" />
               </DockPanel>
               <vnet:SparkChart Height="44" Series="{Binding SendPktSeries}" Stroke="{DynamicResource Accent}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Padding="12,10" Margin="5,0,0,10">
+          <Border Style="{StaticResource Card}" Padding="12,8" Margin="5,0,0,10">
             <StackPanel>
               <DockPanel Margin="0,0,0,6">
                 <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.8}" Padding="8,1" Background="{DynamicResource OkBg}">
-                  <TextBlock Text="{Binding RecvPktBadge}" FontSize="{DynamicResource Fs.11h}" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
+                  <TextBlock Text="{Binding RecvPktBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" />
                 </Border>
-                <TextBlock Text="{DynamicResource S.nettools.chart.recvPkt}" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource S.nettools.chart.recvPkt}" FontSize="13" VerticalAlignment="Center" />
               </DockPanel>
               <vnet:SparkChart Height="44" Series="{Binding RecvPktSeries}" Stroke="{DynamicResource OkFg}" />
             </StackPanel>

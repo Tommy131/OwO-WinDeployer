@@ -95,9 +95,12 @@ public sealed class CloudflareRecordDialog : Window
         _proxied = new CheckBox
         {
             Content = Localizer.T("cloud.record.proxyCheckbox"),
-            Margin = new Thickness(0, 14, 0, 0), FontSize = 13,
+            FontSize = 13, VerticalAlignment = VerticalAlignment.Center,
         };
-        root.Children.Add(_proxied);
+        var proxied = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        proxied.Children.Add(_proxied);
+        proxied.Children.Add(new Common.HelpTip { Text = Localizer.T("cloud.record.proxied.help"), Margin = new Thickness(6, 0, 0, 0) });
+        root.Children.Add(proxied);
 
         // Prefill
         if (record != null)
@@ -182,7 +185,7 @@ public sealed class CloudflareRecordDialog : Window
 
     private static TextBox Input() => new()
     {
-        FontSize = 13.5, Height = 32, Padding = new Thickness(8, 5, 8, 5),
+        FontSize = 13, Height = 32, Padding = new Thickness(8, 5, 8, 5),
         Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         VerticalContentAlignment = VerticalAlignment.Center,
     };

@@ -122,7 +122,7 @@ internal sealed class MessageDialogWindow : Window
         {
             Text = body,
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 13.5,
+            FontSize = 13,
             Foreground = Brush("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
         };

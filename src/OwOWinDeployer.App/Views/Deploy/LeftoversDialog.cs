@@ -26,7 +26,7 @@ public sealed class LeftoversDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = Localizer.Format("ops.leftover.body", program),
-            TextWrapping = TextWrapping.Wrap, FontSize = 13.5, Foreground = Brush("TextPrimary"), Margin = new Thickness(0, 0, 0, 12),
+            TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Brush("TextPrimary"), Margin = new Thickness(0, 0, 0, 12),
         });
 
         var remove = new Button { Content = Localizer.T("common.toRecycleBin"), MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
@@ -41,7 +41,7 @@ public sealed class LeftoversDialog : Window
             var line = Localizer.Format("ops.leftover.line", entry.Path, entry.SizeText);
             var box = new CheckBox
             {
-                Content = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Foreground = Brush("TextPrimary") },
+                Content = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Brush("TextPrimary") },
                 Margin = new Thickness(0, 4, 0, 4),
             };
             AutomationProperties.SetName(box, line);

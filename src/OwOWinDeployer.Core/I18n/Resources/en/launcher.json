@@ -1,6 +1,5 @@
 {
   "launcher.title": "Quick Launch",
-  "launcher.subtitle": "Keep your apps, files, websites and commands together and open them with one click.",
   "launcher.add": "Add",
   "launcher.clearDone": "Clear done",
   "launcher.empty": "Add an app, website or command and open it with one click.",
@@ -42,7 +41,6 @@
   "launcher.edit.keepOpen": "Keep the console window open (cmd /k)",
   "launcher.edit.needTarget": "Please enter a target (path, URL or command).",
   "launcher.edit.badUrl": "Enter a web address, like https://github.com, github.com or localhost:3000.",
-  "launcher.edit.hint.app": "Full path of an app, file or shortcut.",
   "launcher.edit.hint.url": "For example https://github.com. You can leave out https://.",
   "launcher.edit.hint.command": "For example npm run dev. Runs in the working folder above.",
   "launcher.empty.title": "Nothing here yet",

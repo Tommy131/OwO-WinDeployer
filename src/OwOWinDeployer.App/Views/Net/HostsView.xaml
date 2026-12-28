@@ -76,7 +76,7 @@
           <TextBlock Text="{DynamicResource S.hosts.write}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="4" Style="{StaticResource MiniButton}" Width="34" Height="32" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True"
+      <Button Grid.Column="4" Style="{StaticResource MiniButton}" Width="32" Height="32" Padding="0" Margin="8,0,0,0" b:MenuButton.IsOn="True"
               ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
         <Button.ContextMenu>
           <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -96,9 +96,9 @@
       <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="12,8" Margin="0,0,0,8"
               Visibility="{Binding Outdated, Converter={StaticResource BoolToVis}}">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.repair}" Style="{StaticResource WarnButton}"
+          <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.repair}" Style="{StaticResource MiniButton}"
                   Command="{Binding WriteCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
-          <TextBlock Text="{DynamicResource S.hosts.banner.outdated}" FontSize="12.5" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <TextBlock Text="{DynamicResource S.hosts.banner.outdated}" FontSize="13" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" VerticalAlignment="Center" />
         </DockPanel>
       </Border>
       <Border Background="{DynamicResource FailBg}" CornerRadius="{DynamicResource R.8}" Padding="12,8" Margin="0,0,0,8"
@@ -106,7 +106,7 @@
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.retry}" Style="{StaticResource DangerButton}"
                   Command="{Binding ReloadCommand}" CommandParameter="force" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding LoadError}" FontSize="12.5" Foreground="{DynamicResource FailFg}"
+          <TextBlock Text="{Binding LoadError}" FontSize="13" Foreground="{DynamicResource FailFg}"
                      TextWrapping="Wrap" VerticalAlignment="Center" />
         </DockPanel>
       </Border>
@@ -115,16 +115,16 @@
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.retry}" Style="{StaticResource DangerButton}"
                   Command="{Binding WriteCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
-          <TextBlock Text="{DynamicResource S.hosts.banner.denied}" FontSize="12.5" Foreground="{DynamicResource FailFg}"
+          <TextBlock Text="{DynamicResource S.hosts.banner.denied}" FontSize="13" Foreground="{DynamicResource FailFg}"
                      TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
         </DockPanel>
       </Border>
       <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="12,8" Margin="0,0,0,8"
               Visibility="{Binding ExternalChanged, Converter={StaticResource BoolToVis}}">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.reread}" Style="{StaticResource WarnButton}"
+          <Button DockPanel.Dock="Right" Content="{DynamicResource S.hosts.banner.reread}" Style="{StaticResource MiniButton}"
                   Command="{Binding ReloadCommand}" VerticalAlignment="Center" />
-          <TextBlock FontSize="12.5" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" VerticalAlignment="Center">
+          <TextBlock FontSize="13" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" VerticalAlignment="Center">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Text" Value="{DynamicResource S.hosts.banner.external}" />
@@ -192,7 +192,7 @@
 
           <!-- the group that is open, and what can be done with it -->
           <DockPanel Margin="18,12,12,10">
-            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="30" Padding="0" b:MenuButton.IsOn="True" Visibility="{Binding HasSelectedGroup, Converter={StaticResource BoolToVis}}"
+            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="32" Padding="0" b:MenuButton.IsOn="True" Visibility="{Binding HasSelectedGroup, Converter={StaticResource BoolToVis}}"
                     ToolTip="{DynamicResource S.hosts.groupMenu}" AutomationProperties.Name="{DynamicResource S.hosts.groupMenu}">
               <Button.ContextMenu>
                 <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -205,7 +205,7 @@
               </Button.ContextMenu>
               <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
             </Button>
-            <TextBlock Text="{Binding SelectedName}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" MinHeight="22" />
+            <TextBlock Text="{Binding SelectedName}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" MinHeight="22" />
             <TextBlock Text="{DynamicResource S.hosts.groupOff}" FontSize="12" Foreground="{DynamicResource WarnFg}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
                        Visibility="{Binding SelectedGroupOff, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="12,1,0,0" TextTrimming="CharacterEllipsis"
@@ -219,7 +219,7 @@
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="18,10,12,10" Background="Transparent">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="30" Padding="0" Margin="10,0,0,0" b:MenuButton.IsOn="True"
+                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="32" Padding="0" Margin="10,0,0,0" b:MenuButton.IsOn="True"
                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
                         <Button.ContextMenu>
                           <ContextMenu Style="{StaticResource ThemedContextMenu}">
@@ -244,12 +244,12 @@
                         <DockPanel>
                           <Border DockPanel.Dock="Right" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}"
                                   Visibility="{Binding Conflict, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.hosts.badge.conflictTip}">
-                            <TextBlock Text="{DynamicResource S.hosts.badge.conflict}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
+                            <TextBlock Text="{DynamicResource S.hosts.badge.conflict}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource WarnFg}" />
                           </Border>
-                          <TextBlock Text="{Binding Host}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Host}" />
+                          <TextBlock Text="{Binding Host}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Host}" />
                         </DockPanel>
                         <DockPanel Margin="0,3,0,0">
-                          <TextBlock Text="{Binding Address}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" />
+                          <TextBlock Text="{Binding Address}" FontFamily="{DynamicResource MonoFont}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
                           <TextBlock Text="{Binding Info}" FontSize="12" Foreground="{DynamicResource TextTertiary}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info}" />
                         </DockPanel>
                       </StackPanel>

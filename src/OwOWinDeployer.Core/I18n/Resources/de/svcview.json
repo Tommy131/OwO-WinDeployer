@@ -14,5 +14,6 @@
   "svc.view.collect": "Erfassen",
   "svc.view.view": "Anzeigen",
   "svc.view.clear": "Leeren",
-  "svc.view.noLogs": "Noch keine Protokolle. Sie erscheinen, sobald der Server läuft."
+  "svc.view.noLogs": "Noch keine Protokolle. Sie erscheinen, sobald der Server läuft.",
+  "svc.cert.help": "Selbstsigniert: auf diesem Computer erstellt. Es verschlüsselt, aber Browser warnen davor."
 }

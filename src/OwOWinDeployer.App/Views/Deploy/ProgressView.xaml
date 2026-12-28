@@ -26,7 +26,7 @@
     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
       <StackPanel>
         <Grid>
-          <TextBlock Text="{Binding Overall}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Overall}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
             <Button Content="{DynamicResource S.progress.retryFailed}" Style="{StaticResource MiniButton}" Command="{Binding RetryFailedCommand}"
                     Visibility="{Binding LastRunHadFailures, Converter={StaticResource BoolToVis}}" Margin="0,0,10,0" />
@@ -87,7 +87,7 @@
     </Border>
 
     <!-- Current task -->
-    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0"
+    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0"
             BorderBrush="{DynamicResource Accent}"
             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
       <Grid>
@@ -111,7 +111,7 @@
       <Grid>
       <common:EmptyState Glyph="&#xE896;" Title="{DynamicResource S.progress.empty.title}" Hint="{DynamicResource S.progress.empty.hint}"
                          Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVis}}">
-        <Button Style="{StaticResource InfoButton}" Height="32" Padding="16,0" Content="{DynamicResource S.progress.empty.go}" Command="{Binding OpenInstallCommand}" />
+        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="16,0" Content="{DynamicResource S.progress.empty.go}" Command="{Binding OpenInstallCommand}" />
       </common:EmptyState>
       <!-- Margin right -10 / Padding right 10: scrollbar hugs the card's right edge, rows stay put. -->
       <ScrollViewer x:Name="TaskScroller" VerticalScrollBarVisibility="Auto" Margin="0,0,-10,0" Padding="0,0,10,0">
@@ -160,7 +160,7 @@
                     <ItemsControl ItemsSource="{Binding Details}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource Fs.11h}"
+                          <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                                      Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,1" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

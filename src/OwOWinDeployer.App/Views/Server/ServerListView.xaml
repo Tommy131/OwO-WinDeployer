@@ -41,7 +41,7 @@
                         <DockPanel>
                           <Grid Width="44" Height="44">
                             <Border CornerRadius="{DynamicResource R.9}" Background="{DynamicResource AccentBg}" Visibility="{Binding NoIcon, Converter={StaticResource BoolToVis}}">
-                              <TextBlock Text="{Binding KindTag}" FontSize="{DynamicResource Fs.10}" FontWeight="Bold" Foreground="{DynamicResource Accent}"
+                              <TextBlock Text="{Binding KindTag}" FontSize="{DynamicResource Fs.10}" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"
                                          HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </Border>
                             <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
@@ -52,9 +52,9 @@
                               <TextBlock x:Name="PillText" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                             </StackPanel>
                           </Border>
-                          <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="14,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="14,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
-                        <TextBlock Grid.Row="1" Text="{Binding Summary}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,16,0,0" />
+                        <TextBlock Grid.Row="1" Text="{Binding Summary}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,16,0,0" />
                         <DockPanel Grid.Row="2" Margin="0,12,0,0">
                           <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
                           <b:PathTextBlock Path="{Binding Dir, Mode=OneWay}" FontSize="12" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextTertiary}" />

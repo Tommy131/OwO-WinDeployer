@@ -100,7 +100,6 @@
   "term.picker.tip": "选择终端会话",
   "term.session.clear": "清屏",
   "term.session.close": "✕ 关闭",
-  "term.session.closeTip": "关闭当前会话",
   "term.session.edit": "✎ 编辑",
   "term.session.editTip": "重命名 / 设置颜色",
   "term.session.restart": "重启",

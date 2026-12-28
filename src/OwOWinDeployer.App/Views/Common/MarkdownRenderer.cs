@@ -233,7 +233,7 @@ public static class MarkdownRenderer
                 sink.Add(new Run(m.Groups["c"].Value)
                 {
                     FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-                    Background = B("CardBg"), FontSize = 12.5,
+                    Background = B("CardBg"), FontSize = 13,
                 });
             }
             else if (m.Groups["link"].Success)

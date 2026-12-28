@@ -1,6 +1,5 @@
 {
   "launcher.title": "Schnellstart",
-  "launcher.subtitle": "Apps, Dateien, Websites und Befehle an einem Ort, mit einem Klick geöffnet.",
   "launcher.add": "Hinzufügen",
   "launcher.clearDone": "Erledigte löschen",
   "launcher.empty": "App, Website oder Befehl hinzufügen und mit einem Klick öffnen.",
@@ -42,7 +41,6 @@
   "launcher.edit.keepOpen": "Konsolenfenster geöffnet lassen (cmd /k)",
   "launcher.edit.needTarget": "Bitte ein Ziel angeben (Pfad, URL oder Befehl).",
   "launcher.edit.badUrl": "Bitte eine Webadresse eingeben, z. B. https://github.com, github.com oder localhost:3000.",
-  "launcher.edit.hint.app": "Vollständiger Pfad zu App, Datei oder Verknüpfung.",
   "launcher.edit.hint.url": "Z. B. https://github.com – https:// kann weg.",
   "launcher.edit.hint.command": "Z. B. npm run dev. Läuft im Arbeitsordner oben.",
   "launcher.empty.title": "Noch leer",

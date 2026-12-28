@@ -115,6 +115,7 @@ public sealed class MainViewModel : LocalizedObject
         Install.OpenHomepageRequested += item => OpenHomepage(item.Model);
         Install.RefreshRequested += () => _ = DetectAllAsync();
         Backup.ProfileSaved += Install.AddProfileIfNew;
+        Backup.SetLevel(_level);
         Processes.OperationRequested += (item, op) => _ = ConfirmRiskAndRun(item, op);
         Progress.CancelRequested += () => _cts?.Cancel();
         Progress.SkipCurrentRequested += () => _skip.Skip();
@@ -237,6 +238,7 @@ public sealed class MainViewModel : LocalizedObject
         AuditLog.Action($"使用场景：{UsageLevels.Key(level)}");
         _peeked.Clear();
         Install.SetLevel(level);
+        Backup.SetLevel(level);
         Settings.RaiseLevel();
         Tour.Stop();
         RebuildNav();
@@ -477,11 +479,11 @@ public sealed class MainViewModel : LocalizedObject
         yield return Inside(Pets, "\uE719", Localizer.T("pets.tab.pantry"), "pet snack food feed", Pets.ShowPantryCommand);
         yield return Inside(Pets, "\uE713", Localizer.T("pets.tab.options"), "pet keyboard widget settings", Pets.ShowOptionsCommand);
 
-        SearchEntry Theme(string key, string extraKw, Action apply)
-            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key + " " + extraKw, apply) { OpensWindow = false };
-        yield return Theme("light", "浅色 白天 亮色 light day hell Tag", () => Settings.IsThemeLight = true);
-        yield return Theme("dark", "深色 夜间模式 暗黑 dark night dunkel Nacht Dunkelmodus", () => Settings.IsThemeDark = true);
-        yield return Theme("system", "跟随系统 自动 system auto automatisch wie Windows", () => Settings.IsThemeSystem = true);
+        SearchEntry Theme(string key, Action apply)
+            => new(SearchKind.Action, Localizer.T("settings.theme." + key), Localizer.T("shell.search.theme"), "\uE790", "theme " + key + " " + Shell.SearchWords.Theme(key), apply) { OpensWindow = false };
+        yield return Theme("light", () => Settings.IsThemeLight = true);
+        yield return Theme("dark", () => Settings.IsThemeDark = true);
+        yield return Theme("system", () => Settings.IsThemeSystem = true);
         SearchEntry Look(string key, Action apply)
             => new(SearchKind.Action, Localizer.T("settings.look." + key), Localizer.T("shell.search.look"), "\uE771", "look style skin ui " + key, apply) { OpensWindow = false };
         yield return Look("classic", () => Settings.IsLookClassic = true);

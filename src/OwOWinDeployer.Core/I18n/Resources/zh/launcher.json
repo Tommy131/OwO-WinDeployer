@@ -1,6 +1,5 @@
 {
   "launcher.title": "快速启动",
-  "launcher.subtitle": "把常用的软件、文件、网站和命令放在一起，一键打开。",
   "launcher.add": "新增",
   "launcher.clearDone": "清除已完成",
   "launcher.empty": "添加常用的软件、网站或命令，以后一点就开。",
@@ -42,7 +41,6 @@
   "launcher.edit.keepOpen": "保持命令行窗口打开（cmd /k）",
   "launcher.edit.needTarget": "请填写目标（路径、网址或命令）。",
   "launcher.edit.badUrl": "请填网址，例如 https://github.com、github.com 或 localhost:3000。",
-  "launcher.edit.hint.app": "软件、文件或快捷方式的完整路径。",
   "launcher.edit.hint.url": "例如 https://github.com，可以不写 https://。",
   "launcher.edit.hint.command": "例如 npm run dev，会在上面的工作目录里运行。",
   "launcher.empty.title": "还没有项目",

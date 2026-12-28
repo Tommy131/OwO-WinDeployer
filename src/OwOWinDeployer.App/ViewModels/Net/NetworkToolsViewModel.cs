@@ -179,7 +179,6 @@ public sealed class PingToolViewModel : NetToolViewModel
     public bool HasChart => _latency.Length > 1 && _latency.Max() > 0;
 
     protected override string IdleLabelKey => "nettools.act.run";
-    protected override string Hint => Localizer.T("nettools.ping.hint");
     protected override string CopyText => Rows.Count == 0 ? "" : string.Join(Environment.NewLine,
         Rows.Select(r => $"{r.Sequence}\t{r.Address}\t{r.Time}\tTTL {r.Ttl}\t{r.Result}")
             .Concat(Metrics.Select(m => $"{m.Label}: {m.Value}")));
@@ -271,7 +270,6 @@ public sealed class SiteTestViewModel : NetToolViewModel
     public bool HasResult => _result != null;
 
     protected override string IdleLabelKey => "nettools.act.run";
-    protected override string Hint => Localizer.T("nettools.site.hint");
     // Single non-cancellable request → the button disables instead of turning into a stop.
     public override string RunLabel => Localizer.T("nettools.act.run");
 

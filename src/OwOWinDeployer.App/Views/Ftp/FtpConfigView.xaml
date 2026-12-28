@@ -111,7 +111,8 @@
               </HeaderedContentControl>
             </Border>
             <Border Style="{StaticResource Row}">
-              <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.tlsTitle}">
+              <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.tlsTitle}"
+                                      Tag="{DynamicResource S.ftp.config.tlsHelp}">
                 <ComboBox x:Name="TlsMode" AutomationProperties.Name="{DynamicResource S.ftp.config.tlsTitle}" SelectedValuePath="Tag"
                   SelectedValue="{Binding TlsMode, ValidatesOnExceptions=True, Mode=TwoWay}">
                     <ComboBoxItem Tag="none" Content="{DynamicResource S.ftp.config.tlsNone}" />

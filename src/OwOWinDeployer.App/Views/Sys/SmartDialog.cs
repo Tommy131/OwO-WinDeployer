@@ -129,8 +129,8 @@ public sealed class SmartDialog : Window
                 // USB / external bridge: the per-read WMI elevation can't reach it — only the in-process SAT
                 // (SCSI/ATA) pass-through can, and that needs the whole app elevated. Offer to relaunch as admin.
                 _body.Children.Add(Note(Localizer.T("sysov.smart.note.external")));
-                var relaunch = new Button { Content = Localizer.T("sysov.adminRun.full"), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-                if (Application.Current.TryFindResource("WarnButton") is Style ws) relaunch.Style = ws;
+                var relaunch = new Button { Content = Localizer.T("common.relaunchAdmin"), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                if (Application.Current.TryFindResource("AdminButton") is Style ws) relaunch.Style = ws;
                 relaunch.Click += (_, _) => RelaunchAsAdmin();
                 _body.Children.Add(relaunch);
             }
@@ -140,7 +140,7 @@ public sealed class SmartDialog : Window
                 if (offerElevate)
                 {
                     var btn = new Button { Content = Localizer.T("sysov.smart.elevateBtn"), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-                    if (Application.Current.TryFindResource("InfoButton") is Style st) btn.Style = st;
+                    if (Application.Current.TryFindResource("MiniButton") is Style st) btn.Style = st;
                     btn.Click += async (_, _) =>
                     {
                         btn.IsEnabled = false; btn.Content = Localizer.T("sysov.smart.reading");
@@ -255,7 +255,7 @@ public sealed class SmartDialog : Window
 
     private TextBlock Note(string text) => new()
     {
-        Text = text, FontSize = 11.5, Foreground = Brush("TextTertiary"),
+        Text = text, FontSize = 12, Foreground = Brush("TextTertiary"),
         TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0),
     };
 

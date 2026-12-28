@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using OwOWinDeployer.App;
 using OwOWinDeployer.App.Services;
 using OwOWinDeployer.App.Services.Ftp;
+using OwOWinDeployer.App.Services.Net;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Ftp;
@@ -52,7 +53,6 @@ public sealed class FtpServerViewModel : LocalizedObject
 
         _server.Logged += OnLogged;
         _server.ConnectionsChanged += OnConnectionsChanged;
-        LocalAddresses = string.Join("   ", LocalIPv4());
     }
 
     public ObservableCollection<FtpConnRowVm> Connections { get; } = new();
@@ -71,7 +71,25 @@ public sealed class FtpServerViewModel : LocalizedObject
 
     public string StatusText => _server.Running ? Localizer.T("ftp.server.running") : Localizer.T("ftp.server.stopped");
     public string StatusBrush => _server.Running ? "OkFg" : "TextTertiary";
-    public string LocalAddresses { get; }
+
+    /// <summary>What to type in on another computer: the address on the network that leads out, with the port.</summary>
+    public string MainAddress { get; private set; } = "";
+    /// <summary>The rest: virtual switches, VPNs and this computer itself.</summary>
+    public string OtherAddresses { get; private set; } = "";
+
+    internal async Task ReadAddressesAsync()
+    {
+        var found = await Task.Run(UsbIpShare.ListLocalAddresses);
+        FtpServerConfig config;
+        try { config = ActiveConfig ?? _configProvider(); }
+        catch { config = new(); }     // the form says what is wrong with it
+        var port = config.ImplicitTls ? config.ImplicitPort : config.Port;
+        var all = found.Append("127.0.0.1").Select(ip => $"{ip}:{port}").ToList();
+        MainAddress = all[0];
+        OtherAddresses = all.Count == 1 ? "" : Localizer.Format("ftp.server.otherAddresses", string.Join("   ", all.Skip(1)));
+        OnPropertyChanged(nameof(MainAddress));
+        OnPropertyChanged(nameof(OtherAddresses));
+    }
 
     private string _endpointText = Localizer.T("ftp.server.notStarted");
     public string EndpointText { get => _endpointText; private set => Set(ref _endpointText, value); }
@@ -122,6 +140,7 @@ public sealed class FtpServerViewModel : LocalizedObject
 
     private void RefreshState()
     {
+        _ = ReadAddressesAsync();
         OnPropertyChanged(nameof(Running));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(StatusBrush));

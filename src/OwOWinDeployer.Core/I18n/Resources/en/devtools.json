@@ -100,7 +100,6 @@
   "term.picker.tip": "Choose a terminal session",
   "term.session.clear": "Clear",
   "term.session.close": "✕ Close",
-  "term.session.closeTip": "Close current session",
   "term.session.edit": "✎ Edit",
   "term.session.editTip": "Rename / set color",
   "term.session.restart": "Restart",

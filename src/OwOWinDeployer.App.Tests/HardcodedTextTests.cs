@@ -30,7 +30,6 @@ public class HardcodedTextTests
         ("App/Services/Link/Input/WindowsInput.cs", "不能监听键盘和鼠标", "why sharing ended, for the audit log"),
         ("App/Services/Sys/TypingSpeed.cs", "*", "the sentences of the Chinese typing test"),
         ("App/Behaviors/InputFilter.cs", "0-9", "accepts the Chinese comma and semicolon as input"),
-        ("App/ViewModels/MainViewModel.cs", "*search", "search words, so that each language finds a page"),
         ("App/ViewModels/Shell/SearchWords.cs", "*", "search words, so that each language finds a page"),
         ("App/ViewModels/Sys/EnvVarsViewModel.cs", "，", "composes the audit entry"),
         ("App/ViewModels/Sys/EnvVarsViewModel.cs", "新增", "composes the audit entry"),
@@ -82,22 +81,13 @@ public class HardcodedTextTests
                 {
                     if (!Chinese.IsMatch(text) || AuditCall.IsMatch(call)) continue;
                     if (Enumerable.Range(Math.Max(0, line - 10), Math.Min(10, line)).Any(i => lines[i].Contains("MATCHED:"))) continue;
-                    var reason = Allowed.FirstOrDefault(a => a.File == path && (a.Text == "*" || text.Contains(a.Text)
-                        || a.Text == "*search" && IsSearchWords(lines, line)));
+                    var reason = Allowed.FirstOrDefault(a => a.File == path && (a.Text == "*" || text.Contains(a.Text)));
                     if (reason.File != null) { used.Add((reason.File, reason.Text)); continue; }
                     found.Add($"{path}:{line}: {text}");
                 }
             }
         Assert.True(found.Count == 0, "Chinese text in code; move it to I18n/Resources:\n" + string.Join("\n", found));
         Assert.Empty(Allowed.Where(a => !used.Contains((a.File, a.Text))).Select(a => a.File + " " + a.Text));
-    }
-
-    // The keyword tables and the search entries built from literals.
-    private static bool IsSearchWords(string[] lines, int line)
-    {
-        for (var i = line - 1; i >= 0 && i > line - 40; i--)
-            if (lines[i].Contains("SearchKeywords") || lines[i].Contains("Keywords =")) return true;
-        return false;
     }
 
     private static IEnumerable<(int Line, string Text, string Call)> XamlText(string source)

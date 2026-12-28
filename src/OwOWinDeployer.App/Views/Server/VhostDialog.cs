@@ -69,7 +69,7 @@ public sealed class VhostDialog : Window
         if (_cert.Items.Count > 0) _cert.SelectedIndex = 0;
         if (_key.Items.Count > 0) _key.SelectedIndex = 0;
         if (certs.Count == 0)
-            _sslPanel.Children.Add(new TextBlock { Text = Localizer.T("ftp.vhost.noCert"), FontSize = 11.5, Foreground = Brush("WarnFg"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+            _sslPanel.Children.Add(new TextBlock { Text = Localizer.T("ftp.vhost.noCert"), FontSize = 12, Foreground = Brush("WarnFg"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         root.Children.Add(_sslPanel);
         _ssl.Checked += (_, _) => { _sslPanel.Visibility = Visibility.Visible; if (_port.Text.Trim() == "80") _port.Text = "443"; };
         _ssl.Unchecked += (_, _) => { _sslPanel.Visibility = Visibility.Collapsed; if (_port.Text.Trim() == "443") _port.Text = "80"; };
@@ -115,14 +115,14 @@ public sealed class VhostDialog : Window
 
     private static TextBox Tb(string placeholder) => new()
     {
-        FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2),
+        FontSize = 13, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2),
         Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         Tag = placeholder,
     };
 
     private static ComboBox StyleCombo(ComboBox c)
     {
-        c.FontSize = 12.5; c.Margin = new Thickness(0, 0, 0, 2);
+        c.FontSize = 13; c.Margin = new Thickness(0, 0, 0, 2);
         c.Background = Brush("CardBg"); c.Foreground = Brush("TextPrimary");
         return c;
     }

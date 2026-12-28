@@ -773,7 +773,7 @@
       "detect": { "cmd": "lua", "envVar": "LUA_HOME" } },
 
     // ══ Web / 反代 / 应用服务器 ══════════════════════════════
-    { "id": "nginx", "name": "nginx", "summary": "高性能 Web 服务器 / 反向代理（便携版，可在「服务配置」管理）", "icon": "assets/icons/nginx.svg",
+    { "id": "nginx", "name": "nginx", "summary": "高性能 Web 服务器 / 反向代理（便携版，可在“服务配置”管理）", "icon": "assets/icons/nginx.svg",
       "category": "server", "default": false,
       "homepage": "https://nginx.org/en/download.html",
       "install": { "method": "portable", "url": "https://nginx.org/download/nginx-1.27.4.zip",

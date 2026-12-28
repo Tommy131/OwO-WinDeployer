@@ -236,7 +236,7 @@ public sealed class PetExchangeDialog : Window
     }
 
     private static TextBlock Label(string text)
-        => new() { Text = text, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextSecondary"), Margin = new Thickness(0, 10, 0, 5) };
+        => new() { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextSecondary"), Margin = new Thickness(0, 10, 0, 5) };
 
     private static void StyleCombo(ComboBox box, string a11yName)
     {
@@ -275,8 +275,8 @@ public sealed class PetRenameDialog : Window
         var root = new StackPanel { Margin = new Thickness(20) };
         TextBox Ask(string label, string hint, string value, double above)
         {
-            root.Children.Add(new TextBlock { Text = label, FontSize = 13.5, Foreground = Brush("TextPrimary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, above, 0, 0) });
-            var input = new TextBox { Text = value, MaxLength = PetWords.MostLetters, FontSize = 14, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 6, 0, 4) };
+            root.Children.Add(new TextBlock { Text = label, FontSize = 13, Foreground = Brush("TextPrimary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, above, 0, 0) });
+            var input = new TextBox { Text = value, MaxLength = PetWords.MostLetters, FontSize = 13, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 6, 0, 4) };
             if (Application.Current.TryFindResource(typeof(TextBox)) is Style style) input.Style = style;
             AutomationProperties.SetName(input, label);
             root.Children.Add(input);

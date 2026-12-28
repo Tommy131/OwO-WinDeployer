@@ -124,7 +124,7 @@
           </Border>
         </DockPanel>
         <DockPanel Margin="0,8,0,0" LastChildFill="False">
-          <Button DockPanel.Dock="Right" Content="{Binding SendText}" Style="{StaticResource InfoButton}" Command="{Binding SendCommand}" />
+          <Button DockPanel.Dock="Right" Content="{Binding SendText}" Style="{StaticResource MiniButton}" Command="{Binding SendCommand}" />
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
                     Command="{Binding RefreshCommand}" ToolTip="{DynamicResource S.ftp.pane.refresh}" AutomationProperties.Name="{DynamicResource S.ftp.pane.refresh}"><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
           <Button Style="{StaticResource MiniButton}" Padding="8,6" Margin="0,0,4,0"
@@ -216,7 +216,7 @@
       <!-- no server yet -->
       <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding HasPane, Converter={StaticResource InverseBoolToVis}}">
         <StackPanel Margin="24" VerticalAlignment="Center" MaxWidth="340">
-          <TextBlock Text="{DynamicResource S.ftp.pane.noServer}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+          <TextBlock Text="{DynamicResource S.ftp.pane.noServer}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
           <TextBlock Text="{DynamicResource S.ftp.pane.noServerBody}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,16" />
           <Button Content="{DynamicResource S.ftp.client.newConnection}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding ConnectCommand}" />
           <StackPanel Margin="0,20,0,0" Visibility="{Binding Workspace.HasProfiles, Converter={StaticResource BoolToVis}}">

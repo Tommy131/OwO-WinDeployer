@@ -47,7 +47,7 @@
         <!-- not begun -->
         <StackPanel VerticalAlignment="Center" Margin="52,48,28,48" MinHeight="300" Visibility="{Binding Journal.IsOpen, Converter={StaticResource InverseBoolToVis}}">
           <pet:PetPreview Design="{Binding Design}" Height="120" Opacity="0.55" />
-          <TextBlock Text="{DynamicResource S.pets.journal.closed}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource PaperInk}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,0" />
+          <TextBlock Text="{DynamicResource S.pets.journal.closed}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PaperInk}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,0" />
           <TextBlock Text="{DynamicResource S.pets.journal.closedHint}" FontSize="13" Foreground="{DynamicResource PaperSoft}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
 
@@ -59,7 +59,7 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,8">
               <StackPanel>
-                <TextBlock Text="{Binding JournalTitle}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding JournalTitle}" FontSize="13" Foreground="{DynamicResource PaperSoft}" TextTrimming="CharacterEllipsis" />
                 <Button HorizontalAlignment="Left" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0,2" Click="OnPickDate"
                         FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{DynamicResource S.pets.bond.pickDate}" AutomationProperties.Name="{DynamicResource S.pets.bond.pickDate}">
                   <Button.Template>
@@ -71,7 +71,7 @@
                     </ControlTemplate>
                   </Button.Template>
                 </Button>
-                <TextBlock Text="{Binding Journal.Page.Weekday}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" />
+                <TextBlock Text="{Binding Journal.Page.Weekday}" FontSize="13" Foreground="{DynamicResource PaperSoft}" />
               </StackPanel>
             </DockPanel>
             <Border x:Name="Paper" Grid.Row="1" Height="390" ClipToBounds="True">
@@ -120,7 +120,7 @@
         </Rectangle>
       <Grid VerticalAlignment="Bottom" Margin="46,0,24,14" Visibility="{Binding Journal.IsOpen, Converter={StaticResource BoolToVis}}">
         <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76B;" HorizontalAlignment="Left" Command="{Binding Journal.OlderCommand}" ToolTip="{DynamicResource S.pets.journal.older}" AutomationProperties.Name="{DynamicResource S.pets.journal.older}" />
-        <TextBlock Text="{Binding Journal.PlaceShort}" FontSize="12.5" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Journal.PlaceText}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="{Binding Journal.PlaceShort}" FontSize="13" Foreground="{DynamicResource PaperSoft}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Journal.PlaceText}" AutomationProperties.LiveSetting="Polite" />
         <Button Style="{StaticResource Round}" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource PaperInk}" Content="&#xE76C;" HorizontalAlignment="Right" Command="{Binding Journal.NewerCommand}" ToolTip="{DynamicResource S.pets.journal.newer}" AutomationProperties.Name="{DynamicResource S.pets.journal.newer}" />
       </Grid>
     </Grid>

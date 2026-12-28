@@ -6,7 +6,7 @@
   <DockPanel Margin="20,18,20,16" TextElement.Foreground="{DynamicResource TextPrimary}">
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
       <TextBlock Text="{DynamicResource S.usage.title}" FontSize="18" FontWeight="SemiBold" />
-      <TextBlock Text="{DynamicResource S.usage.intro}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"
+      <TextBlock Text="{DynamicResource S.usage.intro}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
                  Foreground="{DynamicResource TextSecondary}" />
     </StackPanel>
 

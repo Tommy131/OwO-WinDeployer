@@ -106,7 +106,7 @@ public sealed class TerminalSessionEditDialog : Window
     private static TextBlock Label(string text, double top = 0) => new()
     {
         Text = text,
-        FontSize = 12.5,
+        FontSize = 13,
         FontWeight = FontWeights.SemiBold,
         Foreground = Brush("TextSecondary"),
         Margin = new Thickness(0, top, 0, 0),

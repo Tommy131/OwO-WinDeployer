@@ -129,7 +129,6 @@
   "proc.title": "进程管理",
   "proc.toggle.all": "显示全部进程",
   "proc.toggle.lib": "仅显示软件库进程",
-  "proc.toggle.tip": "在「全部进程」与「仅软件库进程」之间切换",
   "startup.badge.disabled": "已禁用",
   "startup.badge.enabled": "已启用",
   "startup.badge.needAdmin": "需管理员",
@@ -163,8 +162,6 @@
   "sysov.activation.unknown": "激活状态未知",
   "sysov.activation.grace": "宽限期剩余：约 {0} 天",
   "sysov.gpu.label": "显卡",
-  "sysov.adminRun": "以管理员身份运行",
-  "sysov.adminRun.full": "以管理员身份运行本程序",
   "sysov.battery.charge": "电池 {0}%",
   "sysov.cpu.cores": "{0} 核 {1} 线程",
   "sysov.disk.free": "{0} 可用 / {1}",
@@ -188,7 +185,7 @@
   "sysov.eject.veto.source": "{0}\n占用来源：{1}",
   "sysov.eject.veto.windowsApp": "某个应用程序正在使用该设备。",
   "sysov.eject.veto.windowsService": "某个 Windows 服务正在使用该设备。",
-  "sysov.ejectDlg.busy.body": "可以尝试「强制弹出」：将立即卸载该设备上的所有分区并断开连接，正在进行或未保存的读写可能丢失，请确认无重要操作后再使用。",
+  "sysov.ejectDlg.busy.body": "可以尝试“强制弹出”：将立即卸载该设备上的所有分区并断开连接，正在进行或未保存的读写可能丢失，请确认无重要操作后再使用。",
   "sysov.ejectDlg.cancel": "取消",
   "sysov.ejectDlg.fail.title": "无法弹出设备",
   "sysov.ejectDlg.force": "强制弹出",
@@ -369,5 +366,6 @@
   "sysov.detail.grace": "宽限期",
   "sysov.detail.drive": "所在硬盘",
   "startup.scope.user": "仅当前用户",
-  "startup.scope.all": "所有用户"
+  "startup.scope.all": "所有用户",
+  "sysov.smart.help": "SMART：硬盘自己记录的健康数据，点硬盘可以看详情。"
 }

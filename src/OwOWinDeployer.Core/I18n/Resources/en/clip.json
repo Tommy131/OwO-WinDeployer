@@ -1,17 +1,13 @@
 {
   "nav.clip": "Clipboard Sync",
-
   "clip.page.title": "Clipboard Sync",
   "clip.page.subtitle": "Share the clipboard between PCs on the same network.",
-
   "clip.tab.peers": "Devices & pairing",
   "clip.tab.board": "Shared clipboard",
   "clip.tab.settings": "Settings",
-
   "clip.status.label": "Sharing:",
   "clip.status.running": "On",
   "clip.status.stopped": "Off",
-
   "clip.peers.self": "This device: {0}",
   "clip.peers.capacity": "Linked {0}/{1} · max {2} devices",
   "clip.peers.start": "Start sharing",
@@ -39,7 +35,6 @@
   "clip.peers.manualSelf": "That's this PC's address. Start sharing on the other PC and enter its IP.",
   "clip.peers.nicLabel": "Listen on NIC",
   "clip.peers.nicAll": "All NICs (auto)",
-
   "clip.log.discoveryStarted": "Discovery started · multicast group {0} + directed broadcast · NICs {1}",
   "clip.log.discoveryStopped": "Discovery stopped",
   "clip.log.peerFound": "Found device “{0}” ({1})",
@@ -59,7 +54,6 @@
   "clip.log.frameDropped": "Dropped corrupted frame from “{0}”",
   "clip.log.linkInterrupted": "Connection to “{0}” interrupted: {1}",
   "clip.log.capacity": "Up to {0} devices can share ({1}/{2} connected).",
-
   "clip.err.alreadyLinked": "This device is already in the share",
   "clip.err.pinFailed": "Pairing failed: wrong PIN too many times",
   "clip.err.notClip": "Not an OwO clipboard connection",
@@ -68,13 +62,10 @@
   "clip.err.mitm": "Peer verification failed (possible man-in-the-middle)",
   "clip.err.peerClosed": "The peer closed the connection during the handshake",
   "clip.err.badHandshake": "Malformed handshake message",
-
   "clip.role.initiator": "inviter",
   "clip.role.joiner": "joiner",
-
   "clip.kind.text": "Text",
   "clip.kind.image": "Image",
-
   "clip.board.imageMeta": "Image {0}×{1} · {2} KB",
   "clip.board.count": "{0} item(s)",
   "clip.board.addPlaceholder": "Add text to the shared clipboard…",
@@ -89,7 +80,6 @@
   "clip.board.copied": "Copied to this PC's clipboard.",
   "clip.board.previewHint": "Select an entry to preview it here.",
   "clip.board.viewFull": "Click to view full size",
-
   "clip.settings.sectionIdentity": "Device and network",
   "clip.settings.deviceName": "Device name",
   "clip.settings.port": "Connection port (TCP)",
@@ -109,7 +99,6 @@
   "clip.settings.nameRequired": "Please enter a device name.",
   "clip.settings.invalidPort": "Ports must be numbers between 1 and 65535.",
   "clip.settings.portsClash": "The pairing port and discovery port must differ.",
-
   "clip.pin.title": "Join clipboard share",
   "clip.pin.prompt": "“{0}” wants to share clipboards with you. Enter the PIN shown on their screen:",
   "clip.pin.hint": "6 digits. Sharing only starts if the PIN matches.",
@@ -123,5 +112,6 @@
   "clip.a11y.history": "Clipboard history",
   "clip.a11y.preview": "Content of the selected entry",
   "clip.a11y.peerPort": "Port of the other computer",
-  "clip.a11y.peerIp": "IP address of the other computer"
+  "clip.a11y.peerIp": "IP address of the other computer",
+  "clip.goDevices": "Connections and pairing"
 }

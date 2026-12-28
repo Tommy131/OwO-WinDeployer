@@ -3,25 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-24,0" Padding="0,0,24,0">
     <StackPanel>
-      <Border Style="{StaticResource Card}" Padding="18,16" Margin="0">
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0">
         <StackPanel>
-          <TextBlock Text="{DynamicResource S.clip.settings.sectionIdentity}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.clip.settings.sectionIdentity}" FontSize="15" FontWeight="SemiBold" />
           <TextBlock Text="{DynamicResource S.clip.settings.deviceName}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
           <TextBox AutomationProperties.Name="{DynamicResource S.clip.settings.deviceName}" Text="{Binding DeviceName}" Style="{StaticResource ToolField}" />
         </StackPanel>
       </Border>
-      <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,12,0,0">
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
         <StackPanel>
-          <TextBlock Text="{DynamicResource S.clip.settings.sectionBehavior}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.clip.settings.sectionBehavior}" FontSize="15" FontWeight="SemiBold" />
           <CheckBox Style="{DynamicResource SettingSwitch}" IsChecked="{Binding AutoApply}" Content="{DynamicResource S.clip.settings.autoApply}" FontSize="13" Margin="0,14,0,0" />
           <TextBlock Text="{DynamicResource S.clip.settings.autoApplyHint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,60,0" TextWrapping="Wrap" />
           <CheckBox Style="{DynamicResource SettingSwitch}" IsChecked="{Binding PersistHistory}" Content="{DynamicResource S.clip.settings.persist}" FontSize="13" Margin="0,16,0,0" />
           <TextBlock Text="{DynamicResource S.clip.settings.persistHint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,60,0" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
-      <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,12,0,0">
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
         <StackPanel>
-          <TextBlock Text="{DynamicResource S.clip.settings.sectionLimits}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource S.clip.settings.sectionLimits}" FontSize="15" FontWeight="SemiBold" />
           <Grid Margin="0,14,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,14,0">
@@ -36,7 +36,7 @@
           <TextBlock Text="{Binding CapInfo}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
-      <Button Content="{DynamicResource S.clip.settings.save}" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="110" HorizontalAlignment="Left" Margin="0,16,0,4" Command="{Binding SaveCommand}" />
+      <Button Content="{DynamicResource S.clip.settings.save}" Style="{StaticResource PrimaryButton}" Height="32" MinWidth="110" HorizontalAlignment="Left" Margin="0,16,0,4" Command="{Binding SaveCommand}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

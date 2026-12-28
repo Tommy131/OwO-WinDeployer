@@ -129,7 +129,6 @@
   "proc.title": "Process Manager",
   "proc.toggle.all": "Show all processes",
   "proc.toggle.lib": "Show library processes only",
-  "proc.toggle.tip": "Switch between “all processes” and “library processes only”",
   "startup.badge.disabled": "Disabled",
   "startup.badge.enabled": "Enabled",
   "startup.badge.needAdmin": "Admin required",
@@ -163,8 +162,6 @@
   "sysov.activation.unknown": "Activation status unknown",
   "sysov.activation.grace": "Grace period left: ~{0} days",
   "sysov.gpu.label": "Graphics",
-  "sysov.adminRun": "Run as administrator",
-  "sysov.adminRun.full": "Run this app as administrator",
   "sysov.battery.charge": "Battery {0}%",
   "sysov.cpu.cores": "{0} cores {1} threads",
   "sysov.disk.free": "{0} free / {1}",
@@ -369,5 +366,6 @@
   "sysov.detail.grace": "Grace period",
   "sysov.detail.drive": "Drive",
   "startup.scope.user": "Only this user",
-  "startup.scope.all": "All users"
+  "startup.scope.all": "All users",
+  "sysov.smart.help": "SMART: what a drive records about its own health. Click a drive for the details."
 }

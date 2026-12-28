@@ -24,7 +24,7 @@
             </ContextMenu>
           </Button.ContextMenu>
         </Button>
-        <TextBlock Text="{DynamicResource S.input.arrange}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{DynamicResource S.input.arrange}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
       </DockPanel>
       <TextBlock Text="{DynamicResource S.input.powerToysWarning}" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" Margin="0,0,0,8"
                  Visibility="{Binding PowerToysRunning, Converter={StaticResource BoolToVis}}" />

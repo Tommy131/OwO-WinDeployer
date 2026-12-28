@@ -11,7 +11,7 @@
     </Grid.RowDefinitions>
 
     <TextBlock Style="{DynamicResource PageTitle}" Grid.Row="0" Text="{DynamicResource S.nettools.title}" Margin="0,0,0,6" />
-    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Margin="0,0,24,14">
+    <Border Style="{DynamicResource SegmentTrack}" Grid.Row="1" Margin="0,4,24,14">
       <WrapPanel>
         <ToggleButton Style="{StaticResource ToolTab}" Content="{DynamicResource S.nettools.tab.ping}" Tag="&#xE9D9;"
                       IsChecked="{Binding IsPingTab, Mode=OneWay}" Command="{Binding ShowPingCommand}" />

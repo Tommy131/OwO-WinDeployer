@@ -39,7 +39,7 @@ public sealed class WelcomeDialog : Window
         {
             Text = firstRun ? Localizer.Format("welcome.firstRun", AppInfo.Name)
                             : Localizer.Format("welcome.updated", AppInfo.Name, AppInfo.Version),
-            FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = B("TextPrimary"), VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B("TextPrimary"), VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
         };
         if (firstRun)

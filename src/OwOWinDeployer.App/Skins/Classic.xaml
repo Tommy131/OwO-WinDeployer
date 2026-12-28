@@ -666,20 +666,28 @@
     <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="8,4" />
   </ControlTemplate>
 
+  <!-- The parts of a page: the same look as SegmentRadio, with a symbol. They stand in a SegmentTrack. -->
   <ControlTemplate x:Key="T.ToolTab" TargetType="ToggleButton">
-    <Border x:Name="B" Background="Transparent" Padding="10,7" Margin="0,0,4,0" BorderThickness="0,0,0,2" BorderBrush="Transparent">
-      <StackPanel Orientation="Horizontal">
-        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="13" VerticalAlignment="Center"
-                   Margin="0,0,7,0" Foreground="{TemplateBinding Foreground}" />
-        <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
-      </StackPanel>
+    <Border x:Name="B" CornerRadius="3" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="12,5">
+      <Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <TextBlock Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="13" VerticalAlignment="Center"
+                     Margin="0,0,7,0" Foreground="{TemplateBinding Foreground}" />
+          <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+        </StackPanel>
+        <Border x:Name="Bar" Width="16" Height="3" Margin="0,0,0,-6" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource Accent}" Visibility="Collapsed" />
+      </Grid>
     </Border>
     <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /></Trigger>
-      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource AccentBg}" /></Trigger>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="B" Property="Background" Value="{DynamicResource NavHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      </Trigger>
       <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="B" Property="Background" Value="{DynamicResource MiniBg}" />
+        <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource MiniEdge}" />
+        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
       </Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>

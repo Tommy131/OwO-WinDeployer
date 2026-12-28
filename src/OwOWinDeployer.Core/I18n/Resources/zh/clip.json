@@ -1,17 +1,13 @@
 {
   "nav.clip": "剪贴板同步",
-
   "clip.page.title": "剪贴板同步",
   "clip.page.subtitle": "在同一局域网的电脑之间共享剪贴板。",
-
   "clip.tab.peers": "设备与配对",
   "clip.tab.board": "共享剪贴板",
   "clip.tab.settings": "设置",
-
   "clip.status.label": "共享：",
   "clip.status.running": "已开启",
   "clip.status.stopped": "已停止",
-
   "clip.peers.self": "本机：{0}",
   "clip.peers.capacity": "已连接 {0}/{1} · 上限 {2} 台",
   "clip.peers.start": "开始共享",
@@ -39,7 +35,6 @@
   "clip.peers.manualSelf": "这是本机地址。在另一台电脑上开启共享，再输入它的 IP。",
   "clip.peers.nicLabel": "监听网卡",
   "clip.peers.nicAll": "全部网卡（自动）",
-
   "clip.log.discoveryStarted": "发现服务已启动 · 多播组 {0} + 定向广播 · 网卡 {1}",
   "clip.log.discoveryStopped": "发现服务已停止",
   "clip.log.peerFound": "发现设备“{0}”（{1}）",
@@ -59,7 +54,6 @@
   "clip.log.frameDropped": "丢弃来自“{0}”的损坏数据帧",
   "clip.log.linkInterrupted": "与“{0}”的连接中断：{1}",
   "clip.log.capacity": "最多 {0} 台设备共享（已连接 {1}/{2}）。",
-
   "clip.err.alreadyLinked": "该设备已在共享中",
   "clip.err.pinFailed": "配对失败：PIN 多次错误",
   "clip.err.notClip": "非 OwO 剪贴板连接",
@@ -68,13 +62,10 @@
   "clip.err.mitm": "对端校验失败（可能遭到中间人攻击）",
   "clip.err.peerClosed": "握手期间对端关闭了连接",
   "clip.err.badHandshake": "握手消息格式错误",
-
   "clip.role.initiator": "发起方",
   "clip.role.joiner": "加入方",
-
   "clip.kind.text": "文本",
   "clip.kind.image": "图片",
-
   "clip.board.imageMeta": "图片 {0}×{1} · {2} KB",
   "clip.board.count": "{0} 条",
   "clip.board.addPlaceholder": "向共享剪贴板添加文本……",
@@ -89,7 +80,6 @@
   "clip.board.copied": "已复制到本机剪贴板。",
   "clip.board.previewHint": "选择一条以在此预览。",
   "clip.board.viewFull": "点一下看大图",
-
   "clip.settings.sectionIdentity": "设备与网络",
   "clip.settings.deviceName": "设备名称",
   "clip.settings.port": "连接端口（TCP）",
@@ -109,7 +99,6 @@
   "clip.settings.nameRequired": "请填写设备名称。",
   "clip.settings.invalidPort": "端口必须是 1 到 65535 之间的数字。",
   "clip.settings.portsClash": "配对端口与发现端口不能相同。",
-
   "clip.pin.title": "加入剪贴板共享",
   "clip.pin.prompt": "“{0}”邀请你共享剪贴板。输入对方屏幕上的 PIN：",
   "clip.pin.hint": "6 位数字。PIN 一致才会开启共享。",
@@ -123,5 +112,6 @@
   "clip.a11y.history": "剪贴板记录",
   "clip.a11y.preview": "所选记录的内容",
   "clip.a11y.peerPort": "对方端口",
-  "clip.a11y.peerIp": "对方 IP 地址"
+  "clip.a11y.peerIp": "对方 IP 地址",
+  "clip.goDevices": "连接和配对"
 }

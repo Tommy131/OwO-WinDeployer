@@ -22,8 +22,8 @@
           <pet:PetPreview Design="{Binding Status.Design}" Height="80" Margin="0,0,12,0" />
           <StackPanel VerticalAlignment="Center">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Status.BondText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Status.BondText}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" />
             </DockPanel>
             <ProgressBar Style="{StaticResource Line}" Foreground="{DynamicResource Rose}" Value="{Binding Status.BondShare, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="{DynamicResource S.pets.bond}" AutomationProperties.HelpText="{Binding Status.BondNext}" />
             <TextBlock Text="{Binding Status.BondNext}" Style="{StaticResource Explain}" Margin="0,6,0,0" />
@@ -32,15 +32,15 @@
       </Border>
       <UniformGrid Rows="1" Margin="0,14,0,0">
         <StackPanel>
-          <TextBlock Text="{Binding Gained}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding Gained}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Rose}" HorizontalAlignment="Center" />
           <TextBlock Text="{DynamicResource S.pets.bond.gained}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="{Binding Lost}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding Lost}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
           <TextBlock Text="{DynamicResource S.pets.bond.lost}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="{Binding Room}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding Room}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" />
           <TextBlock Text="{DynamicResource S.pets.bond.room}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="4,2,4,0" />
         </StackPanel>
       </UniformGrid>
@@ -54,8 +54,8 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Button Style="{StaticResource Round}" Width="30" Height="30" Content="&#xE76B;" Command="{Binding PrevDayCommand}" ToolTip="{DynamicResource S.pets.bond.prevDay}" AutomationProperties.Name="{DynamicResource S.pets.bond.prevDay}" />
-      <Button Grid.Column="1" Style="{StaticResource MiniButton}" MinHeight="30" Margin="8,0" HorizontalContentAlignment="Center" Click="OnPickDate" ToolTip="{DynamicResource S.pets.bond.pickDate}" AutomationProperties.Name="{DynamicResource S.pets.bond.pickDate}">
+      <Button Style="{StaticResource Round}" Width="30" Height="32" Content="&#xE76B;" Command="{Binding PrevDayCommand}" ToolTip="{DynamicResource S.pets.bond.prevDay}" AutomationProperties.Name="{DynamicResource S.pets.bond.prevDay}" />
+      <Button Grid.Column="1" Style="{StaticResource MiniButton}" MinHeight="32" Margin="8,0" HorizontalContentAlignment="Center" Click="OnPickDate" ToolTip="{DynamicResource S.pets.bond.pickDate}" AutomationProperties.Name="{DynamicResource S.pets.bond.pickDate}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE787;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
           <TextBlock Text="{Binding CurrentDayLabel}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -68,7 +68,7 @@
           </Style>
         </TextBlock.Style>
       </TextBlock>
-      <Button Grid.Column="3" Style="{StaticResource Round}" Width="30" Height="30" Content="&#xE76C;" Command="{Binding NextDayCommand}" ToolTip="{DynamicResource S.pets.bond.nextDay}" AutomationProperties.Name="{DynamicResource S.pets.bond.nextDay}" />
+      <Button Grid.Column="3" Style="{StaticResource Round}" Width="30" Height="32" Content="&#xE76C;" Command="{Binding NextDayCommand}" ToolTip="{DynamicResource S.pets.bond.nextDay}" AutomationProperties.Name="{DynamicResource S.pets.bond.nextDay}" />
     </Grid>
 
     <!-- what happened; the scroll bar keeps to the edge of the card -->
@@ -77,12 +77,12 @@
         <StackPanel Margin="0,0,12,0">
           <TextBlock Text="{DynamicResource S.pets.bond.empty}" Style="{StaticResource Explain}" FontSize="13" Margin="2,10,0,10" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
-          <TextBlock Text="{DynamicResource S.pets.bond.rolledUp}" Style="{StaticResource Explain}" FontSize="12.5" Margin="2,8,2,8" Visibility="{Binding IsCurrentDayRolledUp, Converter={StaticResource BoolToVis}}" />
+          <TextBlock Text="{DynamicResource S.pets.bond.rolledUp}" Style="{StaticResource Explain}" FontSize="13" Margin="2,8,2,8" Visibility="{Binding IsCurrentDayRolledUp, Converter={StaticResource BoolToVis}}" />
           <ItemsControl ItemsSource="{Binding CurrentLines}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <DockPanel MinHeight="42">
-                  <TextBlock x:Name="By" DockPanel.Dock="Right" Text="{Binding By}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
+                  <TextBlock x:Name="By" DockPanel.Dock="Right" Text="{Binding By}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
                   <Border x:Name="Dot" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PageBg}" VerticalAlignment="Center">
                     <Grid>
                       <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="{DynamicResource IconFont}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />

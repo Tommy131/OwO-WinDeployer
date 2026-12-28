@@ -100,7 +100,6 @@
   "term.picker.tip": "Terminalsitzung wählen",
   "term.session.clear": "Bildschirm leeren",
   "term.session.close": "✕ Schließen",
-  "term.session.closeTip": "Aktuelle Sitzung schließen",
   "term.session.edit": "✎ Bearbeiten",
   "term.session.editTip": "Umbenennen / Farbe festlegen",
   "term.session.restart": "Neu starten",

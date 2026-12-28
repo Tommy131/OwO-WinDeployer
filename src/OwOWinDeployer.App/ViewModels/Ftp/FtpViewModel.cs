@@ -44,6 +44,7 @@ public sealed class FtpViewModel : ObservableObject
         if (remember && t != _tab) SettingsStore.SetFtpTab(t);
         _tab = t;
         Current = t switch { 1 => Config, 2 => Client, _ => (object)Server };
+        if (t == 0) _ = Server.ReadAddressesAsync();     // the port may have been changed on the other tab
         OnPropertyChanged(nameof(IsServerTab));
         OnPropertyChanged(nameof(IsConfigTab));
         OnPropertyChanged(nameof(IsClientTab));

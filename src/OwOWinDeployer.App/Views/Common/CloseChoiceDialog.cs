@@ -33,10 +33,10 @@ public sealed class CloseChoiceDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = Localizer.T("dialog.close.desc"),
-            FontSize = 12.5, Foreground = Brush("TextSecondary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14),
+            FontSize = 13, Foreground = Brush("TextSecondary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14),
         });
 
-        _remember = new CheckBox { Content = Localizer.T("dialog.close.remember"), FontSize = 12.5, Foreground = Brush("TextSecondary") };
+        _remember = new CheckBox { Content = Localizer.T("dialog.close.remember"), FontSize = 13, Foreground = Brush("TextSecondary") };
         root.Children.Add(_remember);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };

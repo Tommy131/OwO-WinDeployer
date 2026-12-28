@@ -4,7 +4,7 @@
         Title="{DynamicResource S.ftp.conflict.title}" Width="660" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}">
   <StackPanel Margin="24,20">
-    <TextBlock x:Name="Body" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextPrimary}" />
+    <TextBlock x:Name="Body" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextPrimary}" />
     <ListBox x:Name="Rows" MaxHeight="280" Margin="0,12,0,0" HorizontalContentAlignment="Stretch"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource CardBg}"
              BorderBrush="{DynamicResource BorderSoft}" AutomationProperties.Name="{DynamicResource S.ftp.conflict.title}">
@@ -17,8 +17,8 @@
             </Grid.ColumnDefinitions>
             <StackPanel>
               <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
-              <TextBlock Text="{Binding SourceText}" TextWrapping="Wrap" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" />
-              <TextBlock Text="{Binding TargetText}" TextWrapping="Wrap" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" />
+              <TextBlock Text="{Binding SourceText}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+              <TextBlock Text="{Binding TargetText}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
             </StackPanel>
             <ComboBox Grid.Column="1" MinWidth="170" Margin="10,0,0,0" VerticalAlignment="Center"
                       ItemsSource="{Binding Choices}" DisplayMemberPath="Value" SelectedValuePath="Key"

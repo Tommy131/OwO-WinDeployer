@@ -24,7 +24,7 @@ public sealed class CloudflarePermsDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = Localizer.T("cloud.perms.intro"),
-            FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextPrimary"),
+            FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brush("TextPrimary"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
         });
         root.Children.Add(new TextBlock
@@ -83,7 +83,7 @@ public sealed class CloudflarePermsDialog : Window
 
     private static TextBlock SectionTitle(string text) => new()
     {
-        Text = text, FontSize = 12.5, FontWeight = FontWeights.SemiBold,
+        Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold,
         Foreground = Brush("TextSecondary"), Margin = new Thickness(0, 8, 0, 6),
     };
 
@@ -98,7 +98,7 @@ public sealed class CloudflarePermsDialog : Window
             if (i > 0)
                 chipRow.Children.Add(new TextBlock
                 {
-                    Text = "›", FontSize = 14, Foreground = Brush("TextTertiary"),
+                    Text = "›", FontSize = 13, Foreground = Brush("TextTertiary"),
                     Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
                 });
             chipRow.Children.Add(Chip(chips[i]));
