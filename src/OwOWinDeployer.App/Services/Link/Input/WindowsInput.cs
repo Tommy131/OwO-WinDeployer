@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -35,6 +36,9 @@ internal sealed partial class WindowsInput : IInputPlatform
     }
 
     private readonly bool _shared;
+    // Windows asks the mouse hook about an injected wheel step from outside the call that injects it. Sent from the hook's
+    // own thread, every step waits until the hook times out (300 ms) and Windows may then remove the hook.
+    private readonly BlockingCollection<(uint Flags, int Delta)> _wheel = new();
 
     public WindowsInput(bool shared = false)
     {
@@ -53,6 +57,10 @@ internal sealed partial class WindowsInput : IInputPlatform
         }) { IsBackground = true, Name = "OwO input sharing" };
         _thread.SetApartmentState(ApartmentState.STA);
         _thread.Start();
+        new Thread(() =>
+        {
+            foreach (var (flags, delta) in _wheel.GetConsumingEnumerable()) SendMouse(flags, unchecked((uint)delta));
+        }) { IsBackground = true, Name = "OwO wheel" }.Start();
         _dispatcher = dispatcher.Task.GetAwaiter().GetResult();
     }
 
@@ -227,6 +235,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         SystemEvents.PowerModeChanged -= OnPower;
         _dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
         _thread.Join();
+        _wheel.CompleteAdding();
     }
 
     private nint KeyboardHook(int code, nint message, nint data)
@@ -350,6 +359,11 @@ internal sealed partial class WindowsInput : IInputPlatform
                 && !WindowAllowsInput(WindowFromPoint(point))) return false;
         }
         if (tracked && packet.B == 0 && !_injected.Contains(id)) return true;
+        if (packet.Kind == InputKind.Wheel)
+        {
+            _wheel.Add((packet.B == 0 ? 0x800u : 0x1000u, packet.A));
+            return true;
+        }
         var sent = Apply(packet.Kind, packet.A, packet.B);
         if (tracked && sent && packet.B != 0) _injected.Add(id);
         if (tracked && packet.B == 0 && _injected.Remove(id) && !sent) _release.Add(id);
@@ -399,8 +413,6 @@ internal sealed partial class WindowsInput : IInputPlatform
             };
             return SendInput(1, ref input, PacketSize) == 1;
         }
-        if (kind == InputKind.Wheel)
-            return SendMouse(value == 0 ? 0x800u : 0x1000u, unchecked((uint)code));
         if (kind != InputKind.Button || code is < 1 or > 5) return false;
         var flag = code switch { 1 => 2u, 2 => 8u, 3 => 32u, _ => 128u };
         return SendMouse(value != 0 ? flag : flag << 1, code >= 4 ? (uint)(code - 3) : 0);
