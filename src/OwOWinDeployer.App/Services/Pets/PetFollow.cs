@@ -369,7 +369,7 @@ public sealed partial class PetFollow
 
     internal void Choose(bool keepHere)
     {
-        if (!CanChoose || _peer is not { } peer) return;
+        if (!CanChoose || _peer is not { } peer) { AskAgain(); return; }
         Try(() =>
         {
             var choice = new PetHome(keepHere ? _link.Id : peer.Id, _home?.Number ?? 0)

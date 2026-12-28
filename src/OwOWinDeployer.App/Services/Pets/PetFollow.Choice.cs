@@ -15,7 +15,11 @@ public sealed partial class PetFollow
 
     internal void ChooseTogether()
     {
-        if (!CanChooseTogether || _choiceHere is not { } here || _choiceThere is not { } there) return;
+        if (!CanChooseTogether || _choiceHere is not { } here || _choiceThere is not { } there)
+        {
+            AskAgain();
+            return;
+        }
         var choices = here.Entries.Keys.Union(there.Entries.Keys).ToDictionary(id => id, here.Entries.ContainsKey);
         ChooseMultiple(there, choices, here.Selected, here.Entries.Keys.Intersect(there.Entries.Keys).ToHashSet());
     }
@@ -93,8 +97,13 @@ public sealed partial class PetFollow
 
     internal void ChooseMultiple(PetChoiceSave there, IReadOnlyDictionary<string, bool> fromHere, string selected, IReadOnlySet<string>? together = null)
     {
+        if (fromHere.Count == 0 || !fromHere.ContainsKey(selected)) return;
         if (!CanChoose || _io || !SaveReady || _peer is not { } peer || !ReferenceEquals(there, _choiceThere)
-            || _choiceThereBytes is not { } other || fromHere.Count == 0 || !fromHere.ContainsKey(selected)) return;
+            || _choiceThereBytes is not { } other)
+        {
+            AskAgain();
+            return;
+        }
         var (file, snapshot, selectedBefore) = (_care.BundleFile, _care.BundleHousehold(), Selection());
         BeginWrite();
         Refresh();
@@ -113,13 +122,20 @@ public sealed partial class PetFollow
             EndWrite();
             if (_peer != peer || !CanChoose || !ReferenceEquals(there, _choiceThere))
             {
-                Refresh();
+                AskAgain();
                 return;
             }
             _merge = merge;
             StartMerge(peer);
             if (_outgoing == null) Refresh();
         }, _ => { EndWrite(); Refresh(); });
+    }
+
+    /// <summary>The other computer reconnected while the window was open, so its answer no longer fits. Ask with the new saves.</summary>
+    private void AskAgain()
+    {
+        _promptedPeer = null;
+        Refresh();
     }
 
     private void StartMerge(PetPeer peer)

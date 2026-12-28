@@ -1124,6 +1124,25 @@ public sealed partial class PetFollowTests : IDisposable
         Assert.True(pair.A.Follow.CanChooseTogether);
     }
 
+    [Fact]
+    public void AnAnswerGivenAfterAReconnectionAsksAgainInsteadOfGettingLost()
+    {
+        var pair = MultiplePair(connect: true);
+        Assert.True(pair.A.Follow.ClaimChoicePrompt());
+        var saves = pair.A.Follow.MultipleChoice!.Value;
+        pair.Link.Disconnect();
+        pair.Connect();
+        pair.Tick(6);
+        Assert.False(pair.A.Follow.ChoicePromptPending);
+        var picked = new Dictionary<string, bool> { ["owl"] = true, ["cat"] = false };
+        pair.A.Follow.ChooseMultiple(saves.There, picked, "cat");
+        Assert.True(pair.A.Follow.ClaimChoicePrompt());
+        pair.A.Follow.ChooseMultiple(pair.A.Follow.MultipleChoice!.Value.There, picked, "cat");
+        pair.Link.Drain();
+        Assert.False(pair.A.Follow.CanChoose);
+        Assert.True(pair.B.Care.Household.Pets.ContainsKey("owl"));
+    }
+
     private Pair MultiplePair(bool connect)
     {
         var pair = NewPair();

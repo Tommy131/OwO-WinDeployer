@@ -11,7 +11,7 @@ internal sealed class PetChoiceWindow : Window
     internal sealed record Option(PetChoiceSave Save, string Id, string Source, bool Together = false)
     {
         internal PetChoiceEntry Entry => Save.Entries[Id];
-        public string Description => Together ? $"{Entry.Name} · {Localizer.T("pets.follow.together")}"
+        public string Description => Together ? Localizer.T("pets.follow.together")
             : Source.Length == 0 ? Details : $"{Source} · {Details}";
         private string Details => Localizer.Format("pets.follow.petDetails", Entry.Name, Entry.Level, Entry.DiaryDays);
     }
@@ -50,8 +50,10 @@ internal sealed class PetChoiceWindow : Window
             var variants = group.OrderByDescending(option => option.Entry.Progress).ToArray();
             if (together && variants.Length > 1)
                 variants = variants.Prepend((variants.FirstOrDefault(p => p.Entry.HasDesign) ?? variants[0]) with { Together = true }).ToArray();
-            var pick = new CheckBox { Content = Label(variants[0]), IsChecked = true, VerticalContentAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(pick, variants[0].Description);
+            // The list under the box already tells which save it is.
+            string Text(Option option) => variants.Length > 1 ? option.Entry.Name : option.Description;
+            var pick = new CheckBox { Content = Label(Text(variants[0])), IsChecked = true, VerticalContentAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(pick, Text(variants[0]));
             var row = new StackPanel { Margin = new Thickness(0, 0, 12, 12) };
             row.Children.Add(pick);
             ComboBox? choices = null;
@@ -65,8 +67,8 @@ internal sealed class PetChoiceWindow : Window
                 choices.SelectionChanged += (_, _) =>
                 {
                     if (choices.SelectedItem is not Option picked) return;
-                    pick.Content = Label(picked);
-                    AutomationProperties.SetName(pick, picked.Description);
+                    pick.Content = Label(Text(picked));
+                    AutomationProperties.SetName(pick, Text(picked));
                     UpdateChoices(Selected);
                 };
             }
@@ -98,13 +100,13 @@ internal sealed class PetChoiceWindow : Window
         UpdateChoices(first);
     }
 
-    private static UIElement Label(Option option)
+    private static UIElement Label(string text)
     {
         var row = new DockPanel();
         var icon = new TextBlock { Text = "\uE899", FontFamily = Skin.IconFont, Margin = new Thickness(0, 0, 8, 0) };
         DockPanel.SetDock(icon, Dock.Left);
         row.Children.Add(icon);
-        row.Children.Add(new TextBlock { Text = option.Description, TextWrapping = TextWrapping.Wrap });
+        row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
         return row;
     }
 
@@ -113,7 +115,7 @@ internal sealed class PetChoiceWindow : Window
         var picked = Picked;
         if (_restore) { _confirm.IsEnabled = picked.Length > 0; return; }
         var available = picked.Where(p => p.Entry.HasDesign).ToArray();
-        var options = available.Select(p => new First(p.Id, $"{p.Entry.Name} · {p.Source}")).ToArray();
+        var options = available.Select(p => new First(p.Id, p.Together ? p.Entry.Name : $"{p.Entry.Name} · {p.Source}")).ToArray();
         _first.ItemsSource = options;
         var preferred = available.OrderByDescending(p => p.Entry.Progress).FirstOrDefault()?.Id;
         _first.SelectedItem = options.FirstOrDefault(p => p.Id == first) ?? options.FirstOrDefault(p => p.Id == preferred);
