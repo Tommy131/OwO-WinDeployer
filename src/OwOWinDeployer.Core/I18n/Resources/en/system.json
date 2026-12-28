@@ -7,7 +7,7 @@
   "env.note.removeAdmin": "Save failed: editing system variables requires running as administrator.",
   "env.note.saveFail": "Save failed: {0}",
   "env.note.saved": "Saved. Newly opened programs / terminals will pick up the change.",
-  "env.note.user": "User variables",
+  "env.note.user": "",
   "env.note.moved": "Not saved: another program has just changed {0}. Reload and try again.",
   "env.note.noUndo": "Not saved: the old values could not be stored for undo. Check disk space and permissions.",
   "env.note.undone": "Restored to how it was before the save.",
@@ -98,8 +98,8 @@
   "proc.col.mem": "Memory",
   "proc.col.proc": "Process",
   "proc.count": "{0} process(es)",
-  "proc.endAll": "■ End all",
-  "proc.endAll.confirm": "End all {1} process(es) of “{0}”?",
+  "proc.endAll": "End",
+  "proc.endAll.confirm": "End all {1} processes of “{0}”? Unsaved work is lost.",
   "proc.endAll.title": "End all processes",
   "proc.endOne.confirm": "End process {0} (PID {1})?",
   "proc.endOne.title": "End process",
@@ -122,7 +122,7 @@
   "proc.scanning": "Scanning processes …",
   "proc.section.system": "System processes",
   "proc.section.user": "User processes",
-  "proc.subtitle": "See what is running. Right-click to end or restart it.",
+  "proc.subtitle": "See what is running and end what you do not need.",
   "proc.summary.all": "All processes: {0} user, {1} system, {2} in total",
   "proc.summary.allEmpty": "No listed software is running. Click “Show all processes” to see everything.",
   "proc.summary.lib": "{0} programs running, {1} processes",
@@ -367,5 +367,7 @@
   "sysov.detail.channel": "Channel",
   "sysov.detail.partialKey": "Last 5 of the product key",
   "sysov.detail.grace": "Grace period",
-  "sysov.detail.drive": "Drive"
+  "sysov.detail.drive": "Drive",
+  "startup.scope.user": "Only this user",
+  "startup.scope.all": "All users"
 }

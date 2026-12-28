@@ -18,7 +18,7 @@
       <Button Style="{StaticResource PageRefresh}" Margin="0,0,8,6" Command="{Binding RefreshCommand}"
               ToolTip="{DynamicResource S.proc.refresh.tip}"
               AutomationProperties.Name="{DynamicResource S.proc.refresh.tip}" />
-      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource InfoButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6"
+      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6"
               ToolTip="{DynamicResource S.proc.toggle.tip}" />
       <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="0,0,8,6"
               ToolTip="{DynamicResource S.proc.expandAll.tip}" />
@@ -103,7 +103,7 @@
                       </ContextMenu>
                     </Border.ContextMenu>
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding ExpandGlyph}" FontSize="{DynamicResource Fs.10}" Width="18" TextAlignment="Center"
+                      <TextBlock Text="{Binding ExpandGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="10" Width="18" TextAlignment="Center"
                                  Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                       <Grid Width="26" Height="26" Margin="2,0,0,0">
                         <Border CornerRadius="{DynamicResource R.6}" Background="{DynamicResource PageBg}"
@@ -124,19 +124,19 @@
                     </StackPanel>
                   </Border>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource S.proc.restart}" Style="{StaticResource InfoButton}"
-                            Visibility="{Binding IsCatalog, Converter={StaticResource BoolToVis}}"
-                            Command="{Binding DataContext.RestartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    <Button Content="{DynamicResource S.proc.endAll}" Style="{StaticResource MiniButton}"
+                            Visibility="{Binding CanEnd, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding DataContext.EndAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
                     <Button Style="{StaticResource MiniButton}" Margin="8,0,0,0" Padding="8,0" Click="GroupMenu_Click"
-                            Visibility="{Binding CanEnd, Converter={StaticResource BoolToVis}}"
-                            ToolTip="{DynamicResource S.proc.endAll}" AutomationProperties.Name="{DynamicResource S.proc.endAll}">
+                            Visibility="{Binding IsCatalog, Converter={StaticResource BoolToVis}}"
+                            ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
                       <Button.ContextMenu>
                         <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                          <MenuItem Header="{DynamicResource S.proc.endAll}" Style="{StaticResource ThemedMenuItem}"
-                                    Command="{Binding DataContext.EndAllCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          <MenuItem Header="{DynamicResource S.proc.menu.restart}" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding DataContext.RestartCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                     CommandParameter="{Binding}">
-                            <MenuItem.Icon><TextBlock Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+                            <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                           </MenuItem>
                         </ContextMenu>
                       </Button.ContextMenu>
@@ -209,10 +209,13 @@
                             <Button.Template>
                               <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
-                                  <TextBlock x:Name="Ic" Text="&#xE71A;" FontFamily="{DynamicResource IconFont}" FontSize="12"
+                                  <TextBlock x:Name="Ic" Text="&#xE711;" Opacity="0" FontFamily="{DynamicResource IconFont}" FontSize="11"
                                              Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
+                                  <!-- Only on the line one is at: a column of them looks like boxes to tick. -->
+                                  <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True"><Setter TargetName="Ic" Property="Opacity" Value="1" /></DataTrigger>
+                                  <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ic" Property="Opacity" Value="1" /></Trigger>
                                   <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FailBg}" />
                                     <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FailEdge}" />

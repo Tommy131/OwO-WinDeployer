@@ -82,13 +82,13 @@ public sealed class AppProcGroupViewModel : ObservableObject
         LoadIcon(repoRoot);
     }
 
-    private bool _isExpanded = true;
+    private bool _isExpanded;
     public bool IsExpanded
     {
         get => _isExpanded;
         set { if (Set(ref _isExpanded, value)) { OnPropertyChanged(nameof(ExpandGlyph)); OnPropertyChanged(nameof(ExpandMenuLabel)); } }
     }
-    public string ExpandGlyph => _isExpanded ? "▼" : "▶";
+    public string ExpandGlyph => _isExpanded ? "\uE70D" : "\uE76C";
     /// <summary>Header right-click label for the toggle item — mirrors <see cref="ExpandGlyph"/>.</summary>
     public string ExpandMenuLabel => _isExpanded ? Localizer.T("proc.group.collapse") : Localizer.T("proc.group.expand");
 
@@ -207,7 +207,7 @@ public sealed class ProcessManagerViewModel : LocalizedObject
     public bool ShowAll { get => _showAll; private set { if (Set(ref _showAll, value)) OnPropertyChanged(nameof(ToggleAllLabel)); } }
     public string ToggleAllLabel => _showAll ? Localizer.T("proc.toggle.lib") : Localizer.T("proc.toggle.all");
 
-    private bool _allExpanded = true;
+    private bool _allExpanded;
     public string ExpandAllLabel => _allExpanded ? Localizer.T("proc.expandAll.collapse") : Localizer.T("proc.expandAll.expand");
 
     public ProcessManagerViewModel()

@@ -7,7 +7,7 @@
   "env.note.removeAdmin": "保存失败：修改系统变量需要以管理员身份运行。",
   "env.note.saveFail": "保存失败：{0}",
   "env.note.saved": "已保存。新开的程序 / 终端即可生效。",
-  "env.note.user": "用户变量",
+  "env.note.user": "",
   "env.note.moved": "没有保存：{0} 刚被别的程序改过。请重新加载后再改。",
   "env.note.noUndo": "没有保存：无法保存用来撤销的原值。请检查磁盘空间和权限。",
   "env.note.undone": "已恢复成保存之前的样子。",
@@ -98,8 +98,8 @@
   "proc.col.mem": "内存",
   "proc.col.proc": "进程",
   "proc.count": "{0} 个进程",
-  "proc.endAll": "■ 结束全部",
-  "proc.endAll.confirm": "确定结束「{0}」的全部 {1} 个进程？",
+  "proc.endAll": "结束",
+  "proc.endAll.confirm": "结束“{0}”的全部 {1} 个进程？没保存的内容会丢失。",
   "proc.endAll.title": "结束全部进程",
   "proc.endOne.confirm": "确定结束进程 {0}（PID {1}）？",
   "proc.endOne.title": "结束进程",
@@ -122,7 +122,7 @@
   "proc.scanning": "正在扫描进程 …",
   "proc.section.system": "系统进程",
   "proc.section.user": "用户进程",
-  "proc.subtitle": "查看正在运行的软件，右键可以结束或重启。",
+  "proc.subtitle": "看看哪些软件正在运行，不用的可以结束。",
   "proc.summary.all": "全部进程：用户 {0}，系统 {1}，共 {2}",
   "proc.summary.allEmpty": "没有清单里的软件在运行。点“显示全部进程”查看所有。",
   "proc.summary.lib": "{0} 个软件在运行，共 {1} 个进程",
@@ -367,5 +367,7 @@
   "sysov.detail.channel": "渠道",
   "sysov.detail.partialKey": "产品密钥后 5 位",
   "sysov.detail.grace": "宽限期",
-  "sysov.detail.drive": "所在硬盘"
+  "sysov.detail.drive": "所在硬盘",
+  "startup.scope.user": "仅当前用户",
+  "startup.scope.all": "所有用户"
 }

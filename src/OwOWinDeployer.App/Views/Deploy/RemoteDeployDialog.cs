@@ -33,8 +33,8 @@ public sealed class RemoteDeployDialog : Window
         var root = new Grid { Margin = new Thickness(18) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // intro
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // form
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // buttons
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });   // output
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // buttons
 
         root.Children.Add(At(new TextBlock
         {
@@ -100,22 +100,29 @@ public sealed class RemoteDeployDialog : Window
         var close = MakeButton("common.close", "MiniButton");
         _test.Click += async (_, _) => await RunAsync(test: true);
         _go.Click += async (_, _) => await RunAsync(test: false);
+        close.IsCancel = true;
         close.Click += (_, _) => Close();
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 10) };
-        buttons.Children.Add(_test);
-        buttons.Children.Add(_go);
+        close.Margin = new Thickness(0);
+        DockPanel.SetDock(close, Dock.Right);
+        DockPanel.SetDock(_go, Dock.Right);
+        _test.HorizontalAlignment = HorizontalAlignment.Left;
+        var buttons = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(close);
-        root.Children.Add(At(buttons, 2));
+        buttons.Children.Add(_go);
+        buttons.Children.Add(_test);
+        root.Children.Add(At(buttons, 3));
 
         _output = new TextBox
         {
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            FontFamily = new FontFamily("Consolas"), FontSize = 12,
+            FontSize = 12,
             Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
         };
+        _output.SetResourceReference(Control.FontFamilyProperty, "MonoFont");
         System.Windows.Automation.AutomationProperties.SetName(_output, Localizer.T("remote.output"));
-        root.Children.Add(At(_output, 3));
+        _output.Margin = new Thickness(0, 12, 0, 0);
+        root.Children.Add(At(_output, 2));
 
         Content = root;
         OnMethodChanged();

@@ -22,6 +22,8 @@ public sealed class StartupRowViewModel : ObservableObject
     public string Name => Entry.Name;
     public string Command => Entry.Command;
     public string Source => Entry.Source;
+    /// <summary>Whom it starts for; where Windows keeps it is in the tooltip.</summary>
+    public string Scope => Localizer.T(Entry.NeedsAdmin ? "startup.scope.all" : "startup.scope.user");
     public bool NeedsAdmin => Entry.NeedsAdmin;
 
     public string Badge { get; }

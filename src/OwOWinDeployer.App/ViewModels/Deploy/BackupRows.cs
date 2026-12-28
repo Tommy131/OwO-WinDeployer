@@ -7,7 +7,7 @@ namespace OwOWinDeployer.App.ViewModels.Deploy;
 public sealed class BackupPickRow : ObservableObject
 {
     public required Collected Found { get; init; }
-    public required string Group { get; init; }
+    public string Group => AppData.IsApp(Found.Source) ? "OwO! Win Deployer" : Localizer.T("backup.group." + (Found.Recipe?.Group ?? "custom"));
     public required bool IncludeSecrets { get; init; }
     public Action? Changed { get; init; }
 
