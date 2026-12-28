@@ -9,7 +9,8 @@ namespace OwOWinDeployer.App.Services.Net;
 public sealed record LocalDriveDevice(string Letter, string Label, string Kind);
 
 /// <summary>A present USB device the RDP client can hand to the remote session.</summary>
-public sealed record LocalUsbDevice(string InstanceId, string Name, string Kind, string VidPid);
+/// <param name="IsInput">A keyboard or a mouse hangs on it, often as the receiver of a wireless one.</param>
+public sealed record LocalUsbDevice(string InstanceId, string Name, string Kind, string VidPid, bool IsInput = false);
 
 /// <summary>Hardware available for one GNOME RDP connection. Captured on demand so a newly plugged device appears.</summary>
 public sealed record LocalResourceSnapshot(
@@ -87,10 +88,11 @@ public static class LocalResourceCatalog
                 var friendly = ReadProperty(list, ref info, SpdrpFriendlyName);
                 if (IsHubOrController(instanceId, service, className, description, friendly)) continue;
                 if (IsLocalKeyboardOrMouse(service, className, description, friendly)) continue;
-                var name = FirstText(friendly, description, instanceId);
+                // Windows calls most of them "USB Composite Device"; the device itself knows its product name.
+                var name = FirstText(ReadReportedName(list, ref info), friendly, description, instanceId);
                 var kind = ClassifyUsb(service, className);
                 var vidPid = UsbVidPid(instanceId);
-                devices.Add(new LocalUsbDevice(instanceId, name, kind, vidPid));
+                devices.Add(new LocalUsbDevice(instanceId, name, kind, vidPid, HasKeyboardOrMouse(info.DevInst)));
             }
         }
         catch { /* a partial list is still usable */ }
@@ -222,6 +224,54 @@ public static class LocalResourceCatalog
         var end = text.IndexOf('\0');
         return (end >= 0 ? text[..end] : text).Trim();
     }
+
+    private static string ReadReportedName(IntPtr list, ref SpDevInfoData info)
+    {
+        var key = BusReportedDeviceDesc;
+        var buffer = new byte[512];
+        if (!SetupDiGetDeviceProperty(list, ref info, ref key, out var type, buffer, buffer.Length, out _, 0) || type != DevpropTypeString) return "";
+        var text = Encoding.Unicode.GetString(buffer);
+        var end = text.IndexOf('\0');
+        return (end >= 0 ? text[..end] : text).Trim();
+    }
+
+    private static bool HasKeyboardOrMouse(uint device, int depth = 0)
+    {
+        if (depth > 6 || CM_Get_Child(out var child, device, 0) != 0) return false;
+        for (var seen = 0; seen < 64; seen++)
+        {
+            var length = 512;
+            var buffer = new byte[length];
+            if (CM_Get_DevNode_Registry_Property(child, CmDrpClass, out _, buffer, ref length, 0) == 0
+                && Encoding.Unicode.GetString(buffer, 0, Math.Max(0, length)).TrimEnd('\0') is "Keyboard" or "Mouse") return true;
+            if (HasKeyboardOrMouse(child, depth + 1)) return true;
+            if (CM_Get_Sibling(out child, child, 0) != 0) return false;
+        }
+        return false;
+    }
+
+    private const uint DevpropTypeString = 0x12;
+    private const uint CmDrpClass = 8;
+    private static readonly DevPropKey BusReportedDeviceDesc = new() { Id = new Guid("540b947e-8b40-45bc-a8a2-6a0b894cbda2"), Pid = 4 };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DevPropKey
+    {
+        public Guid Id;
+        public uint Pid;
+    }
+
+    [DllImport("setupapi.dll", EntryPoint = "SetupDiGetDevicePropertyW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool SetupDiGetDeviceProperty(IntPtr deviceInfoSet, ref SpDevInfoData deviceInfoData, ref DevPropKey key, out uint type, byte[] buffer, int bufferBytes, out int requiredBytes, uint flags);
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern int CM_Get_Child(out uint child, uint device, uint flags);
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern int CM_Get_Sibling(out uint sibling, uint device, uint flags);
+
+    [DllImport("cfgmgr32.dll", EntryPoint = "CM_Get_DevNode_Registry_PropertyW", CharSet = CharSet.Unicode)]
+    private static extern int CM_Get_DevNode_Registry_Property(uint device, uint property, out uint type, byte[] buffer, ref int length, uint flags);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SpDevInfoData

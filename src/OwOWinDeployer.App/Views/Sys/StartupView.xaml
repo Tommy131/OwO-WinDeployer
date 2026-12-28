@@ -20,7 +20,7 @@
       <Button Content="{Binding UndoLabel}" Style="{StaticResource MiniButton}" Command="{Binding UndoCommand}"
               Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" />
       <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                 VerticalAlignment="Center" Margin="16,0,0,0" />
+                 VerticalAlignment="Center" />
     </StackPanel>
 
     <!-- Margin right -24 / Padding right 24: scrollbar flush at the page's outer edge, content unchanged. -->

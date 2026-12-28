@@ -20,6 +20,7 @@ public sealed class UsbIpDeviceRow : ObservableObject
     public string Name { get; }
     public string State { get; }
     public string Display => $"{BusId}   {VidPid}   {Name}";
+    public string Ids => $"{BusId} · {VidPid}";
     private bool _selected;
     public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
     public string StateText
@@ -66,7 +67,11 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
 
     private bool _installed;
     public bool IsInstalled { get => _installed; private set { if (Set(ref _installed, value)) Requery(); } }
-    public string Status => IsInstalled ? Localizer.T("gnomerdp.usbip.installed") : Localizer.T("gnomerdp.usbip.missing");
+
+    /// <summary>For the closed group: what is shared, or what is missing.</summary>
+    public string Summary => !IsInstalled ? Localizer.T("gnomerdp.usbip.needed")
+        : Devices.Count(d => UsbIpShare.StateKey(d.State) is "gnomerdp.usbip.state.shared" or "gnomerdp.usbip.state.attached") is > 0 and var n ? Localizer.Format("gnomerdp.usbip.sharing", n)
+        : Localizer.T("gnomerdp.usbip.state.idle");
 
     private bool _hasDevices;
     public bool HasDevices { get => _hasDevices; private set => Set(ref _hasDevices, value); }
@@ -125,6 +130,7 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
         Devices.Clear();
         foreach (var device in devices) Devices.Add(new UsbIpDeviceRow(device));
         HasDevices = Devices.Count > 0;
+        OnPropertyChanged(nameof(Summary));
         SelectedDevice = Devices.FirstOrDefault(d => d.BusId == keepBus) ?? Devices.FirstOrDefault();
         RebuildCommands();
     }

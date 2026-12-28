@@ -17,15 +17,13 @@ public sealed class DiskCleanViewModel : LocalizedObject
 
     public ICommand ShowCachesCommand { get; }
     public ICommand ShowProjectsCommand { get; }
-    public ICommand ScanCachesCommand { get; }
-    public ICommand CleanCachesCommand { get; }
+    /// <summary>These two act on the tab one is at.</summary>
+    public ICommand ScanCommand { get; }
+    public ICommand CleanCommand { get; }
     public ICommand SelectSafeCommand { get; }
-    public ICommand SelectNoneCachesCommand { get; }
+    public ICommand SelectNoneCommand { get; }
     public ICommand BrowseCommand { get; }
-    public ICommand ScanProjectsCommand { get; }
-    public ICommand CleanProjectsCommand { get; }
     public ICommand SelectIdleCommand { get; }
-    public ICommand SelectNoneProjectsCommand { get; }
     public ICommand OpenFolderCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand RelaunchAdminCommand { get; }
@@ -36,19 +34,16 @@ public sealed class DiskCleanViewModel : LocalizedObject
     {
         ShowCachesCommand = new RelayCommand(_ => IsProjectTab = false);
         ShowProjectsCommand = new RelayCommand(_ => IsProjectTab = true);
-        ScanCachesCommand = new RelayCommand(_ => _ = ScanCachesAsync(), _ => !IsBusy);
-        CleanCachesCommand = new RelayCommand(_ => _ = CleanCachesAsync(), _ => !IsBusy && CacheRows.Any(r => r.IsSelected));
-        SelectSafeCommand = new RelayCommand(_ => { foreach (var r in CacheRows) r.IsSelected = r.IsSafe && (IsElevated || !r.NeedsAdmin); });
-        SelectNoneCachesCommand = new RelayCommand(_ => { foreach (var r in CacheRows) r.IsSelected = false; });
+        ScanCommand = new RelayCommand(_ => _ = IsProjectTab ? ScanProjectsAsync() : ScanCachesAsync(), _ => !IsBusy);
+        CleanCommand = new RelayCommand(_ => _ = IsProjectTab ? CleanProjectsAsync() : CleanCachesAsync(), _ => !IsBusy && Rows.Any(r => r.IsSelected));
+        SelectSafeCommand = new RelayCommand(_ => Select(CacheRows, r => r.IsSafe && (IsElevated || !r.NeedsAdmin)));
+        SelectNoneCommand = new RelayCommand(_ => Select(Rows, _ => false));
         BrowseCommand = new RelayCommand(_ => Browse(), _ => !IsBusy);
-        ScanProjectsCommand = new RelayCommand(_ => _ = ScanProjectsAsync(), _ => !IsBusy);
-        CleanProjectsCommand = new RelayCommand(_ => _ = CleanProjectsAsync(), _ => !IsBusy && Artifacts.Any(r => r.IsSelected));
         SelectIdleCommand = new RelayCommand(p =>
         {
             var days = int.Parse((string)p!);
-            foreach (var r in Artifacts) r.IsSelected = r.IdleDays >= days;
+            Select(Artifacts, r => r.IdleDays >= days);
         });
-        SelectNoneProjectsCommand = new RelayCommand(_ => { foreach (var r in Artifacts) r.IsSelected = false; });
         OpenFolderCommand = new RelayCommand(p =>
         {
             if (p is ArtifactRow row && Directory.Exists(row.Path))
@@ -60,8 +55,6 @@ public sealed class DiskCleanViewModel : LocalizedObject
         var devRoot = SettingsStore.Load().DevRoot is { Length: > 0 } saved ? saved : "%USERPROFILE%/dev";
         devRoot = Environment.ExpandEnvironmentVariables(devRoot).Replace('/', '\\');
         _scanRoot = Directory.Exists(devRoot) ? devRoot : "";
-        _cacheNote = Localizer.T("clean.cache.note");
-        _projectNote = Localizer.T("clean.project.note");
         RefreshDrives();
     }
 
@@ -75,13 +68,12 @@ public sealed class DiskCleanViewModel : LocalizedObject
         }
         foreach (var r in Artifacts) r.RaiseAllPropertiesChanged();
         RefreshDrives();
-        CacheNote = HasCaches ? CacheSelection() : Localizer.T("clean.cache.note");
-        ProjectNote = Artifacts.Count > 0 ? ProjectSelection() : Localizer.T("clean.project.note");
+        _cacheNote = _projectNote = null;   // said in the earlier language
+        RaisePane();
     }
 
     private IEnumerable<CacheRow> CacheRows => Groups.SelectMany(g => g.Rows);
-    public bool HasCaches => Groups.Count > 0;
-    public bool HasProjects => Artifacts.Count > 0;
+    private IEnumerable<CleanRow> Rows => IsProjectTab ? Artifacts : CacheRows;
     public bool IsElevated => AppInfo.IsAdministrator;
     public bool ShowAdminHint => !IsElevated;
 
@@ -89,9 +81,9 @@ public sealed class DiskCleanViewModel : LocalizedObject
     public bool IsProjectTab
     {
         get => _projectTab;
-        set { _projectTab = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsCacheTab)); }
+        set { _projectTab = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsCacheTab)); RaisePane(); }
     }
-    public bool IsCacheTab => !_projectTab;
+    public bool IsCacheTab { get => !_projectTab; set => IsProjectTab = !value; }
 
     private bool _busy;
     public bool IsBusy
@@ -100,14 +92,43 @@ public sealed class DiskCleanViewModel : LocalizedObject
         private set { if (Set(ref _busy, value)) CommandManager.InvalidateRequerySuggested(); }
     }
 
+    /// <summary>One of three things is in the middle of the page: the button to start, the progress, or what was found.</summary>
+    public bool IsScanning => _scan != null;
+    public bool HasFound => !IsScanning && Rows.Any();
+    public bool ShowStart => !IsScanning && !HasFound;
+    public string StartTitle => (IsProjectTab ? _projectNote : _cacheNote) ?? Localizer.T(IsProjectTab ? "clean.project.start" : "clean.empty.title");
+    public string FoundText => Localizer.Format("clean.found", Size(Rows.Sum(r => r.Bytes)));
+    public string SelectedText => Rows.Count(r => r.IsSelected) is > 0 and var n ? Localizer.Format("clean.selected", n) : Localizer.T("clean.selected.none");
+    public string CleanLabel => Rows.Any(r => r.IsSelected) ? Localizer.Format("clean.cleanSize", Size(Rows.Where(r => r.IsSelected).Sum(r => r.Bytes))) : Localizer.T("clean.clean");
+
+    private void RaisePane()
+    {
+        foreach (var name in new[] { nameof(IsScanning), nameof(HasFound), nameof(ShowStart), nameof(StartTitle), nameof(FoundText) }) OnPropertyChanged(name);
+        RaiseSelection();
+    }
+
+    private void RaiseSelection()
+    {
+        if (_selecting) return;
+        OnPropertyChanged(nameof(SelectedText));
+        OnPropertyChanged(nameof(CleanLabel));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private bool _selecting;
+    private void Select<T>(IEnumerable<T> rows, Func<T, bool> wanted) where T : CleanRow
+    {
+        _selecting = true;
+        foreach (var r in rows) r.IsSelected = wanted(r);
+        _selecting = false;
+        RaiseSelection();
+    }
+
     private string _progress = "";
     public string Progress { get => _progress; private set => Set(ref _progress, value); }
 
-    private string _cacheNote;
-    public string CacheNote { get => _cacheNote; private set => Set(ref _cacheNote, value); }
-
-    private string _projectNote;
-    public string ProjectNote { get => _projectNote; private set => Set(ref _projectNote, value); }
+    // How the last scan ended, where it found nothing to show.
+    private string? _cacheNote, _projectNote;
 
     private string _scanRoot;
     public string ScanRoot { get => _scanRoot; set => Set(ref _scanRoot, value); }
@@ -129,10 +150,9 @@ public sealed class DiskCleanViewModel : LocalizedObject
     // ── caches ─────────────────────────────────────────────────────────────
     private async Task ScanCachesAsync()
     {
-        var ct = BeginScan();
         Groups.Clear();
-        OnPropertyChanged(nameof(HasCaches));
-        CacheNote = Localizer.T("clean.scanning");
+        _cacheNote = null;
+        var ct = BeginScan();
         try
         {
             var progress = new Progress<string>(id => Progress = Localizer.T($"clean.item.{id}.name"));
@@ -142,20 +162,16 @@ public sealed class DiskCleanViewModel : LocalizedObject
                 var node = new CacheGroupRow(group.Key);
                 foreach (var row in group.OrderByDescending(r => r.Bytes))
                 {
-                    row.SelectionChanged += () => CacheNote = CacheSelection();
+                    row.SelectionChanged += RaiseSelection;
                     node.Rows.Add(row);
                 }
                 Groups.Add(node);
             }
-            CacheNote = rows.Count == 0 ? Localizer.T("clean.cache.empty") : CacheSelection();
+            if (rows.Count == 0) _cacheNote = Localizer.T("clean.cache.empty");
         }
-        catch (OperationCanceledException) { CacheNote = Localizer.T("clean.cancelled"); }
-        catch (Exception e) { CacheNote = Failed(e); }
-        finally
-        {
-            EndScan();
-            OnPropertyChanged(nameof(HasCaches));
-        }
+        catch (OperationCanceledException) { _cacheNote = Localizer.T("clean.cancelled"); }
+        catch (Exception e) { _cacheNote = Failed(e); }
+        finally { EndScan(); }
     }
 
     private static List<CacheRow> MeasureCaches(IProgress<string> progress, CancellationToken ct)
@@ -171,12 +187,6 @@ public sealed class DiskCleanViewModel : LocalizedObject
         var bin = RecycleBin.Query();
         if (bin.Bytes > 0) rows.Add(new CacheRow("recycle-bin", CacheGroup.System, CacheSafety.Personal, bin.Bytes));
         return rows;
-    }
-
-    private string CacheSelection()
-    {
-        var sel = CacheRows.Where(r => r.IsSelected).ToList();
-        return Localizer.Format("clean.selected", sel.Count, Size(sel.Sum(r => r.Bytes)), Size(CacheRows.Sum(r => r.Bytes)));
     }
 
     private async Task CleanCachesAsync()
@@ -216,13 +226,14 @@ public sealed class DiskCleanViewModel : LocalizedObject
         var root = ScanRoot.Trim();
         if (!Path.IsPathFullyQualified(root) || !Directory.Exists(root))
         {
-            ProjectNote = Localizer.T("clean.project.badRoot");
+            Artifacts.Clear();   // what is listed was found somewhere else
+            _projectNote = Localizer.T("clean.project.badRoot");
+            RaisePane();
             return;
         }
-        var ct = BeginScan();
         Artifacts.Clear();
-        OnPropertyChanged(nameof(HasProjects));
-        ProjectNote = Localizer.T("clean.scanning");
+        _projectNote = null;
+        var ct = BeginScan();
         try
         {
             var toolsDir = Environment.ExpandEnvironmentVariables(SettingsStore.Load().ToolsDir ?? "%LOCALAPPDATA%/tools").Replace('/', '\\');
@@ -231,24 +242,14 @@ public sealed class DiskCleanViewModel : LocalizedObject
             foreach (var artifact in found)
             {
                 var row = new ArtifactRow(artifact);
-                row.SelectionChanged += () => ProjectNote = ProjectSelection();
+                row.SelectionChanged += RaiseSelection;
                 Artifacts.Add(row);
             }
-            ProjectNote = found.Count == 0 ? Localizer.T("clean.project.empty") : ProjectSelection();
+            if (found.Count == 0) _projectNote = Localizer.T("clean.project.empty");
         }
-        catch (OperationCanceledException) { ProjectNote = Localizer.T("clean.cancelled"); }
-        catch (Exception e) { ProjectNote = Failed(e); }
-        finally
-        {
-            EndScan();
-            OnPropertyChanged(nameof(HasProjects));
-        }
-    }
-
-    private string ProjectSelection()
-    {
-        var sel = Artifacts.Where(r => r.IsSelected).ToList();
-        return Localizer.Format("clean.selected", sel.Count, Size(sel.Sum(r => r.Bytes)), Size(Artifacts.Sum(r => r.Bytes)));
+        catch (OperationCanceledException) { _projectNote = Localizer.T("clean.cancelled"); }
+        catch (Exception e) { _projectNote = Failed(e); }
+        finally { EndScan(); }
     }
 
     private async Task CleanProjectsAsync()
@@ -274,6 +275,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
     {
         _scan = new CancellationTokenSource();
         IsBusy = true;
+        RaisePane();
         return _scan.Token;
     }
 
@@ -283,6 +285,7 @@ public sealed class DiskCleanViewModel : LocalizedObject
         Progress = "";
         _scan?.Dispose();
         _scan = null;
+        RaisePane();
     }
 
     private async Task<DeleteResult> RunBusy(int count, Func<DeleteResult> work)

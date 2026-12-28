@@ -303,6 +303,20 @@
         <Setter Property="Background" Value="{DynamicResource FailBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource FailEdge}" />
       </Style>
+      <!-- Opens the program again as administrator: the shield says so everywhere. -->
+      <Style x:Key="AdminButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
+        <Setter Property="Content" Value="{DynamicResource S.common.relaunchAdmin}" />
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
       <Style x:Key="InfoButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
         <Setter Property="Foreground" Value="{DynamicResource Accent}" />
         <Setter Property="Background" Value="{DynamicResource AccentBg}" />
