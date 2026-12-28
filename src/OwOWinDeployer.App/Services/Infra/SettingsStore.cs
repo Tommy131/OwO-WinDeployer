@@ -186,6 +186,8 @@ public sealed class AppSettings
     public ScreenSpot? KeyWidgetSpot { get; set; }
     public ScreenSpot? KeyWidgetPendingDrop { get; set; }
     public bool KeyWidgetTripNarration { get; set; }
+    /// <summary>The decorations of the pets that somebody has looked at on this computer, as "pet/decoration".</summary>
+    public HashSet<string> PetHomeSeen { get; set; } = new();
     public double? KeyWidgetLeft { get; set; }
     public double? KeyWidgetTop { get; set; }
 

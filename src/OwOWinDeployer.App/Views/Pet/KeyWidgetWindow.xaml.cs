@@ -65,6 +65,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Buddy.Need = () => _care.Need;
         Buddy.Whirled = () => _care.Whirl(DateTime.UtcNow, Today);
         Buddy.Felt += OnFelt;
+        Buddy.Practised += habit => _care.Practise(habit, DateTime.UtcNow, Today);
         _care.Bonded += Buddy.Show;
         _care.LeveledUp += Buddy.LevelUp;
         Buddy.Carry += by => { var at = DesktopWindow.Bounds(this); DesktopWindow.MoveMiddleTo(this, at.TopLeft + new Vector(at.Width / 2, at.Height / 2) + by); };

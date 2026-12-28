@@ -5,25 +5,28 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using OwOWinDeployer.App.Services.Pets;
 
 namespace OwOWinDeployer.App.Views.Pet;
 
-/// <summary>The pets on a stage: one in front, its neighbours smaller at its sides. Dragging, the arrow keys and a click on a
+/// <summary>The pets in their homes on a stage: one in front, its neighbours smaller at its sides. Who is out is not drawn. Dragging, the arrow keys and a click on a
 /// neighbour turn it; behind the last one the first one comes again.</summary>
 public sealed class PetCarousel : Canvas
 {
-    private const double PetWidth = 299, PetHeight = 220, ClickSlack = 5;
-    /// <summary>Where the feet are, as a share of the height.</summary>
-    private const double Ground = 0.935;
+    private const double StageHeight = 430, ClickSlack = 5, Behind = 0.4;
+    // The figure in its preview, and the preview itself.
+    private static readonly Rect Preview = new(26, 24, 272, 200);
+    private static readonly Rect Field = PetHomeArt.Field;
+    private const double Ground = 365;
 
     public static readonly DependencyProperty PetsProperty = DependencyProperty.Register(nameof(Pets), typeof(IReadOnlyList<PetCard>), typeof(PetCarousel), new PropertyMetadata(null, (d, _) => ((PetCarousel)d).Build()));
     public static readonly DependencyProperty IndexProperty = DependencyProperty.Register(nameof(Index), typeof(int), typeof(PetCarousel), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((PetCarousel)d).TurnToIndex()));
+    /// <summary>What to show of the homes, in the order of <see cref="Pets"/>.</summary>
+    public static readonly DependencyProperty HomesProperty = DependencyProperty.Register(nameof(Homes), typeof(IReadOnlyList<PetHomeLook>), typeof(PetCarousel), new PropertyMetadata(null, (d, _) => ((PetCarousel)d).Furnish()));
     /// <summary>The place in the row that is in front. It may leave the row at both ends and is then wrapped.</summary>
     private static readonly DependencyProperty PlaceProperty = DependencyProperty.Register("Place", typeof(double), typeof(PetCarousel), new PropertyMetadata(0.0, (d, _) => ((PetCarousel)d).Arrange()));
 
-    private sealed record Actor(PetDesign Design, Grid Frame, PetPreview Pet, ScaleTransform Size, TranslateTransform At);
+    private sealed record Actor(PetDesign Design, Canvas Frame, PetHomePicture Home, PetPreview Pet, ScaleTransform Size, TranslateTransform At);
     private readonly List<Actor> _actors = new();
     private double? _pressedAt;
     private double _pressedPlace;
@@ -33,7 +36,7 @@ public sealed class PetCarousel : Canvas
     public PetCarousel()
     {
         Behaviors.TouchInput.SetOwnDrag(this, true);
-        Height = PetHeight + 14;
+        Height = StageHeight;
         Background = Brushes.Transparent;
         ClipToBounds = true;
         Focusable = true;
@@ -42,9 +45,12 @@ public sealed class PetCarousel : Canvas
     }
 
     public IReadOnlyList<PetCard>? Pets { get => (IReadOnlyList<PetCard>?)GetValue(PetsProperty); set => SetValue(PetsProperty, value); }
+    public IReadOnlyList<PetHomeLook>? Homes { get => (IReadOnlyList<PetHomeLook>?)GetValue(HomesProperty); set => SetValue(HomesProperty, value); }
     public int Index { get => (int)GetValue(IndexProperty); set => SetValue(IndexProperty, value); }
     private double Place { get => (double)GetValue(PlaceProperty); set { BeginAnimation(PlaceProperty, null); SetValue(PlaceProperty, value); } }
-    private double Step => Math.Clamp(ActualWidth * 0.305, 120, 230);
+    private double Step => Math.Clamp(ActualWidth / 2 - 70, 170, 402);
+    /// <summary>In a narrow window the home in front gets smaller too.</summary>
+    private double Fit => Math.Clamp((ActualWidth - 24) / Field.Width, 0.5, 1);
 
     private void Build()
     {
@@ -55,21 +61,33 @@ public sealed class PetCarousel : Canvas
         _actors.Clear();
         foreach (var card in pets)
         {
-            var (size, at) = (new ScaleTransform(1, 1, PetWidth / 2, PetHeight * Ground), new TranslateTransform());
-            var pet = new PetPreview { Design = card.Design, Width = PetWidth, Height = PetHeight, MayDance = false };
-            var shadow = new Ellipse
-            {
-                Width = 150, Height = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, PetHeight * Ground - 11, 0, 0),
-                Fill = new RadialGradientBrush(Color.FromArgb(70, 0, 0, 0), Color.FromArgb(0, 0, 0, 0)),
-            };
-            var frame = new Grid { Width = PetWidth, Height = PetHeight, RenderTransform = new TransformGroup { Children = { size, at } }, Children = { shadow, pet } };
-            _actors.Add(new Actor(card.Design, frame, pet, size, at));
+            var (size, at) = (new ScaleTransform(1, 1, PetHomeArt.Middle - Field.X, Ground - Field.Y), new TranslateTransform());
+            var (art, home) = (PetHomeArt.Of(card.Design.Id), new PetHomePicture(card.Design));
+            var pet = new PetPreview { Design = card.Design, Width = Preview.Width * art.PetSize, Height = Preview.Height * art.PetSize, MayDance = false };
+            SetLeft(pet, PetHomeArt.Middle - Field.X - (PetFigure.CenterX + Preview.X) * art.PetSize);
+            SetTop(pet, art.Feet - Field.Y - (PetFigure.FeetY + 1 + Preview.Y) * art.PetSize);
+            var frame = new Canvas { Width = Field.Width, Height = Field.Height, RenderTransform = new TransformGroup { Children = { size, at } }, Children = { home, pet } };
+            _actors.Add(new Actor(card.Design, frame, home, pet, size, at));
             Children.Add(frame);
         }
+        Furnish();
         Place = Index;
         Arrange();
         Enliven();
     }
+
+    private void Furnish()
+    {
+        for (var i = 0; i < _actors.Count; i++)
+        {
+            var look = Homes is { } homes && i < homes.Count ? homes[i] : PetHomeLook.Empty;
+            _actors[i].Home.Look = look;
+            _actors[i].Pet.Visibility = look.Place == PetPlace.Home ? Visibility.Visible : Visibility.Hidden;
+        }
+    }
+
+    /// <summary>In another language or theme.</summary>
+    public void Redraw() { foreach (var actor in _actors) actor.Home.Redraw(); }
 
     /// <summary>The shortest way round.</summary>
     private double Offset(double index, double place)
@@ -84,13 +102,13 @@ public sealed class PetCarousel : Canvas
     {
         for (var i = 0; i < _actors.Count; i++)
         {
-            var (_, frame, _, size, at) = _actors[i];
+            var (_, frame, _, _, size, at) = _actors[i];
             var offset = Offset(i, Place);
             var far = Math.Abs(offset);
-            var scale = far <= 1 ? 1 - 0.4 * far : 0.6 - 0.16 * Math.Min(1, far - 1);
+            var scale = far <= 1 ? Fit + (Behind - Fit) * far : Behind - 0.1 * Math.Min(1, far - 1);
             size.ScaleX = size.ScaleY = scale;
-            at.X = ActualWidth / 2 - PetWidth / 2 + Math.Sign(offset) * Step * (Math.Min(1, far) + 0.62 * Math.Clamp(far - 1, 0, 1));
-            at.Y = -9 * Math.Min(1, far);         // further back on the floor
+            at.X = ActualWidth / 2 - (PetHomeArt.Middle - Field.X) + Math.Sign(offset) * Step * (Math.Min(1, far) + 0.62 * Math.Clamp(far - 1, 0, 1));
+            at.Y = StageHeight - Field.Height - 32 * Math.Min(1, far);         // further back on the floor
             frame.Opacity = far <= 1 ? 1 - 0.5 * far : 0.5 * Math.Max(0, 2 - far);
             frame.Visibility = far < 1.98 ? Visibility.Visible : Visibility.Hidden;
             SetZIndex(frame, 100 - (int)(far * 10));
@@ -109,7 +127,7 @@ public sealed class PetCarousel : Canvas
 
     private void Enliven()
     {
-        for (var i = 0; i < _actors.Count; i++) _actors[i].Pet.IsLively = i == Index;
+        for (var i = 0; i < _actors.Count; i++) _actors[i].Pet.IsLively = _actors[i].Home.IsLively = i == Index;
         if (IsLoaded) Greet(0);
     }
 

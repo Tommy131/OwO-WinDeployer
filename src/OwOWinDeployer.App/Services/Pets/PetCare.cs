@@ -59,7 +59,7 @@ public enum Taste { Fine, Loved, Disliked }
 public enum Serving { Eaten, Loved, Pushed, Full, Pestered, None }
 
 /// <summary>What is written into the diary. The names are also the topics of <see cref="PetDesign.DiaryTopics"/>.</summary>
-public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken, Petted, Greeted, Carried, Drank, Fainted, Musing, Incident, Song, CrossCarried, CrossSent, CrossCalled, CrossFirst, CrossMany }
+public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken, Petted, Greeted, Carried, Drank, Fainted, Musing, Incident, Song, CrossCarried, CrossSent, CrossCalled, CrossFirst, CrossMany, HomePiece }
 
 /// <param name="Detail">The snack, the stage, the level, the number of days the keys per minute or the song, depending on the kind.</param>
 /// <param name="At">Local time.</param>
@@ -127,6 +127,8 @@ public sealed class PetRecord
     public long[] RecentCarries { get; set; } = [];
     /// <summary>The last night it slept on the desktop.</summary>
     public PetDreamNight? Dreams { get; set; }
+    /// <summary>Null until it has been counted for the first time, see <see cref="PetHomes"/>.</summary>
+    public PetHomeState? Home { get; set; }
     /// <summary>What a later version wrote. It goes back into the file as it was.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
@@ -354,7 +356,8 @@ public sealed partial class PetCare
         if (_pet?.Id != pet.Id) _refusals.Clear();
         _pet = pet;
         var record = Of(pet.Id);
-        if (Household.Current is { } before && before != pet.Id) Of(before).RestingSince ??= utc;
+        var previous = Household.Current;
+        if (previous != null && previous != pet.Id) Of(previous).RestingSince ??= utc;
         if (record.RestingSince is { } since) (record.Fed, record.Watered, record.Mood) = Rested(record, utc - since);
         record.RestingSince = null;
         Household.Current = pet.Id;
@@ -367,6 +370,7 @@ public sealed partial class PetCare
             Write(record, utc, today, DiaryKind.Met);
             if (best.Value != null) { Change(record, BondCause.Friend, Math.Min(MostFriendBonus, best.Value.Bond * 0.1), utc, today, best.Key); friend = best.Key; }
         }
+        if (previous != null && previous != pet.Id) Meet(pet.Id, previous, today);
         CheckSupply(utc);
         Done(utc);
         return friend;
@@ -386,7 +390,7 @@ public sealed partial class PetCare
         var step = hours * MoodPerHour;
         pet.Mood = pet.Mood > settled ? Math.Max(settled, pet.Mood - step) : Math.Min(settled, pet.Mood + step);
         var supplied = Household.LastSupplyUtc;
-        if (Wonder(pet, time, utc, today) | StartDay(utc, today) | (CheckSupply(utc) > 0) | Notice(pet, utc, today) || Household.LastSupplyUtc < supplied || utc - _savedAt >= SaveEvery || utc < _savedAt) Done(utc);
+        if (Wonder(pet, time, utc, today) | StartDay(utc, today) | SpendAtHome(design, pet, utc, today) | (CheckSupply(utc) > 0) | Notice(pet, utc, today) || Household.LastSupplyUtc < supplied || utc - _savedAt >= SaveEvery || utc < _savedAt) Done(utc);
     }
 
     /// <summary>Time together until the next idea.</summary>
@@ -489,6 +493,7 @@ public sealed partial class PetCare
         if (taste == Taste.Loved)
         {
             pet.LastFavDay = today;
+            Practised(design.Id, pet, PetHomes.Loved, today);
             Learn(pet, snack, utc, today, DiaryKind.Loves);
         }
         else if (newlyLearned)
@@ -552,6 +557,7 @@ public sealed partial class PetCare
         if (!CanCare) return;
         if (Please(BondCause.Greet, 2, utc, today) is not { } pet) return;
         OnceToday(pet, utc, today, DiaryKind.Greeted);
+        if (_pet is { } design) Practised(design.Id, pet, PetHomes.Greet, today);
         Done(utc);
     }
 
@@ -578,6 +584,7 @@ public sealed partial class PetCare
         if (_pet is not { } design) return;
         var pet = Of(design.Id);
         OnceToday(pet, utc, today, DiaryKind.Annoyed);
+        Practised(design.Id, pet, PetHomes.Annoyed, today);
         var pokeGrace = cause is BondCause.Poked or BondCause.Overpoked && pet.MetOn is { } met && (today.DayNumber - met.DayNumber) < 3;
         Upset(design, pet, cause, 7, utc, today, skipBond: pokeGrace);
     }
@@ -600,7 +607,7 @@ public sealed partial class PetCare
     public void WatchNight(DateTimeOffset now, TimeSpan idle, int from, int to)
     {
         if (!CanCare) return;
-        var changed = _watch.Step(Household.Nights, now, idle, from, to);
+        var changed = _watch.Step(Household.Nights, now, idle, from, to) | SleptInTime(now, from, to);
         if (changed || Household.Nights.Open != null && now.UtcDateTime - _savedAt >= SaveEvery) Done(now.UtcDateTime);
     }
 
@@ -962,6 +969,7 @@ public sealed partial class PetCare
         DiaryKind.FirstStroke => "firstStroke",
         DiaryKind.Bond => "bond" + detail,
         DiaryKind.LevelUp => "levelUp",
+        DiaryKind.HomePiece => "homePiece",
         _ => kind.ToString().ToLowerInvariant(),
     };
 

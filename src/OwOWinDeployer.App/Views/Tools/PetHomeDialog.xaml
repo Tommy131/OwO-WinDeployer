@@ -1,0 +1,41 @@
+<Window x:Class="OwOWinDeployer.App.Views.Tools.PetHomeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
+        Title="{Binding Title}" Width="760" Height="640" MinWidth="400" MinHeight="420" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBg}">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="PetHouse.xaml" /></ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <StackPanel Margin="20,16,20,12">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="12,0,0,2" />
+        <TextBlock Text="{Binding HomeText}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <TextBlock Text="{DynamicResource S.pets.home.rule}" Style="{StaticResource Explain}" Margin="0,4,0,0" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="True" AutomationProperties.Name="{Binding Title}">
+      <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" Margin="20,0,20,20">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><common:FillGrid MinTile="160" Gap="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Style="{StaticResource Panel}" Padding="12">
+              <Grid>
+                <Ellipse Width="10" Height="10" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="{DynamicResource S.pets.home.new}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}" />
+                <StackPanel>
+                  <Image Source="{Binding Picture}" Height="72" Stretch="Uniform" />
+                  <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="{Binding Spoken}" />
+                  <TextBlock Text="{Binding How}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding Steps}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" Margin="0,2,0,0" Visibility="{Binding HasSteps, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</Window>

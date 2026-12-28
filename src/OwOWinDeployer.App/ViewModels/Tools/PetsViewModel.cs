@@ -55,6 +55,7 @@ public sealed class PetsViewModel : LocalizedObject
         NextCommand = new RelayCommand(_ => Go(1));
         LookCommand = new RelayCommand(p => { if (p is PetCard card) Picked = card; });
         BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) ModalWindow.Show(new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now)))); });
+        HomeCommand = new RelayCommand(_ => OpenHome());
         TryReminderCommand = new RelayCommand(_ => { if (CanCare) TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)); });
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
         RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); }, _ => CanEditPets);
@@ -98,7 +99,10 @@ public sealed class PetsViewModel : LocalizedObject
             value.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName is nameof(SettingsViewModel.ShowKeyWidget) or nameof(SettingsViewModel.KeyWidgetShowPet))
+                    {
                     foreach (var name in new[] { nameof(IsHidden), nameof(CanShow), nameof(IsHere) }) OnPropertyChanged(name);
+                    UpdateHomes();
+                }
             };
             ShowCommand = new RelayCommand(_ => { value.KeyWidgetShowPet = true; value.ShowKeyWidget = true; });
             Refresh();
@@ -125,6 +129,7 @@ public sealed class PetsViewModel : LocalizedObject
     private void FollowChanged()
     {
         UpdateTasks();
+        UpdateHomes();
         CommandManager.InvalidateRequerySuggested();
         foreach (var name in new[] { nameof(CanCare), nameof(HasPetsToBringBack), nameof(HabitsShared), nameof(FollowStatus), nameof(FollowError), nameof(HasFollowStatus),
             nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanResetPetHome), nameof(CanFeed), nameof(CanEditPets),
@@ -192,6 +197,45 @@ public sealed class PetsViewModel : LocalizedObject
     /// <summary>It is the chosen one, but cannot be seen.</summary>
     public bool CanShow => CanCare && _picked is { IsCurrent: true } && IsHidden;
     public bool IsHere => CanCare && _picked is { IsCurrent: true } && !IsHidden;
+    public bool IsElsewhere => !CanCare && _picked is { IsCurrent: true };
+
+    // ── their homes ──
+    /// <summary>In the order of <see cref="Mine"/>.</summary>
+    public IReadOnlyList<PetHomeLook> Homes { get; private set; } = Array.Empty<PetHomeLook>();
+    public RelayCommand HomeCommand { get; }
+    /// <summary>Somebody who is out says nothing here.</summary>
+    public bool IsAtHome => _picked == null || PlaceOf(_picked) == PetPlace.Home;
+    public string HomeTitle => _picked == null ? "" : PetHomes.TitleOf(_picked.Design.Id);
+    public string HomeCount => _picked == null ? "" : PetHomeViewModel.CountOf(_care, _picked.Design.Id);
+    public bool HasNewPiece => _picked != null && Pieces(_picked.Design.Id).Any(k => !SettingsStore.Load().PetHomeSeen.Contains(PetHomeViewModel.SeenKey(_picked.Design.Id, k)));
+    public string HomeSpoken => $"{HomeTitle}, {HomeCount}" + (HasNewPiece ? ", " + Localizer.T("pets.home.new") : "");
+    public string AboutText => _picked == null ? "" : IsAtHome ? _picked.About : Localizer.T(Pieces(_picked.Design.Id).Count > 0 ? "pets.home.away" : "pets.home.awayEmpty");
+    public string StageText => _picked == null ? "" : string.Join(", ", new[] { PlaceText, HomeTitle, HomeCount, IsHere ? Localizer.T("pets.stage.here") : IsElsewhere ? Localizer.T("pets.home.elsewhere") : "" }.Where(t => t.Length > 0));
+
+    private PetPlace PlaceOf(PetCard card) => !card.IsCurrent ? PetPlace.Home : !CanCare ? PetPlace.Elsewhere : IsHidden ? PetPlace.Home : PetPlace.Desk;
+    private IReadOnlyList<string> Pieces(string pet)
+    {
+        var had = _care.Household.Pets.GetValueOrDefault(pet)?.Home?.Had;
+        return had == null ? Array.Empty<string>() : PetHomes.Of(pet).Where(p => had.ContainsKey(p.Key)).Select(p => p.Key).ToList();
+    }
+
+    private void UpdateHomes()
+    {
+        var homes = Mine.Select(c => new PetHomeLook(PlaceOf(c), Pieces(c.Design.Id))).ToList();
+        if (!homes.SequenceEqual(Homes)) { Homes = homes; OnPropertyChanged(nameof(Homes)); }
+        foreach (var name in new[] { nameof(IsAtHome), nameof(IsElsewhere), nameof(HomeTitle), nameof(HomeCount), nameof(HasNewPiece), nameof(HomeSpoken), nameof(AboutText), nameof(StageText) }) OnPropertyChanged(name);
+    }
+
+    private void OpenHome()
+    {
+        if (_picked is not { } card) return;
+        var settings = SettingsStore.Load();
+        var grey = Application.Current?.TryFindResource("TextSecondary") is System.Windows.Media.SolidColorBrush brush ? brush.Color : System.Windows.Media.Colors.Gray;
+        var (home, shown) = (new PetHomeViewModel(card.Design, _care, settings.PetHomeSeen, ThemeManager.IsDark, grey), Pieces(card.Design.Id));
+        if (shown.Count(k => settings.PetHomeSeen.Add(PetHomeViewModel.SeenKey(card.Design.Id, k))) > 0) SettingsStore.Save(settings);
+        UpdateHomes();
+        ModalWindow.Show(new PetHomeDialog(home));
+    }
 
     private void ShowPicked()
     {
@@ -207,6 +251,7 @@ public sealed class PetsViewModel : LocalizedObject
             }
         }
         foreach (var name in new[] { nameof(PickedIndex), nameof(PlaceText), nameof(CanPick), nameof(CanShow), nameof(IsHere), nameof(CanFeed), nameof(FeedText), nameof(RestingText) }) OnPropertyChanged(name);
+        UpdateHomes();
     }
 
     private PetDesign? _shelvesOf;
@@ -314,6 +359,7 @@ public sealed class PetsViewModel : LocalizedObject
     {
         foreach (var card in Mine) card.Status?.Update();
         foreach (var shelf in Shelves) shelf.Update();
+        UpdateHomes();
         foreach (var name in new[] { nameof(TogetherText), nameof(KeysShare), nameof(KeysText), nameof(SupplyCountdownText), nameof(TroubleText), nameof(HasTrouble), nameof(CanDismissTrouble), nameof(CanShowDamaged), nameof(NightsText), nameof(HasNights) }) OnPropertyChanged(name);
     }
 

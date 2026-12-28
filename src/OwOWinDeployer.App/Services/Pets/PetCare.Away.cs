@@ -70,11 +70,17 @@ public sealed partial class PetCare
                 break;
             case OutingKind.Drank: pet.Watered = Math.Min(100, pet.Watered + 15); break;
             case OutingKind.Fun: Cheer(design, pet, 6); break;
-            case OutingKind.Friend: Cheer(design, pet, 9); break;
+            case OutingKind.Friend:
+                Cheer(design, pet, 9);
+                // Somebody from home, if there is anybody.
+                var others = Household.Pets.Where(p => p.Key != design.Id && p.Value.MetOn != null).Select(p => p.Key).ToList();
+                if (others.Count > 0) Meet(design.Id, others[_random.Next(others.Count)], today);
+                break;
             case OutingKind.Rain: pet.Mood = Fall(pet.Mood, 6); break;
             case OutingKind.Long: (pet.Fed, pet.Watered) = (Fall(pet.Fed, 6), Fall(pet.Watered, 8)); break;
         }
         var told = $"{kind.ToString().ToLowerInvariant()}.{1 + _random.Next(PetOutings.Variants)}" + (snack is { } s2 ? ":" + s2 : "");
+        SearchTrip(design, pet);
         Write(pet, utc, today, DiaryKind.Outing, told);
         Done(utc);
         return told;

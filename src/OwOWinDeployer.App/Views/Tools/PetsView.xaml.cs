@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Tools;
 
@@ -12,6 +13,7 @@ public partial class PetsView : UserControl
     private const double TwoColumns = 680;
     private PetsViewModel? _vm;
     private PetDesign? _litPet;
+    private string _language = Localizer.Current;
 
     public PetsView()
     {
@@ -47,6 +49,7 @@ public partial class PetsView : UserControl
             case nameof(PetsViewModel.Picked) when _litPet != _vm?.Picked?.Design: Light(); break;
             case nameof(PetsViewModel.Says): Pop(); break;
             case nameof(PetsViewModel.IsMineTab): Scroll.ScrollToTop(); break;
+            case nameof(PetsViewModel.TogetherText) when _language != Localizer.Current: _language = Localizer.Current; Stage.Redraw(); break;
         }
     }
 

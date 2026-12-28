@@ -63,7 +63,7 @@ public sealed class PetDesign
         "met", "firstLift", "firstStroke", "firstDrink", "loves", "dislikes", "firstTry", "mealGood", "boredOfFood", "missedFav", "bondKnown", "bondClose", "bondTrusting", "bondInseparable", "days", "levelUp", "woken",
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
         "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing", "dream", "outing",
-        "petted", "greeted", "carried", "drank", "fainted", "musing", "incident", "song",
+        "petted", "greeted", "carried", "drank", "fainted", "musing", "incident", "song", "homePiece",
         "crossCarried", "crossSent", "crossCalled", "crossFirst", "crossMany",
         "thoughtCarried", "thoughtLeaving", "thoughtNewDesk", "thoughtMissing",
     };

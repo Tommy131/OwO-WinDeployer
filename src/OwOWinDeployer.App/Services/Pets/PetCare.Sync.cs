@@ -47,6 +47,16 @@ public sealed partial class PetCare
         if (_usesAppServices) SongMoods.Use(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(BundleFile)!, PetBundle.Moods));
     }
 
+    internal const int MostHomeCount = 100_000;
+    private const int MostHomeKeys = 256;
+
+    private static bool IsSound(PetHomeState home) => home.Days.Count <= PetMergeFacts.MostFacts && home.EmptyTrips is >= 0 and <= MostHomeCount
+        && home.Found.Count <= MostHomeKeys && home.Had.Count <= MostHomeKeys && home.Counts.Count <= MostHomeKeys
+        && home.HabitDays.Count <= MostHomeKeys && home.Friends.Count <= PetBundle.MaxFiles
+        && home.Counts.Values.All(n => n is >= 0 and <= MostHomeCount)
+        && home.HabitDays.Concat(home.Friends).All(p => p.Value is { Count: <= PetMergeFacts.MostFacts })
+        && home.Found.Concat(home.Had.Keys).Concat(home.Counts.Keys).Concat(home.HabitDays.Keys).Concat(home.Friends.Keys).All(k => k is { Length: <= 128 });
+
     internal static void ValidateSyncState(PetHousehold house)
     {
         if (house.DaysTogether < 0 || house.KeysTowardsSnack < 0 || house.FastestTyping is < 0 or > 1e9
@@ -69,6 +79,7 @@ public sealed partial class PetCare
             || p.Bonds.Count > 2048 || p.BondDaySums.Count > PetMergeFacts.MostFacts || p.Pantry.Values.Any(n => n > 1_000_000)
             || p.Bonds.Any(change => Math.Abs(change.By) > 1e12 || change.Detail.Length > 4096)
             || p.BondDaySums.Values.Any(sum => Math.Abs(sum) > 1e12) || p.Diary.Any(d => d.Detail.Length > 4096)
+            || p.Home is { } home && !IsSound(home)
             || p.Songs.Count > 4096 || p.Songs.Any(song => song.Length > MostSongLetters)))
             throw PetBundle.Invalid();
     }

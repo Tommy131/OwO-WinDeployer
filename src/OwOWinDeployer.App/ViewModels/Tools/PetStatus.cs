@@ -334,6 +334,7 @@ public sealed class PetStatus : ObservableObject
             case DiaryKind.CrossCarried or DiaryKind.CrossSent or DiaryKind.CrossCalled or DiaryKind.CrossFirst or DiaryKind.CrossMany:
                 return new(Design.Diary(PetCrossingDiary.Topic(entry.Kind), PetCrossingDiary.Clean(entry.Detail), entry.Variant), Symbol: "↗");
             case DiaryKind.Song: return new(Design.Diary("song", entry.Detail, entry.Variant), Symbol: "♫");
+            case DiaryKind.HomePiece: return new(Design.Diary("homePiece", PetHomes.NameOf(Design.Id, entry.Detail), entry.Variant), Symbol: "⌂");
             case DiaryKind.Incident: return new(Design.Diary("incident", "", entry.Variant), Symbol: "✿");
             case DiaryKind.Fainted: return new(Design.Diary("fainted", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed) ? Speed(speed) : "", entry.Variant), Symbol: "★");
             case DiaryKind.Typing: return new(Design.Diary("typing", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var keys) ? Speed(keys) : "", entry.Variant), Symbol: "⚡");

@@ -152,7 +152,29 @@ internal static class PetMerge
                 right.Songs.Select(SongMoods.Fingerprint)).Select(key => songs[key].First()).ToList();
             MergeCrossings(old, left, right, merged);
             MergeBond(old, left, right, merged);
+            merged.Home = MergeHome(old.Home, left.Home, right.Home);
             return merged;
+        }
+
+        /// <summary>Nothing ever leaves a home, so everything that either computer has seen stays.</summary>
+        private PetHomeState? MergeHome(PetHomeState? old, PetHomeState? left, PetHomeState? right)
+        {
+            if (left == null || right == null) return left ?? right;
+            var merged = Clone(left);
+            merged.Days = left.Days.Union(right.Days).Order().Take(PetHomes.MostDays).ToHashSet();
+            merged.HabitDays = Both(left.HabitDays, right.HabitDays);
+            merged.Friends = Both(left.Friends, right.Friends);
+            merged.Found = Sorted(left.Found.Union(right.Found)).ToHashSet(StringComparer.Ordinal);
+            merged.EmptyTrips = Math.Max(left.EmptyTrips, right.EmptyTrips);
+            merged.Counts = Sorted(left.Counts.Keys.Union(right.Counts.Keys)).ToDictionary(k => k, k => k == PetHomes.Stock
+                ? Math.Max(left.Counts.GetValueOrDefault(k), right.Counts.GetValueOrDefault(k))
+                : Delta(old?.Counts.GetValueOrDefault(k) ?? 0, left.Counts.GetValueOrDefault(k), right.Counts.GetValueOrDefault(k), PetCare.MostHomeCount));
+            merged.Had = Sorted(left.Had.Keys.Union(right.Had.Keys)).ToDictionary(k => k, k =>
+                left.Had.TryGetValue(k, out var a) ? right.Had.TryGetValue(k, out var b) && b < a ? b : a : right.Had[k]);
+            return merged;
+
+            static Dictionary<string, HashSet<DateOnly>> Both(Dictionary<string, HashSet<DateOnly>> a, Dictionary<string, HashSet<DateOnly>> b)
+                => Sorted(a.Keys.Union(b.Keys)).ToDictionary(k => k, k => (a.GetValueOrDefault(k) ?? new()).Union(b.GetValueOrDefault(k) ?? new()).Order().ToHashSet());
         }
 
         private void MergeCrossings(PetRecord old, PetRecord left, PetRecord right, PetRecord merged)

@@ -92,14 +92,14 @@
           <Grid>
             <Border x:Name="Glow" CornerRadius="19" />
             <StackPanel Margin="16,16,16,22">
-              <Grid Height="88">
+              <Grid Height="64">
                 <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="4,4,0,0"><Run Text="{Binding PlaceText, Mode=OneWay}" /><LineBreak /><Run Text="{Binding Picked.Note, Mode=OneWay}" /></TextBlock>
                 <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Top">
                   <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Margin="0,0,6,0" Content="{DynamicResource S.pets.rename}" Command="{Binding RenameCommand}" CommandParameter="{Binding Picked}" />
                   <Button Style="{StaticResource MiniButton}" MinHeight="28" Padding="10,3" Margin="6,0,0,0" Content="{DynamicResource S.pets.remove}" Command="{Binding RemoveCommand}" CommandParameter="{Binding Picked}" Visibility="{Binding Picked.CanRemove, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
                 <!-- what it says as it steps forward -->
-                <Grid x:Name="Speech" HorizontalAlignment="Center" VerticalAlignment="Bottom" MaxWidth="300" RenderTransformOrigin="0.5,1">
+                <Grid x:Name="Speech" Visibility="{Binding IsAtHome, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Center" VerticalAlignment="Bottom" MaxWidth="300" RenderTransformOrigin="0.5,1">
                   <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="15" Padding="14,7" Margin="0,0,0,8">
                     <TextBlock Text="{Binding Says}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
                   </Border>
@@ -109,13 +109,13 @@
               <Grid>
                 <!-- the floor they stand on -->
                 <Ellipse x:Name="Floor" Height="84" VerticalAlignment="Bottom" Margin="24,0,24,-16" IsHitTestVisible="False" />
-                <pet:PetCarousel x:Name="Stage" Pets="{Binding Mine}" Index="{Binding PickedIndex, Mode=TwoWay}" FocusVisualStyle="{StaticResource FocusRing}"
-                                 AutomationProperties.Name="{Binding Picked.Name}" AutomationProperties.ItemStatus="{Binding PlaceText}" AutomationProperties.HelpText="{DynamicResource S.pets.stage.hint}" AutomationProperties.LiveSetting="Polite" />
+                <pet:PetCarousel x:Name="Stage" Margin="-16,0" Pets="{Binding Mine}" Homes="{Binding Homes}" Index="{Binding PickedIndex, Mode=TwoWay}" FocusVisualStyle="{StaticResource FocusRing}"
+                                 AutomationProperties.Name="{Binding Picked.Name}" AutomationProperties.ItemStatus="{Binding StageText}" AutomationProperties.HelpText="{DynamicResource S.pets.stage.hint}" AutomationProperties.LiveSetting="Polite" />
                 <Button Style="{StaticResource Round}" Content="&#xE76B;" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,24,0,0" Command="{Binding PreviousCommand}" ToolTip="{DynamicResource S.pets.stage.prev}" AutomationProperties.Name="{DynamicResource S.pets.stage.prev}" />
                 <Button Style="{StaticResource Round}" Content="&#xE76C;" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,24,4,0" Command="{Binding NextCommand}" ToolTip="{DynamicResource S.pets.stage.next}" AutomationProperties.Name="{DynamicResource S.pets.stage.next}" />
               </Grid>
               <TextBlock Text="{Binding Picked.Name}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-              <TextBlock Text="{Binding Picked.About}" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="24,4,24,0" />
+              <TextBlock Text="{Binding AboutText}" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="24,4,24,0" />
               <Grid Height="48" Margin="0,14,0,0">
                 <Button Style="{StaticResource Main}" HorizontalAlignment="Center" Content="{DynamicResource S.pets.stage.pick}" Command="{Binding UseCommand}" CommandParameter="{Binding Picked}" Visibility="{Binding CanPick, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource Main}" HorizontalAlignment="Center" Content="{DynamicResource S.pets.stage.show}" Command="{Binding ShowCommand}" Visibility="{Binding CanShow, Converter={StaticResource BoolToVis}}" />
@@ -123,7 +123,14 @@
                   <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource OkFg}" VerticalAlignment="Center" />
                   <TextBlock Text="{DynamicResource S.pets.stage.here}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" Margin="8,0,0,0" />
                 </StackPanel>
+                <TextBlock Text="{DynamicResource S.pets.home.elsewhere}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsElsewhere, Converter={StaticResource BoolToVis}}" />
               </Grid>
+              <Button Style="{StaticResource MiniButton}" MinHeight="30" Padding="14,4" HorizontalAlignment="Center" Margin="0,4,0,0" Command="{Binding HomeCommand}" ToolTip="{DynamicResource S.pets.home.open}" AutomationProperties.Name="{Binding HomeSpoken}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding HomeTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " /><Run Text="{Binding HomeCount, Mode=OneWay}" /></TextBlock>
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasNewPiece, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+              </Button>
               <TextBlock Text="{DynamicResource S.pets.stage.hint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
             </StackPanel>
           </Grid>

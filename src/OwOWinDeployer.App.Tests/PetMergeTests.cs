@@ -57,6 +57,33 @@ public sealed class PetMergeTests
     }
 
     [Fact]
+    public void HomesKeepWhatEitherComputerHas_AndCountADayOnce()
+    {
+        var (basis, left, right) = Households();
+        PetHomeState Home(DateOnly[] days, int naps, int stock, params (string Key, DateOnly On)[] had) => new()
+        {
+            Days = days.ToHashSet(), Counts = new() { ["nap"] = naps, [PetHomes.Stock] = stock }, HabitDays = new() { ["dance"] = days.ToHashSet() },
+            Friends = new() { ["cat"] = days.ToHashSet() }, Had = had.ToDictionary(h => h.Key, h => h.On),
+        };
+        Pet(basis).Home = Home([Day.AddDays(-2)], 2, 10, ("lamp", Day.AddDays(-1)));
+        Pet(left).Home = Home([Day.AddDays(-2), Day], 5, 12, ("lamp", Day.AddDays(-1)), ("maps", Day));
+        Pet(right).Home = Home([Day.AddDays(-2), Day.AddDays(-1), Day], 3, 20, ("lamp", Day.AddDays(-1)), ("maps", Day.AddDays(-1)), ("books", Day));
+        Pet(left).Home!.Found = ["maps"];
+        Pet(right).Home!.Found = ["pinecone"];
+        var home = Pet(Read(basis, left, right).Household).Home!;
+        Assert.Equal(3, home.Days.Count);
+        Assert.Equal(3, home.HabitDays["dance"].Count);
+        Assert.Equal(3, home.Friends["cat"].Count);
+        Assert.Equal((6, 20), (home.Counts["nap"], home.Counts[PetHomes.Stock]));
+        Assert.Equal(["maps", "pinecone"], home.Found.Order());
+        Assert.Equal(["books", "lamp", "maps"], home.Had.Keys.Order());
+        Assert.Equal(Day.AddDays(-1), home.Had["maps"]);
+
+        Pet(right).Home = null;
+        Assert.Equal(2, Pet(Read(basis, left, right).Household).Home!.Had.Count);
+    }
+
+    [Fact]
     public void BondCombinesBothDeltasWithoutUndoingAReachedStage()
     {
         var (basis, left, right) = Households();

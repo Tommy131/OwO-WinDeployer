@@ -118,6 +118,7 @@
     <Resource Include="..\..\assets\branding\app-icon.png" Link="app-icon.png" />
     <Resource Include="..\..\assets\branding\app-icon-before.png" Link="app-icon-before.png" />
     <EmbeddedResource Include="Services\Pets\BuiltIn\*.pet.json" LogicalName="Pets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Services\Pets\Homes\*.json" LogicalName="Homes.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

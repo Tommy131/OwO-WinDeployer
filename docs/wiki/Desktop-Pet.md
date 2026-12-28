@@ -24,6 +24,8 @@ A pet types along with you, follows the pointer with its eyes, reacts to clicks,
 - **Send me to bed**: off by default. When it is on and you have used the computer for half an hour within bedtime, the pet wakes with a start, flies across the screen and sends you to bed, then more and more often. “No more tonight” is in its right-click panel. It stays away in full screen.
 - **Late nights**: half an hour of use within bedtime counts as a late night; a whole night without a break of 2 hours counts as an all-nighter. The numbers stay on this computer and can be reset.
 - **Dreams and trips**: at night it dreams of what happened that day and writes it down in the morning. From a trip it may bring food, or come home wet from the rain.
+- **A home of its own**: every pet lives in its own place in the Pet House, such as a big cage for the budgie or a cat tree by the window. Pets you made or got from others live in a little cabin. While a pet is on the desktop, or on your other computer, only a small wooden sign is left at home.
+- **Decorations**: a home starts empty and fills up slowly, with at most one new thing a day, and nothing is ever lost. They come from days spent with you on the desktop, from the pet's habits (dancing, eating its favourite treat), from trips, and as presents from other pets it has met. Click **Decorations** below its name to see where each one comes from; grey ones are still to come. Earlier days with you count too.
 - **Today's tasks**: up to three small tasks a day in the Pet House, such as making a backup. They tick themselves off, and the pet on the desktop gets a snack. Leaving them costs nothing.
 - **Saved data**: in `data/pet-care.json`, with a daily copy in `data/pet-backups/` (the last 7 are kept). When the file cannot be read, the newest copy is used and Pet Home tells you.
 - **Importing a pet with the same id**: keep both, or replace yours; the replaced one stays in `pets/replaced/`.
@@ -167,6 +169,7 @@ Two more placeholders work in every line and diary text: `{user}` is what the pe
 - Everyday things, at most once a day: `petted`, `greeted` (you clicked it), `carried` (moved to another place), `drank`, `musing` (whatever goes through its head), `incident` (a small event of the day), `song` (a favourite song played; `{0}` becomes its name). Several texts for `musing` and `incident` are worth the effort: they come up to four times a day. These and `fainted` need v1.12.0.
 - While it is asleep or out: `dream` (a dream of the night, written in the morning), `outing` (what happened on a trip). `{0}` becomes the dream or the event, told in the common words.
 - What it thinks right now: `thoughtHungry`, `thoughtThirsty`, `thoughtGlum`, `thoughtHappy`, `thoughtFine`, `thoughtResting` (another pet is out).
+- A new decoration in its home: `homePiece`; `{0}` becomes the name of the decoration (v2.0.0 or later).
 - Between two computers (v2.0.0 or later): `crossCarried` (dragged across), `crossSent`, `crossCalled` (called back), `crossFirst` (the first visit), `crossMany` (many moves in one day). `{0}` becomes the name of that computer, and at most two are written a day. Its thoughts are `thoughtCarried` (just moved), `thoughtLeaving`, `thoughtNewDesk` (just arrived) and `thoughtMissing` (misses the other computer).
 
 ## Share it

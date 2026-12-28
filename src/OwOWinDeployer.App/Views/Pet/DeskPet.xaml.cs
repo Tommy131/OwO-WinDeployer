@@ -145,6 +145,9 @@ public partial class DeskPet : UserControl
     public Func<BondStage> Bond { get; set; } = () => BondStage.New;
     /// <summary>Asks the window to move by so many screen pixels, so that the pointer stays in the pet's arms.</summary>
     public event Action<Vector>? Carry;
+    /// <summary>It does something it is known for, see <see cref="PetHomes"/>.</summary>
+    public event Action<string>? Practised;
+    private DateTime _nextPractice;
     /// <summary>The user did something to it that matters for their friendship.</summary>
     public event Action<BondCause>? Felt;
     /// <summary>It was whirled around until dizzy; tells whether that was fun.</summary>
@@ -640,6 +643,7 @@ public partial class DeskPet : UserControl
         if (Doing != before)
         {
             _doingTime = 0;
+            if (Doing == Doing.Asleep && !_night && !IsAway) Practised?.Invoke("nap");
             if (IsAway) { if (Doing != Doing.Away) Recalled?.Invoke(Doing == Doing.Awake ? Recall.Pointer : Recall.Enough); }
             else if (Doing == Doing.Away) { SetAway(true); Leaving?.Invoke(_plan.Trip); }
             else if (Doing is Doing.Awake or Doing.Dancing && before is Doing.Drowsy or Doing.Asleep)
@@ -658,6 +662,11 @@ public partial class DeskPet : UserControl
         }
         if (IsAway) return;
 
+        if (Doing == Doing.Dancing && _scene.Phase == MusicPhase.Dancing && _now >= _nextPractice)
+        {
+            _nextPractice = _now.AddSeconds(20);
+            Practised?.Invoke(_scene.Dance.Mood == MusicMood.Sad ? "sad" : "dance");
+        }
         // Says how the music feels once it dances that way, and now and then again.
         if (Doing == Doing.Dancing && _scene.Phase == MusicPhase.Dancing && _music is { Mood: not MusicMood.Unknown } heard && (heard.IsTaught || _scene.Dance.Mood == heard.Mood) && (_now >= _nextMoodLine || heard.IsTaught && heard.Mood != _saidMood) && (_typing == TypingMood.None || heard.Mood != _saidMood))
         {
@@ -670,7 +679,9 @@ public partial class DeskPet : UserControl
         {
             // A happy pet has more ideas.
             _nextAntic = _now.AddSeconds((8 + _random.Next(6)) / Design.Temper.Playful / (0.7 + Feelings().Mood / 215));
-            Play(PetActs.Antic(Design, _random));
+            var antic = PetActs.Antic(Design, _random);
+            Play(antic);
+            if (antic == PetActs.Hum) Practised?.Invoke("hum"); else if (antic == PetActs.StretchOut) Practised?.Invoke("stretch");
             if (Feels(0.35)) Say(Lines.Pick("bored"));
         }
         if (Doing == Doing.Awake && _typing == TypingMood.None && !_night) Wish();
