@@ -70,7 +70,7 @@
     </Style>
     <DataTemplate x:Key="NavEntry">
       <Button Cursor="Hand" Margin="0,1,0,1" HorizontalContentAlignment="Stretch" Style="{StaticResource RailItem}"
-              AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding DeviceConnection.ConnectionSummary, FallbackValue={x:Null}}"
+              AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding DeviceConnection.ConnectionSummary, FallbackValue=''}"
               Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
               Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}">

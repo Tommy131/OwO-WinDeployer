@@ -34,6 +34,11 @@ public class AccessibleNameTests
         Assert.True(problems.Count == 0, "Controls without a name (set AutomationProperties.Name):\n" + string.Join("\n", problems));
     }
 
+    /// <summary>WPF asks a fallback value for its type: without a value the page cannot be laid out, and on the main window the app does not start.</summary>
+    [Fact]
+    public void NoBinding_FallsBackToNothing()
+        => Assert.DoesNotContain(SourceTree.Files(SourceTree.App, "*.xaml"), f => Regex.IsMatch(File.ReadAllText(f), @"FallbackValue\s*=\s*\{x:Null\}"));
+
     private static bool HasName(XElement control, HashSet<string?> namedStyles, string code)
     {
         if (control.Attributes().Any(a => a.Name.LocalName is "AutomationProperties.Name" or "AutomationProperties.LabeledBy")) return true;
