@@ -1,5 +1,5 @@
-using System.Text;
 using System.Windows;
+using System.Windows.Input;
 using OwOWinDeployer.App.Services;
 using OwOWinDeployer.Core;
 using OwOWinDeployer.Core.Config;
@@ -29,28 +29,24 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
     public RelayCommand MigrateImportCommand { get; }
     public RelayCommand EditHostsCommand { get; }
     public RelayCommand ClearCommand { get; }
+    public RelayCommand CopyCommand { get; }
 
     public AdvancedToolsViewModel()
     {
-        DoctorCommand = new RelayCommand(_ => _ = RunDoctorAsync(), _ => !IsBusy);
-        ValidateCommand = new RelayCommand(_ => RunValidate(), _ => !IsBusy);
-        LockCommand = new RelayCommand(_ => _ = RunLockAsync(), _ => !IsBusy);
-        DscCommand = new RelayCommand(_ => RunDsc(), _ => !IsBusy);
-        OfflineCommand = new RelayCommand(_ => _ = RunOfflineAsync(), _ => !IsBusy);
-        MigrateExportCommand = new RelayCommand(_ => _ = RunMigrateExportAsync(), _ => !IsBusy);
-        MigrateImportCommand = new RelayCommand(_ => RunMigrateImport(), _ => !IsBusy);
-        EditHostsCommand = new RelayCommand(_ => EditHosts());
-        ClearCommand = new RelayCommand(_ => { Output = ""; _pristine = true; });
-    }
-
-    /// <summary>True while the output still shows the initial placeholder (no tool has run / output cleared),
-    /// so a language switch can re-localize the placeholder without clobbering real results.</summary>
-    private bool _pristine = true;
-
-    protected override void OnCultureChanged()
-    {
-        if (_pristine) Output = Localizer.T("advtools.output.placeholder");
-        base.OnCultureChanged();
+        DoctorCommand = ToolCommand("doctor", RunDoctorAsync);
+        ValidateCommand = ToolCommand("validate", RunValidateAsync);
+        LockCommand = ToolCommand("lock", RunLockAsync);
+        DscCommand = ToolCommand("dsc", RunDscAsync);
+        OfflineCommand = ToolCommand("offline", RunOfflineAsync);
+        MigrateExportCommand = ToolCommand("migrateExport", RunMigrateExportAsync);
+        MigrateImportCommand = ToolCommand("migrateImport", RunMigrateImportAsync);
+        EditHostsCommand = ToolCommand("editHosts", EditHostsAsync);
+        ClearCommand = new RelayCommand(_ => Output = "", _ => !IsBusy && Output.Length > 0);
+        CopyCommand = new RelayCommand(_ =>
+        {
+            try { Clipboard.SetText(Output); }
+            catch (System.Runtime.InteropServices.ExternalException ex) { Append(Localizer.Format("advtools.failed", ex.Message)); }
+        }, _ => Output.Length > 0);
     }
 
     public void Initialize(Catalog catalog, PathResolver resolver, string repoRoot, string catalogDir)
@@ -61,20 +57,51 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         _catalogDir = catalogDir;
     }
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; set { if (Set(ref _isBusy, value)) System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
+    private string? _runningKey;
+    public bool IsBusy => _runningKey != null;
+    public bool ShowOutput => IsBusy || Output.Length > 0;
+    public string RunningText => _runningKey == null ? "" : Localizer.Format("advtools.running", Localizer.T(_runningKey));
 
-    private string _output = Localizer.T("advtools.output.placeholder");
-    public string Output { get => _output; set => Set(ref _output, value); }
+    private string _output = "";
+    public string Output
+    {
+        get => _output;
+        private set
+        {
+            if (!Set(ref _output, value)) return;
+            OnPropertyChanged(nameof(ShowOutput));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
-    private void Append(string line) { _pristine = false; Output += (Output.Length == 0 ? "" : "\n") + line; }
+    private RelayCommand ToolCommand(string tool, Func<Task> run)
+        => new(_ => _ = RunToolAsync("advtools.btn." + tool, run), _ => !IsBusy);
+
+    internal async Task RunToolAsync(string key, Func<Task> run)
+    {
+        if (IsBusy) return;
+        SetRunning(key);
+        try { await run(); }
+        catch (Exception ex) { Append(Localizer.Format("advtools.failed", ex.Message)); }
+        finally { SetRunning(null); }
+    }
+
+    private void SetRunning(string? key)
+    {
+        _runningKey = key;
+        OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(RunningText));
+        OnPropertyChanged(nameof(ShowOutput));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void Append(string line) => Output += (Output.Length == 0 ? "" : "\n") + line;
     private void Section(string title) => Append((Output.Length == 0 ? "" : "\n") + $"── {title} ──");
 
     // ③ doctor
     private async Task RunDoctorAsync()
     {
         if (_catalog == null) return;
-        IsBusy = true;
         Section(Localizer.T("advtools.doctor.section"));
         var findings = await Doctor.RunAsync(_catalog, _resolver);
         foreach (var f in findings)
@@ -84,15 +111,15 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
             if (f.Fix != null) Append($"    → {f.Fix}");
         }
         Append(Localizer.Format("advtools.doctor.done", findings.Count(f => f.Level == HealthLevel.Error), findings.Count(f => f.Level == HealthLevel.Warn)));
-        IsBusy = false;
     }
 
     // ④ validate
-    private void RunValidate()
+    private async Task RunValidateAsync()
     {
         if (_catalog == null) return;
         Section(Localizer.T("advtools.validate.section"));
-        var issues = CatalogValidator.Validate(_catalog, _repoRoot);
+        var catalog = _catalog;
+        var issues = await Task.Run(() => CatalogValidator.Validate(catalog, _repoRoot));
         if (issues.Count == 0) Append(Localizer.T("advtools.validate.passed"));
         foreach (var i in issues.OrderBy(i => i.Level))
             Append($"{(i.Level == IssueLevel.Error ? "✗" : "!")} [{i.ItemId}] {i.Message}");
@@ -103,7 +130,6 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
     private async Task RunLockAsync()
     {
         if (_catalog == null) return;
-        IsBusy = true;
         Section(Localizer.T("advtools.lock.section"));
         Append(Localizer.T("advtools.lock.capturing"));
         var lf = await Lockfile.CaptureAsync(_catalog, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
@@ -111,17 +137,16 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         AuditLog.Action($"生成 lock.json：{lf.Versions.Count} 个版本");
         Append(Localizer.Format("advtools.lock.done", Lockfile.DefaultPath(_catalogDir), lf.Versions.Count));
         Append(Localizer.T("advtools.lock.hint"));
-        IsBusy = false;
     }
 
     // ⑥ DSC export
-    private void RunDsc()
+    private async Task RunDscAsync()
     {
         if (_catalog == null) return;
         var dlg = new Microsoft.Win32.SaveFileDialog { Title = Localizer.T("advtools.dsc.saveTitle"), FileName = "owowindeployer.dsc.yaml", Filter = "YAML (*.yaml)|*.yaml" };
         if (dlg.ShowDialog() != true) return;
         var items = Selection.Resolve(_catalog, null, null, all: true, null);
-        System.IO.File.WriteAllText(dlg.FileName, DscExport.Build(items));
+        await System.IO.File.WriteAllTextAsync(dlg.FileName, DscExport.Build(items));
         Section(Localizer.T("advtools.dsc.section"));
         Append(Localizer.Format("advtools.dsc.exported", dlg.FileName));
         Append(Localizer.Format("advtools.dsc.cmd", dlg.FileName));
@@ -133,7 +158,6 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         if (_catalog == null) return;
         var fd = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("advtools.offline.folderTitle") };
         if (fd.ShowDialog() != true) return;
-        IsBusy = true;
         Section(Localizer.T("advtools.offline.section"));
         var items = Selection.Resolve(_catalog, null, null, false, null);   // 默认预选项
         Append(Localizer.Format("advtools.offline.predownload", items.Count, fd.FolderName));
@@ -146,7 +170,6 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         foreach (var r in results)
             Append($"{(r.Status == StepStatus.Failed ? "✗" : r.Status == StepStatus.Skipped ? "·" : "✓")} {r.Name} — {r.Message}");
         Append(Localizer.Format("advtools.offline.done", fd.FolderName));
-        IsBusy = false;
     }
 
     // ⑯ migration kit export
@@ -155,23 +178,26 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
         if (_catalog == null) return;
         var fd = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("advtools.migrateExport.folderTitle") };
         if (fd.ShowDialog() != true) return;
-        IsBusy = true;
         Section(Localizer.T("advtools.migrateExport.section"));
         var ctx = new EngineContext { Path = _resolver, RepoRoot = _repoRoot, Ct = System.Threading.CancellationToken.None };
         var results = await MigrationKit.ExportAsync(_catalog, ctx, fd.FolderName, it => Detection.IsInstalledAsync(it, _resolver));
         foreach (var r in results) Append($"{(r.Status == StepStatus.Ok ? "✓" : "·")} {r.Name} — {r.Message}");
         AuditLog.Action($"导出迁移工具包 → {fd.FolderName}");
         Append(Localizer.Format("advtools.migrateExport.done", fd.FolderName));
-        IsBusy = false;
     }
 
     // ⑯ migration kit import
-    private void RunMigrateImport()
+    private async Task RunMigrateImportAsync()
     {
         var fd = new Microsoft.Win32.OpenFolderDialog { Title = Localizer.T("advtools.migrateImport.folderTitle") };
         if (fd.ShowDialog() != true) return;
+        var folder = fd.FolderName;
+        var repoRoot = _repoRoot;
+        var title = Localizer.T("advtools.btn.migrateImport");
+        if (!Dialogs.ConfirmDanger(Localizer.Format("advtools.migrateImport.confirm", folder, System.IO.Path.GetFullPath(System.IO.Path.Combine(repoRoot, "configs"))),
+            title, Localizer.T("advtools.action.migrateImport"))) return;
         Section(Localizer.T("advtools.migrateImport.section"));
-        var (results, manifest) = MigrationKit.Import(fd.FolderName, _repoRoot);
+        var (results, manifest) = await Task.Run(() => MigrationKit.Import(folder, repoRoot));
         foreach (var r in results) Append($"{(r.Status == StepStatus.Ok ? "✓" : "·")} {r.Name} — {r.Message}");
         if (manifest is { InstalledIds.Count: > 0 })
             Append(Localizer.Format("advtools.migrateImport.restoreHint", string.Join(",", manifest.InstalledIds)));
@@ -179,21 +205,23 @@ public sealed class AdvancedToolsViewModel : LocalizedObject
     }
 
     // ⑪ hosts.json editor
-    private void EditHosts()
+    private Task EditHostsAsync()
     {
         try
         {
             var path = HostProfiles.FilePath(_catalogDir);
+            Section(Localizer.T("advtools.hosts.section"));
             if (!System.IO.File.Exists(path))
             {
                 var example = System.IO.Path.Combine(_catalogDir, "hosts.example.json");
                 if (System.IO.File.Exists(example)) System.IO.File.Copy(example, path);
                 else System.IO.File.WriteAllText(path, "{\n  \"" + Environment.MachineName + "\": \"dev\",\n  \"*\": \"dev\"\n}\n");
-                Section(Localizer.T("advtools.hosts.section"));
                 Append(Localizer.Format("advtools.hosts.created", path));
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            Append(Localizer.Format("advtools.hosts.opened", path));
         }
         catch (Exception ex) { Append(Localizer.Format("advtools.hosts.openFailed", ex.Message)); }
+        return Task.CompletedTask;
     }
 }

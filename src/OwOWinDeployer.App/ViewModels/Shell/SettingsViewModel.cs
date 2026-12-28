@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -9,12 +10,30 @@ namespace OwOWinDeployer.App.ViewModels.Shell;
 
 public sealed class SettingsViewModel : LocalizedObject
 {
+    private static readonly JsonSerializerOptions SettingsJson = new() { WriteIndented = true };
     private readonly AppSettings _s;
+    private readonly Func<AppSettings, bool> _persist;
+    private readonly Func<string, Task<(bool Ok, string Detail)>> _testProxy;
+    private readonly Action<bool, string>? _applyProxy;
+    private readonly Action<string>? _audit;
 
-    public SettingsViewModel()
+    public SettingsViewModel() : this(SettingsStore.Load(),
+        settings => DataFile.Write(SettingsStore.FilePath, settings, SettingsJson),
+        url => HttpProxy.TestAsync(url), HttpProxy.Apply, AuditLog.Action)
     {
         PetHabits.Applied += RefreshPetHabits;
-        _s = SettingsStore.Load();
+        _runAtStartup = Services.Sys.AutoStart.IsEnabled();
+    }
+
+    internal SettingsViewModel(AppSettings settings, Func<AppSettings, bool> persist,
+        Func<string, Task<(bool Ok, string Detail)>> testProxy, Action<bool, string>? applyProxy = null,
+        Action<string>? audit = null)
+    {
+        _s = settings;
+        _persist = persist;
+        _testProxy = testProxy;
+        _applyProxy = applyProxy;
+        _audit = audit;
         _lang = _s.Language ?? Localizer.Current;
         _devRoot = _s.DevRoot ?? "%USERPROFILE%/dev";
         _toolsDir = _s.ToolsDir ?? "%LOCALAPPDATA%/tools";
@@ -26,7 +45,6 @@ public sealed class SettingsViewModel : LocalizedObject
         _look = Skin.Parse(_s.UiStyle);
         _closeAction = _s.CloseAction ?? "ask";
         _restorePointBeforeApply = _s.RestorePointBeforeApply;
-        _runAtStartup = Services.Sys.AutoStart.IsEnabled();
         _alwaysShowTray = _s.AlwaysShowTray;
         _showLauncherOnStartup = _s.ShowLauncherOnStartup;
         _showDesktopWidget = _s.ShowDesktopWidget;
@@ -51,14 +69,13 @@ public sealed class SettingsViewModel : LocalizedObject
         _reminderSeconds = _s.TempReminderSeconds;
         _proxyEnabled = _s.ProxyEnabled;
         _proxyUrl = _s.ProxyUrl ?? "";
-        SaveCommand = new RelayCommand(_ => Save());
         ChangeLevelCommand = new RelayCommand(_ => ChangeLevelRequested?.Invoke());
         TourCommand = new RelayCommand(_ => TourRequested?.Invoke());
         OpenCommand = new RelayCommand(p => { if (p is string section) Open(section); });
         HomeCommand = new RelayCommand(_ => Open(""));
         RefreshIconsCommand = new RelayCommand(_ => RefreshIconsRequested?.Invoke());
         TestTtsCommand = new RelayCommand(_ => Tts.Speak(Localizer.T("tempmon.tts.test")));
-        SaveProxyCommand = new RelayCommand(_ => _ = SaveProxyAsync(), _ => !_proxyTesting);
+        RetryProxyCommand = new RelayCommand(_ => TrackEdit(nameof(ProxyUrl), SaveProxyAsync()), _ => CanRetryProxy);
         ResetCommand = new RelayCommand(_ => ResetAll());
     }
 
@@ -69,7 +86,8 @@ public sealed class SettingsViewModel : LocalizedObject
         ("usage.settings.title", "general"), ("settings.lang.title", "general"), ("settings.autostart.title", "general"), ("settings.close.title", "general"),
         ("settings.look.title", "look"), ("settings.appearance.title", "look"), ("settings.icons.title", "look"), ("settings.termfx.title", "look"),
         ("settings.widget.title", "widgets"), ("settings.audiowave.title", "widgets"),
-        ("settings.paths.title", "install"), ("settings.repo.title", "install"), ("settings.deploy.title", "install"), ("settings.proxy.title", "install"),
+        ("settings.paths.title", "install"), ("settings.advanced", "install"), ("settings.repo.url", "install"),
+        ("settings.repo.mirror", "install"), ("settings.deploy.title", "install"), ("settings.proxy.title", "install"),
         ("settings.tempmon.title", "monitor"),
         ("settings.redact.title", "privacy"), ("settings.reset.title", "privacy"),
     };
@@ -87,12 +105,23 @@ public sealed class SettingsViewModel : LocalizedObject
     public string SectionTitle => IsHome ? "" : Localizer.T("settings.section." + _section);
     public RelayCommand OpenCommand { get; }
     public RelayCommand HomeCommand { get; }
+    internal event Action? FlushEditors;
+    internal event Action? CardRequested;
+    internal string? RequestedCard { get; private set; }
+
+    public void OpenCard(string titleKey, string section)
+    {
+        Open(section);
+        RequestedCard = titleKey;
+        CardRequested?.Invoke();
+    }
 
     public void Open(string section)
     {
         if (section == _section) return;
+        FlushInput();
+        RequestedCard = null;
         _section = section;
-        Note = "";
         foreach (var name in new[] { nameof(Section), nameof(IsHome), nameof(IsGeneral), nameof(IsLook), nameof(IsWidgets), nameof(IsInstall), nameof(IsMonitor), nameof(IsPrivacy), nameof(SectionTitle) }) OnPropertyChanged(name);
         CommandManager.InvalidateRequerySuggested();
     }
@@ -106,73 +135,101 @@ public sealed class SettingsViewModel : LocalizedObject
     public string IconNote { get => _iconNote; set => Set(ref _iconNote, value); }
 
     private string _devRoot;
-    public string DevRoot { get => _devRoot; set { if (Set(ref _devRoot, value)) Note = ""; } }
+    public string DevRoot { get => _devRoot; set => EditText(ref _devRoot, value); }
 
     private string _toolsDir;
-    public string ToolsDir { get => _toolsDir; set { if (Set(ref _toolsDir, value)) Note = ""; } }
+    public string ToolsDir { get => _toolsDir; set => EditText(ref _toolsDir, value); }
 
     private string _downloadDir;
-    public string DownloadDir { get => _downloadDir; set { if (Set(ref _downloadDir, value)) Note = ""; } }
+    public string DownloadDir { get => _downloadDir; set => EditText(ref _downloadDir, value); }
 
     private string _repoUrl;
-    public string RepoUrl { get => _repoUrl; set { if (Set(ref _repoUrl, value)) Note = ""; } }
+    public string RepoUrl { get => _repoUrl; set => EditText(ref _repoUrl, value); }
 
     private string _mirror;
-    public string Mirror { get => _mirror; set { if (Set(ref _mirror, value)) Note = ""; } }
+    public string Mirror { get => _mirror; set => EditText(ref _mirror, value); }
 
     private string _redactKeywords;
-    public string RedactKeywords { get => _redactKeywords; set { if (Set(ref _redactKeywords, value)) Note = ""; } }
+    public string RedactKeywords { get => _redactKeywords; set => EditText(ref _redactKeywords, value); }
 
-    // ── 下载代理（保存前必须通过连通性测试）─────────────────────────────────
-    public RelayCommand SaveProxyCommand { get; }
+    public RelayCommand RetryProxyCommand { get; }
 
     private bool _proxyEnabled;
-    public bool ProxyEnabled { get => _proxyEnabled; set { if (Set(ref _proxyEnabled, value)) ProxyNote = ""; } }
+    public bool ProxyEnabled
+    {
+        get => _proxyEnabled;
+        set
+        {
+            if (Set(ref _proxyEnabled, value)) TrackEdit(nameof(ProxyUrl), SaveProxyAsync());
+        }
+    }
 
     private string _proxyUrl;
-    public string ProxyUrl { get => _proxyUrl; set { if (Set(ref _proxyUrl, value)) ProxyNote = ""; } }
+    public string ProxyUrl { get => _proxyUrl; set => EditText(ref _proxyUrl, value); }
 
-    private bool _proxyTesting;
-    public bool ProxyTesting { get => _proxyTesting; set { if (Set(ref _proxyTesting, value)) CommandManager.InvalidateRequerySuggested(); } }
-
-    private string _proxyNote = "";
-    public string ProxyNote { get => _proxyNote; set => Set(ref _proxyNote, value); }
+    private bool _proxyFailed;
+    public bool CanRetryProxy => _proxyFailed && _proxyEnabled;
 
     /// <summary>Persist + apply the download proxy. Disabling saves immediately; enabling first validates the
     /// format (strict regex) and verifies live connectivity through the proxy — saving only if reachable.</summary>
     private async Task SaveProxyAsync()
     {
+        var version = NextEdit(nameof(ProxyUrl));
+        SetProxyFailed(false);
         if (!_proxyEnabled)
         {
+            var previous = _s.ProxyEnabled;
             _s.ProxyEnabled = false;
-            _s.ProxyUrl = (_proxyUrl ?? "").Trim();
-            SettingsStore.Save(_s);
-            HttpProxy.Apply(false, _s.ProxyUrl);
-            ProxyNote = Localizer.T("settings.proxy.disabled");
-            AuditLog.Action("下载代理：关闭");
+            if (!_persist(_s))
+            {
+                _s.ProxyEnabled = previous;
+                _proxyEnabled = previous;
+                OnPropertyChanged(nameof(ProxyEnabled));
+                SetEditNote(nameof(ProxyUrl), "settings.writeFailed");
+                return;
+            }
+            _applyProxy?.Invoke(false, _s.ProxyUrl ?? "");
+            SetEditNote(nameof(ProxyUrl), "settings.proxy.disabled");
+            _audit?.Invoke("下载代理：关闭");
             return;
         }
 
-        var url = (_proxyUrl ?? "").Trim();
-        if (!HttpProxy.IsValid(url)) { ProxyNote = Localizer.T("settings.proxy.badFormat"); return; }
+        var url = _proxyUrl.Trim();
+        if (url.Length == 0) { SetEditNote(nameof(ProxyUrl), "settings.proxy.empty"); return; }
+        if (!HttpProxy.IsValid(url)) { SetEditNote(nameof(ProxyUrl), "settings.proxy.badFormat"); return; }
 
-        ProxyTesting = true;
-        ProxyNote = Localizer.T("settings.proxy.testing");
-        var (ok, detail) = await HttpProxy.TestAsync(url);
-        ProxyTesting = false;
+        SetEditNote(nameof(ProxyUrl), "settings.proxy.testing");
+        var (ok, detail) = await _testProxy(url);
+        if (version != _editVersions[nameof(ProxyUrl)]) return;
         if (!ok)
         {
-            ProxyNote = Localizer.Format("settings.proxy.unreachable", detail);   // not saved
-            AuditLog.Action($"下载代理：连通性测试失败（{detail}），未保存");
+            SetEditNote(nameof(ProxyUrl), "settings.proxy.unreachable", detail);
+            SetProxyFailed(true);
+            _audit?.Invoke("下载代理：连通性测试失败，未保存");
             return;
         }
 
+        var oldEnabled = _s.ProxyEnabled;
+        var oldUrl = _s.ProxyUrl;
         _s.ProxyEnabled = true;
         _s.ProxyUrl = url;
-        SettingsStore.Save(_s);
-        HttpProxy.Apply(true, url);
-        ProxyNote = Localizer.T("settings.proxy.ok");
-        AuditLog.Action($"下载代理：已启用 {url}");
+        if (!_persist(_s))
+        {
+            (_s.ProxyEnabled, _s.ProxyUrl) = (oldEnabled, oldUrl);
+            SetEditNote(nameof(ProxyUrl), "settings.writeFailed");
+            SetProxyFailed(true);
+            return;
+        }
+        _applyProxy?.Invoke(true, url);
+        SetEditNote(nameof(ProxyUrl), "settings.proxy.ok");
+        _audit?.Invoke("下载代理：已启用");
+    }
+
+    private void SetProxyFailed(bool failed)
+    {
+        _proxyFailed = failed;
+        OnPropertyChanged(nameof(CanRetryProxy));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     // ── 使用场景（由 MainViewModel 处理）────────────────────────────────
@@ -184,7 +241,12 @@ public sealed class SettingsViewModel : LocalizedObject
     public string LevelName => Localizer.T("usage." + (_s.UsageLevel ?? UsageLevels.Key(UsageLevel.Basic)) + ".name");
     public void RaiseLevel() => OnPropertyChanged(nameof(LevelName));
     // Little here is computed text; a blanket refresh would also reach the desktop widgets bound to this object.
-    protected override void OnCultureChanged() { RaiseLevel(); OnPropertyChanged(nameof(SectionTitle)); }
+    protected override void OnCultureChanged()
+    {
+        RaiseLevel();
+        OnPropertyChanged(nameof(SectionTitle));
+        foreach (var name in _editNotes.Keys) OnPropertyChanged(name + "Note");
+    }
 
     private bool _restorePointBeforeApply;
     /// <summary>批量安装前创建系统还原点（持久化；安装流程读取此设置）。</summary>
@@ -782,11 +844,74 @@ public sealed class SettingsViewModel : LocalizedObject
         AuditLog.Action($"切换界面风格：{Skin.Key(look)}");
     }
 
-    private string _note = "";
-    public string Note { get => _note; set { if (Set(ref _note, value)) NoteIsProblem = false; } }
+    private readonly Dictionary<string, Func<string>> _editNotes = new();
+    private readonly Dictionary<string, int> _editVersions = new();
+    private readonly Dictionary<string, string> _drafts = new();
+    private readonly Dictionary<string, Task> _pendingEdits = new();
 
-    private bool _noteIsProblem;
-    public bool NoteIsProblem { get => _noteIsProblem; private set => Set(ref _noteIsProblem, value); }
+    public string DevRootNote => EditNote(nameof(DevRoot));
+    public string ToolsDirNote => EditNote(nameof(ToolsDir));
+    public string DownloadDirNote => EditNote(nameof(DownloadDir));
+    public string RepoUrlNote => EditNote(nameof(RepoUrl));
+    public string MirrorNote => EditNote(nameof(Mirror));
+    public string RedactKeywordsNote => EditNote(nameof(RedactKeywords));
+    public string ProxyUrlNote => EditNote(nameof(ProxyUrl));
+
+    private string EditNote(string field) => _editNotes.TryGetValue(field, out var note) ? note() : "";
+
+    private void SetEditNote(string field, string? key, string? detail = null)
+    {
+        if (key == null) _editNotes.Remove(field);
+        else _editNotes[field] = () => detail == null ? Localizer.T(key) : Localizer.Format(key, detail);
+        OnPropertyChanged(field + "Note");
+    }
+
+    private int NextEdit(string field) => _editVersions[field] = _editVersions.GetValueOrDefault(field) + 1;
+    private void TrackEdit(string field, Task task) => _pendingEdits[field] = task;
+
+    internal void MarkEditorChanged(string field, string value)
+    {
+        if (!_drafts.ContainsKey(field) && Equals(typeof(SettingsViewModel).GetProperty(field)?.GetValue(this), value)) return;
+        // A result for the previous value must not land while the next value is being typed.
+        _drafts[field] = value;
+        NextEdit(field);
+        SetEditNote(field, null);
+        if (field == nameof(ProxyUrl)) SetProxyFailed(false);
+    }
+
+    private void EditText(ref string current, string value,
+        [System.Runtime.CompilerServices.CallerMemberName] string field = "")
+    {
+        var wasEditing = _drafts.Remove(field);
+        if (!Set(ref current, value, field) && !wasEditing) return;
+        if (field != nameof(ProxyUrl)) TrackEdit(field, SaveTextAsync(field, value));
+        else if (ProxyEnabled) TrackEdit(field, SaveProxyAsync());
+    }
+
+    internal void FlushInput()
+    {
+        FlushEditors?.Invoke();
+        // The binding can already be detached if the shell just replaced the view.
+        foreach (var (field, value) in _drafts.ToArray())
+            switch (field)
+            {
+                case nameof(DevRoot): DevRoot = value; break;
+                case nameof(ToolsDir): ToolsDir = value; break;
+                case nameof(DownloadDir): DownloadDir = value; break;
+                case nameof(RepoUrl): RepoUrl = value; break;
+                case nameof(Mirror): Mirror = value; break;
+                case nameof(RedactKeywords): RedactKeywords = value; break;
+                case nameof(ProxyUrl): ProxyUrl = value; break;
+            }
+    }
+
+    public async Task FlushPendingEditsAsync()
+    {
+        FlushInput();
+        while (_pendingEdits.Values.Where(task => !task.IsCompleted).ToArray() is { Length: > 0 } pending)
+            await Task.WhenAny(pending);
+        await Task.WhenAll(_pendingEdits.Values);
+    }
 
     /// <summary>Folder dialog for one of the path boxes; the parameter is the name of its property.</summary>
     public RelayCommand BrowseFolderCommand => new(p =>
@@ -807,40 +932,60 @@ public sealed class SettingsViewModel : LocalizedObject
         var problems = new Dictionary<string, string>();
         foreach (var (name, label, path) in folders)
         {
-            if (PathCheck.Clean(path).Length == 0) continue;
-            var problem = await PathCheck.FolderAsync(Environment.ExpandEnvironmentVariables(PathCheck.Clean(path)));
+            var problem = await CheckFolderAsync(PathCheck.Clean(path));
             if (problem != PathProblem.None)
                 problems[name] = Localizer.Format("path.notSaved", Localizer.T(label), PathCheck.Describe(problem));
         }
         return problems;
     }
 
-    public RelayCommand SaveCommand { get; }
+    private static Task<PathProblem> CheckFolderAsync(string path) => path.Length == 0
+        ? Task.FromResult(PathProblem.None)
+        : PathCheck.FolderAsync(Environment.ExpandEnvironmentVariables(path));
+
     public RelayCommand ResetCommand { get; }
     public ViewModels.Link.MyDevicesViewModel? Devices { get; internal set; }
 
     public event Action? Saved;
 
-    private async void Save()
+    private async Task SaveTextAsync(string field, string value)
     {
-        var bad = await CheckFoldersAsync(
-            (nameof(DevRoot), "settings.paths.devRoot", DevRoot),
-            (nameof(ToolsDir), "settings.paths.toolsDir", ToolsDir),
-            (nameof(DownloadDir), "settings.paths.downloadDir", DownloadDir));
-        // A folder that cannot be used keeps what was saved before; the rest is saved all the same.
-        if (!bad.ContainsKey(nameof(DevRoot))) _s.DevRoot = PathCheck.Clean(DevRoot);
-        if (!bad.ContainsKey(nameof(ToolsDir))) _s.ToolsDir = PathCheck.Clean(ToolsDir);
-        if (!bad.ContainsKey(nameof(DownloadDir))) _s.DownloadDir = PathCheck.Clean(DownloadDir);
-        _s.RepoUrl = RepoUrl.Trim();
-        _s.Mirror = Mirror.Trim();
-        _s.RedactKeywords = RedactKeywords.Trim();
-        SettingsStore.Save(_s);
-        AuditLog.Action($"更新设置 · DevRoot={_s.DevRoot} · ToolsDir={_s.ToolsDir} · 下载={_s.DownloadDir} · Repo={_s.RepoUrl} · " +
-                        $"镜像={(string.IsNullOrEmpty(_s.Mirror) ? "(无)" : _s.Mirror)} · 脱敏关键词 {ParseKeywords(_s.RedactKeywords).Length} 项");
-        Note = bad.Count == 0 ? Localizer.T("settings.saved")
-            : string.Join(Environment.NewLine, bad.Values.Append(Localizer.T("path.restSaved")));
-        NoteIsProblem = bad.Count > 0;
-        Saved?.Invoke();
+        var version = NextEdit(field);
+        SetEditNote(field, null);
+        var folderLabel = field switch
+        {
+            nameof(DevRoot) => "settings.paths.devRoot",
+            nameof(ToolsDir) => "settings.paths.toolsDir",
+            nameof(DownloadDir) => "settings.paths.downloadDir",
+            _ => null,
+        };
+        var savedValue = folderLabel != null ? PathCheck.Clean(value) : value.Trim();
+        if (folderLabel != null)
+        {
+            var problem = await CheckFolderAsync(savedValue);
+            if (version != _editVersions[field]) return;
+            if (problem != PathProblem.None)
+            {
+                _editNotes[field] = () => Localizer.Format("path.notSaved", Localizer.T(folderLabel), PathCheck.Describe(problem));
+                OnPropertyChanged(field + "Note");
+                return;
+            }
+        }
+
+        var property = typeof(AppSettings).GetProperty(field)!;
+        var previous = property.GetValue(_s);
+        property.SetValue(_s, savedValue);
+        if (!_persist(_s))
+        {
+            property.SetValue(_s, previous);
+            SetEditNote(field, "settings.writeFailed");
+            return;
+        }
+        SetEditNote(field, folderLabel == null ? "settings.saved" : "settings.savedRestart");
+        _audit?.Invoke(field == nameof(RedactKeywords)
+            ? $"更新设置 · 脱敏关键词 {ParseKeywords(_s.RedactKeywords).Length} 项"
+            : $"更新设置 · {field}");
+        if (field == nameof(RedactKeywords)) Saved?.Invoke();
     }
 
     public static string[] ParseKeywords(string? raw)

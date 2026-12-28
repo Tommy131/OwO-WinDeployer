@@ -44,87 +44,98 @@
   </UserControl.Resources>
 
   <StackPanel>
-    <Border Style="{StaticResource Card}" Padding="16">
-      <StackPanel>
-        <TextBlock Text="{DynamicResource S.settings.look.title}" FontSize="14" FontWeight="SemiBold" />
-        <TextBlock Text="{DynamicResource S.settings.look.desc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,12" />
-        <WrapPanel>
-          <RadioButton x:Name="LookClassic" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClassic}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.classic}" AutomationProperties.HelpText="{DynamicResource S.settings.look.classicDesc}">
-            <RadioButton.Tag><Control Template="{StaticResource LookPicture.Classic}" Focusable="False" /></RadioButton.Tag>
-            <TextBlock Text="{DynamicResource S.settings.look.classic}" FontSize="14" FontWeight="SemiBold" />
-          </RadioButton>
-          <RadioButton x:Name="LookClear" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClear}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.clear}" AutomationProperties.HelpText="{DynamicResource S.settings.look.clearDesc}">
-            <RadioButton.Tag><Control Template="{StaticResource LookPicture.Clear}" Focusable="False" /></RadioButton.Tag>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{DynamicResource S.settings.look.clear}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <Border CornerRadius="{DynamicResource R.4}" Background="{DynamicResource AccentBg}" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{DynamicResource S.settings.look.new}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
-              </Border>
-            </StackPanel>
-          </RadioButton>
-        </WrapPanel>
-      </StackPanel>
-    </Border>
-
-    <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
-      <StackPanel>
-        <TextBlock Text="{DynamicResource S.settings.appearance.title}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
-        <Border Style="{DynamicResource SegmentTrack}">
-        <StackPanel Orientation="Horizontal">
-          <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.system}" IsChecked="{Binding IsThemeSystem}" GroupName="theme" />
-          <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.light}" IsChecked="{Binding IsThemeLight}" GroupName="theme" />
-          <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.dark}" IsChecked="{Binding IsThemeDark}" GroupName="theme" />
+    <TextBlock Style="{StaticResource GroupTitle}" Text="{DynamicResource S.settings.look.title}" />
+    <Border Style="{StaticResource Card}">
+      <Border Style="{StaticResource RowFirst}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.look.desc}" Margin="0,0,0,8" />
+          <WrapPanel>
+            <RadioButton x:Name="LookClassic" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClassic}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.classic}" AutomationProperties.HelpText="{DynamicResource S.settings.look.classicDesc}">
+              <RadioButton.Tag><Control Template="{StaticResource LookPicture.Classic}" Focusable="False" /></RadioButton.Tag>
+              <TextBlock Text="{DynamicResource S.settings.look.classic}" FontSize="14" FontWeight="SemiBold" />
+            </RadioButton>
+            <RadioButton x:Name="LookClear" Style="{StaticResource LookChoice}" IsChecked="{Binding IsLookClear}" GroupName="look" AutomationProperties.Name="{DynamicResource S.settings.look.clear}" AutomationProperties.HelpText="{DynamicResource S.settings.look.clearDesc}">
+              <RadioButton.Tag><Control Template="{StaticResource LookPicture.Clear}" Focusable="False" /></RadioButton.Tag>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource S.settings.look.clear}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border CornerRadius="{DynamicResource R.4}" Background="{DynamicResource AccentBg}" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource S.settings.look.new}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                </Border>
+              </StackPanel>
+            </RadioButton>
+          </WrapPanel>
         </StackPanel>
+      </Border>
+    </Border>
+    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+      <StackPanel>
+        <Border Style="{StaticResource RowFirst}">
+          <DockPanel>
+            <Border DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Style="{DynamicResource SegmentTrack}">
+              <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.system}" IsChecked="{Binding IsThemeSystem}" GroupName="theme" />
+                <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.light}" IsChecked="{Binding IsThemeLight}" GroupName="theme" />
+                <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.settings.theme.dark}" IsChecked="{Binding IsThemeDark}" GroupName="theme" />
+              </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.appearance.title}" />
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Row}">
+          <DockPanel>
+            <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.settings.icons.refresh}" Command="{Binding RefreshIconsCommand}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.icons.title}" />
+              <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.icons.desc}" />
+              <TextBlock Style="{StaticResource RowHint}" Text="{Binding IconNote}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+          </DockPanel>
         </Border>
       </StackPanel>
     </Border>
-
-    <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
-      <StackPanel>
-        <TextBlock Text="{DynamicResource S.settings.icons.title}" FontSize="14" FontWeight="SemiBold" />
-        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,10"
-                   Text="{DynamicResource S.settings.icons.desc}" />
-        <StackPanel Orientation="Horizontal">
-          <Button Content="{DynamicResource S.settings.icons.refresh}" Style="{StaticResource InfoButton}" Command="{Binding RefreshIconsCommand}" />
-          <TextBlock Text="{Binding IconNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
-                     VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+    <Expander x:Name="SearchExpander" Header="{DynamicResource S.settings.termfx.title}" Margin="0,14,0,0">
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <Border Style="{StaticResource RowFirst}">
+            <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.termfx.hacker}" IsChecked="{Binding TermHacker}">
+              <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.termfx.hacker}" />
+            </CheckBox>
+          </Border>
+          <Border Style="{StaticResource Row}">
+            <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.termfx.crt}" IsChecked="{Binding TermCrt}">
+              <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.termfx.crt}" />
+            </CheckBox>
+          </Border>
+          <Border Style="{StaticResource Row}">
+            <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.termfx.coderain}" IsChecked="{Binding TermCodeRain}">
+              <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.termfx.coderain}" />
+            </CheckBox>
+          </Border>
+          <Border Style="{StaticResource Row}" IsEnabled="{Binding CodeRainEnabled}">
+            <DockPanel>
+              <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Width="160">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Slider AutomationProperties.Name="{DynamicResource S.settings.termfx.opacity}" Minimum="0.05" Maximum="1" Value="{Binding TermCodeOpacity}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Style="{StaticResource RowHint}" Text="{Binding TermCodeOpacityText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </Grid>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.termfx.opacity}" />
+                <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.termfx.opacityHint}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource Row}" IsEnabled="{Binding CodeRainEnabled}">
+            <DockPanel>
+              <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Width="160">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Slider AutomationProperties.Name="{DynamicResource S.settings.termfx.speed}" Minimum="0.2" Maximum="4" Value="{Binding TermCodeSpeed}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Style="{StaticResource RowHint}" Text="{Binding TermCodeSpeedText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </Grid>
+              <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.termfx.speed}" />
+            </DockPanel>
+          </Border>
         </StackPanel>
-      </StackPanel>
-    </Border>
-
-    <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
-      <StackPanel>
-        <TextBlock Text="{DynamicResource S.settings.termfx.title}" FontSize="14" FontWeight="SemiBold" />
-        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,10"
-                   Text="{DynamicResource S.settings.termfx.desc}" />
-        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.termfx.hacker}" IsChecked="{Binding TermHacker}" FontSize="13" Margin="0,2,0,0" />
-        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.termfx.crt}" IsChecked="{Binding TermCrt}" FontSize="13" Margin="0,8,0,0" />
-        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.settings.termfx.coderain}" IsChecked="{Binding TermCodeRain}" FontSize="13" Margin="0,8,0,0" />
-
-        <Grid Margin="0,12,0,0" IsEnabled="{Binding CodeRainEnabled}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="130" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="56" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.termfx.opacity}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-          <Slider AutomationProperties.Name="{DynamicResource S.settings.termfx.opacity}" Grid.Column="1" Minimum="0.05" Maximum="1.0" Value="{Binding TermCodeOpacity}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding TermCodeOpacityText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-        </Grid>
-        <TextBlock FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0"
-                   Text="{DynamicResource S.settings.termfx.opacityHint}" />
-
-        <Grid Margin="0,10,0,0" IsEnabled="{Binding CodeRainEnabled}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="130" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="56" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="0" Text="{DynamicResource S.settings.termfx.speed}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-          <Slider AutomationProperties.Name="{DynamicResource S.settings.termfx.speed}" Grid.Column="1" Minimum="0.2" Maximum="4.0" Value="{Binding TermCodeSpeed}" VerticalAlignment="Center" Margin="6,0" />
-          <TextBlock Style="{StaticResource RowLabel}" Grid.Column="2" Text="{Binding TermCodeSpeedText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-        </Grid>
-      </StackPanel>
-    </Border>
+      </Border>
+    </Expander>
   </StackPanel>
 </UserControl>
