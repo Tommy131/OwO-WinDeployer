@@ -263,6 +263,11 @@ public sealed partial class PetFollow
 
     internal void Poll()
     {
+        if (_syncNoticeAt != null && Since(_syncNoticeAt) >= NoticeStays)
+        {
+            SyncNoticeKey = null;
+            Refresh();
+        }
         if (_promptedPeer is { } prompted && !_link.IsPaired(prompted)) _promptedPeer = null;
         if (_resetAwaitingPeer is { } pending && !_link.IsPaired(pending))
         {

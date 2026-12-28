@@ -80,7 +80,8 @@ internal static class PetFollowText
     {
         if (follow?.CanRecover != true) return;
         var action = Localizer.T("pets.follow.recover");
-        if (Dialogs.ConfirmDanger(Localizer.T("pets.follow.recoverAsk"), action, action)) follow.Recover();
+        if (Dialogs.Choose(Localizer.T("pets.follow.recoverAsk"), action, MessageBoxImage.Question, new DialogChoice(action, IsDefault: true),
+            new DialogChoice(Localizer.T("common.cancel"), IsCancel: true)) == 0) follow.Recover();
     }
 
     internal static void BringBack(PetCare care, string selected, Action<string> select)

@@ -4,7 +4,13 @@ namespace OwOWinDeployer.App.Services.Pets;
 
 public sealed partial class PetFollow
 {
-    internal string? SyncNoticeKey { get; private set; }
+    private static readonly TimeSpan NoticeStays = TimeSpan.FromMinutes(5);
+    private long? _syncNoticeAt;
+    internal string? SyncNoticeKey
+    {
+        get;
+        private set { field = value; _syncNoticeAt = value == null ? null : Now; }
+    }
     private bool SyncRecoveryPending => _syncPeer && (_home is { CopyMissing: true }
         || Owns && _home is { Recovered: true, MergeApplied: false });
 

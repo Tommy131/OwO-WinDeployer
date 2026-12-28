@@ -105,6 +105,9 @@ public sealed partial class PetFollowTests
         Assert.Equal(count - 1, pair.B.Care.Left("owl", menu[0]));
         Send(new(PetAction.Exchange, "owl", "owl", From: menu[0], To: menu[^1], Count: 1_000));
         Assert.Equal("pets.follow.commandRefused", pair.B.Follow.SyncNoticeKey);
+        pair.Advance(TimeSpan.FromMinutes(5));
+        pair.B.Follow.Poll();
+        Assert.Null(pair.B.Follow.SyncNoticeKey);
         Assert.Equal(count - 1, pair.A.Care.Left("owl", menu[0]));
         Assert.Equal(Serving.None, pair.B.Care.Feed(menu[0], Noon, Day));
         var source = Regex.Replace(Owl.Source, "\"id\"\\s*:\\s*\"owl\"", "\"id\":\"my-owl\"");
