@@ -3,12 +3,45 @@ using OwOWinDeployer.App.Services.Clip;
 using OwOWinDeployer.App.Services.Link;
 using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.ViewModels.Clip;
+using OwOWinDeployer.App.ViewModels.Link;
 using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
 public sealed class MyDevicesTests : IDisposable
 {
+    [Fact]
+    public void InputConsentIsSavedOnlyAfterApprovalAndRemembered()
+    {
+        var settings = new AppSettings();
+        AppSettings? reloaded = null;
+        Assert.False(InputShareViewModel.ConfirmOnce(settings, "a", () => false, _ => throw new InvalidOperationException()));
+        Assert.Null(settings.InputSharingConsentPeer);
+        Assert.True(InputShareViewModel.ConfirmOnce(settings, "a", () => true, value =>
+            reloaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(System.Text.Json.JsonSerializer.Serialize(value))));
+        Assert.NotNull(reloaded);
+        Assert.True(InputShareViewModel.ConfirmOnce(reloaded, "a", () => throw new InvalidOperationException(),
+            _ => throw new InvalidOperationException()));
+        // Another computer is a new decision.
+        Assert.False(InputShareViewModel.ConfirmOnce(reloaded, "b", () => false, _ => { }));
+        Assert.Equal("a", reloaded.InputSharingConsentPeer);
+    }
+
+    [Fact]
+    public void FailedInputConsentSaveLeavesConfirmationPending()
+    {
+        var settings = new AppSettings();
+        Assert.Throws<IOException>(() => InputShareViewModel.ConfirmOnce(settings, "a", () => true, _ => throw new IOException()));
+        Assert.Null(settings.InputSharingConsentPeer);
+    }
+
+    [Theory]
+    [InlineData(false, false, "clip.board.disabled", null, true)]
+    [InlineData(false, true, "devices.clipWaiting", null, false)]
+    [InlineData(true, true, "clip.board.empty.title", "clip.board.empty", false)]
+    public void ClipboardEmptyStateFollowsSharing(bool running, bool allowed, string title, string? hint, bool canEnable)
+        => Assert.Equal((title, hint, canEnable), ClipBoardViewModel.BoardEmptyState(running, allowed));
+
     [Fact]
     public void NetworkCategoriesOfThisComputerCanBeRead()
     {

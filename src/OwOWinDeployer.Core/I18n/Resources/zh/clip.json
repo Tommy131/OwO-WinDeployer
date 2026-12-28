@@ -82,6 +82,7 @@
   "clip.board.clear": "清空本机视图",
   "clip.board.clearConfirm": "清空本机的共享剪贴板？这只清空你本机的视图，不会删除已配对设备上的条目。",
   "clip.board.empty.title": "还没有内容",
+  "clip.board.disabled": "剪贴板同步已关闭",
   "clip.board.empty": "在任一设备上复制，就会出现在这里。",
   "clip.board.copy": "复制到本机",
   "clip.board.delete": "删除",

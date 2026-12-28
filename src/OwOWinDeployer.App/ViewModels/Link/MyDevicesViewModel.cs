@@ -1,4 +1,5 @@
 using OwOWinDeployer.App.Services.Link.Typing;
+using OwOWinDeployer.App.Services.Link.Input;
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -59,6 +60,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         CloseCodeCommand = new RelayCommand(_ => Hub?.ClosePairing());
         PairCommand = new RelayCommand(async _ => await PairAsync(), _ => CanPair && !_busy);
         UnpairCommand = new RelayCommand(_ => Unpair(), _ => HasPeer);
+        EnableCommand = new RelayCommand(_ => Enabled = true);
         RetryCommand = new RelayCommand(_ => Apply(), _ => CanRetry);
         FirewallCommand = new RelayCommand(async _ => await AllowFirewallAsync(), _ => !_firewallBusy && NeedsFirewall);
         NetworkSettingsCommand = new RelayCommand(_ => OpenNetworkSettings());
@@ -74,6 +76,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public RelayCommand CloseCodeCommand { get; }
     public RelayCommand PairCommand { get; }
     public RelayCommand UnpairCommand { get; }
+    public RelayCommand EnableCommand { get; }
     public RelayCommand RetryCommand { get; }
     public RelayCommand FirewallCommand { get; }
     public RelayCommand NetworkSettingsCommand { get; }
@@ -415,7 +418,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     internal bool ShowDanceHint(string feature)
         => feature == "music" && _peer?.Active.Contains(feature) == true && !MusicEar.Shared.CanDance;
 
-    internal string RemoteConsent(string feature) => Localizer.T(ConsentKey(IsAllowed(feature),
+    internal string RemoteConsent(string feature, bool alwaysShowRemote = false) => Localizer.T(ConsentKey(alwaysShowRemote || IsAllowed(feature),
         _peer?.Online == true ? _peer.RemoteAllowed.Contains(feature) : null));
 
     /// <summary>The status at the top says already that the other computer is offline.</summary>
@@ -434,6 +437,30 @@ public sealed class MyDevicesViewModel : LocalizedObject
         {
             ChangeTrust(() => Hub?.Allow(peer.Fingerprint, feature, allowed) == true);
             Refresh();
+        }
+    }
+
+    internal void AllowInput(bool allowed)
+    {
+        if (_peer is not { } peer || allowed == IsAllowed(InputShare.Feature)) return;
+        try
+        {
+            if (allowed && !InputShareViewModel.ConfirmOnce(SettingsStore.Load(), peer.Fingerprint, () => Dialogs.Choose(
+                    Localizer.T("input.consent") + "\n\n" + Localizer.T("input.limit"),
+                    Localizer.T("input.title"), MessageBoxImage.Warning,
+                    new DialogChoice(Localizer.T("input.allowAction"), IsPrimary: true),
+                    new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true)) == 0,
+                    SettingsStore.Save)) return;
+            if (_peer?.PairingInstance == peer.PairingInstance) Allow(InputShare.Feature, allowed);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetMessage("devices.saveFailed");
+        }
+        finally
+        {
+            // Re-read the switch after its two-way binding has finished updating the source.
+            _networkTimer.Dispatcher.InvokeAsync(InputSharing.RaiseAllPropertiesChanged);
         }
     }
 
@@ -480,6 +507,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
 public sealed class DeviceFeatureViewModel(MyDevicesViewModel owner, string feature) : ObservableObject
 {
+    public bool IsClipboard => feature == ClipSyncManager.Feature;
     public bool IsMusic => feature == "music";
     public string Label => Localizer.T($"devices.feature.{feature}");
     public bool Allowed { get => owner.IsAllowed(feature); set => owner.Allow(feature, value); }
