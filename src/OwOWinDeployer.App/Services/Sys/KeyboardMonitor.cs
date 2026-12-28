@@ -148,7 +148,7 @@ public sealed class KeyboardMonitor : IDisposable
         var size = (uint)Marshal.SizeOf<RawKeyboardInput>();
         if (GetRawInputData(lParam, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
             || input.Header.Type != RimTypeKeyboard || input.ExtraInformation == InputShare.Marker
-            || InputShare.KeysGoToPeer) return IntPtr.Zero;
+            || InputShare.KeysGoToPeer || InputShare.ControlledByPeer && input.Header.Device == IntPtr.Zero) return IntPtr.Zero;
         OnKey(input.VirtualKey, KeyLayout.IdOf(input.ScanCode, (input.Flags & RiKeyE0) != 0, (input.Flags & RiKeyE1) != 0), (input.Flags & RiKeyBreak) != 0);
         return IntPtr.Zero;   // DefWindowProc must still see WM_INPUT to clean up
     }
@@ -156,10 +156,10 @@ public sealed class KeyboardMonitor : IDisposable
     private void OnPeerKey(int scan, bool down)
     {
         var key = scan == InputPacket.PauseScan ? 0x21D : scan;
-        OnKey(KeyLayout.VirtualKeyOf(key), key, !down);
+        OnKey(KeyLayout.VirtualKeyOf(key), key, !down, fromPeer: true);
     }
 
-    private void OnKey(int vk, int key, bool released)
+    private void OnKey(int vk, int key, bool released, bool fromPeer = false)
     {
         if (vk is <= 0 or >= 255) return;   // 255: part of an escape sequence, not a key
         if (released) { Release(key); return; }
@@ -171,7 +171,7 @@ public sealed class KeyboardMonitor : IDisposable
         var shiftHeld = Held(0x2A, 0x36);
         var altHeld = Held(0x38, KeyLayout.RightAlt);
         var activity = ClassifyTypingKey(vk, ctrlHeld, altHeld, shiftHeld, winHeld, rightAlt);
-        if (activity is { } signal)
+        if (!fromPeer && activity is { } signal)
             foreach (var listener in Listeners.ToArray()) listener.Pressed?.Invoke(signal);
         if (!_held.TryAdd(key, (now, _presses + 1))) return;   // auto-repeat
         _presses++;
@@ -179,11 +179,12 @@ public sealed class KeyboardMonitor : IDisposable
         // AltGr arrives as left Ctrl immediately followed by right Alt; the Ctrl was never pressed.
         if (key == KeyLayout.RightAlt)
         {
-            _altGr = _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20;
-            if (_altGr) Release(KeyLayout.LeftCtrl);
+            var syntheticCtrl = _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20;
+            _altGr = syntheticCtrl || fromPeer && LayoutUsesAltGr();
+            if (syntheticCtrl) Release(KeyLayout.LeftCtrl);
         }
 
-        var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
+        var shortcut = winHeld || ctrlHeld != altHeld;
         var text = !shortcut && KeyLayout.WritesText(vk);
         var spot = _spots.Use(key, now);
         foreach (var listener in Listeners.ToArray())
@@ -199,6 +200,20 @@ public sealed class KeyboardMonitor : IDisposable
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
     }
+
+    private static bool LayoutUsesAltGr()
+    {
+        var layout = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero));
+        foreach (var character in "@€[]{}\\|")
+        {
+            var mapped = VkKeyScanEx(character, layout);
+            if (mapped != -1 && (mapped & 0x600) == 0x600) return true;
+        }
+        return false;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "VkKeyScanExW", CharSet = CharSet.Unicode)]
+    private static extern short VkKeyScanEx(char character, IntPtr layout);
 
     internal static TypingKey? ClassifyTypingKey(int vk, bool ctrl, bool alt, bool shift, bool win, bool rightAlt)
     {

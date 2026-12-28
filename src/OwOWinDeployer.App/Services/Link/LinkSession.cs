@@ -26,7 +26,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public bool Ready { get; set; }
     public bool CheckingNetwork { get; set; }
     public int RemoteAllowed { get; set; }
-    public int Open { get; set; }
+    public volatile int Open;
     private readonly Typing.TypingEndState _typingEnd = new();
 
     // Called while the hub gate keeps the session and its grant current.
@@ -188,7 +188,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                 }
                 else
                 {
-                    var size = Math.Min(LinkWire.ChunkBytes, write.Bytes.Length - write.Offset);
+                    var size = Math.Min(Wire.BulkChunkSize((Open & LinkFeatures.Bit("input")) != 0), write.Bytes.Length - write.Offset);
                     await Wire.WriteChunkAsync(write.Stream, write.Bytes.Slice(write.Offset, size), deadline.Token);
                     write.Offset += size;
                 }

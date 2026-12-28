@@ -15,7 +15,7 @@ namespace OwOWinDeployer.App.Services.Link;
 public sealed class MyDevices : IDisposable
 {
     private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot,
-        onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }, windowsInput: true, watchNetwork: true));
+        onCreate: ListenTogether.Attach, windowsInput: true, watchNetwork: true));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;
@@ -62,8 +62,12 @@ public sealed class MyDevices : IDisposable
             if (_windowsInput && Application.Current?.Dispatcher is { } dispatcher)
             {
                 var platform = new WindowsInput();
-                Input = new(hub, platform, TimeProvider.System, _root, action => dispatcher.BeginInvoke(action), InputShare.Carry);
-                platform.ObserveSession(Input);
+                var input = new InputController(hub, platform, TimeProvider.System, _root,
+                    action => dispatcher.BeginInvoke(action), InputShare.Carry, shared: true);
+                Input = input;
+                platform.ObserveSession(input);
+                var carry = new PetCarryAdapter(InputShare.Carry, action => dispatcher.BeginInvoke(action), input.CancelCarry);
+                PetFollow.Attach(hub, () => PetCarryAdapter.Side(input.ActiveEdge), () => InputShare.KeysGoToPeer, carry);
                 _inputBadge = new();
                 Input.StatusChanged += InputShare.Publish;
                 Input.StatusChanged += _inputBadge.Update;

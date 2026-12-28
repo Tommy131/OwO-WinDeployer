@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace OwOWinDeployer.App.Services.Link.Input;
 
@@ -16,6 +17,7 @@ internal sealed partial class WindowsInput : IInputPlatform
     private readonly Thread _thread;
     private readonly Hook _keyboardHook, _mouseHook;
     private readonly HashSet<(InputKind Kind, int Code)> _injected = [], _release = [];
+    private readonly Dictionary<int, int> _physicalVirtualKeys = new();
     private DispatcherTimer? _poll;
     private InputController? _controller;
     private nint _keyboard, _mouse;
@@ -23,6 +25,14 @@ internal sealed partial class WindowsInput : IInputPlatform
     private long _renew;
     private int? _integrity;
     private bool _locked, _asleep;
+    private uint _lastHook;
+    private WaitHandle? _moveTimer;
+    private RegisteredWaitHandle? _moveWait;
+    private static readonly int[] MouseKeys = [1, 2, 4, 5, 6];
+    private sealed class MoveWaitHandle : WaitHandle
+    {
+        public MoveWaitHandle(nint handle) => SafeWaitHandle = new SafeWaitHandle(handle, ownsHandle: true);
+    }
 
     public WindowsInput()
     {
@@ -92,8 +102,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         for (var scan = 1; scan <= 0x17F; scan++)
         {
             if (!InputPacket.IsScan(scan)) continue;
-            var vk = MapVirtualKey((uint)((scan & 0xFF) | (scan > 0xFF ? 0xE000 : 0)), 3);
-            if (vk != 0 && Down((int)vk)) keys.Add(scan);
+            if (KeyDown(scan)) keys.Add(scan);
         }
         controller.Seed(keys, buttons);
         _poll ??= MakePoll();
@@ -102,6 +111,43 @@ internal sealed partial class WindowsInput : IInputPlatform
     }
 
     private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
+    public bool ButtonDown(int button) => Down(MouseKeys[button - 1]);
+    public bool KeyDown(int scan)
+    {
+        if (_physicalVirtualKeys.TryGetValue(scan, out var seen)) return Down(seen);
+        var vk = KeypadVirtualKey(scan);
+        if (vk == 0) vk = scan == InputPacket.PauseScan ? 0x13
+            : (int)MapVirtualKey((uint)((scan & 0xFF) | (scan > 0xFF ? 0xE000 : 0)), 3);
+        return vk != 0 && Down(vk);
+    }
+
+    internal static int KeypadVirtualKey(int scan) => scan switch
+    {
+        0x47 => 0x67, 0x48 => 0x68, 0x49 => 0x69,
+        0x4B => 0x64, 0x4C => 0x65, 0x4D => 0x66,
+        0x4F => 0x61, 0x50 => 0x62, 0x51 => 0x63, 0x52 => 0x60, 0x53 => 0x6E,
+        _ => 0,
+    };
+
+    public bool StartMoveTimer(Action tick)
+    {
+        var handle = CreateWaitableTimerEx(0, 0, 2, 0x100002);
+        if (handle == 0) return false;
+        var timer = new MoveWaitHandle(handle);
+        var due = -40_000L;
+        if (!SetWaitableTimer(handle, ref due, 4, 0, 0, false)) { timer.Dispose(); return false; }
+        _moveTimer = timer;
+        _moveWait = ThreadPool.RegisterWaitForSingleObject(timer, (_, _) => tick(), null, Timeout.Infinite, false);
+        return true;
+    }
+
+    public void StopMoveTimer()
+    {
+        _moveWait?.Unregister(null);
+        _moveWait = null;
+        _moveTimer?.Dispose();
+        _moveTimer = null;
+    }
     internal static int ScanOf(int virtualKey)
     {
         if (virtualKey == 0x13) return InputPacket.PauseScan;
@@ -117,6 +163,13 @@ internal sealed partial class WindowsInput : IInputPlatform
             RetryReleases();
             if (_keyboard == 0) { if (_release.Count == 0) _poll?.Stop(); return; }
             ReadForeground();
+            var last = new LastInput { Size = 8 };
+            if (!Blocked && GetLastInputInfo(ref last) && MissedHook(_lastHook, last.Time, (uint)Environment.TickCount))
+            {
+                _lastHook = last.Time;
+                _controller?.SourceInterrupted();
+                return;
+            }
             if (Environment.TickCount64 - _renew < 1000) return;
             ReadScreens();
             // Windows silently removes timed-out hooks. Replace both, even if there has been no input.
@@ -124,6 +177,9 @@ internal sealed partial class WindowsInput : IInputPlatform
         };
         return poll;
     }
+
+    internal static bool MissedHook(uint hook, uint input, uint now)
+        => unchecked((int)(input - hook)) > 0 && unchecked((int)(now - input)) >= 150;
 
     private bool Install()
     {
@@ -141,16 +197,19 @@ internal sealed partial class WindowsInput : IInputPlatform
         _keyboard = keyboard;
         _mouse = mouse;
         _renew = Environment.TickCount64;
+        _lastHook = (uint)Environment.TickCount;
         if (!keyboardAlive || !mouseAlive) _controller?.SourceInterrupted();
         return true;
     }
 
     public void Stop()
     {
+        StopMoveTimer();
         Unpark();
         if (_keyboard != 0) UnhookWindowsHookEx(_keyboard);
         if (_mouse != 0) UnhookWindowsHookEx(_mouse);
         _keyboard = _mouse = 0;
+        _physicalVirtualKeys.Clear();
         _release.UnionWith(_injected);
         _injected.Clear();
         RetryReleases();
@@ -170,11 +229,19 @@ internal sealed partial class WindowsInput : IInputPlatform
         if (code >= 0)
         {
             var key = Marshal.PtrToStructure<KeyHook>(data);
+            _lastHook = key.Time;
+            if (key.VirtualKey != 0x13 && key.Extra != InputShare.Marker && AltGrControl(key.Scan, key.Flags)
+                && _controller?.SuppressAltGrControl == true) return 1;
             var scan = key.VirtualKey == 0x13 ? InputPacket.PauseScan
                 : (int)key.Scan | ((key.Flags & 1) != 0 ? 0x100 : 0);
             // Windows can synthesize more events (for example AltGr) from a tagged keystroke.
-            if (InputShare.IsPhysical(key.Extra, key.Flags, 0x10)
-                && _controller?.Key(scan, (key.Flags & 0x80) == 0, key.VirtualKey == 0x4C) == true) return 1;
+            if (InputShare.IsPhysical(key.Extra, key.Flags, 0x10) && InputPacket.IsScan(scan))
+            {
+                var down = (key.Flags & 0x80) == 0;
+                if (down) _physicalVirtualKeys[scan] = (int)key.VirtualKey;
+                else _physicalVirtualKeys.Remove(scan);
+                if (_controller?.Key(scan, down, key.VirtualKey == 0x4C) == true) return 1;
+            }
         }
         return CallNextHookEx(0, code, message, data);
     }
@@ -184,6 +251,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         if (code >= 0 && _controller is { } controller)
         {
             var mouse = Marshal.PtrToStructure<MouseHook>(data);
+            _lastHook = mouse.Time;
             if (InputShare.IsPhysical(mouse.Extra, mouse.Flags, 1))
             {
                 var button = (int)(mouse.Data >> 16);
@@ -208,19 +276,26 @@ internal sealed partial class WindowsInput : IInputPlatform
         return CallNextHookEx(0, code, message, data);
     }
 
+    internal static bool AltGrControl(uint scan, uint flags)
+        => scan == 0x21D || scan == 0x1D && (flags & 0x10) != 0 && (flags & 1) == 0;
+
     public bool Park(Point point)
     {
+        var created = _park == null;
         _park ??= new HwndSource(new HwndSourceParameters("OwO cursor parking")
         {
             Width = 3, Height = 3, WindowStyle = unchecked((int)0x80000000),
             ExtendedWindowStyle = 0x08000080, // No activation or taskbar entry.
             UsesPerPixelOpacity = true,
         });
-        _park.RootVisual = new Border { Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
-        _park.AddHook(NoCursor);
+        if (created)
+        {
+            _park.RootVisual = new Border { Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
+            _park.AddHook(NoCursor);
+        }
         if (!SetWindowPos(_park.Handle, new nint(-1), (int)point.X - 1, (int)point.Y - 1, 3, 3, 0x50))
             return false;
-        var placed = Place(point);
+        var placed = SetCursorPos((int)point.X, (int)point.Y);
         if (placed) SetCursor(0);
         return placed;
     }
@@ -254,7 +329,8 @@ internal sealed partial class WindowsInput : IInputPlatform
         if (receiving && (packet.Kind == InputKind.Wheel || packet.B != 0))
         {
             ReadForeground();
-            if (Blocked) return false;
+            if (Blocked || packet.Kind != InputKind.Key && GetCursorPos(out var point)
+                && !WindowAllowsInput(WindowFromPoint(point))) return false;
         }
         if (tracked && packet.B == 0 && !_injected.Contains(id)) return true;
         var sent = Apply(packet.Kind, packet.A, packet.B);
@@ -341,17 +417,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         Blocked = !DefaultDesktop();
         FullScreen = false;
         if (Blocked || foreground == 0 || foreground == GetShellWindow()) return;
-        GetWindowThreadProcessId(foreground, out var pid);
-        if (pid != (uint)Environment.ProcessId)
-        {
-            var process = OpenProcess(0x1000, false, pid);
-            if (process == 0) Blocked = true;
-            else
-            {
-                try { Blocked = Integrity(process) is not { } level || _integrity is not { } own || level > Math.Min(own, 0x2FFF); }
-                finally { CloseHandle(process); }
-            }
-        }
+        Blocked = !WindowAllowsInput(foreground);
         if (DwmGetWindowAttribute(foreground, 9, out var area, Marshal.SizeOf<Rectangle>()) != 0
             && !GetWindowRect(foreground, out area)) return;
         if (area.Right <= area.Left || area.Bottom <= area.Top) return;
@@ -359,6 +425,20 @@ internal sealed partial class WindowsInput : IInputPlatform
         var screen = Desktop.ScreenAt(new(window.Left + window.Width / 2, window.Top + window.Height / 2)).Bounds;
         FullScreen = window.Contains(screen) && (!IsZoomed(foreground) || (GetWindowLong(foreground, -16) & 0x00C00000) == 0);
     }
+
+    private bool WindowAllowsInput(nint window)
+    {
+        if (window == 0) return true;
+        GetWindowThreadProcessId(window, out var pid);
+        if (pid == (uint)Environment.ProcessId) return IntegrityAllows(_integrity, _integrity);
+        var process = OpenProcess(0x1000, false, pid);
+        if (process == 0) return false;
+        try { return IntegrityAllows(_integrity, Integrity(process)); }
+        finally { CloseHandle(process); }
+    }
+
+    internal static bool IntegrityAllows(int? own, int? target)
+        => own is { } current && target is { } level && level <= Math.Min(current, 0x2FFF);
 
     private static bool DefaultDesktop()
     {

@@ -65,6 +65,7 @@ public partial class InputShareView : UserControl
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key == Key.Escape) { model.Recording = false; return; }
         var modifiers = Keyboard.Modifiers;
+        if (Keyboard.IsKeyDown(Key.RightAlt) && modifiers.HasFlag(ModifierKeys.Control)) return;
         var mask = (modifiers.HasFlag(ModifierKeys.Control) ? 1 : 0) | (modifiers.HasFlag(ModifierKeys.Alt) ? 2 : 0)
             | (modifiers.HasFlag(ModifierKeys.Shift) ? 4 : 0) | (modifiers.HasFlag(ModifierKeys.Windows) ? 8 : 0);
         var vk = KeyInterop.VirtualKeyFromKey(key);

@@ -26,17 +26,25 @@ public sealed class InputLinkTests
         public bool Blocked { get; set; }
         public bool FullScreen { get; set; }
         public bool RefusePress { get; set; }
-        public Point Cursor { get; private set; } = new(400, 300);
+        public Point Cursor { get; set; } = new(400, 300);
         public Point Parking { get; private set; }
+        public bool PhysicalDown { get; set; } = true;
+        public int Parks { get; private set; }
+        public int Starts { get; private set; }
+        public bool MoveTimer { get; private set; }
+        public bool KeyDown(int scan) => PhysicalDown;
+        public bool ButtonDown(int button) => PhysicalDown;
         public void Post(Action action) => _work.Enqueue(action);
         public void Run(Action action) => action();
         public void Pump()
         {
             while (_work.TryDequeue(out var action)) action();
         }
-        public bool Start(InputController controller) { Running = true; return true; }
+        public bool Start(InputController controller) { Starts++; Running = true; return true; }
+        public bool StartMoveTimer(Action tick) { MoveTimer = true; return true; }
+        public void StopMoveTimer() => MoveTimer = false;
         public void Stop() => Running = false;
-        public bool Park(Point point) { Parking = point; Cursor = point; return true; }
+        public bool Park(Point point) { Parks++; Parking = point; Cursor = point; return true; }
         public bool Place(Point point) { Places.Add(point); Cursor = point; return true; }
         public bool Inject(InputPacket packet, bool receiving)
         {
@@ -138,6 +146,85 @@ public sealed class InputLinkTests
     }
 
     [Fact]
+    public async Task DrainFlushesDueMovesWithoutWaitingForATimer()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        Assert.False(pair.First.MoveTimer);
+        await pair.Cross();
+        Assert.True(pair.First.MoveTimer);
+        Assert.False(pair.Second.MoveTimer);
+        pair.Clock.Advance(4, fireTimers: false);
+        pair.Local.MouseMove(pair.First.Parking + new Vector(2, 0));
+        await pair.Until(() => pair.Received.Any(p => p.Kind == InputKind.Move));
+        Assert.True(pair.B.Allow(pair.A.Fingerprint, "input", false));
+        await pair.Until(() => !pair.First.MoveTimer);
+    }
+
+    [Fact]
+    public async Task SourceInterruptionReinstallsAndReleasesPeerInput()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        await pair.Cross();
+        Assert.True(pair.Local.Key(0x1D, true));
+        await pair.Until(() => pair.Second.Output.Any(p => p is { Kind: InputKind.Key, B: 1 }));
+        pair.Local.SourceInterrupted();
+        await pair.Until(() => pair.First.Starts == 2 && pair.Second.Output.Any(p => p is { Kind: InputKind.Key, B: 0 }));
+        Assert.Equal(InputRole.Local, pair.Local.Status.Role);
+    }
+
+    [Fact]
+    public async Task CrossingAndReparkingNeverSendTheDisplacedCursorOffset()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        pair.SetRight();
+        Assert.True(pair.Local.MouseMove(new(799, 300)));
+        Assert.True(pair.Local.MouseMove(new(799, 305)));
+        await pair.Until(() => pair.Remote.Status.Role == InputRole.Receiving);
+        pair.First.Cursor = new(620, 480);
+        for (var i = 0; i < 10; i++) Assert.True(pair.Local.MouseMove(new(622, 481)));
+        pair.First.Pump();
+        Assert.Equal(2, pair.First.Parks);
+        pair.Clock.Advance(4);
+        Assert.True(pair.Local.MouseMove(pair.First.Parking + new Vector(2, 0)));
+        await pair.Until(() => pair.Received.Any(p => p.Kind == InputKind.Move));
+        var move = Assert.Single(pair.Received.Where(p => p.Kind == InputKind.Move));
+        Assert.Equal((32, 0), (move.A, move.B));
+    }
+
+    [Fact]
+    public async Task MissedReleaseDoesNotBlockAnotherAttemptAtTheSameEdge()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        pair.SetRight();
+        Assert.False(pair.Local.Button(1, true, pair.First.Cursor));
+        Assert.False(pair.Local.MouseMove(new(810, 300)));
+        pair.First.PhysicalDown = false;
+        Assert.True(pair.Local.MouseMove(new(799, 300)));
+        await pair.Until(() => pair.Remote.Status.Role == InputRole.Receiving);
+    }
+
+    [Fact]
+    public async Task BusyPeerRefusesEnterWithoutWaitingForAHeartbeat()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        pair.SetRight();
+        Assert.False(pair.Remote.Key(0x20, true));
+        Assert.True(pair.Local.MouseMove(new(799, 300)));
+        await pair.Until(() => pair.Local.Status.Message == "input.busy");
+        Assert.Equal(InputRole.Local, pair.Local.Status.Role);
+    }
+
+    [Fact]
     public async Task BothPermissionsDefaultOffAndRevocationReleasesHeldInputAtOnce()
     {
         using var pair = new Pair();
@@ -150,6 +237,7 @@ public sealed class InputLinkTests
         Assert.False(pair.A.TrySendInput(pair.B.Fingerprint, enter));
         Assert.False(pair.First.Running);
         Assert.False(pair.Second.Running);
+        Assert.Null(pair.Local.ActiveEdge);
         await pair.Enable();
         await pair.Cross();
         Assert.True(pair.Local.Key(0x11D, true));
@@ -225,6 +313,7 @@ public sealed class InputLinkTests
         pair.B.Start(port, IPAddress.Loopback);
         await pair.Until(() => pair.Local.Preferences is { Edge: InputEdge.Bottom, PeerAuthored: true });
         Assert.Equal(pair.Remote.Preferences.Revision, pair.Local.Preferences.Revision);
+        Assert.Equal<InputEdge?>(InputEdge.Bottom, pair.Local.ActiveEdge);
     }
 
     [Fact]

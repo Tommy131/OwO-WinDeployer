@@ -50,11 +50,12 @@ internal sealed class InputDesktop
         return result.ToArray();
     }
 
-    public bool TryCross(InputEdge edge, Point previous, Point point, out int fraction)
+    public bool TryCross(InputEdge edge, Point previous, Point point, out int fraction, bool retry = false)
     {
         fraction = 0;
         var across = Across(edge, point);
-        if (Positive(edge) ? across <= Across(edge, previous) : across >= Across(edge, previous)) return false;
+        if (!(retry && previous == point)
+            && (Positive(edge) ? across <= Across(edge, previous) : across >= Across(edge, previous))) return false;
         var along = Along(edge, point);
         var spans = _edges[(int)edge];
         var offset = 0d;

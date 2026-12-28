@@ -41,7 +41,7 @@ internal readonly record struct InputPacket(InputKind Kind, uint Lease = 0, int 
         sequence = 0;
         if (bytes.Length < 6 || bytes[0] != 1) return false;
         var kind = (InputKind)bytes[1];
-        if (bytes.Length != Size(kind)) return false;
+        if (bytes.Length != Size(kind) && !(kind == InputKind.Blocked && bytes.Length == 10)) return false;
         sequence = BinaryPrimitives.ReadUInt32LittleEndian(bytes[2..]);
         if (sequence == 0) return false;
         if (kind == InputKind.Layout)
@@ -60,6 +60,7 @@ internal readonly record struct InputPacket(InputKind Kind, uint Lease = 0, int 
             InputKind.Enter => a is >= 0 and <= 131071 && b is >= 0 and <= 3,
             InputKind.Return => a is >= -1 and <= 131071,
             InputKind.CarryEnd => a is 0 or 1,
+            InputKind.Blocked => a is >= 0 and <= 2,
             InputKind.Move => a is >= -MoveLimit and <= MoveLimit && b is >= -MoveLimit and <= MoveLimit,
             InputKind.Key => IsScan(a) && b is 0 or 1,
             InputKind.Button => a is >= 1 and <= 5 && b is 0 or 1,
@@ -76,8 +77,8 @@ internal readonly record struct InputPacket(InputKind Kind, uint Lease = 0, int 
     {
         InputKind.Layout or InputKind.Enter => 15,
         InputKind.Move or InputKind.Key or InputKind.Button or InputKind.Wheel => 18,
-        InputKind.Return or InputKind.CarryEnd => 14,
-        InputKind.Heartbeat or InputKind.Reply or InputKind.Leave or InputKind.Blocked => 10,
+        InputKind.Return or InputKind.CarryEnd or InputKind.Blocked => 14,
+        InputKind.Heartbeat or InputKind.Reply or InputKind.Leave => 10,
         _ => -1,
     };
 }

@@ -35,10 +35,39 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     private long _heard, _sent, _escapeStarted;
     private Point _home, _position, _park;
     private InputScreen _parkScreen;
+    private bool _parked;
+    private long _jitterAt;
+    private double _jitter;
     private InputEdge _entry;
 
     public InputRole Role { get; private set; }
     public bool MayCarry => Role == InputRole.Local && _physicalButtons == 2 && !_localCarry;
+    public bool HasPhysicalHolds => _physicalKeys.Count != 0 || _detachedKeys.Count != 0 || _physicalButtons != 0 || _detachedButtons != 0;
+    public void Reconcile(Func<int, bool> keyDown, Func<int, bool> buttonDown, int changingKey = 0)
+    {
+        if (Role != InputRole.Local) return;
+        if (changingKey == 0) _physicalKeys.RemoveWhere(key => !keyDown(key));
+        else _physicalKeys.RemoveWhere(key => key != changingKey && !keyDown(key));
+        _detachedKeys.RemoveWhere(key => key != changingKey && !keyDown(key));
+        for (var button = 1; button <= 5; button++)
+        {
+            var bit = 1 << button;
+            if (((_physicalButtons | _detachedButtons) & bit) == 0 || buttonDown(button)) continue;
+            _physicalButtons &= ~bit;
+            _detachedButtons &= ~bit;
+            if (button == 1) { _swallowLeft = false; if (_localCarry) Stop(); }
+        }
+    }
+
+    public void Parked(bool success) => _parked = Role == InputRole.Sending && success;
+    public void RefuseCarry() { if (_carrying || _localCarry) Stop(); }
+    public void CheckParking(Point cursor)
+    {
+        if (!_parked || Role != InputRole.Sending || (cursor - _park).LengthSquared <= 1) return;
+        _parked = false;
+        if (Desktop.Nearest(_park) != _park) Stop();
+        else Effect(InputEffect.Park, _park);
+    }
     public InputEdge Edge { get; set; }
     public InputDesktop Desktop { get; set; } = new();
     public InputShortcut Shortcut { get; set; } = InputShortcut.Default;
@@ -74,9 +103,22 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     public bool Move(Point previous, Point point, bool fullScreen, bool pet, bool blocked = false)
     {
         if (!_ready) return false;
-        if (Role == InputRole.Receiving) { Stop(); return false; }
+        if (Role == InputRole.Receiving)
+        {
+            if (_jitter == 0 || clock.GetElapsedTime(_jitterAt) > TimeSpan.FromMilliseconds(200))
+            {
+                _jitter = 0;
+                _jitterAt = clock.GetTimestamp();
+            }
+            var screen = Desktop.ScreenAt(previous);
+            var delta = point - previous;
+            _jitter += new Vector(delta.X / screen.ScaleX, delta.Y / screen.ScaleY).Length;
+            if (_jitter >= 3) { Stop(); return false; }
+            return true;
+        }
         if (Role == InputRole.Sending)
         {
+            if (!_parked) return true;
             var dx = Fixed((point.X - _park.X) / _parkScreen.ScaleX);
             var dy = Fixed((point.Y - _park.Y) / _parkScreen.ScaleY);
             if (dx != 0 || dy != 0) Send(InputKind.Move, dx, dy);
@@ -84,7 +126,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         }
         var carrying = _physicalButtons == 2 && (pet || _localCarry);
         if (!blocked && (_physicalButtons == 0 || carrying) && !(AvoidFullScreen && fullScreen)
-            && Desktop.TryCross(Edge, previous, point, out var fraction))
+            && Desktop.TryCross(Edge, previous, point, out var fraction, retry: true))
         {
             Start(Desktop.AtEdge(Edge, fraction), fraction, carrying);
             return true;
@@ -215,8 +257,9 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         _parkScreen = Desktop.ScreenAt(_home);
         var bounds = _parkScreen.Bounds;
         _park = new((int)(bounds.Left + bounds.Width / 2), (int)(bounds.Top + bounds.Height / 2));
-        if (++_nextLease == 0) ++_nextLease;
-        _lease = _nextLease;
+        _nextLease = (_nextLease % 0x7FFFFFFF) + 1;
+        _lease = _nextLease | (_winsTie ? 0u : 0x80000000u);
+        _parked = false;
         _heard = _sent = clock.GetTimestamp();
         _escapes = 0;
         _carrying = carry;
@@ -273,7 +316,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
                     }
                     break;
                 case InputKind.Blocked:
-                    Effect(InputEffect.Blocked);
+                    Effect(InputEffect.Blocked, packet: packet);
                     Stop(notify: false);
                     break;
             }
@@ -322,16 +365,20 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
 
     private void Enter(InputPacket packet, bool blocked)
     {
-        if (Role == InputRole.Receiving || Role == InputRole.Sending && _winsTie || _physicalButtons != 0
+        if (blocked || Role == InputRole.Receiving || Role == InputRole.Sending && _winsTie || _physicalButtons != 0
             || _physicalKeys.Count != 0 && Role == InputRole.Local || _localCarry)
+        {
+            Effect(InputEffect.Send, packet: new(InputKind.Blocked, packet.Lease, blocked ? 1 : 2));
             return;
+        }
         if (Role == InputRole.Local && packet.Carrying) _departedCarry = false;
         Stop();
         _lease = packet.Lease;
-        if (blocked) { Send(InputKind.Blocked); return; }
         _entry = InputDesktop.Opposite((InputEdge)packet.B);
         _position = Desktop.AtEdge(_entry, packet.Position);
         _heard = clock.GetTimestamp();
+        _jitter = 0;
+        _jitterAt = _heard;
         _carrying = packet.Carrying;
         SetRole(InputRole.Receiving);
         Effect(InputEffect.Place, _position);
@@ -388,13 +435,13 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
             for (var button = 1; button <= 5; button++)
                 if ((_remoteButtons & (1 << button)) != 0) Release(InputKind.Button, button, keepButton);
             _remoteButtons = 0;
-            if (notify) Send(blocked ? InputKind.Blocked : InputKind.Return, returnPosition);
+            if (notify) Send(blocked ? InputKind.Blocked : InputKind.Return, blocked ? 1 : returnPosition);
         }
         if (returnCarry && was == InputRole.Sending)
         {
             _localCarry = true;
             _departedCarry = false;
-            Effect(InputEffect.CarriedIn, target ?? _home);
+            Effect(InputEffect.CarriedIn, target ?? _home, new(default, A: 1));
         }
         else if (returnCarry && was == InputRole.Receiving) _departedCarry = true;
         else if (!returnCarry && (_carrying || _localCarry || _departedCarry))

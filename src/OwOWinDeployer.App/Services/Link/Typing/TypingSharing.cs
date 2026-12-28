@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using OwOWinDeployer.App.Views.Link;
 using OwOWinDeployer.App.Views.Pet;
 using OwOWinDeployer.Core.I18n;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Link.Typing;
 
@@ -36,10 +37,12 @@ internal sealed class TypingSharing : IDisposable
     public TypingSharing(MyDevices devices, Func<KeyWidgetWindow?> pet, ITypingSource source)
     {
         (_devices, _pet, _source) = (devices, pet, source);
-        _probe = new(source);
+        _probe = new(source, () => CanCapture);
         _timer = new(DispatcherPriority.Background) { Interval = TypingCadence.Idle };
         _timer.Tick += (_, _) => Tick();
         _keyboard.Pressed += Press;
+        InputShare.KeysGoToPeerChanged += RoutingChanged;
+        InputShare.ControlledByPeerChanged += RoutingChanged;
         _devices.CopyTyping = CopyVisible;
         _devices.CanCopyTyping = () => _inbox.Text != null && SettingsStore.Load().ShowReceivedTyping;
         _devices.ToggleTypingPause = TogglePause;
@@ -58,6 +61,13 @@ internal sealed class TypingSharing : IDisposable
     }
 
     private void Changed() => _timer.Dispatcher.BeginInvoke(Refresh);
+    internal static bool CaptureAllowed(bool sending, bool receiving) => !sending && !receiving;
+    private static bool CanCapture => CaptureAllowed(InputShare.KeysGoToPeer, InputShare.ControlledByPeer);
+    private void RoutingChanged()
+    {
+        if (!CanCapture) StopCapture();
+        else if (_timer.IsEnabled) _timer.Dispatcher.BeginInvoke(Tick);
+    }
 
     private void Refresh()
     {
@@ -103,7 +113,7 @@ internal sealed class TypingSharing : IDisposable
 
     private void Press(TypingKey key)
     {
-        if (_sending == null) return;
+        if (_sending == null || !CanCapture) return;
         var target = _source.Target();
         _lastKey = Environment.TickCount64;
         if (!_input.HasActivity || target != _keyTarget) _firstKey = _lastKey;
@@ -160,7 +170,7 @@ internal sealed class TypingSharing : IDisposable
         _strip.Render(paused ? "typingShare.resume" : "typingShare.pause", notice, title, _inbox.Text,
             settings.ReceivedTypingSize, _inbox.Opacity(now), _pet(), monitors);
 
-        if (paused || !_strip.SignVisible) StopCapture();
+        if (paused || !_strip.SignVisible || !CanCapture) StopCapture();
         else if (_sending == null && _keyboard.Start())
         {
             _lastKey = now;
@@ -173,7 +183,7 @@ internal sealed class TypingSharing : IDisposable
             if (hot && !_reading && now - _lastRead >= 125
                 && (!_input.HasActivity || now - _lastKey >= 120 || now - _firstKey >= 250))
                 _ = ReadAsync(now);
-            if ((_sent == null || _sent.IsCompleted) && _run.Next(now) is { } outgoing)
+            if (CanCapture && (_sent == null || _sent.IsCompleted) && _run.Next(now) is { } outgoing)
                 _sent = _hub!.SendAsync(peer.Fingerprint, TypingMessage.Feature, outgoing.Encode(), null, _sending.Token);
         }
         _timer.Interval = TypingCadence.Interval(_sending != null, now - _lastKey, _inbox.Text != null, _pending.HasUpdate);
@@ -190,6 +200,7 @@ internal sealed class TypingSharing : IDisposable
 
     private async Task ReadAsync(long now)
     {
+        if (!CanCapture) return;
         var target = _source.Target();
         var input = _input;
         var generation = _generation;
@@ -206,7 +217,7 @@ internal sealed class TypingSharing : IDisposable
         try { result = await _probe.ReadAsync(target); }
         finally { _reading = false; }
 
-        if (_disposed || generation != _generation || _sending == null) return;
+        if (_disposed || generation != _generation || _sending == null || !CanCapture) return;
         if (target != _source.Target())
         {
             _run.Observe(null, default, default, now);
@@ -273,6 +284,8 @@ internal sealed class TypingSharing : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        InputShare.KeysGoToPeerChanged -= RoutingChanged;
+        InputShare.ControlledByPeerChanged -= RoutingChanged;
         _timer.Stop();
         _devices.HubCreated -= Attach;
         _devices.CopyTyping = null;

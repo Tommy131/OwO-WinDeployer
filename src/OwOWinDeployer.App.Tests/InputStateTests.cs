@@ -16,10 +16,10 @@ public sealed class InputStateTests
         public override long TimestampFrequency => 1000;
         public override long GetTimestamp() => Volatile.Read(ref _now);
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeMilliseconds(1_798_416_000_000 + GetTimestamp());
-        public void Advance(long milliseconds)
+        public void Advance(long milliseconds, bool fireTimers = true)
         {
             Interlocked.Add(ref _now, milliseconds);
-            foreach (var timer in _timers.ToArray()) timer.Fire();
+            if (fireTimers) foreach (var timer in _timers.ToArray()) timer.Fire();
         }
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)

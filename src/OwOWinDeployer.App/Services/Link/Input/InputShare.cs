@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Threading.Channels;
 using System.Windows;
 
 namespace OwOWinDeployer.App.Services.Link.Input;
@@ -13,6 +14,7 @@ public sealed class InputCarry
     public event Action<Point>? CarryMoved;
     public event Action<Point>? CarryDropped;
     public event Action? CarryCancelled;
+    internal bool Returning { get; private set; }
 
     internal bool IsCarrying()
     {
@@ -27,7 +29,11 @@ public sealed class InputCarry
             case InputEffect.CarriedOut:
                 CarriedOut?.Invoke((InputEdge)action.Packet.B, action.Packet.Position / (double)InputPacket.EdgeUnits);
                 break;
-            case InputEffect.CarriedIn: CarriedIn?.Invoke(action.Point); break;
+            case InputEffect.CarriedIn:
+                Returning = action.Packet.A != 0;
+                try { CarriedIn?.Invoke(action.Point); }
+                finally { Returning = false; }
+                break;
             case InputEffect.CarryMoved: CarryMoved?.Invoke(action.Point); break;
             case InputEffect.CarryDropped: CarryDropped?.Invoke(action.Point); break;
             case InputEffect.CarryCancelled: CarryCancelled?.Invoke(); break;
@@ -42,8 +48,10 @@ public static class InputShare
     internal static bool IsPhysical(nuint extra, uint flags, uint injectedFlag)
         => extra != Marker && (flags & injectedFlag) == 0;
     private static volatile InputStatus _status = new(InputRole.Local, "", null);
-    public static bool KeysGoToPeer => _status.Role == InputRole.Sending;
-    public static bool ControlledByPeer => _status.Role == InputRole.Receiving;
+    private static volatile int _routing;
+    public static bool KeysGoToPeer => _routing == (int)InputRole.Sending;
+    public static bool ControlledByPeer => _routing == (int)InputRole.Receiving;
+    internal static void SetRouting(InputRole role) => _routing = (int)role;
     public static event Action? KeysGoToPeerChanged;
     public static event Action? ControlledByPeerChanged;
     public static InputCarry Carry { get; } = new();
@@ -54,8 +62,8 @@ public static class InputShare
     {
         var old = _status;
         _status = status;
-        if ((old.Role == InputRole.Sending) != KeysGoToPeer) KeysGoToPeerChanged?.Invoke();
-        if ((old.Role == InputRole.Receiving) != ControlledByPeer) ControlledByPeerChanged?.Invoke();
+        if ((old.Role == InputRole.Sending) != (status.Role == InputRole.Sending)) KeysGoToPeerChanged?.Invoke();
+        if ((old.Role == InputRole.Receiving) != (status.Role == InputRole.Receiving)) ControlledByPeerChanged?.Invoke();
     }
 }
 
@@ -99,6 +107,10 @@ internal interface IInputPlatform : IDisposable
     bool IsLockKey(int scan);
     void Lock();
     void Unpark();
+    bool KeyDown(int scan);
+    bool ButtonDown(int button);
+    bool StartMoveTimer(Action tick) => false;
+    void StopMoveTimer() { }
 }
 
 internal sealed class InputController : IDisposable
@@ -114,7 +126,10 @@ internal sealed class InputController : IDisposable
     private readonly string _file;
     private readonly Queue<InputAction> _effects = new();
     private readonly ITimer _timer;
+    private readonly Channel<(LinkDevice Peer, byte[] Bytes)> _outgoing =
+        Channel.CreateBounded<(LinkDevice, byte[])>(new BoundedChannelOptions(256) { SingleReader = true, SingleWriter = true });
     private LinkDevice? _peer;
+    private Task _save = Task.CompletedTask;
     private volatile InputPreferences _preferences;
     private volatile InputStatus _status = new(InputRole.Local, "", null);
     private bool _ready, _suspended, _disposed, _drainQueued, _failed, _wasBlocked;
@@ -125,27 +140,25 @@ internal sealed class InputController : IDisposable
     private int _incoming;
     private bool _recording;
     private Point _lastLocal;
+    private long _lastReconcile;
+    private volatile int _edge;
+    private volatile LinkDevice? _activePeer;
+    private readonly bool _shared;
 
     public InputController(DeviceHub hub, IInputPlatform platform, TimeProvider clock, string root,
-        Action<Action> ui, InputCarry carry)
+        Action<Action> ui, InputCarry carry, bool shared = false)
     {
         _hub = hub;
         _platform = platform;
         _clock = clock;
         _carry = carry;
+        _shared = shared;
         _ui = ui;
         _file = Path.Combine(root, "devices-input.json");
         _preferences = InputPreferences.Load(_file, clock.GetUtcNow());
         _state = new(clock, Enqueue);
-        _timer = clock.CreateTimer(_ =>
-        {
-            if (Interlocked.Exchange(ref _tickPending, 1) != 0) return;
-            _platform.Post(() =>
-            {
-                Interlocked.Exchange(ref _tickPending, 0);
-                Tick();
-            });
-        }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer = clock.CreateTimer(_ => QueueTick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _ = Task.Run(WriteInputAsync);
         _hub.Opened += Opened;
         _hub.Closed += Closed;
         _hub.Received += Received;
@@ -155,8 +168,12 @@ internal sealed class InputController : IDisposable
     public InputPreferences Preferences => _preferences;
     public InputStatus Status => _status;
     private bool Permitted => _peer?.InputPermission.IsCancellationRequested == false;
+    internal InputEdge? ActiveEdge => _activePeer is { } peer && !peer.InputPermission.IsCancellationRequested
+        ? (InputEdge)_edge : null;
     public event Action? Changed;
     public event Action<InputStatus>? StatusChanged;
+
+    internal void CancelCarry() => _platform.Post(() => { _state.RefuseCarry(); Drain(); });
 
     public void RecordShortcut(bool recording) => _platform.Post(() =>
     {
@@ -187,6 +204,7 @@ internal sealed class InputController : IDisposable
             _failed = false;
             ApplyPreferences();
             Start();
+            _activePeer = peer;
             SendLayout();
         });
     }
@@ -198,6 +216,7 @@ internal sealed class InputController : IDisposable
         {
             if (_disposed) return;
             Stop(lost: !peer.Online);
+            _activePeer = null;
             _peer = null;
         });
     }
@@ -223,6 +242,8 @@ internal sealed class InputController : IDisposable
             }
             _received = sequence;
             if (packet.Kind == InputKind.Layout) ReadLayout(peer, packet);
+            else if (!_ready && packet.Kind == InputKind.Enter)
+                Send(new(InputKind.Blocked, packet.Lease, 1));
             else if (_ready)
             {
                 _state.Receive(packet, _platform.Blocked, _platform.FullScreen,
@@ -254,12 +275,15 @@ internal sealed class InputController : IDisposable
     private bool Save(InputPreferences preferences)
     {
         if (_disposed) return false;
-        try { LinkState.Write(_file, JsonSerializer.SerializeToUtf8Bytes(preferences)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        // Keep writes ordered without blocking the thread that services Windows hooks.
+        _save = _save.ContinueWith(_ =>
         {
-            SetStatus(message: "devices.saveFailed");
-            return false;
-        }
+            try { LinkState.Write(_file, JsonSerializer.SerializeToUtf8Bytes(preferences)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _platform.Post(() => { if (!_disposed) SetStatus(message: "devices.saveFailed"); });
+            }
+        }, TaskScheduler.Default);
         _preferences = preferences;
         ApplyPreferences();
         _ui(() => Changed?.Invoke());
@@ -272,6 +296,7 @@ internal sealed class InputController : IDisposable
             : _peer == null || string.CompareOrdinal(_hub.Fingerprint, _peer.Fingerprint) < 0 ? InputEdge.Right : InputEdge.Left;
         _state.Shortcut = _recording ? default : Preferences.Shortcut;
         _state.AvoidFullScreen = Preferences.AvoidFullScreen;
+        _edge = (int)_state.Edge;
     }
 
     private void ReadLayout(LinkDevice peer, InputPacket packet)
@@ -332,19 +357,35 @@ internal sealed class InputController : IDisposable
     public bool MouseMove(Point point)
     {
         if (!Permitted) return false;
-        var suppress = _state.Move(_lastLocal, point, _platform.FullScreen, _state.MayCarry && _carry.IsCarrying(),
-            _platform.Blocked || _recording);
-        _lastLocal = point;
+        var blocked = _platform.Blocked || _recording;
+        if (_state.Role == InputRole.Sending)
+        {
+            _state.CheckParking(_platform.Cursor);
+            if (_state.Role != InputRole.Sending) return false;
+        }
+        var edge = _state.Role == InputRole.Local && !blocked
+            && _state.Desktop.TryCross(_state.Edge, _lastLocal, point, out _, retry: true);
+        if (edge) Reconcile();
+        var suppress = _state.Move(_lastLocal, point, _platform.FullScreen,
+            edge && _state.MayCarry && _carry.IsCarrying(), blocked);
+        _lastLocal = _state.Desktop.Nearest(point);
         return suppress;
     }
 
     public bool Key(int key, bool down, bool? lockKey = null)
-        => Permitted && _state.Key(key, down, _lastLocal, _platform.FullScreen, _platform.Blocked || _recording, lockKey);
+    {
+        if (!Permitted) return false;
+        if (down && key == _state.Shortcut.Key && _state.Role == InputRole.Local) Reconcile(key);
+        return _state.Key(key, down, _lastLocal, _platform.FullScreen, _platform.Blocked || _recording, lockKey);
+    }
+
+    internal bool SuppressAltGrControl => Permitted && _state.Role == InputRole.Sending;
     public bool Button(int button, bool down, Point point) => Permitted && _state.Button(button, down, point);
     public bool Wheel(int delta, bool horizontal) => Permitted && _state.Wheel(delta, horizontal);
 
     private void Enqueue(InputAction action)
     {
+        if (_shared && action.Effect == InputEffect.Role) InputShare.SetRouting((InputRole)action.Packet.A);
         _effects.Enqueue(action);
         if (_drainQueued) return;
         _drainQueued = true;
@@ -357,11 +398,26 @@ internal sealed class InputController : IDisposable
         if (!_ready) { Start(); return; }
         var blocked = _platform.Blocked;
         _state.Desktop = _platform.Desktop;
+        if (_state.Role == InputRole.Sending) _state.CheckParking(_platform.Cursor);
+        if (_state.Role == InputRole.Local && _state.HasPhysicalHolds
+            && _clock.GetElapsedTime(_lastReconcile) >= TimeSpan.FromSeconds(2)) Reconcile();
         if (!_wasBlocked && blocked && _state.Role != InputRole.Local) _state.Interrupt(blocked: true);
         _wasBlocked = blocked;
         _state.Tick();
         Drain();
         if (_clock.GetElapsedTime(_lastMove) >= MoveInterval) FlushMove();
+    }
+
+    private void Reconcile(int changingKey = 0)
+    {
+        _lastReconcile = _clock.GetTimestamp();
+        _state.Reconcile(_platform.KeyDown, _platform.ButtonDown, changingKey);
+    }
+
+    private void QueueTick()
+    {
+        if (Interlocked.Exchange(ref _tickPending, 1) != 0) return;
+        _platform.Post(() => { Interlocked.Exchange(ref _tickPending, 0); Tick(); });
     }
 
     private void Drain()
@@ -382,7 +438,9 @@ internal sealed class InputController : IDisposable
                     if (!_failed && (!injectionFailed || packet.Kind != InputKind.Enter)) Send(packet);
                     break;
                 case InputEffect.Park:
-                    injectionFailed |= !_platform.Park(action.Point);
+                    var parked = _platform.Park(action.Point) && (_platform.Cursor - action.Point).LengthSquared <= 1;
+                    _state.Parked(parked);
+                    injectionFailed |= !parked;
                     break;
                 case InputEffect.Place:
                     if (_status.Role == InputRole.Receiving && !Permitted) break;
@@ -405,15 +463,17 @@ internal sealed class InputController : IDisposable
                 case InputEffect.Role:
                     var role = (InputRole)packet.A;
                     if (role != InputRole.Sending) _platform.Unpark();
-                    var interval = role == InputRole.Local ? IdleInterval : MoveInterval;
+                    _platform.StopMoveTimer();
+                    var interval = role == InputRole.Sending && !_platform.StartMoveTimer(QueueTick) ? MoveInterval : IdleInterval;
                     if (_ready) _timer.Change(interval, interval);
                     SetStatus(role, role == InputRole.Local ? _status.Message : null);
                     break;
                 case InputEffect.Lost: SetStatus(message: "input.lost"); break;
-                case InputEffect.Blocked: SetStatus(message: "input.blocked"); break;
+                case InputEffect.Blocked: SetStatus(message: packet.A == 2 ? "input.busy" : "input.blocked"); break;
                 default: _ui(() => _carry.Notify(action)); break;
             }
         }
+        if (!injectionFailed && _clock.GetElapsedTime(_lastMove) >= MoveInterval) FlushMove();
         if (injectionFailed && _state.Role != InputRole.Local)
         {
             _state.Interrupt(blocked: true);
@@ -442,7 +502,22 @@ internal sealed class InputController : IDisposable
 
     private void Send(InputPacket packet)
     {
-        if (_peer is { } peer && !_hub.TrySendInput(peer.Fingerprint, packet.Encode(++_sent))) _failed = true;
+        if (_peer is { } peer && !peer.InputPermission.IsCancellationRequested
+            && !_outgoing.Writer.TryWrite((peer, packet.Encode(++_sent)))) _failed = true;
+    }
+
+    private async Task WriteInputAsync()
+    {
+        await foreach (var (peer, bytes) in _outgoing.Reader.ReadAllAsync())
+        {
+            if (peer.InputPermission.IsCancellationRequested || _hub.TrySendInput(peer.Fingerprint, bytes, peer.InputPermission)) continue;
+            _platform.Post(() =>
+            {
+                if (_disposed || _peer?.InputPermission != peer.InputPermission || !Permitted) return;
+                _failed = true;
+                Stop(lost: true);
+            });
+        }
     }
 
     private void SetStatus(InputRole? role = null, string? message = null)
@@ -457,6 +532,7 @@ internal sealed class InputController : IDisposable
     {
         var ready = _ready;
         _ready = false;
+        _platform.StopMoveTimer();
         _timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _move = default;
         _state.Close(lost);
@@ -477,6 +553,8 @@ internal sealed class InputController : IDisposable
             Stop(lost: false);
         });
         _timer.Dispose();
+        _outgoing.Writer.TryComplete();
+        _save.GetAwaiter().GetResult();
         _platform.Dispose();
     }
 }

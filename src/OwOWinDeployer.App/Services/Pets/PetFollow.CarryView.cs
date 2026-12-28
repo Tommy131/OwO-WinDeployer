@@ -1,4 +1,5 @@
 using System.Windows;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
@@ -10,7 +11,16 @@ public sealed partial class PetFollow
         follow.CarryLeft = () => widget()?.FollowCarryLeft();
         follow.CarryReturned = () => widget()?.FollowCarryReturned();
         follow.CarryRefused = reason => widget()?.FollowCarryRefused(reason);
-        follow.AttachCarry(carry);
+        follow.AttachCarry(carry, carry is PetCarryAdapter input ? () => input.Returning : null);
+        if (carry is PetCarryAdapter adapter)
+        {
+            adapter.IsCarryingPet = () => follow.IsLifted() && !follow.IsAway && follow.MoveProblem == null;
+            adapter.Refused = () => follow.CarryRefused?.Invoke(follow.MoveProblem ?? "pets.follow.moveBusy");
+            follow.CarryRefused = reason => { adapter.Refuse(); widget()?.FollowCarryRefused(reason); };
+            KeyWidgetWindow.CarryLiftChanged += adapter.SetLifted;
+            Application.Current.Exit += (_, _) => KeyWidgetWindow.CarryLiftChanged -= adapter.SetLifted;
+            adapter.SetLifted(follow.IsLifted());
+        }
         PetTripWindow? picture = null;
         DesktopMonitor? screen = null;
         PetDesign? shown = null;

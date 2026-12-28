@@ -23,12 +23,27 @@ internal sealed class LinkWire : IDisposable
 {
     internal const int MaxHandshake = 16 * 1024;
     internal const int ChunkBytes = 64 * 1024;
+    internal const int InputChunkBytes = 16 * 1024;
     internal const int HeaderBytes = 1 + 4 + 32;
     internal static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(15);
     internal static readonly TimeSpan TransferTimeout = TimeSpan.FromSeconds(30);
 
     private readonly TcpClient _client;
     private readonly SslStream _tls;
+    private bool _inputBudget;
+
+    internal int BulkChunkSize(bool inputOpen)
+    {
+        var limit = BulkChunkLimit(inputOpen);
+        if (_inputBudget != inputOpen)
+        {
+            _client.SendBufferSize = limit;
+            _inputBudget = inputOpen;
+        }
+        return limit;
+    }
+
+    internal static int BulkChunkLimit(bool inputOpen) => inputOpen ? InputChunkBytes : ChunkBytes;
 
     public string PeerFingerprint { get; }
     public bool Outbound { get; }

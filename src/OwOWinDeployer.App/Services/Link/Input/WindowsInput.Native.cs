@@ -7,6 +7,14 @@ namespace OwOWinDeployer.App.Services.Link.Input;
 internal sealed partial class WindowsInput
 {
     [StructLayout(LayoutKind.Sequential)]
+    private struct LastInput { public uint Size, Time; }
+    [DllImport("user32.dll")]
+    private static extern bool GetLastInputInfo(ref LastInput input);
+    [DllImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW")]
+    private static extern nint CreateWaitableTimerEx(nint attributes, nint name, uint flags, uint access);
+    [DllImport("kernel32.dll")]
+    private static extern bool SetWaitableTimer(nint timer, ref long due, int period, nint callback, nint arg, bool resume);
+    [StructLayout(LayoutKind.Sequential)]
     private struct Pixel
     {
         public int X, Y;
@@ -79,6 +87,8 @@ internal sealed partial class WindowsInput
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out Pixel point);
     [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static extern uint MapVirtualKey(uint code, uint kind);
@@ -98,6 +108,8 @@ internal sealed partial class WindowsInput
     private static extern int GetDpiForMonitor(nint monitor, int type, out uint x, out uint y);
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")]
+    private static extern nint WindowFromPoint(Pixel point);
     [DllImport("user32.dll")]
     private static extern nint GetShellWindow();
     [DllImport("user32.dll")]

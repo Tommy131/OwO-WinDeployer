@@ -23,5 +23,6 @@
   "input.receiving": "正在由 {0} 控制",
   "input.lost": "连接已断开，键盘和鼠标已回到本机。",
   "input.blocked": "Windows 阻止了对这个屏幕或应用的控制。",
-  "input.unavailable": "暂时无法共享键盘和鼠标。"
+  "input.unavailable": "暂时无法共享键盘和鼠标。",
+  "input.busy": "另一台电脑正在使用中。"
 }

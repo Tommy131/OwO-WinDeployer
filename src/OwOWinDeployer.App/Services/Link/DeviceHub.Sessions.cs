@@ -210,13 +210,15 @@ public sealed partial class DeviceHub
     private static readonly int InputIndex = Array.IndexOf(LinkFeatures.Names, InputShare.Feature);
     private static readonly int InputBit = LinkFeatures.Bit(InputShare.Feature);
 
-    internal bool TrySendInput(string fingerprint, byte[] bytes)
+    internal bool TrySendInput(string fingerprint, byte[] bytes, CancellationToken? expected = null)
     {
         if (bytes.Length is < 1 or > InputPacket.MaxBytes) return false;
         lock (_gate)
         {
             if (!_sessions.TryGetValue(fingerprint, out var session) || (session.Open & InputBit) == 0) return false;
-            if (session.TryInput(bytes, session.Permission(InputIndex))) return true;
+            var permission = session.Permission(InputIndex);
+            if (expected is { } token && token != permission) return false;
+            if (session.TryInput(bytes, permission)) return true;
             session.Close();
             return false;
         }

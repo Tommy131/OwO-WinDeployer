@@ -23,5 +23,6 @@
   "input.receiving": "Controlled by {0}",
   "input.lost": "Connection lost. Your keyboard and mouse are back here.",
   "input.blocked": "Windows blocked sharing with this screen or app.",
-  "input.unavailable": "Keyboard and mouse sharing is temporarily unavailable."
+  "input.unavailable": "Keyboard and mouse sharing is temporarily unavailable.",
+  "input.busy": "Someone is using the other computer."
 }

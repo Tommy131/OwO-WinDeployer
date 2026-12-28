@@ -166,6 +166,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     internal bool CanReceivePet => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet;
     internal PetTravelState TravelState => Buddy.TravelState;
     internal bool IsCarryingPet => Buddy.IsLifted;
+    internal static event Action<bool>? CarryLiftChanged;
 
     private void ReloadPet()
     {
@@ -573,6 +574,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             // Held by its body, it hangs from the pointer. By the keyboard, everything just moves.
             if (_onPet && Buddy.Lift())
             {
+                CarryLiftChanged?.Invoke(true);
                 _beforeLift = window.TopLeft;
                 _carryWarning = null;
                 Tools.Visibility = Visibility.Collapsed;
@@ -588,6 +590,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     {
         if (_pressedAt == null) return;
         _pressedAt = null;
+        CarryLiftChanged?.Invoke(false);
         Buddy.PutDown();
         ReleaseMouseCapture();
         if (!_dragging) return;
@@ -603,6 +606,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     internal void FollowCarryLeft()
     {
         _carryingAway = true;
+        CarryLiftChanged?.Invoke(false);
         _pressedAt = null;
         Buddy.PutDown();
         ReleaseMouseCapture();

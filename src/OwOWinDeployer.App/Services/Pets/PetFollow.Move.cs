@@ -14,6 +14,7 @@ public sealed partial class PetFollow
     private Point? _carryPoint, _dropPoint;
     private TimeSpan _movePause = Cooldown;
     private IPetCarry? _carry;
+    private bool _carryReturnedLocally;
     private (string? Name, string? Problem) _moveMenuState;
 
     internal Func<PetSide> PeerSide { get; set; } = () => PetSide.Right;
@@ -64,7 +65,7 @@ public sealed partial class PetFollow
         if (_askedAt != null && Since(_askedAt) >= OfferTimeout) _askedAt = null;
         if (_incoming is { } move && Since(move.Started) >= OfferTimeout)
             ClearIncoming();
-        if (_carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
+        if (!_carryReturnedLocally && _carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
         if (presence.Locked)
         {
             _lockedAt ??= Now;
@@ -92,8 +93,9 @@ public sealed partial class PetFollow
         if (p.Locked) _lockedAt ??= Now;
         else _lockedAt = null;
         return move.Explicit ? !move.Carried || !p.Locked
-            : move.Quick ? _typing.Quiet() || p.Locked && KeyboardConsent?.Invoke() == true && Since(_lockedAt) >= PetTyping.QuietFor
-            : KeysGoToPeer() || p.CanGive(ActiveFor);
+            : KeysGoToPeer() || (move.Quick
+                ? _typing.Quiet() || p.Locked && KeyboardConsent?.Invoke() == true && Since(_lockedAt) >= PetTyping.QuietFor
+                : p.CanGive(ActiveFor));
     }
 
     internal bool RequestMove(PetMoveReason reason, PetSide? direction = null, bool quick = false, bool fromPeer = false)
@@ -196,6 +198,7 @@ public sealed partial class PetFollow
     {
         if (_carryPoint != null || _dropPoint != null) CarryPicture?.Invoke(null, null);
         _carryEntered = null;
+        _carryReturnedLocally = false;
         _carryPoint = _dropPoint = null;
     }
 
@@ -222,7 +225,7 @@ public sealed partial class PetFollow
         if (returnCarry) CarryReturned?.Invoke();
     }
 
-    internal void AttachCarry(IPetCarry carry)
+    internal void AttachCarry(IPetCarry carry, Func<bool>? returning = null)
     {
         if (ReferenceEquals(_carry, carry)) return;
         if (_carry != null) throw new InvalidOperationException("Pet follow already has an input carry source.");
@@ -236,11 +239,21 @@ public sealed partial class PetFollow
         };
         carry.CarriedOut += (side, along) =>
         {
-            if (!IsLifted() || !Enum.IsDefined(side) || !double.IsFinite(along) || Math.Abs(along) > 100_000) return;
+            if ((returning == null && !IsLifted()) || !Enum.IsDefined(side) || !double.IsFinite(along) || along is < 0 or > 1) return;
+            if (_carryReturnedLocally) ClearPicture();
+            if (IsAway && _carryEntered != null) { CancelCarry(); return; }
             if (!RequestMove(PetMoveReason.Carried, side)) CarryRefused?.Invoke(MoveProblem ?? "pets.follow.moveBusy");
         };
         carry.CarriedIn += at =>
         {
+            if (returning?.Invoke() == true && !IsAway && ValidPoint(at))
+            {
+                if (_outgoing?.Move.Carried == true) FailOffer();
+                _carryReturnedLocally = true;
+                _carryEntered = Now;
+                MovePicture(at);
+                return;
+            }
             if (!ValidPoint(at) || !IsAway || _peer is not { } peer || !_link.IsOpen(peer.Id) || NeedsChoice(peer)
                 || _presence().Locked || _incoming is { Move.Carried: false } || _carryEntered != null) return;
             _carryEntered = Now;
@@ -251,6 +264,7 @@ public sealed partial class PetFollow
         carry.CarryDropped += at =>
         {
             if (_carryEntered == null || _dropPoint != null || !ValidPoint(at)) return;
+            if (_carryReturnedLocally) { ClearPicture(); CarryLanded?.Invoke(at); return; }
             _dropPoint = at;
             MovePicture(at);
             if (_peer is { } peer && _incoming is { Move.Carried: true } move) SaveCarryDrop(peer, move);
@@ -264,7 +278,7 @@ public sealed partial class PetFollow
     private void MovePicture(Point at)
     {
         _carryPoint = at;
-        if (_incoming?.Move.Carried == true) CarryPicture?.Invoke(at, null);
+        if (_carryReturnedLocally || _incoming?.Move.Carried == true) CarryPicture?.Invoke(at, null);
     }
 
     private void CancelCarry()

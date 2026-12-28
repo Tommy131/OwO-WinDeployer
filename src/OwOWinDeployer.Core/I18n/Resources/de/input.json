@@ -23,5 +23,6 @@
   "input.receiving": "Gesteuert von {0}",
   "input.lost": "Verbindung verloren. Tastatur und Maus sind wieder hier.",
   "input.blocked": "Windows hat die Freigabe für diesen Bildschirm oder diese App blockiert.",
-  "input.unavailable": "Tastatur und Maus können vorübergehend nicht freigegeben werden."
+  "input.unavailable": "Tastatur und Maus können vorübergehend nicht freigegeben werden.",
+  "input.busy": "Der andere Computer wird gerade benutzt."
 }
