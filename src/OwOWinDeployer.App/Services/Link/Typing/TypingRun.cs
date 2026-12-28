@@ -65,21 +65,28 @@ internal sealed class TypingRun
             ForgetPresses();
             return;
         }
+        var enter = input.Enter || during.Enter;
         if (next == null || before == null || before.Field != next.Field)
         {
-            End();
+            if (enter) Finish(); else End();
             ForgetPresses();
             if (next is { Caret: not null } && !input.Mixed && !during.Mixed)
                 (_early, _typed, _firstLength) = (input.Presses, 0, next.Text.EnumerateRunes().Count());
             return;
         }
+        // A chat box empties itself when the line is sent.
+        if (enter && next.Text != before.Text && string.IsNullOrWhiteSpace(next.Text))
+        {
+            Finish();
+            ForgetPresses();
+            return;
+        }
         var fresh = input.Presses + during.Presses;
-        var enter = input.Enter || during.Enter;
         if (next.Text == before.Text)
         {
             if (next.Caret != before.Caret || enter && next.SingleLine)
             {
-                End();
+                if (enter) Finish(); else End();
                 ForgetPresses();
             }
             else if (quiet && !during.HasActivity && _id != Guid.Empty && FindEarly(next)) _pending = next.Text[_start.._end];
@@ -154,7 +161,7 @@ internal sealed class TypingRun
         _pending = null;
         _sentAt = now;
         var message = new TypingMessage(_id, ++_sequence, text);
-        if (_endAfterUpdate) End();
+        if (_endAfterUpdate) Forget();
         return message;
     }
 
@@ -180,8 +187,20 @@ internal sealed class TypingRun
 
     private void End()
     {
-        _early = 0;
         if (_id != Guid.Empty && _sequence > 0) _ending = _id;
+        Forget();
+    }
+
+    /// <summary>After Enter the other screen keeps the line until it fades by itself, so its last word can still be read.</summary>
+    private void Finish()
+    {
+        if (_pending != null) _endAfterUpdate = true;
+        else Forget();
+    }
+
+    private void Forget()
+    {
+        _early = 0;
         _id = Guid.Empty;
         _pending = null;
         _endAfterUpdate = false;

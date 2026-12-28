@@ -73,7 +73,41 @@ public sealed class TypingTests
         var first = run.Next(125)!.Value;
         Read(run, "\u65e5\u672c", 250, enter: true);
         Assert.Equal(first with { Text = "\u65e5\u672c", Sequence = 2 }, run.Next(250));
-        Assert.True(run.Next(375)!.Value.Ended);
+        // The line stays readable on the other screen and fades there.
+        Assert.Null(run.Next(375));
+        Read(run, "\u65e5\u672c!", 500);
+        var second = run.Next(500)!.Value;
+        Assert.Equal("!", second.Text);
+        Assert.NotEqual(first.Run, second.Run);
+    }
+
+    [Fact]
+    public void ASentChatLineIsNotTakenAwayFromTheOtherScreen()
+    {
+        var run = new TypingRun();
+        Read(run, "", 0, 0);
+        Read(run, "hello", 125, 5);
+        var first = run.Next(125)!.Value;
+        Assert.Equal("hello", first.Text);
+        Read(run, "", 250, enter: true);
+        Assert.Null(run.Next(250));
+        Read(run, "n", 375);
+        var second = run.Next(375)!.Value;
+        Assert.Equal("n", second.Text);
+        Assert.NotEqual(first.Run, second.Run);
+    }
+
+    [Fact]
+    public void EnterThatClosesTheFieldStillSendsTheLastLetters()
+    {
+        var run = new TypingRun();
+        Read(run, "", 0, 0);
+        Read(run, "fin", 125, 3);
+        var first = run.Next(125)!.Value;
+        Read(run, "find", 150);
+        run.Observe(null, new(1, true), default, 175);
+        Assert.Equal(first with { Text = "find", Sequence = 2 }, run.Next(250));
+        Assert.Null(run.Next(375));
     }
 
     [Fact]
@@ -92,7 +126,7 @@ public sealed class TypingTests
         Read(run, "otherz", 625, field: "another");
         Assert.Equal("z", run.Next(625)!.Value.Text);
         Read(run, "otherz", 750, field: "another", enter: true);
-        Assert.True(run.Next(750)!.Value.Ended);
+        Assert.Null(run.Next(750));
         Read(run, "otherzw", 875, field: "another");
         Assert.Equal("w", run.Next(875)!.Value.Text);
         Assert.True(run.Next(8875)!.Value.Ended);
