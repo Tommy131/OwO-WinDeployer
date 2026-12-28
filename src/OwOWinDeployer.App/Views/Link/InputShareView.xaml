@@ -32,7 +32,7 @@
       <StackPanel Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.input.allow}" IsChecked="{Binding Allowed}"
                   AutomationProperties.HelpText="{DynamicResource S.input.consent}" />
-        <TextBlock Text="{Binding Consent}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+        <TextBlock Text="{Binding Consent}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="{Binding ShowConsent, Converter={StaticResource BoolToVis}}" />
         <TextBlock Text="{DynamicResource S.input.limit}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
         <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
 

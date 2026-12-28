@@ -14,6 +14,42 @@ public sealed class TypingTests
         run.Observe(new(field, text, caret ?? text.Length, true), new(presses, enter, delete), default, now);
     }
 
+    [Theory]
+    [InlineData("", "pl", "plain", 2, 3, "plain")]
+    [InlineData("old ", "old p", "old plain", 1, 4, "plain")]
+    // The first reading came before the first letter.
+    [InlineData("old ", "old ", "old plain", 1, 4, "plain")]
+    // An input method: five keys and a space make two characters.
+    [InlineData("old", "old", "old\u4F60\u597D", 1, 5, "\u4F60\u597D")]
+    [InlineData("old", "old", "old\u4F60", 1, 1, "\u4F60")]
+    // More keys than letters, and more letters than keys.
+    [InlineData("old", "old", "oldab", 1, 5, "ab")]
+    [InlineData("old", "olda", "oldabcdef", 1, 2, "bcdef")]
+    public void TheLettersBeforeTheFirstReadingAreFoundAndOlderTextIsNot(string there, string first, string next, int early, int later, string sent)
+    {
+        var run = new TypingRun();
+        run.Observe(new("edit", first, first.Length, false), new(early), default, 100);
+        Assert.StartsWith(there, first);
+        run.Observe(new("edit", next, next.Length, false), new(later), default, 400, quiet: true);
+        Assert.Equal(sent, run.Next(400)?.Text);
+    }
+
+    [Fact]
+    public void EarlyLettersFollowInTheFirstPauseAndNeverAfterADeletion()
+    {
+        var run = new TypingRun();
+        run.Observe(new("edit", "old pl", 6, false), new(2), default, 100);
+        run.Observe(new("edit", "old plain", 9, false), new(3), default, 250);
+        Assert.Equal("ain", run.Next(250)?.Text);
+        run.Observe(new("edit", "old plain", 9, false), default, default, 400, quiet: true);
+        Assert.Equal("plain", run.Next(400)?.Text);
+
+        run = new();
+        run.Observe(new("edit", "old pl", 6, false), new(2), default, 100);
+        run.Observe(new("edit", "old pla", 7, false), new TypingInput(2).Add(TypingKey.Delete), default, 400, quiet: true);
+        Assert.Equal("a", run.Next(400)?.Text);
+    }
+
     [Fact]
     public void ComposedTextReplacesPhoneticsAndDeletionUpdatesWholeRun()
     {

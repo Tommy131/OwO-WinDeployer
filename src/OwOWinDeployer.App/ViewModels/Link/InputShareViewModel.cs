@@ -53,6 +53,7 @@ public sealed class InputShareViewModel : LocalizedObject
     public bool HasPeer => _owner.HasPeer;
     public bool Allowed { get => _owner.IsAllowed(InputShare.Feature); set => _owner.Allow(InputShare.Feature, value); }
     public string Consent => _owner.RemoteConsent(InputShare.Feature);
+    public bool ShowConsent => _owner.ShowConsent(InputShare.Feature);
     public string PeerName => _owner.PeerName;
     public bool PowerToysRunning => _powerToysRunning;
     public bool FullScreen { get => Options.AvoidFullScreen; set => Controller?.SetFullScreen(value); }

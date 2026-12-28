@@ -411,6 +411,9 @@ public sealed class MyDevicesViewModel : LocalizedObject
     internal string RemoteConsent(string feature) => Localizer.T(ConsentKey(IsAllowed(feature),
         _peer?.Online == true ? _peer.RemoteAllowed.Contains(feature) : null));
 
+    /// <summary>The status at the top says already that the other computer is offline.</summary>
+    internal bool ShowConsent(string feature) => _peer?.Online == true || !IsAllowed(feature);
+
     internal static string ConsentKey(bool local, bool? remote) => !local ? "devices.consentOff" : remote switch
     {
         true => "devices.consentYes",
@@ -474,5 +477,6 @@ public sealed class DeviceFeatureViewModel(MyDevicesViewModel owner, string feat
     public string Label => Localizer.T($"devices.feature.{feature}");
     public bool Allowed { get => owner.IsAllowed(feature); set => owner.Allow(feature, value); }
     public string RemoteConsent => owner.RemoteConsent(feature);
+    public bool ShowConsent => owner.ShowConsent(feature);
     public bool ShowDanceHint => owner.ShowDanceHint(feature);
 }

@@ -66,7 +66,7 @@
                             AutomationProperties.HelpText="{Binding RemoteConsent}" />
                   <TextBlock Text="{DynamicResource S.devices.musicSharesTitle}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
                              Margin="0,3,0,0" Visibility="{Binding IsMusic, Converter={StaticResource BoolToVis}}" />
-                  <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" Visibility="{Binding ShowConsent, Converter={StaticResource BoolToVis}}" />
                   <TextBlock Text="{DynamicResource S.devices.musicPetUnavailable}" TextWrapping="Wrap"
                              Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
                              Visibility="{Binding ShowDanceHint, Converter={StaticResource BoolToVis}}" />

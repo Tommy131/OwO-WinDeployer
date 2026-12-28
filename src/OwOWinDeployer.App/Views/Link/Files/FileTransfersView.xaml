@@ -33,7 +33,7 @@
       <StackPanel DataContext="{Binding Switch}" Margin="0,4,0,0" Visibility="{Binding DataContext.HasPeer, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
         <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
                   AutomationProperties.HelpText="{Binding RemoteConsent}" />
-        <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+        <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" Visibility="{Binding ShowConsent, Converter={StaticResource BoolToVis}}" />
       </StackPanel>
       <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
       <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,8,0,0" />

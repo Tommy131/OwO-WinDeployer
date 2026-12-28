@@ -126,6 +126,8 @@ internal sealed class TypingSharing : IDisposable
         }
         _input = _input.Add(key);
         _timer.Interval = TypingCadence.Busy;
+        // Waiting would count the first letters as text that was there before.
+        if (key == TypingKey.Text && _run.NeedsBaseline && !_reading && _lastKey - _lastRead >= 125) _ = ReadAsync(_lastKey);
     }
 
     private void Tick()
@@ -205,6 +207,7 @@ internal sealed class TypingSharing : IDisposable
         var input = _input;
         var generation = _generation;
         var revision = _run.Revision;
+        var quiet = now - _lastKey >= 120;
         _input = default;
         _lastRead = now;
         if (input.HasActivity && target != _keyTarget)
@@ -223,7 +226,7 @@ internal sealed class TypingSharing : IDisposable
             _run.Observe(null, default, default, now);
             return;
         }
-        _run.Observe(result.Snapshot, input, _input, Environment.TickCount64, result.Deferred, revision);
+        _run.Observe(result.Snapshot, input, _input, Environment.TickCount64, result.Deferred, revision, quiet);
         if (result.Unsupported is { } program && _notified.Count < 256 && _notified.Add(program))
             (_unsupported, _noticeUntil) = (program, now + 6000);
     }

@@ -6,12 +6,12 @@ internal sealed record TypingSnapshot(string Field, string Text, int? Caret, boo
 
 internal enum TypingKey { Navigation, Text, Enter, Delete, Shortcut }
 
-internal readonly record struct TypingInput(int Presses, bool Enter = false, bool Delete = false, bool Activity = false)
+internal readonly record struct TypingInput(int Presses, bool Enter = false, bool Delete = false, bool Activity = false, bool Mixed = false)
 {
     public bool HasActivity => Presses > 0 || Delete || Activity;
     public TypingInput Add(TypingKey key) => new(
         Math.Min(8192, Presses + (key is TypingKey.Text or TypingKey.Enter ? 1 : 0)),
-        Enter || key == TypingKey.Enter, Delete || key == TypingKey.Delete, true);
+        Enter || key == TypingKey.Enter, Delete || key == TypingKey.Delete, true, Mixed || key != TypingKey.Text);
 }
 
 internal sealed class TypingRun
@@ -27,8 +27,11 @@ internal sealed class TypingRun
 
     private int _presses, _borrowed;
     private long _quarantineUntil;
+    // Letters typed before the field was read for the first time look like text that was there already.
+    private int _early, _typed, _firstLength;
 
     public int Revision { get; private set; }
+    public bool NeedsBaseline => _before == null;
 
     public void Shortcut(long now)
     {
@@ -38,7 +41,8 @@ internal sealed class TypingRun
         _quarantineUntil = now + 3000;
     }
 
-    public void Observe(TypingSnapshot? next, TypingInput input, TypingInput during, long now, bool deferred = false, int? revision = null)
+    public void Observe(TypingSnapshot? next, TypingInput input, TypingInput during, long now, bool deferred = false, int? revision = null,
+        bool quiet = false)
     {
         if (revision is { } started && started != Revision) return;
         Idle(now);
@@ -46,6 +50,8 @@ internal sealed class TypingRun
         _presses = Math.Min(8192, _presses + Math.Max(0, input.Presses - _borrowed) + during.Presses);
         _borrowed = during.Presses;
         _deferred = deferred;
+        _typed = Math.Min(8192, _typed + input.Presses);
+        if (input.Mixed || during.Mixed) _early = 0;
         if (deferred) return;
 
         if (next is { Caret: { } caretPosition } && (caretPosition < 0 || caretPosition > next.Text.Length
@@ -63,6 +69,8 @@ internal sealed class TypingRun
         {
             End();
             ForgetPresses();
+            if (next is { Caret: not null } && !input.Mixed && !during.Mixed)
+                (_early, _typed, _firstLength) = (input.Presses, 0, next.Text.EnumerateRunes().Count());
             return;
         }
         var fresh = input.Presses + during.Presses;
@@ -74,6 +82,7 @@ internal sealed class TypingRun
                 End();
                 ForgetPresses();
             }
+            else if (quiet && !during.HasActivity && _id != Guid.Empty && FindEarly(next)) _pending = next.Text[_start.._end];
             return;
         }
 
@@ -113,6 +122,7 @@ internal sealed class TypingRun
             _sequence = 0;
         }
         _end = end;
+        if (quiet && !during.HasActivity) FindEarly(next);
         var current = next.Text[_start..end];
         var runes = current.EnumerateRunes().ToArray();
         if (runes.Length > TypingMessage.Limit)
@@ -148,8 +158,29 @@ internal sealed class TypingRun
         return message;
     }
 
+    /// <summary>The keys that added no letter since the first reading had added theirs before it. When the numbers do not fit,
+    /// nothing is added: text that was there already is never sent.</summary>
+    private bool FindEarly(TypingSnapshot next)
+    {
+        if (_early == 0) return false;
+        var missing = _early + _typed - (next.Text.EnumerateRunes().Count() - _firstLength);
+        var found = missing > 0 && missing <= _early && missing <= _start && Plain(next.Text.AsSpan(_start - missing, _end - _start + missing));
+        if (found) _start -= missing;
+        _early = 0;
+        return found;
+    }
+
+    // An input method turns several keys into one character, so its keys say nothing about the letters.
+    private static bool Plain(ReadOnlySpan<char> text)
+    {
+        foreach (var c in text)
+            if (c < ' ' || c >= '\u2E80') return false;
+        return true;
+    }
+
     private void End()
     {
+        _early = 0;
         if (_id != Guid.Empty && _sequence > 0) _ending = _id;
         _id = Guid.Empty;
         _pending = null;
