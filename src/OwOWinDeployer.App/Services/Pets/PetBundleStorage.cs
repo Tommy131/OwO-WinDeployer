@@ -360,6 +360,35 @@ internal static class PetBundleStorage
         WriteJournal(root, SavePaths(root).ToArray(), household, selected, backup);
     }
 
+    internal static void KeepPeerSave(string root, Guid ticket, byte[] bytes)
+    {
+        var directory = Target(root, Backups);
+        Directory.CreateDirectory(directory);
+        var path = Target(root, $@"{Backups}\kept-merge-{ticket:N}.petbundle");
+        if (!Exists(path)) Put(root, path, bytes);
+    }
+
+    internal static IReadOnlyList<(string File, string Id)> KeptPets(string root)
+    {
+        var folder = Target(root, Backups);
+        var result = new List<(string, string)>();
+        if (!Directory.Exists(folder)) return result;
+        foreach (var path in KeptBackups(folder))
+            try
+            {
+                var (files, _) = ReadBackup(root, path, detailsOnly: true);
+                var save = PetCare.ParseBundleHousehold(PetBundle.DecodeText(files[PetBundle.Care]!));
+                result.AddRange(save.Pets.Keys.Select(id => (path, id)));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
+                or System.Text.Json.JsonException or ArgumentException) { }
+        return result;
+    }
+
+    private static IEnumerable<string> KeptBackups(string folder) => Directory.EnumerateFiles(folder, "kept-*")
+        .Where(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".petbundle", StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(f => f, StringComparer.Ordinal);
+
     internal static void KeepWaitingEdits(string careFile, string name, byte[] content)
     {
         var root = Root(careFile);
@@ -403,7 +432,7 @@ internal static class PetBundleStorage
         var folder = Target(root, Backups);
         var result = new List<PetBundleBackup>();
         if (!Directory.Exists(folder)) return result;
-        foreach (var file in HandoffBackups(folder).Concat(Directory.EnumerateFiles(folder, "kept-*.zip")))
+        foreach (var file in HandoffBackups(folder).Concat(KeptBackups(folder)))
             try
             {
                 var (files, selected) = ReadBackup(root, file, detailsOnly: true);

@@ -65,10 +65,9 @@ public sealed class BusyDialog : Window
 
     /// <summary>Show the dialog, run <paramref name="work"/> off the UI thread, then auto-close. Returns the
     /// work's result; re-throws if it failed.</summary>
-    public static async Task<T> RunAsync<T>(Window? owner, string title, string message, Func<Task<T>> work)
+    public static async Task<T> RunAsync<T>(string title, string message, Func<Task<T>> work)
     {
         var dlg = new BusyDialog(title, message);
-        if (owner != null && !ReferenceEquals(owner, dlg)) dlg.Owner = owner;
 
         T result = default!;
         System.Exception? error = null;
@@ -78,7 +77,7 @@ public sealed class BusyDialog : Window
             catch (System.Exception ex) { error = ex; }
             finally { dlg._allowClose = true; dlg.Close(); }
         };
-        dlg.ShowDialog();
+        ModalWindow.Show(dlg);
         if (error != null) throw error;
         return result;
     }

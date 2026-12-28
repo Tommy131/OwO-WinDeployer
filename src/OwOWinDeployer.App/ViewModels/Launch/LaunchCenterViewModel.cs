@@ -97,8 +97,8 @@ public sealed class LaunchCenterViewModel : LocalizedObject
 
     private void Add()
     {
-        var dlg = new LaunchEditDialog(null, Programs()) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result is not { } item) return;
+        var dlg = new LaunchEditDialog(null, Programs());
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } item) return;
         if (IsDuplicate(item)) { WarnDuplicate(item); return; }
         _config.Items.Add(item);
         Items.Add(Wrap(item));
@@ -109,8 +109,8 @@ public sealed class LaunchCenterViewModel : LocalizedObject
 
     private void Edit(LaunchItemViewModel row)
     {
-        var dlg = new LaunchEditDialog(row.Model, Programs()) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result is not { } edited) return;
+        var dlg = new LaunchEditDialog(row.Model, Programs());
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } edited) return;
         if (IsDuplicate(edited, exceptId: row.Model.Id)) { WarnDuplicate(edited); return; }
         row.Model.CopyEditableFrom(edited);   // commit the working copy onto the live model
         row.Refresh();

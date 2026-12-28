@@ -375,7 +375,7 @@ public partial class MainWindow : Window
             if (!s.LogoChangeSeen) { s.LogoChangeSeen = true; SettingsStore.Save(s); }
             if (!newLogo && string.Equals(s.LastWelcomedVersion, AppInfo.Version, StringComparison.Ordinal)) return;
             bool firstRun = string.IsNullOrEmpty(s.LastWelcomedVersion);
-            new Views.Common.WelcomeDialog(firstRun, newLogo) { Owner = this }.ShowDialog();
+            ModalWindow.Show(new Views.Common.WelcomeDialog(firstRun, newLogo));
             var s2 = SettingsStore.Load();
             s2.LastWelcomedVersion = AppInfo.Version;
             SettingsStore.Save(s2);
@@ -414,7 +414,7 @@ public partial class MainWindow : Window
             settings.StarSettled |= found;
             if (!found) StarReminder.Asked(settings, DateTime.Now, Random.Shared);
             SettingsStore.Save(settings);
-            if (!found) new StarDialog { Owner = this }.ShowDialog();
+            if (!found) ModalWindow.Show(new StarDialog());
         }
         catch (Exception ex) { AuditLog.App("star 提醒失败：" + ex.Message); }
         finally { if (!SettingsStore.Load().StarSettled) _starTimer.Start(); }
@@ -426,7 +426,7 @@ public partial class MainWindow : Window
         var invite = LookTrialViewModel.ShouldInvite(settings, firstRun);
         if (!settings.LookInviteSeen) { settings.LookInviteSeen = true; SettingsStore.Save(settings); }
         if (!invite) return;
-        if (new LookInviteDialog { Owner = this }.ShowDialog() == true) vm.LookTrial.Start();
+        if (ModalWindow.Show(new LookInviteDialog()) == true) vm.LookTrial.Start();
         AuditLog.App($"新界面邀请：{(vm.LookTrial.IsActive ? "开始试用" : "暂不使用")}");
     }
 
@@ -459,8 +459,8 @@ public partial class MainWindow : Window
         if (action == "tray") { e.Cancel = true; HideToTray(); return; }
 
         // ask
-        var dlg = new CloseChoiceDialog { Owner = this };
-        var ok = dlg.ShowDialog();
+        var dlg = new CloseChoiceDialog();
+        var ok = ModalWindow.Show(dlg);
         if (ok != true || dlg.Choice == CloseChoice.Cancel) { e.Cancel = true; return; }
 
         if (dlg.Remember) SettingsStore.SetCloseAction(dlg.Choice == CloseChoice.Tray ? "tray" : "exit");

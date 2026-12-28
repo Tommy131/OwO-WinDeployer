@@ -52,7 +52,7 @@ public sealed class PetsViewModel : LocalizedObject
         PreviousCommand = new RelayCommand(_ => Go(-1));
         NextCommand = new RelayCommand(_ => Go(1));
         LookCommand = new RelayCommand(p => { if (p is PetCard card) Picked = card; });
-        BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now))) { Owner = Application.Current.MainWindow }.ShowDialog(); });
+        BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) ModalWindow.Show(new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now)))); });
         TryReminderCommand = new RelayCommand(_ => { if (CanCare) TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)); });
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
         RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); });
@@ -60,9 +60,10 @@ public sealed class PetsViewModel : LocalizedObject
         ShowCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetShowPet = true; s.ShowKeyWidget = true; } });
         ResetNightsCommand = new RelayCommand(_ => { if (Dialogs.ConfirmDanger(Localizer.T("pets.nights.resetAsk"), Localizer.T("pets.nights.reset"), Localizer.T("pets.nights.reset"))) _care.ResetNights(DateTime.UtcNow); });
         _care.Changed += UpdateCare;
-        _care.BundleReplaced += () => { _statuses.Clear(); Refresh(); };
+        _care.BundleReplaced += () => { _statuses.Clear(); Refresh(); OnPropertyChanged(nameof(HasPetsToBringBack)); };
         _care.HomeChanged += FollowChanged;
         ChooseHomeCommand = new RelayCommand(_ => PetFollowText.Choose(_care.Following, Current?.Name));
+        BringBackPetsCommand = new RelayCommand(_ => PetFollowText.BringBack(_care, _settings?.KeyWidgetPet ?? "owl", id => { if (_settings is { } settings) settings.KeyWidgetPet = id; }));
         RecoverPetCommand = new RelayCommand(_ => PetFollowText.Recover(_care.Following));
         ResetPetHomeCommand = new RelayCommand(_ => PetFollowText.Reset(_care.Following));
         ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
@@ -103,6 +104,9 @@ public sealed class PetsViewModel : LocalizedObject
     private SettingsViewModel? _settings;
 
     public bool CanCare => _care.CanCare;
+    public bool HasPetsToBringBack => _care.HasKeptPets;
+    public RelayCommand BringBackPetsCommand { get; }
+    public bool HabitsShared => _care.Following?.HabitsShared == true;
     public string FollowStatus => PetFollowText.Status(_care.Following);
     public string FollowError => _care.Following?.ErrorKey is { } key ? Localizer.T(key) : "";
     public bool HasFollowStatus => FollowStatus.Length != 0 || FollowError.Length != 0;
@@ -116,7 +120,7 @@ public sealed class PetsViewModel : LocalizedObject
     private void FollowChanged()
     {
         UpdateTasks();
-        foreach (var name in new[] { nameof(CanCare), nameof(FollowStatus), nameof(FollowError), nameof(HasFollowStatus),
+        foreach (var name in new[] { nameof(CanCare), nameof(HasPetsToBringBack), nameof(HabitsShared), nameof(FollowStatus), nameof(FollowError), nameof(HasFollowStatus),
             nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanResetPetHome), nameof(CanFeed) }) OnPropertyChanged(name);
     }
 
@@ -251,8 +255,7 @@ public sealed class PetsViewModel : LocalizedObject
         if (!CanCare) return;
         var oldSave = _care.Household;
         var dlg = new PetRenameDialog(card.Name, card.Design.Name, _care.Household.UserName ?? "");
-        if (Application.Current?.MainWindow is { IsLoaded: true } mw) dlg.Owner = mw;
-        if (dlg.ShowDialog() != true) return;
+        if (ModalWindow.Show(dlg) != true) return;
         if (!CanCare || !ReferenceEquals(oldSave, _care.Household)) return;
         _care.Rename(card.Design.Id, dlg.ResultName, DateTime.UtcNow);
         _care.CallUser(dlg.UserName, DateTime.UtcNow);
@@ -264,8 +267,7 @@ public sealed class PetsViewModel : LocalizedObject
         var pets = Mine.Select(c => c.Design).ToList();
         if (pets.Count == 0) return;
         var dlg = new PetExchangeDialog(_care, pets, _picked?.Design.Id);
-        if (Application.Current?.MainWindow is { IsLoaded: true } mw) dlg.Owner = mw;
-        dlg.ShowDialog();
+        ModalWindow.Show(dlg);
     }
 
     /// <summary>In place, so that nothing on the page is built again while somebody looks at it.</summary>
