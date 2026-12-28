@@ -22,7 +22,7 @@
   "hosts.col.host": "Hostname",
   "hosts.col.note": "Note",
   "hosts.badge.conflict": "Duplicate",
-  "hosts.badge.conflictTip": "An earlier mapping already uses this hostname. Windows keeps the first one.",
+  "hosts.badge.conflictTip": "The same host name appears earlier. Windows only uses the first one.",
   "hosts.empty.title": "No mappings yet",
   "hosts.empty.body": "Add a mapping; it takes effect once written to the system.",
   "hosts.empty.group": "This group is empty",
@@ -71,8 +71,8 @@
   "hosts.group.default": "Default",
   "hosts.confirm.elevate": "Windows will ask for administrator rights next.",
   "hosts.banner.denied": "Not written: administrator approval was declined. Your changes are still here.",
-  "hosts.writeTip": "Writes these mappings to the system hosts file; needs administrator approval",
+  "hosts.writeTip": "Writes to the system hosts file. Needs admin rights.",
   "hosts.groupMenu": "Group actions",
-  "hosts.banner.outdated": "An earlier version wrote notes behind the mappings, which can stop them from working. Writing once repairs this; your notes stay in the app.",
+  "hosts.banner.outdated": "Notes saved by an older version can break these entries. Write once more to fix it. Your notes stay in the app.",
   "hosts.banner.repair": "Repair now"
 }

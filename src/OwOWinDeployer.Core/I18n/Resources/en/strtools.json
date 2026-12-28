@@ -46,6 +46,6 @@
   "strtools.empty.url": "Paste an address or text and click “Encode” or “Decode”.",
   "strtools.empty.json": "Paste JSON and click “Format”.",
   "strtools.empty.hash": "Enter text, choose an algorithm and click “Generate”.",
-  "strtools.empty.password": "Set the length and character sets, then choose Generate. You can then copy the password.",
+  "strtools.empty.password": "Set the length and character types, then click “Generate”.",
   "strtools.empty.uuid": "Generate with the buttons above; copy one or all."
 }

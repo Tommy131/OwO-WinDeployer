@@ -35,7 +35,7 @@
   "usage.tour.back": "Back",
   "usage.tour.next": "Next",
   "usage.tour.done": "Done",
-  "usage.tour.install": "Tick the software you want, then start the installation. Right-click a card for single actions.",
+  "usage.tour.install": "Check the apps you want, then select Start install. Right-click a card for more options.",
   "usage.tour.progress": "Progress and results of installs and updates appear here.",
   "usage.tour.overview": "Check CPU, memory, disks and activation.",
   "usage.tour.config": "Back up your app settings and restore them on another computer.",

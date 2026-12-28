@@ -45,5 +45,5 @@
   "deviceFiles.failed": "传输已停止，请在两台电脑都在线时重试。",
   "deviceFiles.received": "收到文件",
   "deviceFiles.sendTo": "发送到 {0}",
-  "deviceFiles.queued": "已添加到「我的设备」。"
+  "deviceFiles.queued": "已添加到“我的设备”。"
 }

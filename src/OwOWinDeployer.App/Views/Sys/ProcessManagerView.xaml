@@ -18,12 +18,9 @@
       <Button Style="{StaticResource PageRefresh}" Margin="0,0,8,6" Command="{Binding RefreshCommand}"
               ToolTip="{DynamicResource S.proc.refresh.tip}"
               AutomationProperties.Name="{DynamicResource S.proc.refresh.tip}" />
-      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6"
-              ToolTip="{DynamicResource S.proc.toggle.tip}" />
-      <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="0,0,8,6"
-              ToolTip="{DynamicResource S.proc.expandAll.tip}" />
-      <Button Content="{DynamicResource S.proc.openTaskMgr}" Style="{StaticResource MiniButton}" Command="{Binding OpenTaskManagerCommand}" Margin="0,0,8,6"
-              ToolTip="{DynamicResource S.proc.openTaskMgr.tip}" />
+      <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6" />
+      <Button Content="{Binding ExpandAllLabel}" Style="{StaticResource MiniButton}" Command="{Binding ExpandCollapseAllCommand}" Margin="0,0,8,6" />
+      <Button Content="{DynamicResource S.proc.openTaskMgr}" Style="{StaticResource MiniButton}" Command="{Binding OpenTaskManagerCommand}" Margin="0,0,8,6" />
       <Grid Width="200" Margin="0,0,8,6">
         <TextBox AutomationProperties.Name="{DynamicResource S.proc.search}" VerticalContentAlignment="Center" Padding="8,0"
                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />

@@ -1,6 +1,6 @@
 {
   "tempmon.alert.title": "Hardware temperature too high",
-  "tempmon.alert.body": "{0} reached {1}°C, above the {2}°C threshold. Please check cooling.",
+  "tempmon.alert.body": "{0} is at {1}°C, above the {2}°C limit. Check the cooling.",
   "tempmon.device.cpu": "CPU",
   "tempmon.device.gpu": "GPU",
   "tempmon.device.disk": "Disk",

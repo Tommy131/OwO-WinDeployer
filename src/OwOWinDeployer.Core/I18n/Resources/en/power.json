@@ -17,8 +17,8 @@
   "power.preset.ultimate.detail": "Fastest, for workstations; must be unlocked first",
   "power.preset.ultimate.title": "Ultimate performance",
   "power.presetsTitle": "Quick switch",
-  "power.subtitle": "Switch the power plan with one click, from saving energy to full speed.",
+  "power.subtitle": "Switch between saving power and performance.",
   "power.title": "Power & Efficiency",
-  "power.ultimate.unlockConfirm": "“Ultimate performance” is a hidden Windows power plan. It will be unlocked and registered on this PC first, then applied. Continue?",
+  "power.ultimate.unlockConfirm": "Ultimate Performance is a hidden Windows power plan. It'll be unlocked on this PC, then applied. Continue?",
   "power.unlock": "Unlock & apply"
 }

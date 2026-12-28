@@ -12,8 +12,6 @@
 
     <StackPanel Grid.Row="0">
       <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.launcher.title}" />
-      <TextBlock Text="{DynamicResource S.launcher.subtitle}"
-                 FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">

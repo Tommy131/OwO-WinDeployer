@@ -46,6 +46,6 @@
   "strtools.empty.url": "Adresse oder Text einfügen und „Kodieren“ oder „Dekodieren“ klicken.",
   "strtools.empty.json": "JSON einfügen und „Formatieren“ klicken.",
   "strtools.empty.hash": "Text eingeben, Algorithmus wählen und „Erzeugen“ klicken.",
-  "strtools.empty.password": "Länge und Zeichensätze festlegen und „Generieren“ wählen. Danach lässt sich das Passwort kopieren.",
+  "strtools.empty.password": "Länge und Zeichenarten wählen, dann auf „Generieren“.",
   "strtools.empty.uuid": "Oben erzeugen; einzeln oder alle kopieren."
 }

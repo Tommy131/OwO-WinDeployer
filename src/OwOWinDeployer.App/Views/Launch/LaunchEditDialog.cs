@@ -184,7 +184,7 @@ public sealed class LaunchEditDialog : Window
         {
             LaunchKind.Url => Localizer.T("launcher.edit.hint.url"),
             LaunchKind.Command => Localizer.T("launcher.edit.hint.command"),
-            _ => Localizer.T(folder ? "launcher.edit.hint.folder" : "launcher.edit.hint.app"),
+            _ => folder ? Localizer.T("launcher.edit.hint.folder") : "",
         };
 
         // The file picker only makes sense when the target is a file/app — a URL or command is typed.

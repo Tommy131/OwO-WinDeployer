@@ -45,5 +45,5 @@
   "deviceFiles.failed": "The transfer stopped. Retry when both computers are online.",
   "deviceFiles.received": "Files received",
   "deviceFiles.sendTo": "Send to {0}",
-  "deviceFiles.queued": "Added to My devices."
+  "deviceFiles.queued": "Added to “My devices”."
 }

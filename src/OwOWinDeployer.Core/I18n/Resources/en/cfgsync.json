@@ -1,11 +1,11 @@
 {
-  "cfgsync.ssh.confirm": "This will generate a new ed25519 SSH key on this machine and apply the ssh config (existing files are backed up first). Continue?",
-  "cfgsync.ssh.confirmRegister": "This will generate a new ed25519 SSH key, apply the ssh config, and register the public key on your GitHub account. Continue?",
+  "cfgsync.ssh.confirm": "Generate a new ed25519 SSH key on this PC and apply the ssh config? The existing config is backed up before it's overwritten.",
+  "cfgsync.ssh.confirmRegister": "Generate a new ed25519 SSH key on this PC, apply the ssh config and add the public key to your GitHub account?",
   "cfgsync.remote.title": "Remote deploy",
-  "cfgsync.remote.subtitle": "Deploy to another PC with your SSH key, no password needed.",
+  "cfgsync.remote.subtitle": "Deploy to another PC with an SSH key, no password needed.",
   "cfgsync.remote.open": "Open remote deploy",
   "cfgsync.ssh.generate": "Generate SSH key",
   "cfgsync.ssh.register": "and register the public key on GitHub",
-  "cfgsync.ssh.subtitle": "Create a new SSH key for this PC. The private key never leaves it.",
+  "cfgsync.ssh.subtitle": "The private key never leaves this PC.",
   "cfgsync.ssh.title": "SSH (a new key is generated per device)"
 }

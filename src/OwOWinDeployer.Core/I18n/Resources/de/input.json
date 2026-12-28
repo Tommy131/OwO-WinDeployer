@@ -1,9 +1,9 @@
 {
   "input.title": "Tastatur und Maus",
-  "input.consent": "Der andere Computer kann hier tippen und klicken, als säße jemand davor. Die Verbindung ist verschlüsselt, und deine Eingaben werden nie gespeichert.",
+  "input.consent": "Die andere Person kann hier tippen und klicken, als säße sie an diesem PC. Die Verbindung ist verschlüsselt, Eingaben werden nicht gespeichert.",
   "input.allow": "Tastatur und Maus freigeben",
-  "input.limit": "Die Freigabe endet am Sperrbildschirm, bei Windows-Sicherheitsabfragen und in Apps, die als Administrator laufen.",
-  "input.powerToysWarning": "Mouse Without Borders läuft. Schalte es vor der Freigabe hier aus, da sich beide Funktionen stören können.",
+  "input.limit": "Nicht möglich auf dem Sperrbildschirm, bei Windows-Berechtigungsabfragen und in Apps mit Adminrechten.",
+  "input.powerToysWarning": "Maus ohne Grenzen läuft. Erst beenden, sonst können sich beide stören.",
   "input.thisComputer": "Dieser Computer",
   "input.allowAction": "Erlauben",
   "input.arrange": "Bildschirmanordnung",

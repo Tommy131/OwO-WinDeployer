@@ -1,6 +1,6 @@
 {
-  "progress.cancelTip": "取消当前操作（安装会清理已下载/解压的残留）",
-  "progress.clearConfirmBody": "确定清空全部运行进度记录？将同时清空 progress.jsonl 文件，不可恢复。",
+  "progress.cancelTip": "取消当前操作，安装中已下载和解压的文件会被清理",
+  "progress.clearConfirmBody": "清空全部进度记录？progress.jsonl 也会清空，不能恢复。",
   "progress.clearConfirmTitle": "清空记录",
   "progress.clearRecords": "清空记录",
   "progress.clearRecordsTip": "清空后不能恢复",
@@ -12,8 +12,8 @@
   "progress.dur.sec": "耗时 {0:0.0}秒",
   "progress.etaMin": "约剩 {0} 分 {1} 秒",
   "progress.etaSec": "约剩 {0} 秒",
-  "progress.filterFailedTip": "点击只看失败或已中断的任务",
-  "progress.interruptedReason": "应用退出时中断，点击重试可继续",
+  "progress.filterFailedTip": "只看失败或中断的任务",
+  "progress.interruptedReason": "应用退出时中断了，点“重试”继续",
   "progress.kind.canceled": "已取消",
   "progress.kind.failed": "失败",
   "progress.kind.interrupted": "已中断",
@@ -29,7 +29,7 @@
   "progress.logEnd": "— 结束 —",
   "progress.preparing": "准备中",
   "progress.progressN": "进度 {0} / {1}",
-  "progress.rowTip": "点击查看 / 收起该任务的详细步骤",
+  "progress.rowTip": "点一下展开或收起这项任务的步骤",
   "progress.tile.failed": "失败",
   "progress.tile.ok": "成功",
   "progress.tile.queued": "排队",
@@ -39,6 +39,6 @@
   "progress.totalLogTip": "打开完整的日志文件",
   "progress.idle": "当前没有任务",
   "progress.empty.title": "还没有任务",
-  "progress.empty.hint": "安装、更新或卸载软件时，每一步的进度和结果都会显示在这里。",
+  "progress.empty.hint": "安装、更新或卸载软件时，进度会显示在这里。",
   "progress.empty.go": "去选软件"
 }

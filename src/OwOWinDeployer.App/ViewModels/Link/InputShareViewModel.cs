@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows.Input;
 using System.Windows.Threading;
 using OwOWinDeployer.App.Services.Link.Input;
+using OwOWinDeployer.App.Views.Link;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Link;

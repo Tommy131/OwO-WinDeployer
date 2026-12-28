@@ -12,7 +12,7 @@
   "panel.muteTonight": "Heute nicht mehr",
   "panel.pin": "Als Verknüpfung hinzufügen",
   "panel.unpin": "Aus den Verknüpfungen entfernen",
-  "panel.full": "Alle 6 Verknüpfungen sind belegt. Entfernen Sie zuerst eine",
+  "panel.full": "Maximal 6 Verknüpfungen. Erst eine entfernen.",
   "panel.remove": "Verknüpfung entfernen",
   "panel.back": "Nach vorn",
   "panel.forward": "Nach hinten",

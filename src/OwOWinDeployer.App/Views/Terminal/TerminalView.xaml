@@ -53,8 +53,7 @@
                 Command="{Binding EditSessionCommand}" CommandParameter="{Binding ActiveSession}"
                 ToolTip="{DynamicResource S.term.session.editTip}" />
         <Button Content="{DynamicResource S.term.session.close}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" VerticalAlignment="Center"
-                Command="{Binding CloseSessionCommand}" CommandParameter="{Binding ActiveSession}"
-                ToolTip="{DynamicResource S.term.session.closeTip}" />
+                Command="{Binding CloseSessionCommand}" CommandParameter="{Binding ActiveSession}" />
       </StackPanel>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" DataContext="{Binding ActiveSession}">

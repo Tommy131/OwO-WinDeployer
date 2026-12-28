@@ -1,6 +1,6 @@
 {
-  "progress.cancelTip": "Cancel the current operation (an install cleans up any downloaded/extracted residue)",
-  "progress.clearConfirmBody": "Clear all progress records? This also deletes the progress.jsonl file and cannot be undone.",
+  "progress.cancelTip": "Cancel the current task. For installs, downloaded and extracted files are removed.",
+  "progress.clearConfirmBody": "Clear all progress records? progress.jsonl is cleared too. This can't be undone.",
   "progress.clearConfirmTitle": "Clear records",
   "progress.clearRecords": "Clear records",
   "progress.clearRecordsTip": "This cannot be undone",
@@ -12,8 +12,8 @@
   "progress.dur.sec": "{0:0.0}s",
   "progress.etaMin": "~{0} min {1} s left",
   "progress.etaSec": "~{0} s left",
-  "progress.filterFailedTip": "Click to show only failed or interrupted tasks",
-  "progress.interruptedReason": "Interrupted when app exited; click Retry to resume",
+  "progress.filterFailedTip": "Show only failed or interrupted tasks",
+  "progress.interruptedReason": "Interrupted when the app closed. Click “Retry” to continue.",
   "progress.kind.canceled": "Canceled",
   "progress.kind.failed": "Failed",
   "progress.kind.interrupted": "Interrupted",
@@ -29,7 +29,7 @@
   "progress.logEnd": "— End —",
   "progress.preparing": "Preparing",
   "progress.progressN": "Progress {0} / {1}",
-  "progress.rowTip": "Click to show / hide this task's detailed steps",
+  "progress.rowTip": "Show or hide the steps for this task",
   "progress.tile.failed": "Failed",
   "progress.tile.ok": "Succeeded",
   "progress.tile.queued": "Queued",
@@ -39,6 +39,6 @@
   "progress.totalLogTip": "Open the full log file",
   "progress.idle": "No tasks running",
   "progress.empty.title": "No tasks yet",
-  "progress.empty.hint": "Progress and results appear here when you install, update or uninstall software.",
+  "progress.empty.hint": "Installs, updates and uninstalls show up here.",
   "progress.empty.go": "Choose software"
 }

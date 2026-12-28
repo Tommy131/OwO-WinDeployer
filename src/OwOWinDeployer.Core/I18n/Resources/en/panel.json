@@ -12,7 +12,7 @@
   "panel.muteTonight": "No more tonight",
   "panel.pin": "Add as a shortcut",
   "panel.unpin": "Remove from the shortcuts",
-  "panel.full": "All 6 shortcuts are in use. Remove one first",
+  "panel.full": "You can have up to 6 shortcuts. Remove one first.",
   "panel.remove": "Remove shortcut",
   "panel.back": "Move back",
   "panel.forward": "Move forward",

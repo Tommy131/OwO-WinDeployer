@@ -22,7 +22,7 @@
   "hosts.col.host": "Hostname",
   "hosts.col.note": "Notiz",
   "hosts.badge.conflict": "Doppelt",
-  "hosts.badge.conflictTip": "Eine frühere Zuordnung nutzt diesen Hostnamen bereits. Windows verwendet die erste.",
+  "hosts.badge.conflictTip": "Hostname steht schon weiter oben. Windows nutzt nur den ersten Eintrag.",
   "hosts.empty.title": "Noch keine Zuordnungen",
   "hosts.empty.body": "Fügen Sie eine Zuordnung hinzu; nach dem Schreiben ist sie aktiv.",
   "hosts.empty.group": "Diese Gruppe ist leer",
@@ -71,8 +71,8 @@
   "hosts.group.default": "Standard",
   "hosts.confirm.elevate": "Windows fragt danach nach Administratorrechten.",
   "hosts.banner.denied": "Nicht geschrieben: Die Freigabe wurde abgelehnt. Ihre Änderungen sind noch hier.",
-  "hosts.writeTip": "Schreibt die Zuordnungen in die hosts-Datei des Systems; Administratorfreigabe nötig",
+  "hosts.writeTip": "Schreibt in die hosts-Datei des Systems. Braucht Adminrechte.",
   "hosts.groupMenu": "Gruppenaktionen",
-  "hosts.banner.outdated": "Eine frühere Version schrieb Notizen hinter die Zuordnungen, wodurch diese ausfallen können. Einmal schreiben behebt das; die Notizen bleiben in der App.",
+  "hosts.banner.outdated": "Notizen aus einer älteren Version können die Einträge stören. Einmal neu schreiben behebt das, die Notizen bleiben in der App.",
   "hosts.banner.repair": "Jetzt beheben"
 }

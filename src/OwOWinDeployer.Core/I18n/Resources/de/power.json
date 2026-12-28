@@ -6,7 +6,7 @@
   "power.apply": "Anwenden",
   "power.current": "Aktiv",
   "power.err.generic": "Der Vorgang ist fehlgeschlagen. Bitte erneut versuchen.",
-  "power.note.applied": "Gewechselt zu „{0}“",
+  "power.note.applied": "Zu „{0}“ gewechselt",
   "power.plan.custom": "Benutzerdefinierter Plan ({0})",
   "power.preset.balanced.detail": "Für den Alltag empfohlen",
   "power.preset.balanced.title": "Ausbalanciert",
@@ -17,8 +17,8 @@
   "power.preset.ultimate.detail": "Am schnellsten, für Workstations; vorher freischalten",
   "power.preset.ultimate.title": "Ultimative Leistung",
   "power.presetsTitle": "Schnellumschaltung",
-  "power.subtitle": "Energiesparplan mit einem Klick wechseln, von sparsam bis schnell.",
+  "power.subtitle": "Zwischen Energiesparen und Leistung wechseln.",
   "power.title": "Energie & Effizienz",
-  "power.ultimate.unlockConfirm": "„Ultimative Leistung“ ist ein versteckter Windows-Energiesparplan. Er wird zuerst freigeschaltet und auf diesem PC registriert und dann angewendet. Fortfahren?",
+  "power.ultimate.unlockConfirm": "„Ultimative Leistung“ ist ein versteckter Energiesparplan von Windows. Er wird auf diesem PC freigeschaltet und dann angewendet. Fortfahren?",
   "power.unlock": "Freischalten & anwenden"
 }

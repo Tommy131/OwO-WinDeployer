@@ -35,7 +35,7 @@
   "usage.tour.back": "上一步",
   "usage.tour.next": "下一步",
   "usage.tour.done": "完成",
-  "usage.tour.install": "勾选要装的软件，再点开始安装。卡片右键可以单独操作。",
+  "usage.tour.install": "勾选要装的软件，再点“开始安装”。卡片右键可以单独操作。",
   "usage.tour.progress": "安装和更新的进度、结果都在这里。",
   "usage.tour.overview": "查看 CPU、内存、磁盘和激活状态。",
   "usage.tour.config": "备份这台电脑的软件设置，换电脑时还原。",

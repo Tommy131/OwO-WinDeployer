@@ -1,10 +1,10 @@
 {
   "input.title": "Keyboard and mouse",
-  "input.consent": "The other computer can type and click here as if someone were sitting at this computer. The connection is encrypted and your input is never saved.",
+  "input.consent": "The other person can type and click here as if they were sitting at this PC. The connection is encrypted and nothing typed is stored.",
   "input.allow": "Allow keyboard and mouse sharing",
   "input.allowAction": "Allow",
-  "input.limit": "Sharing stops at the lock screen, Windows permission prompts, and apps running as administrator.",
-  "input.powerToysWarning": "Mouse Without Borders is running. Turn it off before sharing here, as the two can interfere.",
+  "input.limit": "Doesn't work on the lock screen, Windows permission prompts or apps running as admin.",
+  "input.powerToysWarning": "Mouse Without Borders is running. Close it first, or the two may get in each other's way.",
   "input.thisComputer": "This computer",
   "input.arrange": "Screen arrangement",
   "input.dragHint": "Drag the screens to match your desk.",

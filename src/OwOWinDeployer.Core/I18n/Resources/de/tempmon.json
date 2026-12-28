@@ -1,6 +1,6 @@
 {
   "tempmon.alert.title": "Hardwaretemperatur zu hoch",
-  "tempmon.alert.body": "{0} erreichte {1}°C, über dem Schwellwert von {2}°C. Bitte Kühlung prüfen.",
+  "tempmon.alert.body": "{0} hat {1}°C erreicht, Grenzwert {2}°C. Kühlung prüfen.",
   "tempmon.device.cpu": "Prozessor",
   "tempmon.device.gpu": "Grafik",
   "tempmon.device.disk": "Festplatte",

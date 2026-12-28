@@ -162,7 +162,7 @@
 
           <!-- 运行：启动（绿）/ 结束进程（红，仅运行时）/ 重启（蓝） -->
           <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVis}}">
-            <Button Content="{DynamicResource S.detail.launch}" Style="{StaticResource OkButton}" Command="{Binding LaunchCommand}" Margin="0,0,8,0" ToolTip="{DynamicResource S.detail.launch.tip}" />
+            <Button Content="{DynamicResource S.detail.launch}" Style="{StaticResource OkButton}" Command="{Binding LaunchCommand}" Margin="0,0,8,0" />
             <Button Content="{DynamicResource S.detail.stop}" Style="{StaticResource DangerButton}" Command="{Binding StopCommand}" Margin="0,0,8,0"
                     Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.detail.stop.tip}" />
             <Button Content="{DynamicResource S.detail.restart}" Style="{StaticResource InfoButton}" Command="{Binding RestartCommand}" ToolTip="{DynamicResource S.detail.restart.tip}" />
@@ -171,13 +171,11 @@
           <!-- 管理：一个主按钮 + 更多菜单（降级 / 卸载） -->
           <StackPanel Orientation="Horizontal">
             <Button Content="{DynamicResource S.detail.manualDownload}" Style="{StaticResource PrimaryButton}" Command="{Binding OpenHomepageCommand}" Margin="0,0,8,0"
-                    Visibility="{Binding ShowManualDownload, Converter={StaticResource BoolToVis}}"
-                    ToolTip="{DynamicResource S.detail.manualDownload.tip}" />
+                    Visibility="{Binding ShowManualDownload, Converter={StaticResource BoolToVis}}" />
             <Button Content="{DynamicResource S.detail.install}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}" Margin="0,0,8,0"
-                    Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.detail.install.tip}" />
+                    Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVis}}" />
             <Button Content="{DynamicResource S.detail.update}" Style="{StaticResource PrimaryButton}" Command="{Binding UpdateCommand}" Margin="0,0,8,0"
-                    Visibility="{Binding ShowUpdate, Converter={StaticResource BoolToVis}}"
-                    ToolTip="{DynamicResource S.detail.update.tip}" />
+                    Visibility="{Binding ShowUpdate, Converter={StaticResource BoolToVis}}" />
             <Button Style="{StaticResource MiniButton}" Padding="10,0" Click="MoreMenu_Click"
                     Visibility="{Binding HasMoreActions, Converter={StaticResource BoolToVis}}"
                     ToolTip="{DynamicResource S.detail.moreActions}" AutomationProperties.Name="{DynamicResource S.detail.moreActions}">
@@ -202,7 +200,7 @@
           <!-- 开发环境：手动配置环境变量（PATH / JAVA_HOME 等） -->
           <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowEnvButton, Converter={StaticResource BoolToVis}}">
             <Button Content="{DynamicResource S.detail.envVars}" Style="{StaticResource MiniButton}" Command="{Binding EnvVarsCommand}"
-                    HorizontalAlignment="Left" ToolTip="{DynamicResource S.detail.envVars.tip}" />
+                    HorizontalAlignment="Left" />
             <TextBlock Text="{DynamicResource S.detail.envVars.hint}"
                        FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,4,0,0" />
           </StackPanel>

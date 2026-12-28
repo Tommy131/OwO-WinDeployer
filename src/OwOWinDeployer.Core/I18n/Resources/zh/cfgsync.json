@@ -1,11 +1,11 @@
 {
-  "cfgsync.ssh.confirm": "将在本机生成新的 ed25519 SSH 密钥，并套用 ssh 配置（覆盖前自动备份）。是否继续？",
-  "cfgsync.ssh.confirmRegister": "将在本机生成新的 ed25519 SSH 密钥、套用 ssh 配置，并把公钥登记到你的 GitHub 账户。是否继续？",
+  "cfgsync.ssh.confirm": "要在本机生成新的 ed25519 SSH 密钥并套用 ssh 配置吗？原配置会先自动备份再覆盖。",
+  "cfgsync.ssh.confirmRegister": "要在本机生成新的 ed25519 SSH 密钥、套用 ssh 配置，并把公钥登记到你的 GitHub 账户吗？",
   "cfgsync.remote.title": "远程部署",
-  "cfgsync.remote.subtitle": "通过 SSH 密钥在另一台电脑上部署，不需要密码。",
+  "cfgsync.remote.subtitle": "用 SSH 密钥部署到另一台电脑，不用输密码。",
   "cfgsync.remote.open": "打开远程部署",
   "cfgsync.ssh.generate": "生成 SSH 密钥",
   "cfgsync.ssh.register": "并登记公钥到 GitHub",
-  "cfgsync.ssh.subtitle": "为这台电脑生成新的 SSH 密钥。私钥不会离开本机。",
+  "cfgsync.ssh.subtitle": "私钥只留在本机。",
   "cfgsync.ssh.title": "SSH（每台设备新生成密钥）"
 }

@@ -6,7 +6,7 @@
   "power.apply": "应用",
   "power.current": "当前",
   "power.err.generic": "操作失败，请重试。",
-  "power.note.applied": "已切换到「{0}」",
+  "power.note.applied": "已切换到“{0}”",
   "power.plan.custom": "自定义方案（{0}）",
   "power.preset.balanced.detail": "日常使用推荐",
   "power.preset.balanced.title": "平衡",
@@ -17,8 +17,8 @@
   "power.preset.ultimate.detail": "性能最强，适合工作站，需先解锁",
   "power.preset.ultimate.title": "卓越性能",
   "power.presetsTitle": "快速切换",
-  "power.subtitle": "一键切换电源计划，在省电和性能之间选择。",
+  "power.subtitle": "省电还是性能，一键切换。",
   "power.title": "能效管理",
-  "power.ultimate.unlockConfirm": "「卓越性能」是 Windows 隐藏的电源计划，将先解锁并注册到本机，然后应用。是否继续？",
+  "power.ultimate.unlockConfirm": "“卓越性能”是 Windows 隐藏的电源计划，要先在本机解锁再应用。继续吗？",
   "power.unlock": "解锁并应用"
 }

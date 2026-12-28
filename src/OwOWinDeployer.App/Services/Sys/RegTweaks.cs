@@ -38,11 +38,11 @@ public static class RegTweaks
     public static readonly IReadOnlyList<RegTweak> All = new[]
     {
         // Title / Detail are localization keys (tweaks.item.<id>.title|detail), resolved in TweakRowViewModel.
-        new RegTweak { Id = "fileext", Title = "tweaks.item.fileext.title", Detail = "tweaks.item.fileext.detail",
+        new RegTweak { Id = "fileext", Title = "tweaks.item.fileext.title", Detail = "",
             Path = Adv, Value = "HideFileExt", On = 0, Off = 1, RestartExplorer = true },
-        new RegTweak { Id = "hidden", Title = "tweaks.item.hidden.title", Detail = "tweaks.item.hidden.detail",
+        new RegTweak { Id = "hidden", Title = "tweaks.item.hidden.title", Detail = "",
             Path = Adv, Value = "Hidden", On = 1, Off = 2, RestartExplorer = true },
-        new RegTweak { Id = "darkapps", Title = "tweaks.item.darkapps.title", Detail = "tweaks.item.darkapps.detail",
+        new RegTweak { Id = "darkapps", Title = "tweaks.item.darkapps.title", Detail = "",
             Path = Personalize, Value = "AppsUseLightTheme", On = 0, Off = 1, MinBuild = OsInfo.Win10_1809 },
         new RegTweak { Id = "darksys", Title = "tweaks.item.darksys.title", Detail = "tweaks.item.darksys.detail",
             Path = Personalize, Value = "SystemUsesLightTheme", On = 0, Off = 1, MinBuild = OsInfo.Win10_1809 },

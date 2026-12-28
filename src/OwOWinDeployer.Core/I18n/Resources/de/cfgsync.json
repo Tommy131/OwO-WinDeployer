@@ -1,11 +1,11 @@
 {
-  "cfgsync.ssh.confirm": "Es wird ein neuer ed25519-SSH-Schlüssel auf diesem Rechner erzeugt und die ssh-Konfiguration angewendet (vorhandene Dateien werden zuvor gesichert). Fortfahren?",
-  "cfgsync.ssh.confirmRegister": "Es wird ein neuer ed25519-SSH-Schlüssel erzeugt, die ssh-Konfiguration angewendet und der öffentliche Schlüssel in Ihrem GitHub-Konto registriert. Fortfahren?",
+  "cfgsync.ssh.confirm": "Neuen ed25519-SSH-Schlüssel auf diesem PC erzeugen und ssh-Konfiguration übernehmen? Die bisherige Konfiguration wird vor dem Überschreiben gesichert.",
+  "cfgsync.ssh.confirmRegister": "Neuen ed25519-SSH-Schlüssel auf diesem PC erzeugen, ssh-Konfiguration übernehmen und den öffentlichen Schlüssel zum GitHub-Konto hinzufügen?",
   "cfgsync.remote.title": "Remote-Bereitstellung",
-  "cfgsync.remote.subtitle": "Per SSH-Schlüssel auf einen anderen PC verteilen, ohne Passwort.",
+  "cfgsync.remote.subtitle": "Per SSH-Schlüssel auf einem anderen PC bereitstellen, ohne Passwort.",
   "cfgsync.remote.open": "Remote-Bereitstellung öffnen",
   "cfgsync.ssh.generate": "SSH-Schlüssel erzeugen",
   "cfgsync.ssh.register": "und den öffentlichen Schlüssel bei GitHub registrieren",
-  "cfgsync.ssh.subtitle": "Neuen SSH-Schlüssel für diesen PC erzeugen. Der private Schlüssel bleibt hier.",
+  "cfgsync.ssh.subtitle": "Der private Schlüssel bleibt auf diesem PC.",
   "cfgsync.ssh.title": "SSH (pro Gerät wird ein neuer Schlüssel erzeugt)"
 }

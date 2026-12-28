@@ -12,7 +12,7 @@
   "panel.muteTonight": "今晚别催了",
   "panel.pin": "加入快捷方式",
   "panel.unpin": "从快捷方式移除",
-  "panel.full": "快捷方式已满 6 个，请先删除一个",
+  "panel.full": "快捷方式最多 6 个，先删掉一个",
   "panel.remove": "删除快捷方式",
   "panel.back": "前移",
   "panel.forward": "后移",

@@ -1,6 +1,6 @@
 {
-  "progress.cancelTip": "Aktuellen Vorgang abbrechen (eine Installation bereinigt heruntergeladene/entpackte Rückstände)",
-  "progress.clearConfirmBody": "Alle Fortschrittsaufzeichnungen löschen? Dies löscht auch die Datei progress.jsonl und kann nicht rückgängig gemacht werden.",
+  "progress.cancelTip": "Aktuellen Vorgang abbrechen. Bei Installationen werden heruntergeladene und entpackte Dateien entfernt.",
+  "progress.clearConfirmBody": "Alle Fortschrittseinträge löschen? progress.jsonl wird ebenfalls geleert. Nicht rückgängig zu machen.",
   "progress.clearConfirmTitle": "Aufzeichnungen leeren",
   "progress.clearRecords": "Aufzeichnungen leeren",
   "progress.clearRecordsTip": "Kann nicht rückgängig gemacht werden",
@@ -12,8 +12,8 @@
   "progress.dur.sec": "{0:0.0} s",
   "progress.etaMin": "noch ~{0} Min {1} s",
   "progress.etaSec": "noch ~{0} s",
-  "progress.filterFailedTip": "Klicken, um nur fehlgeschlagene oder unterbrochene Aufgaben zu zeigen",
-  "progress.interruptedReason": "Beim Beenden unterbrochen; zum Fortsetzen wiederholen",
+  "progress.filterFailedTip": "Nur fehlgeschlagene oder unterbrochene Aufgaben",
+  "progress.interruptedReason": "Beim Beenden der App unterbrochen. Mit „Wiederholen“ fortsetzen.",
   "progress.kind.canceled": "Abgebrochen",
   "progress.kind.failed": "Fehlgeschlagen",
   "progress.kind.interrupted": "Unterbrochen",
@@ -29,7 +29,7 @@
   "progress.logEnd": "— Ende —",
   "progress.preparing": "Wird vorbereitet",
   "progress.progressN": "Fortschritt {0} / {1}",
-  "progress.rowTip": "Klicken, um die detaillierten Schritte dieser Aufgabe ein-/auszublenden",
+  "progress.rowTip": "Schritte ein- oder ausblenden",
   "progress.tile.failed": "Fehlgeschlagen",
   "progress.tile.ok": "Erfolgreich",
   "progress.tile.queued": "In Warteschlange",
@@ -39,6 +39,6 @@
   "progress.totalLogTip": "Vollständige Protokolldatei öffnen",
   "progress.idle": "Keine laufenden Aufgaben",
   "progress.empty.title": "Noch keine Aufgaben",
-  "progress.empty.hint": "Beim Installieren, Aktualisieren oder Entfernen erscheinen hier Fortschritt und Ergebnisse.",
+  "progress.empty.hint": "Installationen, Updates und Deinstallationen erscheinen hier.",
   "progress.empty.go": "Software auswählen"
 }

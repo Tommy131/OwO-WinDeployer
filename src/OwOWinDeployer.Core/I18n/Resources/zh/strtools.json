@@ -46,6 +46,6 @@
   "strtools.empty.url": "粘贴网址或文本，点“编码”或“解码”。",
   "strtools.empty.json": "粘贴 JSON，点“格式化”。",
   "strtools.empty.hash": "输入文本，选好算法，点“生成”。",
-  "strtools.empty.password": "设置长度和字符类型，点「生成」，密码出来后可以一键复制。",
+  "strtools.empty.password": "设好长度和字符类型，点“生成”。",
   "strtools.empty.uuid": "点上面的按钮生成，可以单个或全部复制。"
 }

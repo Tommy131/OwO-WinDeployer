@@ -22,7 +22,7 @@
   "hosts.col.host": "主机名",
   "hosts.col.note": "备注",
   "hosts.badge.conflict": "重复",
-  "hosts.badge.conflictTip": "同名主机名已在更前面生效，Windows 只用第一条。",
+  "hosts.badge.conflictTip": "前面已有同名主机名，Windows 只用第一条。",
   "hosts.empty.title": "还没有映射",
   "hosts.empty.body": "添加一条映射，写入系统后就会生效。",
   "hosts.empty.group": "这个分组还是空的",
@@ -71,8 +71,8 @@
   "hosts.group.default": "默认",
   "hosts.confirm.elevate": "接下来 Windows 会请求管理员权限。",
   "hosts.banner.denied": "没有写入：管理员授权被拒绝。更改仍保留在本页。",
-  "hosts.writeTip": "把这一页的映射写入系统 hosts 文件，需要管理员授权",
+  "hosts.writeTip": "写入系统 hosts 文件，要管理员权限",
   "hosts.groupMenu": "分组操作",
-  "hosts.banner.outdated": "旧版本把备注写在了映射后面，可能导致解析失效。重新写入一次即可修复，备注会保留在本应用里。",
+  "hosts.banner.outdated": "旧版本写入的备注可能让映射失效。重新写入一次就好，备注会留在本应用里。",
   "hosts.banner.repair": "立即修复"
 }
