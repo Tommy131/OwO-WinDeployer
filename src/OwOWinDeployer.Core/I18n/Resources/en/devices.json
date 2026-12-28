@@ -83,7 +83,6 @@
   "devices.powerToysHint": "Requires Microsoft PowerToys.",
   "devices.installPowerToys": "Find PowerToys in the software center",
   "devices.powerToysSetup": "In PowerToys, turn on Mouse Without Borders and pair. Both PCs need the same version.",
-  "devices.clipSubtitle": "Share copied text and images with your paired computer.",
   "devices.migration": "Clipboard sync now runs through My devices. Update both PCs, pair them again once, then turn on Clipboard on each.",
   "devices.clipActive": "Clipboard connected",
   "devices.clipWaiting": "Clipboard waiting for the other computer",

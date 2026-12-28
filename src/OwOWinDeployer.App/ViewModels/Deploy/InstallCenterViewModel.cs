@@ -147,7 +147,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public event Action<AppItemViewModel>? OpenDirRequested;
     public event Action<AppItemViewModel>? OpenHomepageRequested;
 
-    public InstallCenterViewModel() : this(SettingsStore.Load(), SettingsStore.Save) { }
+    public InstallCenterViewModel() : this(SettingsStore.Load(), x => SettingsStore.Save(x)) { }
 
     internal InstallCenterViewModel(AppSettings settings, Action<AppSettings> saveSettings)
     {

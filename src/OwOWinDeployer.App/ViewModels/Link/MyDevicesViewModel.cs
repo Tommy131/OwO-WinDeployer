@@ -450,7 +450,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
                     Localizer.T("input.title"), MessageBoxImage.Warning,
                     new DialogChoice(Localizer.T("input.allowAction"), IsPrimary: true),
                     new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true)) == 0,
-                    SettingsStore.Save)) return;
+                    x => SettingsStore.Save(x))) return;
             if (_peer?.PairingInstance == peer.PairingInstance) Allow(InputShare.Feature, allowed);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Input;
 using OwOWinDeployer.App.Services;
 using OwOWinDeployer.Core.I18n;
 
@@ -15,6 +16,16 @@ public sealed class RepairRowViewModel : ObservableObject
     public bool Risky => Action.Risky;
     public bool CanCheck => Action.Check != null;
     public string RunText => Localizer.T(Action.Check != null && Action.Id != "dism-clean" ? "maint.repair.fix" : "maint.repair.run");
+    public string RunTip => string.Join(Environment.NewLine, Action.Steps.Select(step => step.Command));
+    public string? CheckTip => Action.Check;
+    /// <summary>One sentence for the names that say nothing to most people.</summary>
+    public string Help => Action.Id switch
+    {
+        "dism" => Localizer.T("maint.repair.help.dism"),
+        "gpupdate" => Localizer.T("maint.repair.help.gpupdate"),
+        _ => "",
+    };
+    public bool HasHelp => Help.Length > 0;
 }
 
 /// <summary>The "系统维护" page: one-click Windows repair commands (SFC/DISM/chkdsk/network/…),
@@ -32,9 +43,13 @@ public sealed class MaintenanceViewModel : LocalizedObject
     public RelayCommand? OpenDiskCleanCommand { get; set; }
 
     public bool ShowAdminHint => !AppInfo.IsAdministrator;
+    private readonly Func<Task<List<EventRow>>> _readEvents;
 
-    public MaintenanceViewModel()
+    public MaintenanceViewModel() : this(() => EventLogReader.RecentAsync()) { }
+
+    internal MaintenanceViewModel(Func<Task<List<EventRow>>> readEvents)
     {
+        _readEvents = readEvents;
         foreach (var a in RepairCommands.All) Repairs.Add(new RepairRowViewModel(a));
         RunRepairCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) RunRepair(r); });
         CheckCommand = new RelayCommand(p => { if (p is RepairRowViewModel r) Start(r, checkOnly: true); });
@@ -56,34 +71,50 @@ public sealed class MaintenanceViewModel : LocalizedObject
         if (!ok) Dialogs.Show(msg, r.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private bool _hasLoadedEvents;
+    public bool HasLoadedEvents { get; private set; }
 
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
         foreach (var r in Repairs) r.RaiseAllPropertiesChanged();
-        if (!_hasLoadedEvents) EventNote = Localizer.T("maint.event.note");
     }
 
     // ── Event log ─────────────────────────────────────────────────────────
     private bool _isLoadingEvents;
-    public bool IsLoadingEvents { get => _isLoadingEvents; set => Set(ref _isLoadingEvents, value); }
-
-    private string _eventNote = Localizer.T("maint.event.note");
-    public string EventNote { get => _eventNote; set => Set(ref _eventNote, value); }
-
-    private async Task LoadEventsAsync()
+    public bool IsLoadingEvents => _isLoadingEvents;
+    public bool ShowInitialReading => IsLoadingEvents && !HasLoadedEvents;
+    public string EventNote
     {
-        IsLoadingEvents = true;
-        EventNote = Localizer.T("maint.event.reading");
-        var rows = await EventLogReader.RecentAsync();
-        Events.Clear();
-        foreach (var e in rows) Events.Add(e);
-        IsLoadingEvents = false;
-        _hasLoadedEvents = true;
-        var crashes = rows.Count(r => r.IsCrash);
-        EventNote = rows.Count == 0
-            ? Localizer.T("maint.event.none")
-            : Localizer.Format("maint.event.summary", rows.Count) + (crashes > 0 ? Localizer.Format("maint.event.summaryCrash", crashes) : "");
+        get
+        {
+            if (IsLoadingEvents) return Localizer.T("maint.event.reading");
+            if (Events.Count == 0) return Localizer.T("maint.event.none");
+            var crashes = Events.Count(e => e.IsCrash);
+            return Localizer.Format("maint.event.summary", Events.Count) +
+                (crashes > 0 ? Localizer.Format("maint.event.summaryCrash", crashes) : "");
+        }
+    }
+
+    internal async Task LoadEventsAsync()
+    {
+        if (IsLoadingEvents) return;
+        SetLoading(true);
+        try
+        {
+            var rows = await _readEvents();
+            Events.Clear();
+            foreach (var row in rows) Events.Add(row);
+            HasLoadedEvents = true;
+            OnPropertyChanged(nameof(HasLoadedEvents));
+        }
+        finally { SetLoading(false); }
+    }
+
+    private void SetLoading(bool loading)
+    {
+        Set(ref _isLoadingEvents, loading, nameof(IsLoadingEvents));
+        OnPropertyChanged(nameof(EventNote));
+        OnPropertyChanged(nameof(ShowInitialReading));
+        CommandManager.InvalidateRequerySuggested();
     }
 }

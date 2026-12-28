@@ -8,7 +8,6 @@
   "launcher.delete": "删除",
   "launcher.moveUp": "上移",
   "launcher.moveDown": "下移",
-  "launcher.done.tip": "标记为已完成（不影响打开）",
   "launcher.badge.admin": "管理员",
   "launcher.kind.app": "应用/文件",
   "launcher.kind.url": "网站",

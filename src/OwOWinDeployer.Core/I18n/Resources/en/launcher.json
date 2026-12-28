@@ -8,7 +8,6 @@
   "launcher.delete": "Delete",
   "launcher.moveUp": "Move up",
   "launcher.moveDown": "Move down",
-  "launcher.done.tip": "Mark as done (does not affect opening)",
   "launcher.badge.admin": "Admin",
   "launcher.kind.app": "App / File",
   "launcher.kind.url": "Website",

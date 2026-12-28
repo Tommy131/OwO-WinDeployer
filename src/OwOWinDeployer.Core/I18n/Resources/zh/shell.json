@@ -84,6 +84,5 @@
   "shell.tray.ftpService": "管理 FTP 服务",
   "shell.search.more": "还有 {0} 个在“{1}”里",
   "shell.search.showOnce": "只看这一次",
-  "shell.rail.toggle": "收起或展开侧栏",
   "shell.exit.remoteDirty": "远程桌面里没保存的修改"
 }

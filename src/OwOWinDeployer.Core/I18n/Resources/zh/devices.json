@@ -83,7 +83,6 @@
   "devices.powerToysHint": "需要安装 Microsoft PowerToys。",
   "devices.installPowerToys": "在软件安装中心查找 PowerToys",
   "devices.powerToysSetup": "在 PowerToys 里启用“无界鼠标”并配对。两台电脑要装同一版本。",
-  "devices.clipSubtitle": "与已配对的电脑共享复制的文字和图片。",
   "devices.migration": "剪贴板同步已移到“我的设备”。两台电脑都更新、重新配对一次，再分别开启剪贴板。",
   "devices.clipActive": "剪贴板已连接",
   "devices.clipWaiting": "剪贴板正在等待对方",

@@ -457,6 +457,7 @@ public partial class MainWindow : Window
     {
         WindowPlacement.Save(this);
         if (_exiting) return;   // exit already chosen — let it close
+        if (_finishingSettings) { e.Cancel = true; return; }
 
         var action = SettingsStore.Load().CloseAction ?? "ask";
 
@@ -479,6 +480,7 @@ public partial class MainWindow : Window
     {
         if (_saidGoodbye || _sessionEnds || DataContext is not MainViewModel vm) return true;
 
+        FinishSettings(vm.Settings.FlushPendingEditsAsync());
         var items = new List<string>();
         var installing = vm.Progress.IsRunning || vm.Progress.RunningCount > 0 || vm.Progress.QueuedCount > 0;
         if (installing)
@@ -504,6 +506,23 @@ public partial class MainWindow : Window
 
         if (installing) vm.Progress.MarkInterruptedOnExit();
         return true;
+    }
+
+    private bool _finishingSettings;
+
+    /// <summary>What was typed last may still be checked (a folder, the proxy) when the program closes. Waits for it, but
+    /// not long: a proxy that does not answer is not saved anyway.</summary>
+    private void FinishSettings(Task saving)
+    {
+        if (saving.IsCompleted) return;
+        _finishingSettings = true;
+        try
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            _ = Task.WhenAny(saving, Task.Delay(TimeSpan.FromSeconds(4))).ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        finally { _finishingSettings = false; }
     }
 
     // ── goodbye ──

@@ -645,8 +645,10 @@ public class PetCareTests
     {
         var folder = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "..", "OwOWinDeployer.App", "Views", "Shell"));
         var shown = Directory.EnumerateFiles(folder, "Settings?*View.xaml").Where(f => Path.GetFileName(f) != "SettingsView.xaml")
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"DynamicResource S\.([\w.]+\.title)\}"" FontSize=""14""").Select(m => (m.Groups[1].Value, Path.GetFileNameWithoutExtension(f)["Settings".Length..^"View".Length].ToLowerInvariant()))).ToList();
-        Assert.Equal(SettingsViewModel.Cards.Select(c => (c.TitleKey, c.Section)).Order(), shown.Order());
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"DynamicResource S\.([\w.]+)\}").Select(m => (Key: m.Groups[1].Value, Section: Path.GetFileNameWithoutExtension(f)["Settings".Length..^"View".Length].ToLowerInvariant()))).ToHashSet();
+        var listed = SettingsViewModel.Cards.Select(c => (Key: c.TitleKey, c.Section)).ToHashSet();
+        Assert.Empty(listed.Except(shown));
+        Assert.Empty(shown.Where(c => c.Key.EndsWith(".title")).Except(listed));
     }
 
     [Fact]

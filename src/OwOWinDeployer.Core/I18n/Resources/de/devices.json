@@ -83,7 +83,6 @@
   "devices.powerToysHint": "Benötigt Microsoft PowerToys.",
   "devices.installPowerToys": "PowerToys im Softwarecenter finden",
   "devices.powerToysSetup": "In PowerToys „Maus ohne Grenzen“ aktivieren und koppeln. Auf beiden PCs dieselbe Version.",
-  "devices.clipSubtitle": "Teilen Sie kopierten Text und Bilder mit Ihrem gekoppelten Computer.",
   "devices.migration": "Zwischenablage-Sync läuft jetzt über „Meine Geräte“. Beide PCs aktualisieren, einmal neu koppeln, dann auf beiden Zwischenablage einschalten.",
   "devices.clipActive": "Zwischenablage verbunden",
   "devices.clipWaiting": "Zwischenablage wartet auf den anderen Computer",

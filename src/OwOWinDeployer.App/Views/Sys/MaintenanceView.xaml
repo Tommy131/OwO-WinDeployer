@@ -1,113 +1,113 @@
 <UserControl x:Class="OwOWinDeployer.App.Views.Sys.MaintenanceView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
+  xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
   <Grid Margin="24,18,24,18">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-
-    <StackPanel Grid.Row="0">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.relaunchAdmin}" Style="{StaticResource MiniButton}"
-                VerticalAlignment="Center" Margin="12,0,0,0" Command="{Binding RelaunchAdminCommand}"
-                Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}" />
-        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.maint.title}" />
-      </DockPanel>
-      <TextBlock Text="{DynamicResource S.maint.subtitle}"
-                 FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
-    </StackPanel>
-
-    <!-- Margin right -24 / Padding right 24: scrollbar flush at the page's outer edge, content unchanged. -->
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,-24,0" Padding="0,0,24,0">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Style="{StaticResource AdminButton}" Command="{Binding RelaunchAdminCommand}"
+        VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.maint.title}" />
+    </DockPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,-24,0" Padding="0,0,24,0" Focusable="False">
       <StackPanel>
-
-        <!-- ① Repair commands -->
-        <TextBlock Text="{DynamicResource S.maint.repair.title}" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,8" />
-        <ItemsControl ItemsSource="{Binding Repairs}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="14,11" Margin="0,0,0,8">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                      <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center"
-                              Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
-                        <StackPanel Orientation="Horizontal">
-                          <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,3,0" />
-                          <TextBlock Text="{DynamicResource S.maint.repair.adminBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" />
-                        </StackPanel>
-                      </Border>
-                      <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource FailBg}" VerticalAlignment="Center"
-                              Visibility="{Binding Risky, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{DynamicResource S.maint.repair.riskyBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
-                      </Border>
-                    </StackPanel>
-                    <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource S.maint.repair.check}" ToolTip="{DynamicResource S.maint.repair.checkTip}" Style="{StaticResource MiniButton}" Margin="0,0,8,0"
-                            Command="{Binding DataContext.CheckCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
-                            Visibility="{Binding CanCheck, Converter={StaticResource BoolToVis}}" />
-                    <Button Content="{Binding RunText}" Style="{StaticResource InfoButton}"
-                            Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
-                  </StackPanel>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <!-- ② Disk cleanup has its own page -->
-        <Border Style="{StaticResource Card}" Padding="14,11" Margin="0,10,0,0">
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.maint.cleanup.open}" Style="{StaticResource InfoButton}"
-                    VerticalAlignment="Center" Command="{Binding OpenDiskCleanCommand}" />
-            <StackPanel Margin="0,0,12,0">
-              <TextBlock Text="{DynamicResource S.clean.title}" FontSize="14" FontWeight="SemiBold" />
-              <TextBlock Text="{DynamicResource S.clean.subtitle}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            </StackPanel>
-          </DockPanel>
-        </Border>
-
-        <!-- ③ Event log -->
-        <TextBlock Text="{DynamicResource S.maint.events.title}" FontSize="15" FontWeight="SemiBold" Margin="2,18,0,8" />
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-          <Button Content="{DynamicResource S.common.refresh}" Style="{StaticResource MiniButton}" Command="{Binding RefreshEventsCommand}" />
-          <TextBlock Text="{Binding EventNote}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="14,0,0,0" />
-        </StackPanel>
-        <ItemsControl ItemsSource="{Binding Events}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="12,9" Margin="0,0,0,6">
-                <StackPanel>
-                  <StackPanel Orientation="Horizontal">
-                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Background="{DynamicResource FailBg}" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Level}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource FailFg}" />
-                    </Border>
-                    <Border b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="5,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
-                            Visibility="{Binding IsCrash, Converter={StaticResource BoolToVis}}">
-                      <TextBlock Text="{DynamicResource S.maint.event.crashBadge}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
-                    </Border>
-                    <TextBlock Text="{Binding Source}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" MaxWidth="280" />
-                    <TextBlock Text="{Binding Id, StringFormat=ID {0}}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Time}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <TextBlock Text="{Binding Message}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,0" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource GroupTitle}" Text="{DynamicResource S.maint.repair.title}" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <ItemsControl ItemsSource="{Binding Repairs}" AlternationCount="2147483647">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border>
+                    <Border.Style>
+                      <Style TargetType="Border" BasedOn="{StaticResource Row}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+                            <Setter Property="BorderThickness" Value="0" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Content="{Binding RunText}" Style="{StaticResource AdminButton}" AutomationProperties.Name="{Binding RunText}" ToolTip="{Binding RunTip}" Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}"
+                          Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                        <Button Content="{Binding RunText}" Style="{StaticResource MiniButton}" AutomationProperties.Name="{Binding RunText}" ToolTip="{Binding RunTip}" Visibility="{Binding NeedsAdmin, Converter={StaticResource InverseBoolToVis}}"
+                          Command="{Binding DataContext.RunRepairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                        <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Width="32" Padding="0" b:MenuButton.IsOn="True"
+                          Visibility="{Binding CanCheck, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}"
+                          Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                          <Button.ContextMenu>
+                            <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                              <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.maint.repair.check}" ToolTip="{Binding CheckTip}"
+                                Command="{Binding PlacementTarget.Tag.CheckCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
+                                <MenuItem.Icon><TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" /></MenuItem.Icon>
+                              </MenuItem>
+                            </ContextMenu>
+                          </Button.ContextMenu>
+                          <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+                        </Button>
+                      </StackPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <DockPanel LastChildFill="False">
+                          <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Title}" />
+                          <common:HelpTip Text="{Binding Help}" Visibility="{Binding HasHelp, Converter={StaticResource BoolToVis}}" />
+                          <Border VerticalAlignment="Center" Background="{DynamicResource WarnBg}" b:Capsule.UpTo="{DynamicResource R.6}" Padding="6,1" Margin="8,0,0,0" Visibility="{Binding Risky, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{DynamicResource S.maint.repair.riskyBadge}" Foreground="{DynamicResource WarnFg}" />
+                          </Border>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource RowHint}" Text="{Binding Detail}" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Style="{StaticResource Row}">
+              <DockPanel>
+                <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.maint.cleanup.open}" Command="{Binding OpenDiskCleanCommand}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.clean.title}" />
+                  <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.clean.subtitle}" />
                 </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource GroupTitle}" Text="{DynamicResource S.maint.events.title}" Margin="2,14,0,8" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <common:EmptyState IsCompact="True" Title="{DynamicResource S.maint.event.note}" Visibility="{Binding HasLoadedEvents, Converter={StaticResource InverseBoolToVis}}">
+              <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource S.maint.event.open}" Command="{Binding RefreshEventsCommand}" />
+            </common:EmptyState>
+            <Border Style="{StaticResource RowFirst}" Visibility="{Binding HasLoadedEvents, Converter={StaticResource BoolToVis}}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource RefreshButton}" Command="{Binding RefreshEventsCommand}" />
+                <TextBlock Style="{StaticResource RowTitle}" Text="{Binding EventNote}" AutomationProperties.LiveSetting="Polite" />
+              </DockPanel>
+            </Border>
+            <TextBlock Style="{StaticResource RowHint}" Margin="16,0,16,8" HorizontalAlignment="Center" Text="{DynamicResource S.maint.event.reading}" Visibility="{Binding ShowInitialReading, Converter={StaticResource BoolToVis}}" />
+            <ItemsControl ItemsSource="{Binding Events}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource Row}">
+                    <StackPanel>
+                      <WrapPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Source}" ToolTip="{Binding Source}"
+                               MaxWidth="280" FontWeight="SemiBold" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource RowHint}" Text="{Binding Level}" Foreground="{DynamicResource FailFg}" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.maint.event.crashBadge}" Foreground="{DynamicResource WarnFg}" Margin="0,0,8,0" Visibility="{Binding IsCrash, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Style="{StaticResource RowHint}" Text="{Binding Id, StringFormat=ID {0}}" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource RowHint}" Text="{Binding Time}" />
+                      </WrapPanel>
+                      <TextBlock Style="{StaticResource RowHint}" Text="{Binding Message}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </Grid>

@@ -279,11 +279,12 @@ public static class SettingsStore
         return def;
     }
 
-    public static void Save(AppSettings s)
+    /// <returns>False when the file could not be written.</returns>
+    public static bool Save(AppSettings s)
     {
         lock (Gate)
         {
-            DataFile.Write(FilePathValue, s, Opt);
+            return DataFile.Write(FilePathValue, s, Opt);
         }
     }
 

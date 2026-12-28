@@ -297,12 +297,7 @@
         <Setter Property="Template" Value="{DynamicResource T.ScrollBar}" />
       </Style>
 
-      <!-- Semantic colored buttons (启动=绿 / 结束=红 / 重启=蓝) -->
-      <Style x:Key="OkButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
-        <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
-        <Setter Property="Background" Value="{DynamicResource OkBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource OkEdge}" />
-      </Style>
+      <!-- Red words only for what removes or ends something; every other small button is a MiniButton. -->
       <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
         <Setter Property="Foreground" Value="{DynamicResource FailFg}" />
         <Setter Property="Background" Value="{DynamicResource FailBg}" />
@@ -322,16 +317,6 @@
             </DataTemplate>
           </Setter.Value>
         </Setter>
-      </Style>
-      <Style x:Key="InfoButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
-        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-        <Setter Property="Background" Value="{DynamicResource AccentBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InfoEdge}" />
-      </Style>
-      <Style x:Key="WarnButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
-        <Setter Property="Foreground" Value="{DynamicResource WarnFg}" />
-        <Setter Property="Background" Value="{DynamicResource WarnBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarnEdge}" />
       </Style>
 
       <!-- Dropdown toggle button (looks like MiniButton; checked = accent) -->
@@ -403,6 +388,12 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,1,0,0" />
+      </Style>
+      <!-- What became of the last change in a field; gone while there is nothing to say -->
+      <Style x:Key="EditNote" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
+        <Style.Triggers>
+          <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+        </Style.Triggers>
       </Style>
       <!-- The heading over a group of cards -->
       <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">

@@ -475,7 +475,7 @@ public sealed class MainViewModel : LocalizedObject
         }
 
         foreach (var (title, section) in SettingsViewModel.Cards)
-            yield return Inside(Settings, "\uE713", Localizer.T(title), "settings " + Localizer.T("settings.section." + section), new RelayCommand(_ => Settings.Open(section)));
+            yield return Inside(Settings, "\uE713", Localizer.T(title), "settings " + Localizer.T("settings.section." + section), new RelayCommand(_ => Settings.OpenCard(title, section)));
         yield return Inside(Pets, "\uE719", Localizer.T("pets.tab.pantry"), "pet snack food feed", Pets.ShowPantryCommand);
         yield return Inside(Pets, "\uE713", Localizer.T("pets.tab.options"), "pet keyboard widget settings", Pets.ShowOptionsCommand);
 
