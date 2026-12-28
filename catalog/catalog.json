@@ -213,7 +213,7 @@
       "detect": { "arp": "ima.copilot" } },
 
     // ── 办公 / 通讯 ─────────────────────────────
-    { "id": "wechat", "name": "微信", "summary": "即时通讯", "icon": "assets/icons/wechat.svg",
+    { "id": "wechat", "featured": true, "name": "微信", "summary": "即时通讯", "icon": "assets/icons/wechat.svg",
       "category": "office", "default": false,
       "install": { "method": "winget", "id": "Tencent.WeChat" },
       "detect": { "arp": "微信" } },
@@ -248,7 +248,7 @@
       "category": "media", "default": false,
       "install": { "method": "winget", "id": "OBSProject.OBSStudio" } },
 
-    { "id": "vlc", "name": "VLC", "summary": "媒体播放器", "icon": "assets/icons/vlc.svg",
+    { "id": "vlc", "featured": true, "name": "VLC", "summary": "媒体播放器", "icon": "assets/icons/vlc.svg",
       "category": "media", "default": false,
       "install": { "method": "winget", "id": "VideoLAN.VLC" } },
 
@@ -327,13 +327,13 @@
       "install": { "method": "winget", "id": "Ngrok.Ngrok" },
       "detect": { "cmd": "ngrok" } },
 
-    { "id": "7zip", "name": "7-Zip", "summary": "压缩 / 解压工具", "icon": "assets/icons/7zip.svg",
+    { "id": "7zip", "featured": true, "name": "7-Zip", "summary": "压缩 / 解压工具", "icon": "assets/icons/7zip.svg",
       "category": "tools", "everyday": true, "default": false,
       "homepage": "https://www.7-zip.org",
       "install": { "method": "winget", "id": "7zip.7zip" },
       "detect": { "arp": "7-Zip" } },
 
-    { "id": "chrome", "name": "Google Chrome", "summary": "网页浏览器", "icon": "assets/icons/chrome.svg",
+    { "id": "chrome", "featured": true, "name": "Google Chrome", "summary": "网页浏览器", "icon": "assets/icons/chrome.svg",
       "category": "browser", "default": false,
       "homepage": "https://www.google.com/chrome/",
       "install": { "method": "winget", "id": "Google.Chrome" },
@@ -469,7 +469,7 @@
       "detect": { "path": "${ToolsDir}/creaminstaller", "arp": "CreamInstaller" } },
 
     // ══ 常用软件扩充（办公 / 通讯） ══════════════════════════════
-    { "id": "qq", "name": "QQ", "summary": "腾讯 QQ 即时通讯", "icon": "assets/icons/qq.svg",
+    { "id": "qq", "featured": true, "name": "QQ", "summary": "腾讯 QQ 即时通讯", "icon": "assets/icons/qq.svg",
       "category": "office", "default": false,
       "homepage": "https://im.qq.com",
       "install": { "method": "winget", "id": "Tencent.QQ" },
@@ -638,7 +638,7 @@
       "install": { "method": "winget", "id": "Tencent.QQBrowser" },
       "detect": { "arp": "QQ浏览器" } },
 
-    { "id": "firefox", "name": "Mozilla Firefox", "summary": "网页浏览器", "icon": "assets/icons/firefox.svg",
+    { "id": "firefox", "featured": true, "name": "Mozilla Firefox", "summary": "网页浏览器", "icon": "assets/icons/firefox.svg",
       "category": "browser", "default": false,
       "homepage": "https://www.mozilla.org",
       "install": { "method": "winget", "id": "Mozilla.Firefox" },
@@ -825,7 +825,7 @@
       "homepage": "https://www.sumatrapdfreader.org",
       "install": { "method": "winget", "id": "SumatraPDF.SumatraPDF" } },
 
-    { "id": "libreoffice", "name": "LibreOffice", "summary": "开源办公套件（文档 / 表格 / 演示）", "icon": "assets/icons/libreoffice.svg",
+    { "id": "libreoffice", "featured": true, "name": "LibreOffice", "summary": "开源办公套件（文档 / 表格 / 演示）", "icon": "assets/icons/libreoffice.svg",
       "category": "office", "default": false,
       "homepage": "https://www.libreoffice.org",
       "install": { "method": "winget", "id": "TheDocumentFoundation.LibreOffice" } },
@@ -1887,7 +1887,7 @@
       "homepage": "https://www.ventoy.net/",
       "install": { "method": "winget", "id": "Ventoy.Ventoy" } },
 
-    { "id": "greenshot", "name": "Greenshot", "summary": "开源截图标注", "icon": "assets/icons/greenshot.svg",
+    { "id": "greenshot", "featured": true, "name": "Greenshot", "summary": "开源截图标注", "icon": "assets/icons/greenshot.svg",
       "category": "tools", "everyday": true, "default": false,
       "homepage": "https://getgreenshot.org/",
       "install": { "method": "winget", "id": "Greenshot.Greenshot" } },

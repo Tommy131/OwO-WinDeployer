@@ -15,6 +15,8 @@ public sealed class CatalogItem
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string? Summary { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Featured { get; set; }
 
     /// <summary>Localized display names by language code (en/de), loaded from catalog/i18n/names-&lt;lang&gt;.json.
     /// zh uses <see cref="Name"/>. Not persisted to catalog.json.</summary>

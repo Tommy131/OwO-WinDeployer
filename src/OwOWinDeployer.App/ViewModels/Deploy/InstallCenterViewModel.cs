@@ -15,7 +15,9 @@ public enum InstallStateFilter { All, Installed, NotInstalled }
 /// <summary>The "软件安装中心" page: grouped, icon-forward, per-item selectable software cards.</summary>
 public sealed partial class InstallCenterViewModel : LocalizedObject
 {
-    private UsageLevel _level = UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic;
+    private readonly AppSettings _settings;
+    private readonly Action<AppSettings> _saveSettings;
+    private UsageLevel _level;
 
     /// <summary>Whether the category has anything listed at the current usage level.</summary>
     public bool CategoryVisible(string key) => Groups.Any(g => g.Key == key && g.Items.Any(i => !i.Hidden));
@@ -44,7 +46,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             {
                 i.Hidden = !UsageLevels.Shows(_level, i.Model);
                 ApplyTick(i);
-                i.RefreshMethod();
             }
             g.RaiseCount();
         }
@@ -52,20 +53,20 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     }
 
     /// <summary>The remembered choice, else the catalog's default for software that is listed and not installed.</summary>
-    private static void ApplyTick(AppItemViewModel i)
-        => i.SetTick(SettingsStore.Load().SoftwareTicks.TryGetValue(i.Id, out var choice)
+    private void ApplyTick(AppItemViewModel i)
+        => i.SetTick(_settings.SoftwareTicks.TryGetValue(i.Id, out var choice)
             ? (i.Hidden ? choice == TickChoice.OnEvenHidden : choice != TickChoice.Off)
             : i.Model.Default && !i.Hidden && !i.IsInstalled);
 
     private void Remember(AppItemViewModel i)
     {
-        SettingsStore.Load().SoftwareTicks[i.Id] = !i.IsSelected ? TickChoice.Off : i.Hidden ? TickChoice.OnEvenHidden : TickChoice.On;
+        _settings.SoftwareTicks[i.Id] = !i.IsSelected ? TickChoice.Off : i.Hidden ? TickChoice.OnEvenHidden : TickChoice.On;
         if (!_bulk) SaveTicks();
     }
 
-    private static void SaveTicks()
+    private void SaveTicks()
     {
-        try { SettingsStore.Save(SettingsStore.Load()); }
+        try { _saveSettings(_settings); }
         catch (Exception ex) { AuditLog.App($"保存勾选失败：{ex.Message}"); }
     }
 
@@ -79,13 +80,15 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     /// <summary>After an install or uninstall the tick goes away and does not come back by itself.</summary>
     public void Settle(string id)
     {
-        SettingsStore.Load().SoftwareTicks[id] = TickChoice.Off;
+        _settings.SoftwareTicks[id] = TickChoice.Off;
         SaveTicks();
         Groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Id == id)?.SetTick(false);
     }
 
     public ObservableCollection<CategoryGroupViewModel> Groups { get; } = new();
     public ObservableCollection<string> Profiles { get; } = new();
+    public IEnumerable<string> VisibleProfiles => Profiles.Where(name => _level != UsageLevel.Basic || !IsBuiltInProfile(name));
+    internal static bool IsBuiltInProfile(string name) => name is "ai-station" or "dev" or "full";
     public ObservableCollection<CategoryFilterViewModel> CategoryFilters { get; } = new();
     public RelayCommand StartCommand { get; }
     public RelayCommand UpdateSelectedCommand { get; }
@@ -111,6 +114,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public RelayCommand SaveProfileCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
     public RelayCommand PeekSearchMatchesCommand { get; }
+    public RelayCommand ClearSearchFiltersCommand { get; }
     private Dictionary<string, bool>? _snapshot;
     private bool _peekHiddenSearch;
 
@@ -143,9 +147,16 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public event Action<AppItemViewModel>? OpenDirRequested;
     public event Action<AppItemViewModel>? OpenHomepageRequested;
 
-    public InstallCenterViewModel()
+    public InstallCenterViewModel() : this(SettingsStore.Load(), SettingsStore.Save) { }
+
+    internal InstallCenterViewModel(AppSettings settings, Action<AppSettings> saveSettings)
     {
-        StartCommand = new RelayCommand(_ => StartRequested?.Invoke(), _ => SelectedCount > 0);
+        _settings = settings;
+        _saveSettings = saveSettings;
+        _level = UsageLevels.Parse(settings.UsageLevel) ?? UsageLevel.Basic;
+        _listView = settings.InstallListView;
+        _featured.ExpansionChanged += OnGroupExpansionChanged;
+        StartCommand = new RelayCommand(_ => StartRequested?.Invoke(), _ => CanStart);
         UpdateSelectedCommand = new RelayCommand(_ => UpdateRequested?.Invoke(), _ => UpdatableSelectedCount > 0);
         UpdateAllUpdatableCommand = new RelayCommand(_ => UpdateAllRequested?.Invoke(), _ => UpdatableCount > 0);
         OpenDetailCommand = new RelayCommand(p => { if (p is AppItemViewModel vm) DetailRequested?.Invoke(vm); });
@@ -168,7 +179,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         HideAllGroupsCommand = new RelayCommand(_ => SetAllGroups(false));
         SaveProfileCommand = new RelayCommand(_ => SaveCurrentAsProfile(), _ => SelectedCount > 0);
         ClearSearchCommand = new RelayCommand(_ => { _peekHiddenSearch = false; SearchText = ""; });
-        PeekSearchMatchesCommand = new RelayCommand(_ => { _peekHiddenSearch = true; ApplyFilter(); });
+        PeekSearchMatchesCommand = new RelayCommand(_ => { _peekHiddenSearch = true; ApplyFilter(); }, _ => HasHiddenSearchMatches);
+        ClearSearchFiltersCommand = new RelayCommand(_ => { SearchText = ""; ResetFilter(); }, _ => IsFiltering || HasSearchText);
     }
 
     /// <summary>Save the currently-checked items as a reusable profile under catalog/profiles/.</summary>
@@ -325,6 +337,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OnPropertyChanged(nameof(HasUpdates));
         OnPropertyChanged(nameof(UpdateMenuLabel));
         OnPropertyChanged(nameof(UpdateAllLabel));
+        if (!IsLoading && InstallFilter != InstallStateFilter.All) ApplyFilter();
+        RefreshCounts();
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -339,33 +353,36 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         set
         {
             if (!Set(ref _isLoading, value)) return;
-            OnPropertyChanged(nameof(IsReady));
+            if (!value) ApplyFilter();
             OnPropertyChanged(nameof(IsEmpty));
+            RefreshCounts();
         }
     }
-    public bool IsReady => !_isLoading;
 
     /// <summary>Remembered scroll position, restored when returning from the detail page.</summary>
     public double ScrollOffset { get; set; }
 
-    public void Initialize(Catalog catalog, string catalogDir)
+    public void Initialize(Catalog catalog, string catalogDir, bool loadIcons = true)
     {
         _catalog = catalog;
         _catalogDir = catalogDir;
         var repoRoot = Path.GetDirectoryName(catalogDir)!;
 
         Groups.Clear();
+        _featured.Items.Clear();
         foreach (var grp in catalog.Items.GroupBy(i => i.Category))
         {
             var g = new CategoryGroupViewModel(grp.Key);
+            g.ExpansionChanged += OnGroupExpansionChanged;
             foreach (var item in grp)
             {
                 var vm = new AppItemViewModel(item);
-                vm.LoadIcon(repoRoot);
+                if (loadIcons) vm.LoadIcon(repoRoot);
                 vm.SelectionChanged += () => OnSelectionChanged(g);
                 vm.UserToggled += () => Remember(vm);
                 vm.InstalledChanged += () => ApplyTick(vm);
                 g.Items.Add(vm);
+                if (item.Featured) _featured.Items.Add(vm);
             }
             Groups.Add(g);
         }
@@ -383,7 +400,33 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
 
     public int SelectedCount => Groups.Sum(g => g.Items.Count(i => i.IsSelected));
     public bool HasSelection => SelectedCount > 0;
-    public string StartLabel => Localizer.Format("install.startBtn", SelectedCount);
+    internal (List<CatalogItem> Installs, List<CatalogItem> Updates) GetSelectedActions()
+    {
+        var installs = new List<CatalogItem>();
+        var updates = new List<CatalogItem>();
+        foreach (var item in Groups.SelectMany(g => g.Items).Where(i => i.IsSelected))
+        {
+            if (item.NeedsInstall) installs.Add(item.Model);
+            else if (item.NeedsUpgrade) updates.Add(item.Model);
+        }
+        return (installs, updates);
+    }
+
+    public int InstallSelectedCount => Groups.Sum(g => g.Items.Count(i => i.IsSelected && i.NeedsInstall));
+    public int UpgradeSelectedCount => Groups.Sum(g => g.Items.Count(i => i.IsSelected && i.NeedsUpgrade));
+    public bool CanStart => !IsLoading && (InstallSelectedCount + UpgradeSelectedCount > 0);
+    public string StartLabel => ActionLabel(InstallSelectedCount, UpgradeSelectedCount);
+    public string? StartHint => IsLoading ? Localizer.T("install.detecting")
+        : !HasSelection ? Localizer.T("install.noneSelected")
+        : CanStart ? null : Localizer.T("install.startUpToDate");
+
+    internal static string ActionLabel(int installs, int updates) => (installs, updates) switch
+    {
+        (> 0, > 0) => Localizer.Format("install.startMixed", installs, updates),
+        (> 0, _) => Localizer.Format("install.startInstalls", installs),
+        (_, > 0) => Localizer.Format("install.startUpdates", updates),
+        _ => Localizer.T("install.startConfirmTitle"),
+    };
     public string UpdateLabel => Localizer.Format("install.updateSelected", UpdatableSelectedCount);
 
     private string _pathNote = "";
@@ -439,6 +482,9 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(StartLabel));
+        OnPropertyChanged(nameof(StartHint));
+        OnPropertyChanged(nameof(PeekSearchLabel));
+        OnPropertyChanged(nameof(EmptyHint));
         OnPropertyChanged(nameof(UpdateLabel));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(UpdateToggleLabel));
@@ -463,21 +509,10 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     }
     public bool HasDetectionWarning => !string.IsNullOrEmpty(_detectionWarning);
 
-    private int _hiddenSearchMatchCount;
-    public int HiddenSearchMatchCount
-    {
-        get => _hiddenSearchMatchCount;
-        private set
-        {
-            if (Set(ref _hiddenSearchMatchCount, value))
-            {
-                OnPropertyChanged(nameof(HasHiddenSearchMatches));
-                OnPropertyChanged(nameof(HiddenSearchText));
-            }
-        }
-    }
-    public bool HasHiddenSearchMatches => _hiddenSearchMatchCount > 0 && !_peekHiddenSearch;
-    public string HiddenSearchText => Localizer.Format("install.hiddenSearchMatches", _hiddenSearchMatchCount);
+    public int HiddenSearchMatchCount { get; private set; }
+    public bool HasHiddenSearchMatches => HiddenSearchMatchCount > 0 && !_peekHiddenSearch;
+    public string PeekSearchLabel => Localizer.Format("install.peekSearchOnce", HiddenSearchMatchCount);
+    public string EmptyHint => Localizer.T(HasHiddenSearchMatches ? "install.hiddenSearchHint" : "install.emptyHint");
 
     private string _searchText = "";
     public string SearchText
@@ -498,6 +533,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     private void OnSelectionChanged(CategoryGroupViewModel group)
     {
         group.RaiseCount();
+        _featured.RaiseCount();
         RefreshCounts();
     }
 
@@ -506,9 +542,11 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(StartLabel));
+        OnPropertyChanged(nameof(StartHint));
         OnPropertyChanged(nameof(UpdatableSelectedCount));
         OnPropertyChanged(nameof(UpdateLabel));
         OnPropertyChanged(nameof(Subtitle));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     private void Snapshot()
@@ -549,9 +587,11 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     private void ApplyFilter()
     {
         var q = _searchText.Trim();
+        _filterCollapsed.Clear();
         var hiddenMatches = 0;
         foreach (var g in Groups)
         {
+            var categoryOn = CategoryFilterOn(g.Key);
             var any = false;
             foreach (var i in g.Items)
             {
@@ -566,15 +606,21 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                     || i.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
                     || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
 
-                if (i.Hidden && q.Length > 0 && stateOk && textOk)
+                if (categoryOn && i.Hidden && q.Length > 0 && stateOk && textOk)
                     hiddenMatches++;
 
-                i.IsVisible = stateOk && textOk && (!i.Hidden || (_peekHiddenSearch && q.Length > 0));
+                i.IsVisible = categoryOn && stateOk && textOk && (!i.Hidden || (_peekHiddenSearch && q.Length > 0));
                 any |= i.IsVisible;
             }
-            g.IsVisible = CategoryFilterOn(g.Key) && any;
+            g.IsVisible = any;
+            g.RaiseCount();
         }
+        _featured.IsVisible = _featured.Items.Any(i => i.IsVisible);
+        _featured.RaiseCount();
         HiddenSearchMatchCount = hiddenMatches;
+        OnPropertyChanged(nameof(HasHiddenSearchMatches));
+        OnPropertyChanged(nameof(PeekSearchLabel));
+        OnPropertyChanged(nameof(EmptyHint));
         RebuildRows();
         RefreshCounts();
     }

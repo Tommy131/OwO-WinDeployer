@@ -71,7 +71,7 @@
   "ops.tray.opFail": "失败：{0}",
   "ops.tray.opOk": "操作成功",
   "ops.update.confirmBody": "是否检查并更新 {0}？\n\n（若已是最新版本会提示「已是最新」）",
-  "ops.update.confirmAllBody": "是否更新全部 {0} 个有可用更新的软件？",
+  "ops.update.confirmAllBody": "将更新全部 {0} 项：\n{1}",
   "ops.update.confirmManyBody": "是否更新选中的 {0} 个软件？",
   "ops.uninstall.body": "卸载 {0}？",
   "ops.uninstall.folder": "程序文件夹会移到回收站：\n· {0}",

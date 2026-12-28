@@ -71,7 +71,7 @@
   "ops.tray.opFail": "Failed: {0}",
   "ops.tray.opOk": "Operation succeeded",
   "ops.update.confirmBody": "Check and update {0}?\n\n(If it is already the latest version, it will say “Up to date”.)",
-  "ops.update.confirmAllBody": "Update all {0} software item(s) with an available update?",
+  "ops.update.confirmAllBody": "Update all {0} items:\n{1}",
   "ops.update.confirmManyBody": "Update the {0} selected software item(s)?",
   "ops.uninstall.body": "Uninstall {0}?",
   "ops.uninstall.folder": "The program folder goes to the Recycle Bin:\n· {0}",

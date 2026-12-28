@@ -1026,23 +1026,38 @@ public sealed class MainViewModel : LocalizedObject
 
     private void OnStartRequested()
     {
-        if (_catalog == null) return;
-        var selectedVms = Install.Groups.SelectMany(g => g.Items)
-            .Where(i => i.IsSelected).ToList();
-        if (selectedVms.Count == 0) return;
+        if (_catalog == null || !Install.CanStart) return;
+        var (installs, updates) = Install.GetSelectedActions();
 
-        var preview = string.Join(Localizer.T("common.nameSep"), selectedVms.Take(10).Select(i => i.Name));
-        if (selectedVms.Count > 10) preview += $" … (+{selectedVms.Count - 10})";
-        var body = Localizer.Format("install.startConfirmBody", selectedVms.Count, preview);
+        var action = InstallCenterViewModel.ActionLabel(installs.Count, updates.Count);
+        var sections = new List<string>();
+        if (installs.Count > 0) sections.Add(InstallCenterViewModel.ActionLabel(installs.Count, 0) + "\n" + SoftwarePreview(installs));
+        if (updates.Count > 0)
+        {
+            sections.Add(InstallCenterViewModel.ActionLabel(0, updates.Count) + "\n" + SoftwarePreview(updates));
+            sections.Add(Localizer.T("install.updateCloseWarning"));
+        }
+        var body = string.Join("\n\n", sections);
         if (!Detection.WingetReachable)
             body = Localizer.Format("install.wingetUnavailable", Detection.WingetError ?? "winget") + "\n\n" + body;
-        if (Dialogs.Show(body, Localizer.T("install.startConfirmTitle"),
-                MessageBoxButton.YesNo, Detection.WingetReachable ? MessageBoxImage.Question : MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (Dialogs.Show(body, action, MessageBoxButton.OKCancel,
+                Detection.WingetReachable ? MessageBoxImage.Question : MessageBoxImage.Warning, action) != MessageBoxResult.OK)
             return;
 
-        var selected = selectedVms.Select(i => i.Model).ToList();
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
-        _ = RunAsync(selected);
+        _ = RunSelectedActionsAsync(installs, updates);
+    }
+
+    private async Task RunSelectedActionsAsync(List<CatalogItem> installs, List<CatalogItem> updates)
+    {
+        if (installs.Count > 0 && !await RunAsync(installs)) return;
+        if (updates.Count > 0) await UpdateManyAsync(updates);
+    }
+
+    internal static string SoftwarePreview(IReadOnlyList<CatalogItem> items)
+    {
+        var names = string.Join(Localizer.T("common.nameSep"), items.Take(10).Select(i => i.NameFor(Localizer.Current)));
+        return items.Count <= 10 ? names : names + "\n" + Localizer.Format("install.previewMore", items.Count - 10);
     }
 
     private void OnDetailRequested(AppItemViewModel item)
@@ -1197,8 +1212,9 @@ public sealed class MainViewModel : LocalizedObject
     {
         // The release picker asks which file to take, so it is its own confirmation.
         if (NeedsReleasePick(item)) { await InstallFromGitHubReleaseAsync(item); return; }
+        var action = Localizer.T("verb.update");
         if (Dialogs.Show(Localizer.Format("ops.update.confirmBody", item.Name),
-                Localizer.T("verb.update"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                action, MessageBoxButton.OKCancel, MessageBoxImage.Question, action) != MessageBoxResult.OK) return;
         await RunOpAsync(item, "update");
     }
 
@@ -1654,7 +1670,7 @@ public sealed class MainViewModel : LocalizedObject
         catch { /* leave as-is */ }
     }
 
-    private async Task RunAsync(List<CatalogItem> selected)
+    private async Task<bool> RunAsync(List<CatalogItem> selected)
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始安装 {selected.Count} 项：{string.Join(", ", selected.Select(s => s.Id))}");
@@ -1665,14 +1681,15 @@ public sealed class MainViewModel : LocalizedObject
         {
             // Nothing was started: the rows must not stay queued.
             foreach (var row in rows.Values) Progress.MarkCanceled(row, inRun: false);
-            return;
+            return false;
         }
 
         RunSummary? summary = null;
+        CancellationToken ct;
         await _opGate.WaitAsync();
         try
         {
-            var ctx = NewCtx(out var ct);
+            var ctx = NewCtx(out ct);
             var plan = await _engine.BuildPlanAsync(selected, _resolver);
             foreach (var p in plan.Where(p => p.Status == PlanStatus.ToInstall)) await WinLibs.FillAsync(p.Item);
             Progress.BeginRun(RunOps.Install, plan.Count(p => p.Status == PlanStatus.ToInstall));
@@ -1729,6 +1746,7 @@ public sealed class MainViewModel : LocalizedObject
 
         // An HTML report, but only when something actually ran (not when everything was already installed).
         if (summary is { } s && s.Ok + s.Failed > 0) WriteDeployReport(s);
+        return !ct.IsCancellationRequested;
     }
 
     private static void RemoveSkippedResidue(CatalogItem item)
@@ -1773,8 +1791,9 @@ public sealed class MainViewModel : LocalizedObject
             .Where(i => i.IsSelected && i.CanUpdate)
             .Select(i => i.Model).ToList();
         if (items.Count == 0) return;
-        if (Dialogs.Show(Localizer.Format("ops.update.confirmManyBody", items.Count), Localizer.T("verb.update"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var action = Localizer.T("verb.update");
+        if (Dialogs.Show(Localizer.Format("ops.update.confirmManyBody", items.Count), action,
+                MessageBoxButton.OKCancel, MessageBoxImage.Question, action) != MessageBoxResult.OK) return;
 
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
         _ = UpdateManyAsync(items);
@@ -1786,7 +1805,7 @@ public sealed class MainViewModel : LocalizedObject
     {
         var silent = items.Where(i => !NeedsReleasePick(i)).ToList();
         var picked = items.Where(NeedsReleasePick).ToList();
-        if (silent.Count > 0) await RunUpdatesAsync(silent);
+        if (silent.Count > 0 && !await RunUpdatesAsync(silent)) return;
         foreach (var item in picked) await InstallFromGitHubReleaseAsync(item);
     }
 
@@ -1800,14 +1819,16 @@ public sealed class MainViewModel : LocalizedObject
             .Where(i => i.HasUpdate)
             .Select(i => i.Model).ToList();
         if (items.Count == 0) return;
-        if (Dialogs.Show(Localizer.Format("ops.update.confirmAllBody", items.Count), Localizer.T("verb.update"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var action = Localizer.T("install.updateAllAction");
+        var body = Localizer.Format("ops.update.confirmAllBody", items.Count, SoftwarePreview(items))
+            + "\n\n" + Localizer.T("install.updateCloseWarning");
+        if (Dialogs.Show(body, action, MessageBoxButton.OKCancel, MessageBoxImage.Question, action) != MessageBoxResult.OK) return;
 
         SelectedNav = AllNavItems.First(n => ReferenceEquals(n.Page, Progress));
         _ = UpdateManyAsync(items);
     }
 
-    private async Task RunUpdatesAsync(List<CatalogItem> items)
+    private async Task<bool> RunUpdatesAsync(List<CatalogItem> items)
     {
         var dispatcher = Application.Current.Dispatcher;
         AuditLog.Action($"开始更新 {items.Count} 项：{string.Join(", ", items.Select(i => i.Id))}");
@@ -1854,6 +1875,7 @@ public sealed class MainViewModel : LocalizedObject
 
             foreach (var i in items) await RefreshInstalledFlag(i);
             await RunUpdateCheckAsync();
+            return !ct.IsCancellationRequested;
         }
         finally { _opGate.Release(); }
     }

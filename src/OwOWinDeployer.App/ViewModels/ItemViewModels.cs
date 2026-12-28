@@ -173,9 +173,8 @@ public sealed class AppItemViewModel : LocalizedObject
     public string Id => Model.Id;
     public string Name => Model.NameFor(Localizer.Current);
     public string Summary => Model.SummaryFor(Localizer.Current) ?? "";
-    public string Method => MethodText(Model.Install.Method, UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic);
+    public bool HasMethodBadge => Model.Install.Method == "manual";
 
-    /// <summary>The badge of a tile: everyday use reads plain words instead of the name of the install method.</summary>
     internal static string MethodText(string method, UsageLevel level)
         => level > UsageLevel.Basic ? method : Localizer.T(method == "manual" ? "install.method.manual" : "install.method.auto");
     public string Badge => Name.Length > 0 ? Name[..1].ToUpperInvariant() : "?";
@@ -278,6 +277,8 @@ public sealed class AppItemViewModel : LocalizedObject
     }
 
     public bool IsInstalled => _installed == true;
+    internal bool NeedsInstall => !IsInstalled;
+    internal bool NeedsUpgrade => IsInstalled && HasUpdate;
     public string StatusText => _installed switch
     {
         null => Localizer.T("install.status.checking"),
@@ -288,13 +289,12 @@ public sealed class AppItemViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(Method));
+        OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(UpdateHint));
     }
 
     // Right-click context-menu gating.
-    public void RefreshMethod() => OnPropertyChanged(nameof(Method));
     public bool NotInstalled => _installed == false;
     public bool CanUpdate => IsInstalled && (OwOWinDeployer.Core.Engine.Updater.CanUpdate(Model) || _releaseTag != null);
     public bool CanUninstall => IsInstalled && Model.Install.Method is "winget" or "winget-bundle" or "portable" or "git" or "github-setup";
@@ -369,7 +369,17 @@ public sealed class CategoryGroupViewModel : LocalizedObject
     }
 
     public int SelectedCount => Items.Count(i => i.IsSelected);
-    public string CountText => Localizer.Format("install.countSelected", SelectedCount, Items.Count(i => !i.Hidden || i.IsSelected));
+    public string CountText => Localizer.Format("install.countSelected", Items.Count(i => !i.Hidden || i.IsVisible || i.IsSelected), SelectedCount);
+    public string HeaderText => Localizer.Format("install.categoryHeader", Title, CountText);
+
+    private bool _isExpanded = true;
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set { if (Set(ref _isExpanded, value)) ExpansionChanged?.Invoke(this); }
+    }
+    public event Action<CategoryGroupViewModel>? ExpansionChanged;
+    internal void SetExpansion(bool expanded) => Set(ref _isExpanded, expanded, nameof(IsExpanded));
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
@@ -378,12 +388,14 @@ public sealed class CategoryGroupViewModel : LocalizedObject
     {
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HeaderText));
     }
 
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HeaderText));
     }
 }
 
