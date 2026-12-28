@@ -520,7 +520,8 @@ public sealed partial class PetFollow
         var hasBundle = kind is Kind.Seed or Kind.SeedMerged or Kind.Offer or Kind.SeedPartial or Kind.OfferPartial
             or Kind.Copy or Kind.CopyPartial or Kind.Repair or Kind.RepairPartial;
         var hasPreview = kind == Kind.Hello && bytes.Length > Header;
-        if (!hasPreview && (hasBundle || kind == Kind.MoveIntent) != (bytes.Length > Header)) return;
+        var hidden = kind is Kind.Want or Kind.WantQuick && bytes.Length == Header + 1 && bytes[Header] == HiddenThere;
+        if (!hasPreview && !hidden && (hasBundle || kind == Kind.MoveIntent) != (bytes.Length > Header)) return;
         var number = BinaryPrimitives.ReadInt64LittleEndian(bytes.AsSpan(1));
         var ticket = new Guid(bytes.AsSpan(9, 16));
         if (kind is Kind.Hello or Kind.Choose ? number != 0 || ticket != Guid.Empty : number <= 0 || ticket == Guid.Empty) return;
@@ -543,6 +544,8 @@ public sealed partial class PetFollow
                 case Kind.WantAsked:
                     if (Owns && _home is { } home && number == home.Number && ticket == home.Ticket)
                     {
+                        // A pet that can be seen here does not leave by itself for a desktop that hides it.
+                        if (hidden && _presence().Visible) break;
                         var started = RequestMove(kind == Kind.WantAsked ? PetMoveReason.Asked : PetMoveReason.Typed,
                             quick: kind == Kind.WantQuick, fromPeer: true);
                         if (!started && kind == Kind.WantAsked) Send(peer, Kind.CancelMove, number, ticket);

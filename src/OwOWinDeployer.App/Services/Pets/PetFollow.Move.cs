@@ -12,6 +12,7 @@ public sealed partial class PetFollow
     private Guid _liveStageTicket;
     private long? _askedAt, _lastQuick, _carryEntered, _carryCancelledAt, _lockedAt;
     private Point? _carryPoint, _dropPoint;
+    private const byte HiddenThere = 1;
     private TimeSpan _movePause = Cooldown;
     private IPetCarry? _carry;
     private bool _carryReturnedLocally;
@@ -111,7 +112,8 @@ public sealed partial class PetFollow
             if (move.Explicit) _askedAt = Now;
             else if (quick) _lastQuick = Now;
             else _lastWant = Now;
-            Send(peer, move.Explicit ? Kind.WantAsked : quick ? Kind.WantQuick : Kind.Want, home.Number, home.Ticket);
+            Send(peer, move.Explicit ? Kind.WantAsked : quick ? Kind.WantQuick : Kind.Want, home.Number, home.Ticket,
+                move.Explicit || _presence().Visible ? null : [HiddenThere]);
             if (move.Explicit) Refresh();
             return true;
         }

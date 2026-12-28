@@ -27,6 +27,28 @@ public sealed partial class PetFollowTests
     }
 
     [Fact]
+    public void AVisiblePetStaysWhenTheOtherDesktopHidesItButGoesWhenAsked()
+    {
+        var pair = TypingPair();
+        pair.B.Hidden = true;
+        Press(pair, pair.B, 10);
+        pair.Use(pair.B, 20);
+        Assert.True(pair.A.Follow.Owns);
+        Assert.True(pair.B.Follow.RequestMove(PetMoveReason.Asked));
+        pair.Link.Drain();
+        Assert.True(pair.B.Care.CanCare);
+    }
+
+    [Fact]
+    public void APetHiddenOnBothDesktopsStillFollowsTheKeys()
+    {
+        var pair = TypingPair();
+        pair.A.Hidden = pair.B.Hidden = true;
+        Press(pair, pair.B);
+        Assert.True(pair.B.Care.CanCare);
+    }
+
+    [Fact]
     public void MouseAndNonTextKeysUseTheOriginalWait()
     {
         var pair = TypingPair();

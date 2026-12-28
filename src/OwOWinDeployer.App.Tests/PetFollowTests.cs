@@ -1226,6 +1226,7 @@ public sealed partial class PetFollowTests : IDisposable
         public bool Ready = true;
         public bool Locked;
         public bool Bedtime;
+        public bool Hidden;
         public PetTravelState Travel;
         public TimeSpan Idle = TimeSpan.FromMinutes(1);
         public string Selected = "owl";
@@ -1248,7 +1249,7 @@ public sealed partial class PetFollowTests : IDisposable
             {
                 Selected = s;
                 Care.AcknowledgeKeyWidgetPet(s);
-            }, () => new(Ready, Idle, Locked, Bedtime, State: Travel), time, post, () => Preview?.Invoke());
+            }, () => new(Ready, Idle, Locked, Bedtime, !Hidden, Travel), time, post, () => Preview?.Invoke());
         }
     }
 
