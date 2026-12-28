@@ -99,6 +99,7 @@ public sealed partial class PetFollow
         if (_incoming is { } move && Since(move.Started) >= OfferTimeout)
             ClearIncoming();
         ContinueWaitingMove();
+        if (_arriving is { } pet && Since(pet.Since) >= LongestDeparture) Arrive();
         if (_readyOffer is { } ready && Since(ready.Started) >= OfferTimeout) _readyOffer = null;
         if (!_carryReturnedLocally && _carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
         if (presence.Locked)
@@ -252,8 +253,36 @@ public sealed partial class PetFollow
         if (drop is { } at && OnScreen(at)) CarryLanded?.Invoke(at);
     }
 
+    // The pet is only ever seen on one desktop: it comes in here once it has gone out of sight over there.
+    private static readonly TimeSpan LongestDeparture = TimeSpan.FromSeconds(6);
+    private (PetPeer Peer, long Number, Guid Ticket)? _leaving;
+    private (Guid Ticket, long Since, PetMove? Move)? _arriving;
+    private Guid _gone;
+
+    private void TellGone()
+    {
+        if (_leaving is not { } left) return;
+        _leaving = null;
+        if (_peer?.Id == left.Peer.Id) Send(left.Peer, Kind.Gone, left.Number, left.Ticket);
+    }
+
+    private void Arrive()
+    {
+        if (_arriving is not { } pet) return;
+        DropArrival();
+        _care.Crossed(PetCrossing.Arrive, pet.Move?.Entry ?? PetSide.Left, pet.Move);
+        Refresh();
+    }
+
+    private void DropArrival()
+    {
+        _arriving = null;
+        _care.ArrivalAwaited = false;
+    }
+
     private void MarkMove(PetMove? move)
     {
+        DropArrival();
         _lastMove = Now;
         _movePause = move?.Pause ?? Cooldown;
     }
@@ -267,6 +296,8 @@ public sealed partial class PetFollow
         _waitingMove = null;
         _askedAt = _lastQuick = _carryCancelledAt = null;
         _liveStageTicket = Guid.Empty;
+        _leaving = null;
+        Arrive();
         if (returnCarry) CarryReturned?.Invoke();
     }
 

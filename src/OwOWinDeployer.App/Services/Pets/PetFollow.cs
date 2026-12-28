@@ -45,6 +45,7 @@ public sealed partial class PetFollow
         SeedPartial, OfferPartial, Repair, RepairPartial, Probe, Ready, Habits, SurveyHello, SurveyRequest, SurveySave,
         WantQuick, WantAsked, MoveIntent, CancelMove,
         SyncHello, SyncManifest, SyncRequest, SyncParts, SyncSaved, SyncRecovery, PetCommand, PetCommandDone, SeedMerged,
+        Gone,
     }
     private const int Header = 25;
     private const byte StageWithMove = 240;
@@ -93,6 +94,7 @@ public sealed partial class PetFollow
         _post = post;
         _choicePreview = choicePreview;
         _care.Following = this;
+        _care.Departed += TellGone;
         Load();
         _link.Opened += Open;
         _link.Closed += Close;
@@ -562,6 +564,10 @@ public sealed partial class PetFollow
                 case Kind.CancelMove:
                     CancelMove(peer, number, ticket);
                     break;
+                case Kind.Gone:
+                    _gone = ticket;
+                    if (_arriving?.Ticket == ticket) Arrive();
+                    break;
                 case Kind.Seed:
                 case Kind.SeedMerged:
                 case Kind.Offer:
@@ -822,9 +828,14 @@ public sealed partial class PetFollow
         _failures = 0;
         _lastFailure = null;
         ErrorKey = plan.Partial ? "pets.follow.partial" : null;
-        if (!plan.Seed && !plan.Move.Carried) _care.Crossed(PetCrossing.Depart, plan.Move.Side, plan.Move);
+        if (!plan.Seed && !plan.Move.Carried)
+        {
+            _care.Crossed(PetCrossing.Depart, plan.Move.Side, plan.Move);
+            _leaving = (peer, number, ticket);
+        }
         Refresh();
         Report();
+        if (!_care.IsDeparting) TellGone();
     }
 
     private void Agree(PetPeer peer, Kind kind, long number, Guid ticket)
@@ -954,7 +965,12 @@ public sealed partial class PetFollow
             _care.PublishBundle(saved.household, saved.active);
             _select(saved.selected);
             _care.ReceivedCrossing(saved.dizzy);
-            if (arrive && (crossing == null || _peer != null)) _care.Crossed(PetCrossing.Arrive, crossing?.Entry ?? PetSide.Left, crossing);
+            if (arrive && (crossing == null || _peer != null))
+            {
+                _arriving = (next.Ticket, Now, crossing);
+                _care.ArrivalAwaited = true;
+                if (_gone == next.Ticket || _peer == null) Arrive();
+            }
             Refresh();
             completed?.Invoke();
         }, _ =>

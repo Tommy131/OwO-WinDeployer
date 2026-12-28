@@ -61,6 +61,18 @@ public sealed partial class PetCare
     internal void ReceivedCrossing(bool dizzy) => (CarriedDizzy, _crossingThought) = (dizzy, null);
     internal void StopCrossing() => CrossingStopped?.Invoke();
     internal void PrepareDeparture() => PreparingDeparture?.Invoke();
+
+    /// <summary>The pet can still be seen on its way out of this desktop.</summary>
+    internal bool IsDeparting { get; private set; }
+    internal event Action? Departed;
+    internal void Departing(bool now)
+    {
+        if (IsDeparting == now) return;
+        IsDeparting = now;
+        if (!now) Departed?.Invoke();
+    }
+    /// <summary>It lives here already, but can still be seen on the other desktop.</summary>
+    internal bool ArrivalAwaited { get; set; }
     private bool _followWrite;
     internal void FollowWrite(bool writing) => _followWrite = writing;
     internal byte[] Snapshot() => JsonSerializer.SerializeToUtf8Bytes(Household, Json);

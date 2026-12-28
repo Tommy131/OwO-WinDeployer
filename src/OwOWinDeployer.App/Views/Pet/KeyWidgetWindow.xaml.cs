@@ -202,9 +202,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         var ours = _care.Following?.Owns ?? _care.CanCare;
         if (!ours) _carryingAway = false;
         Buddy.Visibility = settings.KeyWidgetShowPet && ours
-            ? _crossing == null && !_carryingAway ? Visibility.Visible : Visibility.Hidden
+            ? _crossing == null && !_carryingAway && !_care.ArrivalAwaited ? Visibility.Visible : Visibility.Hidden
             : Visibility.Collapsed;
-        Buddy.IsHitTestVisible = _care.CanCare && _crossing == null;
+        Buddy.IsHitTestVisible = _care.CanCare && _crossing == null && !_care.ArrivalAwaited;
         FollowText.Text = PetFollowText.Status(_care.Following);
         FollowRecover.Visibility = _care.Following?.CanRecover == true ? Visibility.Visible : Visibility.Collapsed;
         FollowChip.Visibility = settings.KeyWidgetShowPet && FollowText.Text.Length != 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -236,7 +236,13 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             CrossingMonitor = monitor?.Bounds ?? area,
             WakeForDeparture = direction == PetCrossing.Depart && _departureState is PetTravelState.Dozing or PetTravelState.Asleep,
         };
-        trip.Closed += (_, _) => { _crossing = null; ShowHome(SettingsStore.Load()); };
+        trip.Closed += (_, _) =>
+        {
+            _crossing = null;
+            ShowHome(SettingsStore.Load());
+            if (direction == PetCrossing.Depart) _care.Departing(false);
+        };
+        if (direction == PetCrossing.Depart) _care.Departing(true);
         trip.Show();
     }
 
@@ -348,7 +354,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     internal bool TryTellConnection(string words) => CanTake && !Buddy.IsReporting && Buddy.Report(PetActs.Glance, [words]);
 
-    public bool CanTake => _care.CanCare && IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
+    public bool CanTake => _care.CanCare && !_care.ArrivalAwaited && IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
     public Serving Serve(Snack snack)
     {

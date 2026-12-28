@@ -1284,12 +1284,15 @@ public sealed partial class PetFollowTests : IDisposable
         public TimeSpan Idle = TimeSpan.FromMinutes(1);
         public string Selected = "owl";
         public List<PetCrossing> Crossings = [];
+        public bool Animated;
 
         public void Restart(string? fingerprint = null)
         {
             Link = new(fingerprint ?? Link?.Id ?? id, wire);
             Care = new(Path.Combine(Root, "pet-care.json"));
             Care.Crossing += Crossings.Add;
+            var care = Care;
+            Care.Crossing += way => { if (Animated && way == PetCrossing.Depart) care.Departing(true); };
             Attach();
         }
 

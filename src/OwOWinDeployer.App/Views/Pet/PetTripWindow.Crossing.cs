@@ -88,21 +88,26 @@ public sealed partial class PetTripWindow
     private async Task DangleAsync()
     {
         var last = CarriedPointer!.Value;
-        if (CarryPop)
-        {
-            PrepareCaption(new(PetMoveReason.Carried, PetSide.Right));
-            TravelSay("carryThrough");
-        }
+        var shown = CarryPop ? -1 : 0.0;
+        var clock = Stopwatch.StartNew();
+        if (CarryPop) Opacity = 0;
         while (true)
         {
             var ms = await FrameAsync();
             if (!SystemParameters.ClientAreaAnimation) return;
+            if (shown < 0 && clock.Elapsed.TotalSeconds >= CarryGap)
+            {
+                shown = clock.Elapsed.TotalSeconds;
+                Opacity = 1;
+                PrepareCaption(new(PetMoveReason.Carried, PetSide.Right));
+                TravelSay("carryThrough");
+            }
             var at = CarriedPointer ?? last;
             CarrySwing.Move((at - last) / _pixels, ms);
             last = at;
             _feet = at + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight) * _pixels);
             MoveWindow();
-            if (CarryPop) Props(TravelProp.Stars, Math.Clamp(1 - _seconds / 0.52, 0, 1));
+            if (CarryPop && shown >= 0) Props(TravelProp.Stars, Math.Clamp(1 - (clock.Elapsed.TotalSeconds - shown) / 0.52, 0, 1));
             Draw(PetActs.Dangling(_seconds, 0.3, CarrySwing.Speed, _flies) with { Swing = CarrySwing.Angle }, ms);
         }
     }

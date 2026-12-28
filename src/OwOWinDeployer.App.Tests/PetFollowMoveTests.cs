@@ -153,6 +153,29 @@ public sealed partial class PetFollowTests
     }
 
     [Theory]
+    [InlineData("gone")]
+    [InlineData("silent")]
+    [InlineData("lost")]
+    public void ThePetComesInOnlyAfterItWentOutOfSightOverThere(string end)
+    {
+        var pair = Start();
+        pair.A.Animated = true;
+        Assert.True(pair.A.Follow.RequestMove(PetMoveReason.Asked));
+        pair.Link.Drain();
+        Assert.True(pair.B.Follow.Owns);
+        Assert.Equal([PetCrossing.Depart], pair.A.Crossings);
+        Assert.Empty(pair.B.Crossings);
+        Assert.True(pair.B.Care.ArrivalAwaited);
+        pair.Tick(3);
+        Assert.Empty(pair.B.Crossings);
+        if (end == "gone") { pair.A.Care.Departing(false); pair.Link.Drain(); }
+        else if (end == "lost") pair.Link.Disconnect();
+        else pair.Tick(3);
+        Assert.Equal([PetCrossing.Arrive], pair.B.Crossings);
+        Assert.False(pair.B.Care.ArrivalAwaited);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void AskedIgnoresIdleAndPauseAndPreventsAutomaticReturnForSixtySeconds(bool callFromMirror)

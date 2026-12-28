@@ -57,6 +57,9 @@ public sealed partial class PetTripWindow
         });
     }
 
+    // One desktop lets go before the other shows it: the pet is never seen twice.
+    private const double CarryOut = 0.18, CarryGap = 0.3;
+
     private async Task FinishCarryAsync(bool leaving)
     {
         PrepareCaption(new(PetMoveReason.Carried, CrossingSide));
@@ -64,7 +67,7 @@ public sealed partial class PetTripWindow
         {
             TravelSay("carryEdge");
             var sideways = CrossingSide is PetSide.Left or PetSide.Right;
-            await PlayTravel(0.43, (p, ms) =>
+            await PlayTravel(CarryOut, (p, ms) =>
             {
                 var squeeze = Math.Sin(Math.PI * p);
                 Draw(new PetPose { Stretch = (sideways ? 0.62 : -0.62) * squeeze, Face = PetFace.Tight, Swing = CarrySwing.Angle * (1 - p) }, ms);
