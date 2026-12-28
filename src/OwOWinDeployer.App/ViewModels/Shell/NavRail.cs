@@ -5,12 +5,12 @@ namespace OwOWinDeployer.App.ViewModels.Shell;
 /// across the limit again.</summary>
 public sealed class NavRail : ObservableObject
 {
-    public const double ExpandedWidth = 200, CollapsedWidth = 60;
+    public const double ExpandedWidth = 240, WideWidth = 280, CollapsedWidth = 60;
     /// <summary>Below this window width the content needs the space more than the labels do.</summary>
-    public const double AutoCollapseBelow = 920;
+    public const double AutoCollapseBelow = 960, WideFrom = 1360;
 
     private readonly Action<bool> _save;
-    private bool _preferCollapsed, _narrow, _held;
+    private bool _preferCollapsed, _narrow, _wide, _held;
 
     public NavRail(bool preferCollapsed, Action<bool> save)
     {
@@ -28,7 +28,7 @@ public sealed class NavRail : ObservableObject
         private set { if (Set(ref _isCollapsed, value)) OnPropertyChanged(nameof(Width)); }
     }
 
-    public double Width => _isCollapsed ? CollapsedWidth : ExpandedWidth;
+    public double Width => _isCollapsed ? CollapsedWidth : _wide ? WideWidth : ExpandedWidth;
 
     public void Toggle()
     {
@@ -40,6 +40,7 @@ public sealed class NavRail : ObservableObject
 
     public void OnWindowWidth(double width)
     {
+        if (_wide != width >= WideFrom) { _wide = !_wide; OnPropertyChanged(nameof(Width)); }
         var narrow = width < AutoCollapseBelow;
         if (narrow == _narrow) return;
         _narrow = narrow;

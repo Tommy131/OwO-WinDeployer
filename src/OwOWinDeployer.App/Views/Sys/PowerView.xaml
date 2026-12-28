@@ -10,7 +10,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.power.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.power.title}" />
       <TextBlock Text="{DynamicResource S.power.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
@@ -35,7 +35,7 @@
               <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource OkFg}" Margin="0,3,0,0"
                          TextWrapping="Wrap" />
             </StackPanel>
-            <Button Grid.Column="2" Style="{StaticResource RefreshButton}"
+            <Button Grid.Column="2" Style="{StaticResource PageRefresh}"
                     VerticalAlignment="Center" Command="{Binding RefreshCommand}" />
           </Grid>
         </Border>

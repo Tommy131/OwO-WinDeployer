@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel>
-      <TextBlock Text="{DynamicResource S.clip.page.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.clip.page.title}" />
       <TextBlock Text="{DynamicResource S.devices.clipSubtitle}" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
       <TextBlock Text="{Binding SharingStatus}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
       <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0" Visibility="{Binding ShowMigration, Converter={StaticResource BoolToVis}}">

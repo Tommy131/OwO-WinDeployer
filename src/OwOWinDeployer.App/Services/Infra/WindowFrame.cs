@@ -6,16 +6,14 @@ using System.Windows.Shell;
 namespace OwOWinDeployer.App.Services.Infra;
 
 /// <summary>
-/// The frame of the main window in each look. Classic keeps the title bar of Windows. Clear draws the page up to the
-/// upper edge, with its own caption buttons. Moving, resizing, snapping and the system menu stay with Windows in both.
-/// Follows a change of look at once.
+/// The frame of the main window: the app draws up to the upper edge, with its own bar and caption buttons. Moving,
+/// resizing, snapping and the system menu stay with Windows. Follows a change of look at once.
 ///
 /// There is no Mica on purpose: it needs glass under the whole window, and through that the caption buttons of Windows
 /// show behind ours. It would also make the contrast of text on the page depend on the wallpaper.
 /// </summary>
 public sealed class WindowFrame
 {
-    private const double CaptionHeight = 34;
     internal const double MostWidth = 1440;
     private readonly Window _window;
     private readonly FrameworkElement _root, _maximize;
@@ -40,14 +38,13 @@ public sealed class WindowFrame
         window.Closed += (_, _) => ThemeManager.ThemeChanged -= Apply;
     }
 
-    private static bool IsClear => ThemeManager.Style == UiStyle.Clear;
+    private static double BarHeight => Application.Current?.TryFindResource("Shell.BarHeight") is double height ? height : 48;
 
     private void Apply()
     {
         if (_handle == IntPtr.Zero) return;
-        WindowChrome.SetWindowChrome(_window, IsClear
-            ? new WindowChrome { CaptionHeight = CaptionHeight, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0, 1, 0, 0), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false }
-            : null);
+        // The upper resize edge lies above the caption area and is not part of it.
+        WindowChrome.SetWindowChrome(_window, new WindowChrome { CaptionHeight = BarHeight - 6, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0, 1, 0, 0), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false });
         // The hook that was added last is asked first, and WindowChrome adds its own just now.
         var source = HwndSource.FromHwnd(_handle);
         source?.RemoveHook(OnMessage);
@@ -59,7 +56,7 @@ public sealed class WindowFrame
     /// own; here it would cut off the page.</summary>
     private void FitMaximized()
     {
-        if (!IsClear || _window.WindowState != WindowState.Maximized || _handle == IntPtr.Zero) { _root.Margin = new Thickness(0); return; }
+        if (_window.WindowState != WindowState.Maximized || _handle == IntPtr.Zero) { _root.Margin = new Thickness(0); return; }
         var dpi = GetDpiForWindow(_handle);
         double padding = GetSystemMetricsForDpi(92, dpi), scale = dpi / 96.0;   // SM_CXPADDEDBORDER
         var x = (GetSystemMetricsForDpi(32, dpi) + padding) / scale;   // SM_CXSIZEFRAME
@@ -74,7 +71,7 @@ public sealed class WindowFrame
         const int Sizing = 0x214;
         if (message == Sizing) return LimitWidth(wParam, lParam, ref handled);
         const int HitTest = 0x84, FrameMove = 0xA0, FrameDown = 0xA1, FrameUp = 0xA2, FrameLeave = 0x2A2, MaxButton = 9;
-        if (!IsClear || !_maximize.IsVisible) return IntPtr.Zero;
+        if (!_maximize.IsVisible) return IntPtr.Zero;
         switch (message)
         {
             case HitTest when IsOverMaximize(lParam):

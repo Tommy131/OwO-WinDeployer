@@ -45,7 +45,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.hosts.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.hosts.title}" />
       <TextBlock Text="{DynamicResource S.hosts.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
 

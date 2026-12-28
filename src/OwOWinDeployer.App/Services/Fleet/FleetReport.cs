@@ -152,7 +152,7 @@ public static class FleetReport
             + (clear
                 ? "--font:'Segoe UI Variable Text','Segoe UI','Noto Sans SC',system-ui,sans-serif;--title:'Segoe UI Variable Display','Segoe UI','Noto Sans SC',system-ui,sans-serif;"
                   + "--r:18px;--chip:999px;--gap:18px;--h1:32px;"
-                  + $"--ground:{Glow(dark)};--card:linear-gradient(168deg,{Css(Of(dark, Skin.GlassTop))},{Css(Of(dark, Skin.GlassEnd))});--edge:{(dark ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.9)")};"
+                  + "--ground:var(--WindowBg);--card:var(--CardBg);--edge:var(--BorderSoft);"
                   + $"--shade:0 1px 2px {(dark ? "rgba(0,0,0,.25)" : "rgba(60,90,150,.16)")};"
                 : "--font:'Segoe UI','Microsoft YaHei UI',system-ui,sans-serif;--title:var(--font);--r:10px;--chip:4px;--gap:14px;--h1:26px;"
                   + "--ground:var(--WindowBg);--card:var(--CardBg);--edge:var(--BorderSoft);--shade:none;")
@@ -167,24 +167,6 @@ public static class FleetReport
 
     private static string Colours(UiStyle style, bool dark)
         => string.Concat((style == UiStyle.Clear ? Skin.Clear : Skin.Classic).Where(c => Used.Contains(c.Key)).Select(c => $"--{c.Key}:{Css(dark ? c.Dark : c.Light)};"));
-
-    /// <summary>The window's ambient light (<see cref="Skin.Ambient"/>) as gradients, with the same soft fall-off.</summary>
-    private static string Glow(bool dark)
-    {
-        var glows = Skin.Glows.Reverse().Select(g =>
-        {
-            var (_, red, green, blue) = Split(dark ? g.Dark : g.Light);
-            var stops = string.Join(",", Enumerable.Range(0, 9).Select(i =>
-            {
-                var share = 1 - i / 8.0;
-                return $"rgba({red},{green},{blue},{N(share * share * (3 - 2 * share))}) {N(i * 12.5)}%";
-            }));
-            return $"radial-gradient({N(g.Rx * 100)}% {N(g.Ry * 100)}% at {N(g.X * 100)}% {N(g.Y * 100)}%,{stops})";
-        });
-        return string.Join(",", glows) + "," + Css(Of(dark, Skin.Ground));
-    }
-
-    private static string Of(bool dark, (string Light, string Dark) pair) => dark ? pair.Dark : pair.Light;
 
     /// <summary>#RRGGBB or WPF's #AARRGGBB.</summary>
     private static (int A, int R, int G, int B) Split(string hex)

@@ -1,0 +1,10 @@
+{
+  "profile.title": "头像和昵称",
+  "profile.choose": "选择图片",
+  "profile.clear": "去掉图片",
+  "profile.name": "昵称",
+  "profile.hint": "留空就用 Windows 的用户名。只存在这台电脑上。",
+  "profile.filter": "图片",
+  "profile.noPicture": "这个文件打不开，换一张图片试试。",
+  "profile.saveFailed": "没保存成功：{0}"
+}

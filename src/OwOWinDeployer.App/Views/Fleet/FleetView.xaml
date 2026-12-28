@@ -46,7 +46,7 @@
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <WrapPanel>
-            <TextBlock Text="{DynamicResource S.nav.fleet}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" Margin="0,0,10,0" />
+            <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.nav.fleet}" Margin="0,0,10,0" />
             <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.4}" Padding="8,3" VerticalAlignment="Center" ToolTip="{DynamicResource S.fleet.experimental.note}">
               <TextBlock Text="{DynamicResource S.fleet.experimental}" FontSize="{DynamicResource Fs.11h}" Foreground="{DynamicResource WarnFg}" AutomationProperties.HelpText="{DynamicResource S.fleet.experimental.note}" />
             </Border>

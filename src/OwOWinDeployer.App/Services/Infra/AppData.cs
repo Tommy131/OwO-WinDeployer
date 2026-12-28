@@ -13,7 +13,7 @@ public static partial class AppData
     internal const string ClipSettingsFile = "clipsync.json";
     public static readonly string[] Groups = { Settings, Pets, Connections };
 
-    private static readonly string[] SettingsFiles = { "settings.json", "launcher.json", "backup.json" };
+    private static readonly string[] SettingsFiles = { "settings.json", "launcher.json", "backup.json", "profile.json" };
     private static readonly string[] ConnectionFiles =
         { "ftp.json", "ftp-clients.json", "ftp-client-groups.json", "gnome-remote-desktop.json", ClipSettingsFile, "cloudflare.json", "quota.json" };
 

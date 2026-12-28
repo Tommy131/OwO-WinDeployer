@@ -64,6 +64,9 @@ public sealed class AppSettings
     /// <summary>侧栏收起为图标栏。只记录窗口足够宽时用户的选择，窄窗口自动收起不改变它。</summary>
     public bool NavCollapsed { get; set; }
 
+    /// <summary>侧栏里用户自己展开的组。null 表示还没动过，只展开“软件”。</summary>
+    public List<string>? NavOpenGroups { get; set; }
+
     /// <summary>启动应用时自动打开「快速启动」页（否则回到上次停留的页面）。默认关闭。</summary>
     public bool ShowLauncherOnStartup { get; set; }
 
@@ -300,6 +303,11 @@ public static class SettingsStore
     public static void SetNavCollapsed(bool collapsed)
     {
         try { var s = Load(); s.NavCollapsed = collapsed; Save(s); } catch { /* best effort */ }
+    }
+
+    public static void SetNavOpenGroups(List<string> groups)
+    {
+        try { var s = Load(); s.NavOpenGroups = groups; Save(s); } catch { /* best effort */ }
     }
 
     /// <summary>Persist the navigation page the user was last on, so the next launch can return to it.</summary>

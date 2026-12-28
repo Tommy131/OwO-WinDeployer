@@ -1,9 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                     xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
   <!-- 清透 (Clear): large radii, capsule buttons, one blue for what can be done or is chosen, glass only for the
-       frame of the window. Content stays opaque, so text never depends on what is behind it. -->
+       side bar and the controls of the top bar. Content stays opaque, so text never depends on what is behind it. -->
 
   <!-- Chinese text: Noto Sans SC comes with Windows 11 and has real medium weights, so headings are not smeared. Where it
        is missing, Windows falls back to its own font by itself; naming YaHei here would bring the smeared bold back. -->
@@ -11,7 +12,7 @@
   <FontFamily x:Key="TitleFont">Segoe UI Variable Display, Segoe UI, Noto Sans SC</FontFamily>
   <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Noto Sans SC</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
-  <sys:Double x:Key="TitleSize">26</sys:Double>
+  <sys:Double x:Key="TitleSize">22</sys:Double>
   <!-- Least height of a row; TouchInput raises it while a finger is in use. -->
   <sys:Double x:Key="Touch.Row">0</sys:Double>
   <sys:Double x:Key="Disabled.Mini">0.4</sys:Double>
@@ -25,34 +26,50 @@
   <CornerRadius x:Key="R.7">9</CornerRadius>
   <CornerRadius x:Key="R.8">12</CornerRadius>
   <CornerRadius x:Key="R.9">11</CornerRadius>
-  <CornerRadius x:Key="R.10">18</CornerRadius>
-  <CornerRadius x:Key="R.12">22</CornerRadius>
+  <CornerRadius x:Key="R.10">16</CornerRadius>
+  <CornerRadius x:Key="R.12">18</CornerRadius>
   <sys:Double x:Key="Round.Size">26</sys:Double>
   <sys:Boolean x:Key="Menu.Shadow">True</sys:Boolean>
   <sys:Double x:Key="Menu.Offset">-12</sys:Double>
   <DropShadowEffect x:Key="Popup.Shadow" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.22" Color="#141E3C" />
   <Thickness x:Key="Popup.Margin">24,6,24,32</Thickness>
 
-  <!-- Frame of the main window: a floating glass rail, and the title bar is part of the page -->
-  <Thickness x:Key="Shell.RailMargin">10,10,0,10</Thickness>
-  <CornerRadius x:Key="Shell.RailRadius">20</CornerRadius>
-  <Thickness x:Key="Shell.RailLine">1</Thickness>
-  <sys:Int32 x:Key="Shell.RailRows">2</sys:Int32>
+  <!-- Frame of the main window -->
+  <sys:Double x:Key="Shell.BarHeight">56</sys:Double>
+  <GridLength x:Key="Shell.BarRow">56</GridLength>
+  <sys:Double x:Key="Shell.FaceSize">36</sys:Double>
+  <sys:Int32 x:Key="Shell.BarColumn">1</sys:Int32>
+  <sys:Int32 x:Key="Shell.BarColumns">1</sys:Int32>
+  <sys:Int32 x:Key="Shell.RailRow">0</sys:Int32>
+  <sys:Int32 x:Key="Shell.RailRows">3</sys:Int32>
+  <Thickness x:Key="Shell.RailLine">0,0,1,0</Thickness>
+  <Visibility x:Key="Shell.PageRefresh">Collapsed</Visibility>
   <sys:Int32 x:Key="Shell.StatusColumn">1</sys:Int32>
   <sys:Int32 x:Key="Shell.StatusColumns">1</sys:Int32>
   <Thickness x:Key="Shell.StatusLine">0</Thickness>
   <Thickness x:Key="Shell.StatusPadding">24,0,20,0</Thickness>
-  <Thickness x:Key="Shell.PageMargin">0,26,0,0</Thickness>
-  <Visibility x:Key="Shell.Caption">Visible</Visibility>
   <sys:Boolean x:Key="Shell.Motion">True</sys:Boolean>
 
-  <!-- Keyboard focus: a solid ring instead of the dotted one -->
+  <!-- Keyboard focus: a solid ring in the shape of the control. The buttons, boxes and tabs of WPF bring a dashed one of
+       their own and do not ask for the system key, so their styles name FocusCapsule or FocusRing.Look. -->
   <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
     <Setter Property="Control.Template">
       <Setter.Value>
-        <ControlTemplate>
-          <Border Margin="-3" CornerRadius="13" BorderThickness="2" BorderBrush="{DynamicResource Accent}" SnapsToDevicePixels="True" />
-        </ControlTemplate>
+        <ControlTemplate><Border Margin="-3" CornerRadius="11" BorderThickness="2" BorderBrush="{DynamicResource Accent}" SnapsToDevicePixels="True" /></ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="FocusRing.Look">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate><Border Margin="-3" CornerRadius="11" BorderThickness="2" BorderBrush="{DynamicResource Accent}" SnapsToDevicePixels="True" /></ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="FocusCapsule">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate><Border Margin="-3" b:Capsule.IsOn="True" BorderThickness="2" BorderBrush="{DynamicResource Accent}" SnapsToDevicePixels="True" /></ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
@@ -75,7 +92,7 @@
     <Border x:Name="Bd" Background="{TemplateBinding Background}" b:Capsule.IsOn="True" TextElement.FontWeight="SemiBold" RenderTransformOrigin="0.5,0.5">
       <Border.RenderTransform><ScaleTransform x:Name="Press" /></Border.RenderTransform>
       <Grid>
-        <Border x:Name="Wash" b:Capsule.IsOn="True" Background="{DynamicResource PrimaryFg}" Opacity="0" />
+        <Border x:Name="Wash" b:Capsule.IsOn="True" Background="Black" Opacity="0" />
         <Border b:Capsule.IsOn="True" BorderThickness="1">
           <Border.BorderBrush><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#59FFFFFF" /><GradientStop Color="#0DFFFFFF" Offset="0.5" /></LinearGradientBrush></Border.BorderBrush>
         </Border>
@@ -205,6 +222,7 @@
 
   <!-- Selectors ───────────────────────────────────────────────────────── -->
   <Style TargetType="CheckBox">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
@@ -243,6 +261,7 @@
   </Style>
 
   <Style TargetType="RadioButton">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
@@ -272,6 +291,7 @@
 
   <!-- A setting that takes effect at once: words left, switch right. The knob moves, so it does not depend on colour. -->
   <Style x:Key="SettingSwitch" TargetType="CheckBox">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
@@ -317,6 +337,7 @@
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
   <Style x:Key="SegmentRadio" TargetType="RadioButton">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
@@ -507,7 +528,7 @@
               <ControlTemplate TargetType="Thumb">
                 <Grid Width="20" Height="20">
                   <Ellipse Fill="White" Stroke="{DynamicResource FieldEdge}" StrokeThickness="1"><Ellipse.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Opacity="0.25" /></Ellipse.Effect></Ellipse>
-                  <Ellipse x:Name="Core" Width="8" Height="8" Fill="#0A66E8" />
+                  <Ellipse x:Name="Core" Width="8" Height="8" Fill="{DynamicResource PrimaryBg}" />
                 </Grid>
                 <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Core" Property="Width" Value="11" /><Setter TargetName="Core" Property="Height" Value="11" /></Trigger></ControlTemplate.Triggers>
               </ControlTemplate>
@@ -647,6 +668,7 @@
     </Setter>
   </Style>
   <Style TargetType="ListBoxItem">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
     <Setter Property="MinHeight" Value="{DynamicResource Touch.Row}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     <Setter Property="Padding" Value="8,6" />
@@ -667,23 +689,120 @@
   </Style>
 
   <!-- Navigation ──────────────────────────────────────────────────────── -->
+  <!-- The title of a page. It stands in the bar above the page here, see T.TopBar. -->
+  <Style x:Key="PageTitle" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource TitleSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+    <Setter Property="Visibility" Value="Collapsed" />
+  </Style>
+
+  <!-- Frame of the window ──────────────────────────────────────────────── -->
+  <!-- A quiet button of the window frame: back, forward, side bar. -->
+  <Style x:Key="BarButton" TargetType="Button">
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+    <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+    <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="16">
+            <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSel}" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Icon" Property="Opacity" Value="0.35" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <DropShadowEffect x:Key="Bar.Shadow" BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.14" Color="#141E3C" />
+  <!-- One row of glass capsules above the page: history, the title, refresh, search. The shadow is on a capsule of its own,
+       because words under an effect are drawn blurred. -->
+  <ControlTemplate x:Key="T.TopBar" TargetType="ContentControl">
+    <DockPanel Margin="20,0,150,0">
+      <Grid VerticalAlignment="Center">
+        <Border Height="36" CornerRadius="18" Background="{DynamicResource BarFill}" BorderBrush="{DynamicResource BarEdge}" BorderThickness="1" Effect="{DynamicResource Bar.Shadow}" />
+        <StackPanel Orientation="Horizontal" Margin="3,0" VerticalAlignment="Center">
+          <Button Style="{StaticResource BarButton}" Tag="&#xE72B;" Command="{Binding BackCommand}" AutomationProperties.Name="{DynamicResource S.nav.back}" />
+          <Button Style="{StaticResource BarButton}" Tag="&#xE72A;" Command="{Binding ForwardCommand}" AutomationProperties.Name="{DynamicResource S.nav.forward}" />
+        </StackPanel>
+      </Grid>
+      <Button DockPanel.Dock="Right" Width="150" Height="36" Margin="8,0,0,0" Command="{Binding Search.OpenCommand}" Cursor="Hand" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+              ToolTip="{DynamicResource S.shell.search.buttonTip}" AutomationProperties.Name="{DynamicResource S.shell.search.button}">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border Height="36" CornerRadius="18" Background="{DynamicResource BarFill}" BorderBrush="{DynamicResource BarEdge}" BorderThickness="1" Effect="{DynamicResource Bar.Shadow}" />
+              <Border x:Name="Wash" CornerRadius="18" Background="{DynamicResource NavHover}" Visibility="Collapsed" />
+              <StackPanel Orientation="Horizontal" Margin="14,0">
+                <TextBlock Text="&#xE721;" FontFamily="{DynamicResource IconFont}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                <TextBlock Text="{DynamicResource S.shell.search.button}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+              </StackPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Visibility" Value="Visible" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+      </Button>
+      <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+        <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding PageRefresh}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+        <Border Height="36" CornerRadius="18" Background="{DynamicResource BarFill}" BorderBrush="{DynamicResource BarEdge}" BorderThickness="1" Effect="{DynamicResource Bar.Shadow}" />
+        <Button Margin="3,0" Style="{StaticResource BarButton}" Tag="&#xE72C;" Command="{Binding PageRefresh}" AutomationProperties.Name="{DynamicResource S.common.refresh}" />
+      </Grid>
+      <TextBlock Text="{Binding BarTitle}" Margin="16,0,12,1" FontSize="20" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level1" />
+    </DockPanel>
+  </ControlTemplate>
+  <!-- The name and the button that folds the side bar -->
+  <ControlTemplate x:Key="T.RailHead" TargetType="ContentControl">
+    <DockPanel Height="56" Margin="4,0,6,0">
+      <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+        <Button Tag="&#xE700;" Command="{Binding Rail.ToggleCommand}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
+              <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.shell.rail.collapse}" />
+              <Style.Triggers><DataTrigger Binding="{Binding Rail.IsCollapsed}" Value="True"><Setter Property="AutomationProperties.Name" Value="{DynamicResource S.shell.rail.expand}" /></DataTrigger></Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+      </Grid>
+      <TextBlock Text="{Binding AppName}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding WindowTitle}">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+            <Style.Triggers><DataTrigger Binding="{Binding Rail.IsCollapsed}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+    </DockPanel>
+  </ControlTemplate>
+
   <ControlTemplate x:Key="T.NavHeader" TargetType="Button">
-    <Border x:Name="Hd" Background="Transparent" CornerRadius="9" Padding="10,6" Margin="0,4,0,0">
+    <Border x:Name="Hd" Background="Transparent" CornerRadius="9" Padding="10,6" Margin="0,2,0,0">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding ChevronGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding ChevronGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
     <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hd" Property="Background" Value="{DynamicResource NavHover}" /></Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
   <ControlTemplate x:Key="T.NavItem" TargetType="Button">
-    <Border x:Name="Bd" CornerRadius="10" Padding="10,8" Background="Transparent">
+    <Border x:Name="Bd" CornerRadius="9" Padding="10,7" Background="Transparent">
       <Grid>
-        <Border x:Name="Bar" Width="3" Height="16" Margin="-8,0,0,0" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource Accent}" IsHitTestVisible="False" Visibility="Collapsed" />
         <DockPanel>
-          <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="15" Width="25" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+          <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="16" Width="27" Foreground="{DynamicResource NavIcon}" VerticalAlignment="Center" />
           <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
           <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
@@ -699,25 +818,22 @@
         <Setter TargetName="DeviceDot" Property="Stroke" Value="{DynamicResource OkFg}" />
         <Setter TargetName="DeviceDot" Property="Fill" Value="{DynamicResource OkFg}" />
       </DataTrigger>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHover}" /></Trigger>
       <DataTrigger Binding="{Binding IsSelected}" Value="True">
-        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" />
-        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-        <Setter TargetName="Tag" Property="Foreground" Value="{DynamicResource Accent}" />
-        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSel}" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter TargetName="Tag" Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
       </DataTrigger>
       <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-        <Setter TargetName="Bd" Property="Margin" Value="3,0,0,0" />
         <Setter TargetName="Bd" Property="Padding" Value="0,8" />
-        <Setter TargetName="Bd" Property="Width" Value="34" />
-        <Setter TargetName="Bar" Property="Margin" Value="0" />
+        <Setter TargetName="Bd" Property="Width" Value="40" />
         <Setter TargetName="Bd" Property="HorizontalAlignment" Value="Left" />
-        <Setter TargetName="Icon" Property="Width" Value="34" />
+        <Setter TargetName="Icon" Property="Width" Value="40" />
         <Setter TargetName="Icon" Property="TextAlignment" Value="Center" />
         <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
         <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
-        <Setter TargetName="DeviceDot" Property="Margin" Value="0,0,1,-17" />
+        <Setter TargetName="DeviceDot" Property="Margin" Value="0,0,3,-17" />
       </DataTrigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>

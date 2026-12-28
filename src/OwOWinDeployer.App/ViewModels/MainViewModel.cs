@@ -65,17 +65,18 @@ public sealed class MainViewModel : LocalizedObject
 
     // ── shell chrome ──
     public NavRail Rail { get; } = new(SettingsStore.Load().NavCollapsed, SettingsStore.SetNavCollapsed);
+    public ProfileViewModel Profile { get; } = new();
     public StatusBarViewModel Status { get; }
     public GlobalSearchViewModel Search { get; }
 
     public string AppName => OwOWinDeployer.App.AppInfo.Name;
     public string WindowTitle => OwOWinDeployer.App.AppInfo.TitleWithRole;
-    public string Copyright => $"{OwOWinDeployer.App.AppInfo.Copyright} · v{OwOWinDeployer.App.AppInfo.Version}";
 
     /// <summary>Window chrome that contains localized fragments (admin suffix) refreshes on language switch.</summary>
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(BarTitle));
         OnPropertyChanged(nameof(HiddenText));
     }
 
@@ -141,6 +142,7 @@ public sealed class MainViewModel : LocalizedObject
         Pets.OpenPage = key => NavigateTo(AllNavItems.First(n => n.PageKey == key).Page);
         Settings.QuotasCommand = new RelayCommand(_ => GoToQuotas());
         Settings.ChoosePetCommand = new RelayCommand(_ => { Pets.ShowOptionsCommand.Execute(null); NavigateTo(Pets); });
+        About.LogsCommand = new RelayCommand(_ => NavigateTo(Logs));
         Progress.OpenInstallCommand = new RelayCommand(_ => NavigateTo(Install));
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
@@ -612,50 +614,63 @@ public sealed class MainViewModel : LocalizedObject
     private void BuildNav()
     {
         NavGroups.Clear();
+        var open = SettingsStore.Load().NavOpenGroups ?? new List<string> { "nav.group.software" };
 
-        var deploy = new NavGroupViewModel("", "nav.group.deploy");
-        deploy.Items.Add(new("", "nav.installCenter", Install, pageKey: "nav.installCenter"));
-        deploy.Items.Add(new("\uE777", "nav.backup", Backup, pageKey: "nav.backup"));
-        deploy.Items.Add(new("", "nav.progress", Progress, pageKey: "nav.progress"));
+        var software = new NavGroupViewModel("nav.group.software");
+        software.Items.Add(new("\uE71D", "nav.installCenter", Install, pageKey: "nav.installCenter"));
+        software.Items.Add(new("\uE777", "nav.backup", Backup, pageKey: "nav.backup"));
+        software.Items.Add(new("", "nav.progress", Progress, pageKey: "nav.progress"));
+        software.Items.Add(new("", "nav.launcher", QuickLaunch, pageKey: "nav.launcher"));
 
-        var system = new NavGroupViewModel("", "nav.group.system");
+        var system = new NavGroupViewModel("nav.group.system");
         system.Items.Add(new("", "nav.systemOverview", SystemOverview, pageKey: "nav.systemOverview"));
         system.Items.Add(new("\uE945", "nav.power", Power, UsageLevel.Standard, pageKey: "nav.power"));
-        system.Items.Add(new("", "nav.maintenance", Maintenance, UsageLevel.Standard, pageKey: "nav.maintenance"));
-        system.Items.Add(new("\uE74D", "nav.diskClean", DiskClean, UsageLevel.Standard, pageKey: "nav.diskClean"));
         system.Items.Add(new("", "nav.processes", Processes, UsageLevel.Standard, pageKey: "nav.processes"));
         system.Items.Add(new("", "nav.startup", Startup, UsageLevel.Standard, pageKey: "nav.startup"));
-        system.Items.Add(new("", "nav.envVars", EnvVars, UsageLevel.Standard, pageKey: "nav.envVars"));
 
-        var dev = new NavGroupViewModel("", "nav.group.dev");
+        var upkeep = new NavGroupViewModel("nav.group.upkeep");
+        upkeep.Items.Add(new("", "nav.maintenance", Maintenance, UsageLevel.Standard, pageKey: "nav.maintenance"));
+        upkeep.Items.Add(new("\uE74D", "nav.diskClean", DiskClean, UsageLevel.Standard, pageKey: "nav.diskClean"));
+        upkeep.Items.Add(new("", "nav.tweaks", Tweaks, UsageLevel.Standard, pageKey: "nav.tweaks"));
+        upkeep.Items.Add(new("", "nav.envVars", EnvVars, UsageLevel.Standard, pageKey: "nav.envVars"));
+
+        var devices = new NavGroupViewModel("nav.group.devices");
+        devices.Items.Add(new("\uE772", "devices.title", Devices, UsageLevel.Standard, pageKey: "nav.devices"));
+        devices.Items.Add(new("", "nav.clip", ClipSync, UsageLevel.Standard, pageKey: "nav.clip"));
+        devices.Items.Add(new("\uE8AF", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, UsageLevel.Full, pageKey: "nav.gnomeRemoteDesktop"));
+        devices.Items.Add(new("", "nav.ftp", Ftp, UsageLevel.Full, pageKey: "nav.ftp"));
+        devices.Items.Add(new("\uE7F4", "nav.fleet", Fleet, UsageLevel.Full, pageKey: "nav.fleet"));
+        devices.Items.Add(new("\uE8D7", "nav.sshTools", SshTools, UsageLevel.Standard, pageKey: "nav.sshTools"));
+
+        var dev = new NavGroupViewModel("nav.group.dev");
         dev.Items.Add(new("", "nav.terminal", Terminal, UsageLevel.Full, pageKey: "nav.terminal"));
-        dev.Items.Add(new("", "nav.gnomeRemoteDesktop", GnomeRemoteDesktop, UsageLevel.Full, pageKey: "nav.gnomeRemoteDesktop"));
-        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, UsageLevel.Full, pageKey: "nav.serviceConfig"));
-        dev.Items.Add(new("", "nav.ftp", Ftp, UsageLevel.Full, pageKey: "nav.ftp"));
-        dev.Items.Add(new("\uE772", "devices.title", Devices, UsageLevel.Full, pageKey: "nav.devices"));
-        dev.Items.Add(new("", "nav.clip", ClipSync, UsageLevel.Full, pageKey: "nav.clip"));
-        dev.Items.Add(new("\uE7F4", "nav.fleet", Fleet, UsageLevel.Full, pageKey: "nav.fleet"));
-        dev.Items.Add(new("", "Cloudflare DDNS", Cloudflare, UsageLevel.Full, pageKey: "nav.cloudflare"));
         dev.Items.Add(new("\uE977", "nav.wsl", Wsl, UsageLevel.Full, minBuild: OsInfo.Win10_1607, pageKey: "nav.wsl"));
-        dev.Items.Add(new("", "nav.tweaks", Tweaks, UsageLevel.Standard, pageKey: "nav.tweaks"));
-        dev.Items.Add(new("\uE774", "nav.hosts", Hosts, UsageLevel.Standard, pageKey: "nav.hosts"));
+        dev.Items.Add(new("", "nav.serviceConfig", ServiceConfig, UsageLevel.Full, pageKey: "nav.serviceConfig"));
         dev.Items.Add(new("", "nav.advancedTools", AdvancedTools, UsageLevel.Full, pageKey: "nav.advancedTools"));
 
-        var misc = new NavGroupViewModel("", "nav.group.misc");
-        misc.Items.Add(new("", "nav.launcher", QuickLaunch, pageKey: "nav.launcher"));
-        misc.Items.Add(new("", "nav.logs", Logs, pageKey: "nav.logs"));
-        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about") { IsPinned = true });
-        misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings") { IsPinned = true });
+        var network = new NavGroupViewModel("nav.group.network");
+        network.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, UsageLevel.Standard, pageKey: "nav.networkTools"));
+        network.Items.Add(new("\uE774", "nav.hosts", Hosts, UsageLevel.Standard, pageKey: "nav.hosts"));
+        network.Items.Add(new("", "Cloudflare DDNS", Cloudflare, UsageLevel.Full, pageKey: "nav.cloudflare"));
 
-        var tools = new NavGroupViewModel("\uE90F", "nav.group.tools");
+        var tools = new NavGroupViewModel("nav.group.tools");
         tools.Items.Add(new("\uEB52", "nav.pets", Pets, pageKey: "nav.pets"));
         tools.Items.Add(new("\uE765", "nav.typingTest", TypingTest, pageKey: "nav.typingTest"));
         tools.Items.Add(new("\uEC4A", "nav.quota", Quota, pageKey: "nav.quota"));
-        tools.Items.Add(new("\uE8D7", "nav.sshTools", SshTools, UsageLevel.Standard, pageKey: "nav.sshTools"));
-        tools.Items.Add(new("\uE839", "nav.networkTools", NetworkTools, UsageLevel.Standard, pageKey: "nav.networkTools"));
         tools.Items.Add(new("\uE943", "nav.stringTools", StringTools, UsageLevel.Standard, pageKey: "nav.stringTools"));
 
-        foreach (var g in new[] { deploy, system, dev, tools, misc }) NavGroups.Add(g);
+        // At the foot of the rail. The log has no entry of its own: it is opened from "About" and found by the search.
+        var misc = new NavGroupViewModel("nav.group.misc");
+        misc.Items.Add(new("", "nav.logs", Logs, pageKey: "nav.logs") { IsUnlisted = true });
+        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about") { IsPinned = true });
+        misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings") { IsPinned = true });
+
+        foreach (var g in new[] { software, system, upkeep, devices, dev, network, tools, misc })
+        {
+            g.IsExpanded = open.Contains(g.Key);
+            g.Toggled += () => SettingsStore.SetNavOpenGroups(NavGroups.Where(n => n.IsExpanded).Select(n => n.Key).ToList());
+            NavGroups.Add(g);
+        }
     }
 
     /// <summary>Recompute each item's visibility (usage level + OS build) and each group's visibility,
@@ -672,6 +687,8 @@ public sealed class MainViewModel : LocalizedObject
                 n.IsVisible = (reached || inUse || peeked) && OsInfo.AtLeastBuild(n.MinBuild);
                 n.SetTag(inUse ? "usage.tag.inUse" : peeked ? "usage.tag.peeked" : "");
             }
+            // The basic level shows about a dozen pages: too few to need headings.
+            g.HasHeader = _level != UsageLevel.Basic;
             g.RaiseVisibility();
         }
         _hiddenCount = AllNavItems.Count(n => !n.IsVisible && OsInfo.AtLeastBuild(n.MinBuild));
@@ -701,7 +718,28 @@ public sealed class MainViewModel : LocalizedObject
     {
         _selectedNav = item;
         foreach (var n in AllNavItems) n.IsSelected = ReferenceEquals(n, item);
+        foreach (var g in NavGroups) g.HoldsPage = item != null && g.Items.Contains(item);
+        OnPropertyChanged(nameof(BarTitle));
     }
+
+    /// <summary>The name of the page, for the bar above it (clear look).</summary>
+    public string BarTitle => _selectedNav?.Label ?? "";
+
+    /// <summary>Reads the page in view again; null where there is nothing to read.</summary>
+    public RelayCommand? PageRefresh => Current switch
+    {
+        InstallCenterViewModel p => p.RefreshCommand,
+        ServiceConfigViewModel { Current: ServerListViewModel p } => p.RefreshCommand,
+        LogViewModel p => p.RefreshCommand,
+        PowerViewModel p => p.RefreshCommand,
+        ProcessManagerViewModel p => p.RefreshCommand,
+        StartupViewModel p => p.RefreshCommand,
+        SystemOverviewViewModel p => p.RefreshCommand,
+        QuotaViewModel p => p.RefreshCommand,
+        TweaksViewModel p => p.RefreshCommand,
+        WslViewModel p => p.RefreshCommand,
+        _ => null,
+    };
 
     private object? _current;
     public object? Current
@@ -715,6 +753,7 @@ public sealed class MainViewModel : LocalizedObject
             // Leaving 网络工具 → stop any running ping/perf/port-scan so sockets and the ping process are released.
             if (_current is NetworkToolsViewModel net && !ReferenceEquals(net, value)) net.Deactivate();
             if (!Set(ref _current, value)) return;
+            OnPropertyChanged(nameof(PageRefresh));
             UpdateInstallWatch();
             if (value != null) _history.Visit(value is DetailViewModel detail ? detail.Item : value);
         }

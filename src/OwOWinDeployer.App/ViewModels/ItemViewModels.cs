@@ -53,42 +53,70 @@ public sealed class NavItemViewModel : LocalizedObject
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+    /// <summary>At the foot of the rail.</summary>
     public bool IsPinned { get; init; }
+    /// <summary>Not in the rail at all, but known to the search and to whatever remembers a page.</summary>
+    public bool IsUnlisted { get; init; }
 
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 }
 
-/// <summary>A collapsible nav group (e.g. 部署 / 系统 / 开发) with an icon and a set of nav items.</summary>
+/// <summary>A group of the side bar. It is open when the user opened it, which is remembered, or while the page in view
+/// belongs to it.</summary>
 public sealed class NavGroupViewModel : LocalizedObject
 {
-    private readonly string _titleKey;
-    public string Glyph { get; }
-    /// <summary>Localized group header (resolved live from the i18n key passed to the ctor).</summary>
-    public string Title => Localizer.T(_titleKey);
+    /// <summary>The i18n key of the title; also what is remembered.</summary>
+    public string Key { get; }
+    public string Title => Localizer.T(Key);
     public System.Collections.ObjectModel.ObservableCollection<NavItemViewModel> Items { get; } = new();
     public RelayCommand ToggleCommand { get; }
+    /// <summary>The user opened or closed the group.</summary>
+    public event Action? Toggled;
 
-    public NavGroupViewModel(string glyph, string titleKey)
+    public NavGroupViewModel(string key)
     {
-        Glyph = glyph;
-        _titleKey = titleKey;
-        ToggleCommand = new RelayCommand(_ => IsExpanded = !IsExpanded);
+        Key = key;
+        ToggleCommand = new RelayCommand(_ =>
+        {
+            var open = !IsOpen;
+            _holdsPage = false;
+            IsExpanded = open;
+            Toggled?.Invoke();
+        });
     }
 
     protected override void OnCultureChanged() => OnPropertyChanged(nameof(Title));
 
-    private bool _isExpanded = true;
-    public bool IsExpanded { get => _isExpanded; set { if (Set(ref _isExpanded, value)) OnPropertyChanged(nameof(ChevronGlyph)); } }
+    private bool _isExpanded, _holdsPage, _hasHeader = true;
+    public bool IsExpanded { get => _isExpanded; set { _isExpanded = value; RaiseOpen(); } }
+    public bool HoldsPage { get => _holdsPage; set { if (Set(ref _holdsPage, value)) RaiseOpen(); } }
+    /// <summary>Without a heading there is nothing to open the group with, so it stays open.</summary>
+    public bool HasHeader { get => _hasHeader; set { if (Set(ref _hasHeader, value)) RaiseOpen(); } }
+    public bool IsOpen => _isExpanded || _holdsPage || !_hasHeader;
 
-    /// <summary>▾ when expanded, ▸ when collapsed (Segoe MDL2).</summary>
-    public string ChevronGlyph => _isExpanded ? ((char)0xE70D).ToString() : ((char)0xE76C).ToString();
+    /// <summary>▾ when open, ▸ when closed.</summary>
+    public string ChevronGlyph => IsOpen ? "\uE70D" : "\uE76C";
+    /// <summary>How many pages a closed group holds.</summary>
+    public string CountText => IsOpen ? "" : ScrollingItems.Count(i => i.IsVisible).ToString();
 
-    /// <summary>Whether any item in the group is currently visible (drives the whole group's visibility).</summary>
-    public bool HasVisibleItems => Items.Any(i => i.IsVisible);
-    /// <summary>What scrolls with the group; pinned entries stand at the foot of the rail instead.</summary>
-    public IEnumerable<NavItemViewModel> ScrollingItems => Items.Where(i => !i.IsPinned);
-    public void RaiseVisibility() => OnPropertyChanged(nameof(HasVisibleItems));
+    /// <summary>Whether the group has anything to show; pinned entries stand at the foot of the rail instead.</summary>
+    public bool HasVisibleItems => ScrollingItems.Any(i => i.IsVisible);
+    public IEnumerable<NavItemViewModel> ScrollingItems => Items.Where(i => !i.IsPinned && !i.IsUnlisted);
+
+    public void RaiseVisibility()
+    {
+        OnPropertyChanged(nameof(HasVisibleItems));
+        OnPropertyChanged(nameof(CountText));
+    }
+
+    private void RaiseOpen()
+    {
+        OnPropertyChanged(nameof(IsExpanded));
+        OnPropertyChanged(nameof(IsOpen));
+        OnPropertyChanged(nameof(ChevronGlyph));
+        OnPropertyChanged(nameof(CountText));
+    }
 }
 
 /// <summary>One toggle chip in the install-center category filter (全选 + per-group show/hide).</summary>

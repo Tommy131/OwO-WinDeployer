@@ -45,7 +45,7 @@
         <TextBlock Text="{Binding TogetherText}" FontSize="12.5" Foreground="{DynamicResource Accent}" />
       </Border>
       <StackPanel>
-        <TextBlock Text="{DynamicResource S.pets.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.pets.title}" />
         <TextBlock Text="{DynamicResource S.pets.subtitle}" Style="{StaticResource Explain}" Margin="0,2,0,0" />
       </StackPanel>
     </DockPanel>

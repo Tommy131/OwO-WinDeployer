@@ -26,7 +26,7 @@
       </Grid.ColumnDefinitions>
 
       <StackPanel Margin="0,0,12,0">
-        <TextBlock Text="{DynamicResource S.nav.installCenter}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.nav.installCenter}" />
         <TextBlock Text="{Binding Subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>
@@ -202,7 +202,7 @@
                       ToolTip="{DynamicResource S.install.view.listTip}" AutomationProperties.Name="{DynamicResource S.install.view.list}">
           <TextBlock Text="&#xE8FD;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
         </ToggleButton>
-        <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}"
+        <Button Style="{StaticResource PageRefresh}" Command="{Binding RefreshCommand}"
                 ToolTip="{DynamicResource S.install.refreshTip}" AutomationProperties.Name="{DynamicResource S.install.refreshTip}" />
       </StackPanel>
 

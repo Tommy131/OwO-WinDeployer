@@ -1,0 +1,10 @@
+{
+  "profile.title": "Picture and name",
+  "profile.choose": "Choose picture",
+  "profile.clear": "Remove picture",
+  "profile.name": "Nickname",
+  "profile.hint": "Leave empty to use your Windows name. Stays on this computer.",
+  "profile.filter": "Pictures",
+  "profile.noPicture": "This file cannot be opened. Try another picture.",
+  "profile.saveFailed": "Not saved: {0}"
+}

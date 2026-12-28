@@ -1,0 +1,10 @@
+{
+  "profile.title": "Bild und Name",
+  "profile.choose": "Bild wählen",
+  "profile.clear": "Bild entfernen",
+  "profile.name": "Spitzname",
+  "profile.hint": "Leer lassen für den Windows-Namen. Bleibt auf diesem Computer.",
+  "profile.filter": "Bilder",
+  "profile.noPicture": "Diese Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen.",
+  "profile.saveFailed": "Nicht gespeichert: {0}"
+}

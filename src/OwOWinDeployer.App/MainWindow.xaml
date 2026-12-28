@@ -5,7 +5,8 @@
         xmlns:infra="clr-namespace:OwOWinDeployer.App.Services.Infra"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
-        Title="{Binding WindowTitle}" Height="700" Width="1000"
+        xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
+        Title="{Binding WindowTitle}" Height="780" Width="1120"
         MinHeight="560" MinWidth="820"
         Background="{DynamicResource WindowBg}"
         WindowStartupLocation="CenterScreen">
@@ -17,16 +18,13 @@
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
       </Style.Triggers>
     </Style>
-    <!-- Folded, everything in the rail sits in one 32px column in the middle of it (x 14..46 of 59). -->
+    <!-- Folded, everything in the rail sits in one 40px column in the middle of it (x 10..50 of 60). -->
     <Style x:Key="RailColumn" TargetType="DockPanel">
-      <Setter Property="Margin" Value="8,16,0,10" />
-      <Style.Triggers>
-        <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="10,16,0,10" /></DataTrigger>
-      </Style.Triggers>
+      <Setter Property="Margin" Value="10,0,0,10" />
     </Style>
     <!-- Right padding keeps a gap between the nav tabs and the (now edge-flush) scrollbar. -->
     <Style x:Key="RailScroll" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
-      <Setter Property="Padding" Value="0,0,8,0" />
+      <Setter Property="Padding" Value="0,0,10,0" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Padding" Value="0" /></DataTrigger>
       </Style.Triggers>
@@ -35,37 +33,27 @@
       <Setter Property="Padding" Value="9,5" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-          <Setter Property="Width" Value="32" />
-          <Setter Property="Height" Value="30" />
+          <Setter Property="Width" Value="40" />
+          <Setter Property="Height" Value="32" />
           <Setter Property="Padding" Value="0" />
           <Setter Property="HorizontalAlignment" Value="Left" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="RailHeader" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
       <Setter Property="Template" Value="{DynamicResource T.NavHeader}" />
       <Style.Triggers>
+        <DataTrigger Binding="{Binding HasHeader}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="RailItem" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
       <Setter Property="Template" Value="{DynamicResource T.NavItem}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="ToolTip" Value="{Binding Label}" /></DataTrigger>
         <DataTrigger Binding="{Binding DeviceConnection.HasPair}" Value="True"><Setter Property="ToolTip" Value="{Binding DeviceConnection.ConnectionSummary}" /></DataTrigger>
-      </Style.Triggers>
-    </Style>
-    <Style x:Key="RailButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
-      <Setter Property="Width" Value="32" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="ToolTip" Value="{DynamicResource S.shell.rail.collapse}" />
-      <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.shell.rail.collapse}" />
-      <Style.Triggers>
-        <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-          <Setter Property="ToolTip" Value="{DynamicResource S.shell.rail.expand}" />
-          <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.shell.rail.expand}" />
-        </DataTrigger>
       </Style.Triggers>
     </Style>
     <DataTemplate x:Key="NavEntry">
@@ -76,10 +64,10 @@
               CommandParameter="{Binding}">
       </Button>
     </DataTemplate>
-    <!-- Caption buttons of the Clear look. The size is the one Windows uses. -->
+    <!-- Caption buttons, as wide as those of Windows -->
     <Style x:Key="CaptionButton" TargetType="Button">
       <Setter Property="Width" Value="46" />
-      <Setter Property="Height" Value="32" />
+      <Setter Property="Height" Value="{DynamicResource Shell.BarHeight}" />
       <Setter Property="IsTabStop" Value="False" />
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
       <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
@@ -92,8 +80,8 @@
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
-              <Trigger Property="infra:WindowFrame.IsHot" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSel}" /></Trigger>
+              <Trigger Property="infra:WindowFrame.IsHot" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSel}" /></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -121,6 +109,7 @@
 
   <Grid x:Name="Frame">
     <Grid.RowDefinitions>
+      <RowDefinition Height="{DynamicResource Shell.BarRow}" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
@@ -130,48 +119,57 @@
     </Grid.ColumnDefinitions>
 
     <!-- Left nav rail: collapsible grouped sections -->
-    <Border Grid.Column="0" Grid.RowSpan="{DynamicResource Shell.RailRows}" Width="{Binding Rail.Width}" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource RailEdge}"
-            BorderThickness="{DynamicResource Shell.RailLine}" CornerRadius="{DynamicResource Shell.RailRadius}" Margin="{DynamicResource Shell.RailMargin}">
+    <Border Grid.Column="0" Grid.Row="{DynamicResource Shell.RailRow}" Grid.RowSpan="{DynamicResource Shell.RailRows}" Width="{Binding Rail.Width}" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource RailEdge}"
+            BorderThickness="{DynamicResource Shell.RailLine}">
       <!-- No right margin: lets the nav ScrollViewer span to the rail's outer edge so its scrollbar sits
            flush against the right border (nav tabs keep their gap via the ScrollViewer's right Padding). -->
       <DockPanel Style="{StaticResource RailColumn}">
-        <DockPanel DockPanel.Dock="Top" Margin="4,0,8,12">
-          <Button AutomationProperties.Name="{DynamicResource S.shell.rail.toggle}" Style="{StaticResource RailButton}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding Rail.ToggleCommand}">
-            <TextBlock Text="&#xE700;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
-          </Button>
-          <TextBlock Text="{Binding AppName}" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" Style="{StaticResource RailText}"
-                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding WindowTitle}" />
-        </DockPanel>
+        <ContentControl DockPanel.Dock="Top" Template="{DynamicResource T.RailHead}" Focusable="False" />
 
-        <WrapPanel DockPanel.Dock="Top" Margin="4,0,4,8">
-          <Button Style="{StaticResource MiniButton}" Width="32" Height="30"
-                  Padding="0" Margin="0,0,6,6" b:Quiet.WhenDisabled="True" Command="{Binding BackCommand}" ToolTipService.ShowOnDisabled="True"
-                  ToolTip="{DynamicResource S.nav.back}" AutomationProperties.Name="{DynamicResource S.nav.back}"><TextBlock Text="&#xE72B;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
-          <Button Style="{StaticResource MiniButton}" Width="32" Height="30"
-                  Padding="0" Margin="0,0,6,6" b:Quiet.WhenDisabled="True" Command="{Binding ForwardCommand}" ToolTipService.ShowOnDisabled="True"
-                  ToolTip="{DynamicResource S.nav.forward}" AutomationProperties.Name="{DynamicResource S.nav.forward}"><TextBlock Text="&#xE72A;" FontFamily="{DynamicResource IconFont}" FontSize="12" /></Button>
-          <Button Style="{StaticResource MiniButton}" Height="30" Padding="9,0" Margin="0,0,0,6" Command="{Binding Search.OpenCommand}"
-                  ToolTip="{DynamicResource S.shell.search.buttonTip}" AutomationProperties.Name="{DynamicResource S.shell.search.button}">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE721;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.shell.search.button}" FontSize="12" Margin="8,0,0,0" Style="{StaticResource RailText}" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-        </WrapPanel>
-
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Copyright}" FontSize="{DynamicResource Fs.10}" Style="{StaticResource RailText}"
-                   Foreground="{DynamicResource TextTertiary}" Margin="8,8,10,2" TextWrapping="Wrap"
-                   ToolTip="{Binding WindowTitle}" />
+        <!-- Who uses the app. A click changes picture and name. -->
+        <Button DockPanel.Dock="Top" Margin="0,0,10,8" DataContext="{Binding Profile}" Command="{Binding EditCommand}" Cursor="Hand" ToolTip="{Binding Summary}"
+                AutomationProperties.Name="{DynamicResource S.profile.title}" AutomationProperties.HelpText="{Binding Summary}">
+          <Button.Style>
+            <Style TargetType="Button">
+              <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Background="Transparent" Padding="8,8">
+                      <DockPanel>
+                        <common:Avatar x:Name="Face" Picture="{Binding Picture}" Person="{Binding Name}" Width="{DynamicResource Shell.FaceSize}" Height="{DynamicResource Shell.FaceSize}" />
+                        <StackPanel x:Name="Words" Margin="12,0,0,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHover}" /></Trigger>
+                      <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                        <Setter TargetName="Words" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="Face" Property="Width" Value="32" />
+                        <Setter TargetName="Face" Property="Height" Value="32" />
+                        <Setter TargetName="Bd" Property="Padding" Value="4" />
+                        <Setter TargetName="Bd" Property="HorizontalAlignment" Value="Left" />
+                      </DataTrigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </Button.Style>
+        </Button>
 
         <!-- How much the usage level leaves out; opens the same dialog as 设置 → 使用场景. -->
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource RailHidden}" Margin="4,8,8,0"
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource RailHidden}" Margin="0,8,10,0"
                 Command="{Binding ShowHiddenCommand}"
                 Visibility="{Binding HasHidden, Converter={StaticResource BoolToVis}}"
                 ToolTip="{Binding HiddenText}" AutomationProperties.Name="{Binding HiddenText}">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Text="{Binding HiddenText}" FontSize="{DynamicResource Fs.11h}" Margin="8,0,0,0" Style="{StaticResource RailText}"
-                       VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="132" />
+                       VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="170" />
           </StackPanel>
         </Button>
 
@@ -180,17 +178,16 @@
           <ItemsControl ItemsSource="{Binding PinnedNav}" ItemTemplate="{StaticResource NavEntry}" />
         </ScrollViewer>
 
-        <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
+        <ScrollViewer x:Name="RailScroll" b:FadeEnd.IsOn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
           <ItemsControl x:Name="NavGroupsList" ItemsSource="{Binding NavGroups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <!-- one group -->
                 <StackPanel Margin="0,0,0,2" Visibility="{Binding HasVisibleItems, Converter={StaticResource BoolToVis}}">
 
-                  <!-- group header (click to collapse / expand) -->
-                  <Button Command="{Binding ToggleCommand}" Cursor="Hand" Margin="0,6,0,1" Style="{StaticResource RailHeader}"
-                          HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
-                  </Button>
+                  <!-- group header (click to collapse / expand); left out while there is little to group -->
+                  <Button Command="{Binding ToggleCommand}" Cursor="Hand" Margin="0,2,0,1" Style="{StaticResource RailHeader}"
+                          HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" />
 
                   <Border Height="1" Width="20" Margin="10,4,0,4" HorizontalAlignment="Left" Background="{DynamicResource BorderSoft}"
                           Visibility="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
@@ -200,7 +197,7 @@
                     <ItemsControl.Style>
                       <Style TargetType="ItemsControl">
                         <Style.Triggers>
-                          <DataTrigger Binding="{Binding IsExpanded}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                          <DataTrigger Binding="{Binding IsOpen}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                           <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                         </Style.Triggers>
                       </Style>
@@ -215,10 +212,11 @@
     </Border>
 
     <!-- Content -->
-    <ContentControl x:Name="Page" Focusable="False" Grid.Column="1" Content="{Binding Current}" MaxWidth="1680" Margin="{DynamicResource Shell.PageMargin}" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
+    <ContentControl x:Name="Page" Focusable="False" Grid.Row="1" Grid.Column="1" Content="{Binding Current}" MaxWidth="1680" b:PageMotion.IsOn="{DynamicResource Shell.Motion}" />
 
-    <!-- Caption buttons; the classic look has those of Windows -->
-    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{DynamicResource Shell.Caption}">
+    <!-- The bar that stands in for the title bar -->
+    <ContentControl Grid.Column="{DynamicResource Shell.BarColumn}" Grid.ColumnSpan="{DynamicResource Shell.BarColumns}" Template="{DynamicResource T.TopBar}" Focusable="False" />
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
       <Button Style="{StaticResource CaptionButton}" Tag="&#xE921;" Click="Minimize_Click" AutomationProperties.Name="{DynamicResource S.shell.caption.minimize}" />
       <Button AutomationProperties.Name="{DynamicResource S.shell.caption.maximize}" x:Name="MaximizeButton" Click="Maximize_Click">
         <Button.Style>
@@ -238,7 +236,7 @@
     </StackPanel>
 
     <!-- Tour card: beside the page it describes, never over the nav. -->
-    <Border x:Name="TourCard" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16"
+    <Border x:Name="TourCard" Grid.Row="1" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16"
             Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderThickness="2"
             Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
             KeyboardNavigation.TabNavigation="Continue">
@@ -263,7 +261,7 @@
     </Border>
 
     <!-- While the new look is tried: keep it, or back with one click. Like the tour card, which goes first. -->
-    <Border Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+    <Border Grid.Row="1" Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
             BorderThickness="2" BorderBrush="{DynamicResource Accent}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
       <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
         <TextBlock Text="{DynamicResource S.look.trial.title}" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
@@ -275,9 +273,9 @@
       </StackPanel>
     </Border>
 
-    <vshell:StatusBarView Grid.Row="1" Grid.Column="{DynamicResource Shell.StatusColumn}" Grid.ColumnSpan="{DynamicResource Shell.StatusColumns}" DataContext="{Binding Status}" />
-    <vshell:GlobalSearchView Grid.RowSpan="2" Grid.ColumnSpan="2" DataContext="{Binding Search}" />
+    <vshell:StatusBarView Grid.Row="2" Grid.Column="{DynamicResource Shell.StatusColumn}" Grid.ColumnSpan="{DynamicResource Shell.StatusColumns}" DataContext="{Binding Status}" />
+    <vshell:GlobalSearchView Grid.RowSpan="3" Grid.ColumnSpan="2" DataContext="{Binding Search}" />
     <!-- The old look, while it fades out -->
-    <Image x:Name="OldLook" Grid.RowSpan="2" Grid.ColumnSpan="2" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
+    <Image x:Name="OldLook" Grid.RowSpan="3" Grid.ColumnSpan="2" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
   </Grid>
 </Window>

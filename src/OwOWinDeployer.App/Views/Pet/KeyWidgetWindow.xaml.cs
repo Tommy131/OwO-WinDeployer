@@ -39,7 +39,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     public KeyWidgetWindow()
     {
         InitializeComponent();
-        Buddy.Lines.Names = () => (_care.Household.UserName, _care.DisplayName(Buddy.Design));
+        Buddy.Lines.Names = () => (_care.CallName, _care.DisplayName(Buddy.Design));
         _hideKeys = OneShot(1200, () => KeyChip.Visibility = Visibility.Collapsed);
         // The gap between the pet and the buttons is see-through and does not count as "over the window".
         _hideTools = OneShot(700, () => Tools.Visibility = Visibility.Collapsed);
