@@ -47,6 +47,11 @@ public static class InputShare
     internal const uint Marker = 0x4F574F49;
     internal static bool IsPhysical(nuint extra, uint flags, uint injectedFlag)
         => extra != Marker && (flags & injectedFlag) == 0;
+
+    /// <summary>Smooth scrolling in mouse software (Logi Options+ for example) replaces the wheel with injected events. While
+    /// the pointer is on the other computer they go there too. On the receiving side they stay unknown: that software may
+    /// just as well be smoothing the wheel this app injected.</summary>
+    internal static bool WheelIsForPeer(nuint extra, bool sending) => sending && extra != Marker;
     private static volatile InputStatus _status = new(InputRole.Local, "", null);
     private static volatile int _routing;
     public static bool KeysGoToPeer => _routing == (int)InputRole.Sending;
@@ -150,7 +155,7 @@ internal sealed class InputController : IDisposable
     private volatile InputStatus _status = new(InputRole.Local, "", null);
     private bool _ready, _suspended, _disposed, _drainQueued, _failed, _wasBlocked;
     private uint _sent, _received;
-    private InputPacket _move;
+    private InputPacket _move, _wheel, _tilt;
     private long _lastMove;
     private int _tickPending;
     private int _incoming;
@@ -172,7 +177,7 @@ internal sealed class InputController : IDisposable
         _ui = ui;
         _file = Path.Combine(root, "devices-input.json");
         _preferences = InputPreferences.Load(_file, clock.GetUtcNow());
-        _state = new(clock, Enqueue);
+        _state = new(clock, Enqueue) { PetHeld = carry.IsCarrying };
         _timer = clock.CreateTimer(_ => QueueTick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _ = Task.Run(WriteInputAsync);
         _hub.Opened += Opened;
@@ -398,6 +403,7 @@ internal sealed class InputController : IDisposable
     internal bool SuppressAltGrControl => Permitted && _state.Role == InputRole.Sending;
     public bool Button(int button, bool down, Point point) => Permitted && _state.Button(button, down, point);
     public bool Wheel(int delta, bool horizontal) => Permitted && _state.Wheel(delta, horizontal);
+    internal bool Sending => _state.Role == InputRole.Sending;
 
     private void Enqueue(InputAction action)
     {
@@ -448,8 +454,11 @@ internal sealed class InputController : IDisposable
                 case InputEffect.Send when packet.Kind == InputKind.Move:
                     if (!_failed) MergeMove(packet);
                     break;
+                case InputEffect.Send when packet.Kind == InputKind.Wheel:
+                    if (!_failed) MergeWheel(packet);
+                    break;
                 case InputEffect.Send:
-                    if (packet.Kind is InputKind.Leave or InputKind.Return or InputKind.Blocked) _move = default;
+                    if (packet.Kind is InputKind.Leave or InputKind.Return or InputKind.Blocked) _move = _wheel = _tilt = default;
                     else FlushMove();
                     if (!_failed && (!injectionFailed || packet.Kind != InputKind.Enter)) Send(packet);
                     break;
@@ -507,13 +516,25 @@ internal sealed class InputController : IDisposable
         };
     }
 
+    // Fine wheels report hundreds of small steps a second. Like movement, they travel together.
+    private void MergeWheel(InputPacket packet)
+    {
+        ref var waiting = ref packet.B == 0 ? ref _wheel : ref _tilt;
+        var total = waiting.A + packet.A;
+        if (total is < short.MinValue or > short.MaxValue) { FlushMove(); total = packet.A; }
+        waiting = packet with { A = total };
+    }
+
     private void FlushMove()
     {
-        if (_move.Kind != InputKind.Move) return;
-        var move = _move;
-        _move = default;
+        if (_move.Kind == default && _wheel.Kind == default && _tilt.Kind == default) return;
+        var (move, wheel, tilt) = (_move, _wheel, _tilt);
+        _move = _wheel = _tilt = default;
         _lastMove = _clock.GetTimestamp();
-        if (!_failed && (move.A != 0 || move.B != 0)) Send(move);
+        if (_failed) return;
+        if (move.A != 0 || move.B != 0) Send(move);
+        if (wheel.A != 0) Send(wheel);
+        if (tilt.A != 0) Send(tilt);
     }
 
     private void Send(InputPacket packet)
@@ -550,7 +571,7 @@ internal sealed class InputController : IDisposable
         _ready = false;
         _platform.StopMoveTimer();
         _timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        _move = default;
+        _move = _wheel = _tilt = default;
         _state.Close(lost);
         Drain();
         if (ready) _platform.Stop();

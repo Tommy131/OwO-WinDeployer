@@ -268,7 +268,8 @@ internal sealed partial class WindowsInput : IInputPlatform
         {
             var mouse = Marshal.PtrToStructure<MouseHook>(data);
             _lastHook = mouse.Time;
-            if (InputShare.IsPhysical(mouse.Extra, mouse.Flags, 1))
+            if (InputShare.IsPhysical(mouse.Extra, mouse.Flags, 1)
+                || (int)message is 0x20A or 0x20E && InputShare.WheelIsForPeer(mouse.Extra, controller.Sending))
             {
                 var button = (int)(mouse.Data >> 16);
                 var point = mouse.Pixel.Point;

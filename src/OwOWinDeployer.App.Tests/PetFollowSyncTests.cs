@@ -287,6 +287,34 @@ public sealed partial class PetFollowTests
         Assert.Single(Directory.GetFiles(Path.Combine(pair.B.Root, "pet-bundle-backups"), "kept-merge-*.petbundle"));
     }
 
+    // An earlier trial version handed over a plain copy after a takeover and never recorded that the merge was done.
+    [Fact]
+    public void ATakeoverSettledByAnOlderVersionDoesNotKeepThePetInPlace()
+    {
+        var pair = StartSync();
+        pair.Link.Disconnect();
+        pair.B.Follow.Recover();
+        pair.B.Care.Of("owl").Diary.Add(new(Day.AddDays(80), DiaryKind.Musing, "On B"));
+        pair.B.Care.Save();
+        var owner = PetHome.Load(pair.B.Root)!;
+        Assert.True(owner is { Recovered: true, MergeApplied: false });
+        (owner with { Partner = owner.Owner }).Save(pair.A.Root);
+        pair.A.Restart();
+        pair.B.Restart();
+        pair.Connect();
+        pair.Tick(22);
+        Assert.Null(pair.A.Follow.MoveProblem);
+        Assert.Null(pair.B.Follow.MoveProblem);
+        Assert.Contains(pair.A.Care.AllDiary("owl"), d => d.Detail == "On B");
+        pair.B.Care.Rename("owl", "Free", Noon);
+        pair.Tick(2);
+        Assert.Equal("Free", pair.A.Care.DisplayName(Owl));
+        Assert.True(pair.A.Follow.RequestMove(PetMoveReason.Asked));
+        pair.Link.Drain();
+        pair.Tick(3);
+        Assert.True(pair.A.Follow.Owns);
+    }
+
     [Fact]
     public void LargeSaveSendsOnlyTheChangedHouseholdPart()
     {

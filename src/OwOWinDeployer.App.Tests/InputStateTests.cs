@@ -296,6 +296,10 @@ public sealed class InputStateTests
         Assert.False(InputShare.IsPhysical(0, 1, 1));
         Assert.True(InputShare.IsPhysical(0, 0x81, 0x10));
         Assert.True(InputShare.IsPhysical(0, 0, 1));
+        // Mouse software replaces the wheel with events of its own. They belong to whoever has the pointer.
+        Assert.True(InputShare.WheelIsForPeer(0, sending: true));
+        Assert.False(InputShare.WheelIsForPeer(0, sending: false));
+        Assert.False(InputShare.WheelIsForPeer(InputShare.Marker, sending: true));
     }
 
     [Fact]
@@ -334,6 +338,39 @@ public sealed class InputStateTests
         b.State.Close(false);
         Assert.False(b.Effect(InputEffect.CarryCancelled));
         Assert.DoesNotContain(b.Injected, p => p.Kind == InputKind.Button);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APetPickedUpWithTheSharedMouseComesBackAcrossTheEdge(bool released)
+    {
+        var a = new Rig();
+        var b = new Rig();
+        b.State.Receive(a.Cross(), false);
+        Assert.True(a.State.Button(1, true, Inside));
+        b.State.Receive(a.Sent[^1], false);
+        var out1 = new InputPacket(InputKind.Move, 1, -800, 0);
+        b.State.Receive(out1, false);
+        Assert.Equal(InputRole.Receiving, b.State.Role);
+        b.State.PetHeld = () => true;
+        b.State.Receive(out1, false);
+        Assert.Equal(InputRole.Local, b.State.Role);
+        Assert.True(b.Effect(InputEffect.CarriedOut));
+        Assert.Equal(new[] { 1, 0 }, b.Injected.Where(p => p is { Kind: InputKind.Button, A: 1 }).Select(p => p.B));
+        if (released) Assert.True(a.State.Button(1, false, Inside));
+        a.State.Receive(b.Sent[^1], false);
+        Assert.Equal(InputRole.Local, a.State.Role);
+        Assert.Equal(0, a.Actions.Single(x => x.Effect == InputEffect.CarriedIn).Packet.A);
+        if (!released)
+        {
+            Assert.False(a.Effect(InputEffect.CarryDropped));
+            Assert.True(a.State.Button(1, false, Inside));
+        }
+        Assert.Single(a.Actions.Where(x => x.Effect == InputEffect.CarryDropped));
+        Assert.Equal(InputKind.CarryEnd, a.Sent[^1].Kind);
+        Assert.False(a.State.Button(1, true, Inside));
+        Assert.False(a.State.Button(1, false, Inside));
     }
 
     [Fact]

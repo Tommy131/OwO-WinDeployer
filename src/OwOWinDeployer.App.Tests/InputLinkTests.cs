@@ -340,6 +340,24 @@ public sealed class InputLinkTests
     }
 
     [Fact]
+    public async Task ManySmallWheelStepsTravelTogetherAndKeepTheirSum()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        await pair.Cross();
+        for (var i = 0; i < 1000; i++) Assert.True(pair.Local.Wheel(-3, false));
+        for (var i = 0; i < 1000; i++) Assert.True(pair.Local.Wheel(40, true));
+        Assert.True(pair.Local.Key(0x1E, true));
+        await pair.Until(() => pair.Second.Output.Any(p => p.Kind == InputKind.Key));
+        var output = pair.Second.Output.ToArray();
+        Assert.Equal(-3000, output.Where(p => p is { Kind: InputKind.Wheel, B: 0 }).Sum(p => p.A));
+        Assert.Equal(40000, output.Where(p => p is { Kind: InputKind.Wheel, B: 1 }).Sum(p => p.A));
+        Assert.InRange(output.Length, 3, 6);
+        Assert.Equal(InputKind.Key, output[^1].Kind);
+    }
+
+    [Fact]
     public async Task InputIsDeliveredPromptlyWhileSixtyMegabytesUseTheSameConnection()
     {
         using var pair = new Pair();

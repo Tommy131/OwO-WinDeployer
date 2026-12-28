@@ -314,11 +314,11 @@ public sealed partial class PetFollow
         }
         RequestTypedMove();
         PollSync(peer);
-        if (_home is { CopyMissing: true } missing && Since(_lastCopyRequest) >= Retry)
+        if (IsAway && _home is { } missing && OwesSave(missing) && Since(_lastCopyRequest) >= Retry)
         {
             _lastCopyRequest = Now;
             if (_syncPeer) SendRecoverySave(peer, missing);
-            else if (Since(_openedAt) >= Retry) Send(peer, Kind.CopyPlease, missing.Number, missing.Ticket);
+            else if (missing.CopyMissing && Since(_openedAt) >= Retry) Send(peer, Kind.CopyPlease, missing.Number, missing.Ticket);
         }
     }
 

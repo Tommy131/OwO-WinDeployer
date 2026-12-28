@@ -69,6 +69,8 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         else Effect(InputEffect.Park, _park);
     }
     public InputEdge Edge { get; set; }
+    /// <summary>Whether the left button holds the pet on this computer. Asked at the screen edge.</summary>
+    public Func<bool> PetHeld { get; set; } = () => false;
     public InputDesktop Desktop { get; set; } = new();
     public InputShortcut Shortcut { get; set; } = InputShortcut.Default;
     public bool AvoidFullScreen { get; set; } = true;
@@ -305,10 +307,12 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
                     _heard = clock.GetTimestamp();
                     break;
                 case InputKind.Return:
-                    var carrying = packet.A >= 0 && packet.Carrying && (_carrying || _releasedCarry);
+                    // The pet can also have been picked up over there.
+                    var carrying = packet.A >= 0 && packet.Carrying;
                     var target = packet.A >= 0 ? Desktop.AtEdge(_entry, packet.Position) : _home;
                     Stop(notify: false, target: target, returnCarry: carrying);
-                    if (carrying && (_physicalButtons & 2) == 0)
+                    if (carrying) _swallowLeft = (_physicalButtons & 2) != 0;
+                    if (carrying && !_swallowLeft)
                     {
                         _localCarry = false;
                         Effect(InputEffect.CarryDropped, target);
@@ -371,6 +375,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
             Effect(InputEffect.Send, packet: new(InputKind.Blocked, packet.Lease, blocked ? 1 : 2));
             return;
         }
+        var returning = _departedCarry && packet.Carrying;
         if (Role == InputRole.Local && packet.Carrying) _departedCarry = false;
         Stop();
         _lease = packet.Lease;
@@ -382,7 +387,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         _carrying = packet.Carrying;
         SetRole(InputRole.Receiving);
         Effect(InputEffect.Place, _position);
-        if (_carrying) Effect(InputEffect.CarriedIn, _position);
+        if (_carrying) Effect(InputEffect.CarriedIn, _position, new(default, A: returning ? 1 : 0));
         Send(InputKind.Reply);
     }
 
@@ -390,8 +395,16 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     {
         var screen = Desktop.ScreenAt(_position);
         var next = _position + new Vector(packet.A * screen.ScaleX / 16, packet.B * screen.ScaleY / 16);
-        if (_remoteButtons == 0 && !(AvoidFullScreen && fullScreen) && Desktop.TryCross(_entry, _position, next, out var fraction))
+        var pick = _remoteButtons == 2 && !_carrying;
+        if ((_remoteButtons == 0 || pick) && !(AvoidFullScreen && fullScreen)
+            && Desktop.TryCross(_entry, _position, next, out var fraction) && (!pick || PetHeld()))
         {
+            if (pick)
+            {
+                _remoteButtons = 0;
+                Inject(InputKind.Button, 1, 0);
+                _carrying = true;
+            }
             if (_carrying) Effect(InputEffect.CarriedOut, packet: new(InputKind.Enter, A: fraction, B: (int)_entry));
             Stop(returnPosition: fraction | (_carrying ? 65536 : 0), returnCarry: _carrying);
             return;
@@ -441,7 +454,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         {
             _localCarry = true;
             _departedCarry = false;
-            Effect(InputEffect.CarriedIn, target ?? _home, new(default, A: 1));
+            Effect(InputEffect.CarriedIn, target ?? _home, new(default, A: _carrying || _releasedCarry ? 1 : 0));
         }
         else if (returnCarry && was == InputRole.Receiving) _departedCarry = true;
         else if (!returnCarry && (_carrying || _localCarry || _departedCarry))

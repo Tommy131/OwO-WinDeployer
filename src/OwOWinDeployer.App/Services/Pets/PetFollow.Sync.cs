@@ -236,7 +236,7 @@ public sealed partial class PetFollow
                     || PetBundleStorage.CopyRemovesDesign(file, files);
                 var next = home with
                 {
-                    CopyRevision = revision, CopyMissing = false, MergeApplied = home.MergeApplied || home.CopyMissing,
+                    CopyRevision = revision, CopyMissing = false, MergeApplied = home.MergeApplied || OwesSave(home),
                     InstalledCopyHash = PetBundleStorage.SyncCandidateHash(bundle),
                 };
                 PetBundleStorage.WriteSyncCandidate(_root, peer.Id, bundle, offered: false);

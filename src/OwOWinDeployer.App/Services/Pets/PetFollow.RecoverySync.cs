@@ -14,6 +14,10 @@ public sealed partial class PetFollow
     private bool SyncRecoveryPending => _syncPeer && (_home is { CopyMissing: true }
         || Owns && _home is { Recovered: true, MergeApplied: false });
 
+    // An earlier version sent the other computer a plain copy instead of merging. That computer then has nothing missing,
+    // but the owner still waits for its save.
+    private static bool OwesSave(PetHome home) => home.CopyMissing || home is { Recovered: true, MergeApplied: false };
+
     private void SendRecoverySave(PetPeer peer, PetHome home)
     {
         if (_io || !SaveReady || _stage != null || _outgoing != null || !_link.IsOpen(peer.Id)) return;
