@@ -57,7 +57,8 @@ public sealed class KeySpots
 public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 
 /// <summary>Notices key presses in every program, for the keyboard widget. It uses Raw Input rather than a
-/// keyboard hook: it cannot delay, change or block what the user types.
+/// keyboard hook: it cannot delay, change or block what the user types. Only while keyboard and mouse sharing runs do
+/// the keys come from its hook, see <see cref="InputShare.KeyHookRunning"/>.
 ///
 /// Privacy: a press is turned into a rough <see cref="KeyPlace"/> (exact only for keys that write nothing) and forgotten three seconds after its release at
 /// the latest (<see cref="KeySpots"/>). Which key it was leaves this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere.
@@ -83,7 +84,7 @@ public sealed class KeyboardMonitor : IDisposable
     private readonly KeySpots _spots = new();
     private HwndSource? _sink;
     private int _presses;
-    private bool _altGr;
+    private bool _altGr, _fromHook;
 
     public KeyboardMonitor()
     {
@@ -110,9 +111,11 @@ public sealed class KeyboardMonitor : IDisposable
             return true;
         }
         var sink = new HwndSource(new HwndSourceParameters("OwOKeyboardMonitor") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });   // HWND_MESSAGE
-        if (!Register(RidevInputSink, sink.Handle)) { sink.Dispose(); return false; }
-        sink.AddHook(OnMessage);
         _sink = sink;
+        if (!ChooseSource()) { _sink = null; sink.Dispose(); return false; }
+        sink.AddHook(OnMessage);
+        InputShare.KeyHookChanged += OnKeyHookChanged;
+        InputShare.HookKey += OnHookKey;
         InputShare.PeerKey += OnPeerKey;
         _receiver = this;
         Listeners.Add(this);
@@ -128,8 +131,30 @@ public sealed class KeyboardMonitor : IDisposable
         receiver.CloseReceiver();
     }
 
+    private bool ChooseSource()
+    {
+        if (_sink == null) return true;
+        _fromHook = InputShare.KeyHookRunning;
+        if (!_fromHook) return Register(RidevInputSink, _sink.Handle);
+        Register(RidevRemove, IntPtr.Zero);
+        return true;
+    }
+
+    private void OnKeyHookChanged() => _lockPoll.Dispatcher.BeginInvoke(ChooseSource);
+
+    private void OnHookKey(int vk, int scan, bool released) => _lockPoll.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+    {
+        if (_sink == null || !_fromHook) return;
+        OnKey(PlainModifier(vk), scan == InputPacket.PauseScan ? 0x21D : scan == 0x21D ? KeyLayout.LeftCtrl : scan, released);
+    });
+
+    /// <summary>The hook tells left and right modifiers apart, raw input does not.</summary>
+    internal static int PlainModifier(int vk) => vk switch { 0xA0 or 0xA1 => 0x10, 0xA2 or 0xA3 => 0x11, 0xA4 or 0xA5 => 0x12, _ => vk };
+
     private void CloseReceiver()
     {
+        InputShare.KeyHookChanged -= OnKeyHookChanged;
+        InputShare.HookKey -= OnHookKey;
         Register(RidevRemove, IntPtr.Zero);
         InputShare.PeerKey -= OnPeerKey;
         _sink?.Dispose();
@@ -144,7 +169,7 @@ public sealed class KeyboardMonitor : IDisposable
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg != WmInput) return IntPtr.Zero;
+        if (msg != WmInput || _fromHook) return IntPtr.Zero;
         var size = (uint)Marshal.SizeOf<RawKeyboardInput>();
         if (GetRawInputData(lParam, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
             || input.Header.Type != RimTypeKeyboard || input.ExtraInformation == InputShare.Marker

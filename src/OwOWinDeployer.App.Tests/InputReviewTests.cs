@@ -9,6 +9,15 @@ namespace OwOWinDeployer.App.Tests;
 
 public sealed class InputReviewTests
 {
+    [Theory]
+    [InlineData(0xA1, 0x36, 1, 0x36)]     // right Shift: the hook calls it an extended key, no keyboard does
+    [InlineData(0x90, 0x45, 1, 0x45)]     // Num Lock
+    [InlineData(0x13, 0x45, 0, InputPacket.PauseScan)]
+    [InlineData(0xA3, 0x1D, 1, 0x11D)]
+    [InlineData(0x41, 0x1E, 0, 0x1E)]
+    public void HookKeysBecomeTheScanCodesOfAKeyboard(int key, int scan, uint flags, int expected)
+        => Assert.Equal(expected, WindowsInput.HookScan(key, scan, flags));
+
     [Fact]
     public void HookGapIntegrityAltGrAndKeypadAreDistinguished()
     {

@@ -56,6 +56,22 @@ public static class InputShare
     public static event Action? ControlledByPeerChanged;
     public static InputCarry Carry { get; } = new();
     internal static event Action<int, bool>? PeerKey;
+
+    /// <summary>Windows passes no keys to a keyboard hook while the same program also receives keyboard raw input, and
+    /// the hooks of other programs get none either. So while the hook runs it is the only source of keys.</summary>
+    internal static bool KeyHookRunning => _keyHook;
+    private static volatile bool _keyHook;
+    internal static event Action? KeyHookChanged;
+    /// <summary>A key that stays on this computer: virtual key, scan code, released. Raised on the hook's thread.</summary>
+    internal static event Action<int, int, bool>? HookKey;
+    internal static void PublishHookKey(int virtualKey, int scan, bool released) => HookKey?.Invoke(virtualKey, scan, released);
+    internal static void SetKeyHook(bool running)
+    {
+        if (_keyHook == running) return;
+        _keyHook = running;
+        KeyHookChanged?.Invoke();
+    }
+
     internal static void PublishKey(int scan, bool down) => PeerKey?.Invoke(scan, down);
 
     internal static void Publish(InputStatus status)

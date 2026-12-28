@@ -65,7 +65,7 @@ public sealed class MyDevices : IDisposable
             _onCreate?.Invoke(hub);
             if (_windowsInput && Application.Current?.Dispatcher is { } dispatcher)
             {
-                var platform = new WindowsInput();
+                var platform = new WindowsInput(shared: true);
                 var input = new InputController(hub, platform, TimeProvider.System, _root,
                     action => dispatcher.BeginInvoke(action), InputShare.Carry, shared: true);
                 Input = input;

@@ -34,8 +34,11 @@ internal sealed partial class WindowsInput : IInputPlatform
         public MoveWaitHandle(nint handle) => SafeWaitHandle = new SafeWaitHandle(handle, ownsHandle: true);
     }
 
-    public WindowsInput()
+    private readonly bool _shared;
+
+    public WindowsInput(bool shared = false)
     {
+        _shared = shared;
         _keyboardHook = KeyboardHook;
         _mouseHook = MouseHookProc;
         var dispatcher = new TaskCompletionSource<Dispatcher>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -198,6 +201,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         _mouse = mouse;
         _renew = Environment.TickCount64;
         _lastHook = (uint)Environment.TickCount;
+        if (_shared) InputShare.SetKeyHook(true);
         if (!keyboardAlive || !mouseAlive) _controller?.SourceInterrupted();
         return true;
     }
@@ -209,6 +213,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         if (_keyboard != 0) UnhookWindowsHookEx(_keyboard);
         if (_mouse != 0) UnhookWindowsHookEx(_mouse);
         _keyboard = _mouse = 0;
+        if (_shared) InputShare.SetKeyHook(false);
         _physicalVirtualKeys.Clear();
         _release.UnionWith(_injected);
         _injected.Clear();
@@ -232,8 +237,7 @@ internal sealed partial class WindowsInput : IInputPlatform
             _lastHook = key.Time;
             if (key.VirtualKey != 0x13 && key.Extra != InputShare.Marker && AltGrControl(key.Scan, key.Flags)
                 && _controller?.SuppressAltGrControl == true) return 1;
-            var scan = key.VirtualKey == 0x13 ? InputPacket.PauseScan
-                : (int)key.Scan | ((key.Flags & 1) != 0 ? 0x100 : 0);
+            var scan = HookScan((int)key.VirtualKey, (int)key.Scan, key.Flags);
             // Windows can synthesize more events (for example AltGr) from a tagged keystroke.
             if (InputShare.IsPhysical(key.Extra, key.Flags, 0x10) && InputPacket.IsScan(scan))
             {
@@ -242,9 +246,21 @@ internal sealed partial class WindowsInput : IInputPlatform
                 else _physicalVirtualKeys.Remove(scan);
                 if (_controller?.Key(scan, down, key.VirtualKey == 0x4C) == true) return 1;
             }
+            if (_shared && key.Extra != InputShare.Marker && !((key.Flags & 0x10) != 0 && InputShare.ControlledByPeer))
+                InputShare.PublishHookKey((int)key.VirtualKey, scan, (key.Flags & 0x80) != 0);
         }
         return CallNextHookEx(0, code, message, data);
     }
+
+    /// <summary>The hook marks the right Shift and Num Lock as extended keys. No keyboard sends them that way, and
+    /// Windows would not recognise them on the other computer.</summary>
+    internal static int HookScan(int virtualKey, int scan, uint flags) => virtualKey switch
+    {
+        0x13 => InputPacket.PauseScan,
+        0xA1 => 0x36,
+        0x90 => 0x45,
+        _ => scan | ((flags & 1) != 0 ? 0x100 : 0),
+    };
 
     private nint MouseHookProc(int code, nint message, nint data)
     {
