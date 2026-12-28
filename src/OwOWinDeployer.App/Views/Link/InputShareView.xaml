@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
-             xmlns:i="clr-namespace:OwOWinDeployer.App.Services.Link.Input"
+             xmlns:link="clr-namespace:OwOWinDeployer.App.Views.Link"
              Focusable="False">
   <Border Style="{StaticResource Card}" Padding="16">
     <StackPanel>
@@ -24,58 +24,23 @@
             </ContextMenu>
           </Button.ContextMenu>
         </Button>
-        <TextBlock Text="{DynamicResource S.input.title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{DynamicResource S.input.arrange}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
       </DockPanel>
-      <TextBlock Text="{DynamicResource S.input.consent}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
       <TextBlock Text="{DynamicResource S.input.powerToysWarning}" Foreground="{DynamicResource WarnFg}" TextWrapping="Wrap" Margin="0,0,0,8"
                  Visibility="{Binding PowerToysRunning, Converter={StaticResource BoolToVis}}" />
-      <StackPanel Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
-        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.input.allow}" IsChecked="{Binding Allowed}"
-                  AutomationProperties.HelpText="{DynamicResource S.input.consent}" />
-        <TextBlock Text="{Binding Consent}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="{Binding ShowConsent, Converter={StaticResource BoolToVis}}" />
-        <TextBlock Text="{DynamicResource S.input.limit}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
-        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-
-        <Grid x:Name="Picture" Width="249" Height="162" HorizontalAlignment="Left" Margin="0,8,0,0"
-              AllowDrop="True" Drop="ArrangePeer" DragOver="PreviewArrangement" Background="Transparent">
-          <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="2"
-                  AutomationProperties.Name="{DynamicResource S.input.thisComputer}">
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="&#xE7F4;" FontFamily="{DynamicResource IconFont}" HorizontalAlignment="Center" />
-              <TextBlock Text="{DynamicResource S.input.thisComputer}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Row="{Binding PictureRow}" Grid.Column="{Binding PictureColumn}" Style="{StaticResource Card}" Margin="2"
-                  Cursor="SizeAll" PreviewMouseLeftButtonDown="StartDrag" PreviewMouseMove="DragPeer"
-                  AutomationProperties.Name="{Binding PeerName}">
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="&#xE7F4;" FontFamily="{DynamicResource IconFont}" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding PeerName}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding PeerName}"
-                         Margin="4,0" TextAlignment="Center" />
-            </StackPanel>
-          </Border>
-        </Grid>
-        <WrapPanel Margin="0,4,0,6" AutomationProperties.Name="{DynamicResource S.input.arrange}">
-          <RadioButton GroupName="PeerEdge" Content="{DynamicResource S.input.left}" Margin="0,0,12,4" IsChecked="{Binding IsLeft, Mode=OneWay}"
-                       Command="{Binding MoveCommand}" CommandParameter="{x:Static i:InputEdge.Left}" />
-          <RadioButton GroupName="PeerEdge" Content="{DynamicResource S.input.right}" Margin="0,0,12,4" IsChecked="{Binding IsRight, Mode=OneWay}"
-                       Command="{Binding MoveCommand}" CommandParameter="{x:Static i:InputEdge.Right}" />
-          <RadioButton GroupName="PeerEdge" Content="{DynamicResource S.input.top}" Margin="0,0,12,4" IsChecked="{Binding IsTop, Mode=OneWay}"
-                       Command="{Binding MoveCommand}" CommandParameter="{x:Static i:InputEdge.Top}" />
-          <RadioButton GroupName="PeerEdge" Content="{DynamicResource S.input.bottom}" Margin="0,0,12,4" IsChecked="{Binding IsBottom, Mode=OneWay}"
-                       Command="{Binding MoveCommand}" CommandParameter="{x:Static i:InputEdge.Bottom}" />
-        </WrapPanel>
-        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.input.fullScreen}" IsChecked="{Binding FullScreen}" />
-        <WrapPanel Margin="0,8,0,0">
-          <TextBlock Text="{DynamicResource S.input.shortcut}" VerticalAlignment="Center" Margin="0,0,8,4" />
-          <Button Content="{Binding Shortcut}" Style="{StaticResource MiniButton}" Click="Record"
-                  PreviewKeyDown="RecordKey" LostKeyboardFocus="StopRecording"
-                  AutomationProperties.Name="{DynamicResource S.input.shortcut}" AutomationProperties.HelpText="{Binding Shortcut}" />
-        </WrapPanel>
-        <TextBlock Text="{DynamicResource S.input.escape}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
-      </StackPanel>
+      <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <link:ScreenArranger Edge="{Binding Edge}" PeerName="{Binding PeerName}" MoveCommand="{Binding MoveCommand}"
+                           AutomationProperties.Name="{Binding ArrangementPosition}" AutomationProperties.HelpText="{Binding ArrangementHelp}"
+                           AutomationProperties.LiveSetting="Polite" FocusVisualStyle="{DynamicResource FocusRing.Look}" />
+      <TextBlock Text="{DynamicResource S.input.dragHint}" Style="{StaticResource RowHint}" Margin="0,0,0,8" />
+      <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.input.fullScreen}" IsChecked="{Binding FullScreen}" />
+      <WrapPanel Margin="0,8,0,0">
+        <TextBlock Text="{DynamicResource S.input.shortcut}" VerticalAlignment="Center" Margin="0,0,8,4" />
+        <Button Content="{Binding Shortcut}" Style="{StaticResource MiniButton}" Click="Record"
+                PreviewKeyDown="RecordKey" LostKeyboardFocus="StopRecording"
+                AutomationProperties.Name="{DynamicResource S.input.shortcut}" AutomationProperties.HelpText="{Binding Shortcut}" />
+      </WrapPanel>
+      <TextBlock Text="{DynamicResource S.input.escape}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
     </StackPanel>
   </Border>
 </UserControl>

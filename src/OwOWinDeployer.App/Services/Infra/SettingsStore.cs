@@ -26,6 +26,8 @@ public sealed class AppSettings
     public string? UiStyle { get; set; }
     public bool MyDevicesEnabled { get; set; }
     public bool MyDevicesConnectionNotices { get; set; } = true;
+    /// <summary>The computer the user agreed to let control this one; another computer is asked about again.</summary>
+    public string? InputSharingConsentPeer { get; set; }
     public bool ClipboardDeviceMigrationSeen { get; set; }
 
     /// <summary>已经邀请过试用“清透”界面（或是新安装，不需要邀请）。只邀请一次。</summary>

@@ -82,6 +82,7 @@
   "clip.board.clear": "Ansicht leeren",
   "clip.board.clearConfirm": "Geteilte Zwischenablage auf diesem Gerät leeren? Das leert nur deine lokale Ansicht und löscht keine Einträge auf gekoppelten Geräten.",
   "clip.board.empty.title": "Noch nichts",
+  "clip.board.disabled": "Zwischenablage-Synchronisierung ist aus",
   "clip.board.empty": "Kopieren Sie etwas auf einem Gerät, dann erscheint es hier.",
   "clip.board.copy": "Auf diesen PC kopieren",
   "clip.board.delete": "Löschen",

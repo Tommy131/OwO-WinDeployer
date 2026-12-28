@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media.Imaging;
 using OwOWinDeployer.App.Services.Clip;
+using OwOWinDeployer.App.ViewModels.Link;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Clip;
@@ -72,12 +73,45 @@ public sealed class ClipEntryRowVm : ObservableObject
 public sealed class ClipBoardViewModel : LocalizedObject
 {
     private readonly ClipSyncManager _manager;
+    private readonly MyDevicesViewModel _devices;
 
-    public ClipBoardViewModel(ClipSyncManager manager)
+    public ClipBoardViewModel(ClipSyncManager manager, MyDevicesViewModel devices, Action openDevices)
     {
         _manager = manager;
+        _devices = devices;
+        _devices.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName)) RefreshEmptyState();
+        };
         AddCommand = new RelayCommand(_ => Add(), _ => _manager.Running && !string.IsNullOrWhiteSpace(NewText));
         ClearCommand = new RelayCommand(_ => Clear(), _ => Entries.Count > 0);
+        EnableCommand = new RelayCommand(_ =>
+        {
+            if (_devices.HasPeer) _devices.Allow(ClipSyncManager.Feature, true);
+            else
+            {
+                _devices.Enabled = true;
+                openDevices();
+            }
+        });
+    }
+
+    private (string Title, string? Hint, bool CanEnable) EmptyState
+        => BoardEmptyState(_manager.Running, _devices.IsAllowed(ClipSyncManager.Feature));
+    public bool CanEnableSync => EmptyState.CanEnable;
+    public string EmptyTitle => Localizer.T(EmptyState.Title);
+    public string EmptyHint => EmptyState.Hint is { } hint ? Localizer.T(hint) : "";
+
+    internal static (string Title, string? Hint, bool CanEnable) BoardEmptyState(bool running, bool allowed)
+        => running ? ("clip.board.empty.title", "clip.board.empty", false)
+            : allowed ? ("devices.clipWaiting", null, false)
+            : ("clip.board.disabled", null, true);
+
+    internal void RefreshEmptyState()
+    {
+        OnPropertyChanged(nameof(CanEnableSync));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
     }
 
     public ObservableCollection<ClipEntryRowVm> Entries { get; } = new();
@@ -94,6 +128,7 @@ public sealed class ClipBoardViewModel : LocalizedObject
 
     public RelayCommand AddCommand { get; }
     public RelayCommand ClearCommand { get; }
+    public RelayCommand EnableCommand { get; }
 
     /// <summary>Rebuild the board list from the manager, preserving the current selection by id.</summary>
     public void Reload()
