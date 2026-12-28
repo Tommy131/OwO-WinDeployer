@@ -26,10 +26,11 @@ public partial class PetPanelWindow : Window
             var wasHere = care.CanCare;
             care.HomeChanged += HomeChanged;
             care.BundleReplaced += Finish;
+            care.SyncCopyChanged += vm.UpdateHome;
             Localizer.CultureChanged += CultureChanged;
             Closed += (_, _) =>
             {
-                care.HomeChanged -= HomeChanged; care.BundleReplaced -= Finish;
+                care.HomeChanged -= HomeChanged; care.BundleReplaced -= Finish; care.SyncCopyChanged -= vm.UpdateHome;
                 Localizer.CultureChanged -= CultureChanged;
             };
             void HomeChanged() { if (wasHere != care.CanCare) Finish(); else vm.UpdateHome(); }

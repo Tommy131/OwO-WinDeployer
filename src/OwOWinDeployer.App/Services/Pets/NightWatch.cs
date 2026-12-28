@@ -36,6 +36,7 @@ public sealed class NightLog
     /// <summary>The last night that is over, so that none counts twice.</summary>
     public DateOnly? Closed { get; set; }
     public Night? Open { get; set; }
+    public Dictionary<DateOnly, bool>? Counted { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? More { get; set; }
 }
 
@@ -99,10 +100,14 @@ public sealed class NightWatch
     {
         log.Closed = night.Date;
         if (!night.Present) return;
-        if (!night.Broken && night.EndUtc - night.LastInputUtc < Break && night.EndUtc - night.StartUtc >= Break) log.AllNighters++;
+        var allNight = !night.Broken && night.EndUtc - night.LastInputUtc < Break && night.EndUtc - night.StartUtc >= Break;
+        if (allNight) log.AllNighters++;
         else if (night.Used >= LateAfter) log.Late++;
         else return;
         log.LastOn = night.Date;
+        var counted = log.Counted ??= new();
+        if (counted.Count >= PetMergeFacts.MostFacts) counted.Remove(counted.Keys.Min());
+        counted[night.Date] = allNight;
     }
 
     private static Night? Running(NightLog log, DateTime utc) => log.Open is { } night && utc < night.EndUtc ? night : null;

@@ -11,6 +11,7 @@ public partial class PetsView : UserControl
 {
     private const double TwoColumns = 680;
     private PetsViewModel? _vm;
+    private PetDesign? _litPet;
 
     public PetsView()
     {
@@ -43,7 +44,7 @@ public partial class PetsView : UserControl
     {
         switch (e.PropertyName)
         {
-            case nameof(PetsViewModel.Picked): Light(); break;
+            case nameof(PetsViewModel.Picked) when _litPet != _vm?.Picked?.Design: Light(); break;
             case nameof(PetsViewModel.Says): Pop(); break;
             case nameof(PetsViewModel.IsMineTab): Scroll.ScrollToTop(); break;
         }
@@ -53,6 +54,7 @@ public partial class PetsView : UserControl
     private void Light()
     {
         if (_vm?.Picked is not { } card) return;
+        _litPet = card.Design;
         var tone = card.Design.Tone;
         byte near = ThemeManager.IsDark ? (byte)72 : (byte)64, far = ThemeManager.IsDark ? (byte)14 : (byte)10;
         Glow.Background = new RadialGradientBrush(Color.FromArgb(near, tone.R, tone.G, tone.B), Color.FromArgb(far, tone.R, tone.G, tone.B)) { Center = new Point(0.5, 0.42), GradientOrigin = new Point(0.5, 0.42), RadiusX = 0.62, RadiusY = 0.72 };

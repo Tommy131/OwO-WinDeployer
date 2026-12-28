@@ -136,6 +136,7 @@ public sealed partial class PetCare
 
         _archiveCache.Clear();
         RefreshBundleServices();
+        SaveGeneration++;
         BundleReplaced?.Invoke();
         Changed?.Invoke();
         return true;
@@ -193,6 +194,7 @@ public sealed partial class PetCare
         _archiveCache.Clear();
         _refusals.Clear();
         RefreshBundleServices();
+        SaveGeneration++;
         BundleReplaced?.Invoke();
         Changed?.Invoke();
     }
@@ -223,7 +225,7 @@ public sealed partial class PetCare
         if (raw.Pets.Values.Any(p => p == null || p.RecentCarries is not { Length: <= 4 }
             || p.RecentCarries.Any(t => t < 0 || t > DateTime.MaxValue.Ticks)
             || p.LastCrossingUtc < 0 || p.LastCrossingUtc > DateTime.MaxValue.Ticks
-            || p.CrossingsToday is < 0 or > 6) || raw.Kept?.Count > 1000) throw PetBundle.Invalid();
+            || p.CrossingsToday is < 0 or > PetCrossingDiary.MostCounted) || raw.Kept?.Count > 1000) throw PetBundle.Invalid();
         var household = Parse(text, out var lost);
         household.Trouble = null;
         if (lost != 0 || household.Pets.Keys.Any(id => !PetBundle.IsPetId(id))
@@ -234,7 +236,7 @@ public sealed partial class PetCare
     internal static void ValidateBundleMonth(string text, string month)
     {
         var entries = JsonSerializer.Deserialize<List<DiaryEntry>>(text, BundleJson);
-        if (entries == null || entries.Any(d => d?.Detail == null
+        if (entries == null || entries.Count > 16000 || entries.Any(d => d?.Detail == null || d.Detail.Length > 16384
             || d.Day.ToString("yyyy-MM", CultureInfo.InvariantCulture) != month)) throw PetBundle.Invalid();
     }
 

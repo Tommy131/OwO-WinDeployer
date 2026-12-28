@@ -11,9 +11,8 @@ public partial class PetBondDialog : Window
         InitializeComponent();
         DataContext = vm;
         vm.Care.BundleReplaced += Close;
-        vm.Care.HomeChanged += CheckHome;
-        Closed += (_, _) => { vm.Care.BundleReplaced -= Close; vm.Care.HomeChanged -= CheckHome; };
-        void CheckHome() { if (!vm.Care.CanCare) Close(); }
+        vm.Care.SyncCopyChanged += vm.RefreshCopy;
+        Closed += (_, _) => { vm.Care.BundleReplaced -= Close; vm.Care.SyncCopyChanged -= vm.RefreshCopy; };
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         PreviewKeyDown += (_, e) =>
         {

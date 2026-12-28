@@ -76,7 +76,7 @@ public enum FaintGift { None, Bond, Snack, Mood }
 
 /// <param name="At">Local time.</param>
 /// <param name="Detail">The snack or the friend, depending on the cause.</param>
-public sealed record BondChange(DateTime At, BondCause Cause, double By, string Detail = "");
+public sealed record BondChange([property: JsonConverter(typeof(PetBondTimeConverter))] DateTime At, BondCause Cause, double By, string Detail = "");
 
 /// <param name="Pause">The same thing counts again only after this.</param>
 public sealed record BondRule(double By, TimeSpan Pause = default);
@@ -164,6 +164,7 @@ public sealed class PetHousehold
     /// <summary>For the user to read, until it is dismissed.</summary>
     public PetTrouble? Trouble { get; set; }
     public DailyTaskState? Tasks { get; set; }
+    public PetMergeFacts? MergeFacts { get; set; }
     /// <summary>Entries that could not be read, such as a snack of a later version. Each start tries them again.</summary>
     public List<KeptValue>? Kept { get; set; }
     /// <inheritdoc cref="PetRecord.More" />
@@ -293,6 +294,7 @@ public sealed partial class PetCare
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length == 0) Household.Names.Remove(id);
         else Household.Names[id] = trimmed.Length > 24 ? trimmed[..24] : trimmed;
+        RememberEdit("name:" + id, utc);
         Done(utc);
     }
 
@@ -302,6 +304,7 @@ public sealed partial class PetCare
         if (!CanCare) return;
         var trimmed = name?.Trim() ?? "";
         Household.UserName = trimmed.Length == 0 ? null : trimmed.Length > PetWords.MostLetters ? trimmed[..PetWords.MostLetters] : trimmed;
+        RememberEdit("user", utc);
         Done(utc);
     }
 
@@ -434,7 +437,10 @@ public sealed partial class PetCare
         if (Household.LastDay is { } last && today <= last) return false;
         Household.LastDay = today;
         Household.DaysTogether++;
-        for (var i = 0; i < DailySnacks && _pet != null; i++) Stock(_pet);
+        if (Facts.Days.Count >= PetMergeFacts.MostFacts) Facts.Days.Remove(Facts.Days.Min());
+        Facts.Days.Add(today);
+        for (var i = 0; i < DailySnacks && _pet is { } active; i++)
+            RememberStock($"day:{today.DayNumber:D7}", active, Stock(active));
         if (_pet is not { } pet) return true;
         Affect(Of(pet.Id), BondCause.Day, utc, today);
         if (DaysToRemember.Contains(Household.DaysTogether)) Write(Of(pet.Id), utc, today, DiaryKind.Days, Household.DaysTogether.ToString());
@@ -709,7 +715,7 @@ public sealed partial class PetCare
     {
         if (!CanCare) return null;
         if (_pet is not { } pet || ++Household.KeysTowardsSnack < KeysForSnack) return null;
-        Household.KeysTowardsSnack = 0;
+        Household.KeysTowardsSnack -= KeysForSnack;
         return Earn(pet, utc);
     }
 
@@ -764,8 +770,15 @@ public sealed partial class PetCare
         for (var i = 0; i < drops; i++)
         {
             var count = _random.Next(1, 4);
+            var period = utc.Ticks / SupplyInterval.Ticks - i;
+            var key = $"supply:{period:D8}";
+            if (Facts.Rewards.ContainsKey(key)) continue;
             for (var j = 0; j < count; j++)
-                if (Stock(pet) != null) added++;
+            {
+                var snack = Stock(pet);
+                RememberStock(key, pet, snack);
+                if (snack != null) added++;
+            }
         }
         Household.LastSupplyUtc = utc;
         Household.SupplyAheadUtc = null;
@@ -1058,6 +1071,7 @@ public sealed partial class PetCare
     // ── the file ─────────────────────────────────────────────────────────────
     private void Done(DateTime utc)
     {
+        if (Facts.Use < long.MaxValue - 1) Facts.Use++;
         _savedAt = utc;
         Save();
         Changed?.Invoke();

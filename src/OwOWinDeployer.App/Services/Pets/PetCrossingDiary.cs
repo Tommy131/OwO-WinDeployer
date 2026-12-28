@@ -30,6 +30,8 @@ internal static class PetCrossingWords
 
 internal static class PetCrossingDiary
 {
+    internal const int MostCounted = 6;
+
     internal static string Topic(DiaryKind kind) => char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..];
 
     internal static bool Arrive(PetRecord pet, PetDesign? design, PetMove move, string? peer, DateTime utc)
@@ -37,7 +39,7 @@ internal static class PetCrossingDiary
         var local = utc.ToLocalTime();
         var day = DateOnly.FromDateTime(local);
         if (pet.CrossingDay != day) (pet.CrossingDay, pet.CrossingsToday) = (day, 0);
-        pet.CrossingsToday = Math.Clamp(pet.CrossingsToday, 0, 5) + 1;
+        pet.CrossingsToday = Math.Clamp(pet.CrossingsToday, 0, MostCounted - 1) + 1;
         pet.LastCrossingUtc = utc.Ticks;
         var today = pet.Diary.Where(e => e.Day == day && e.Kind is
             (DiaryKind.CrossCarried or DiaryKind.CrossSent or DiaryKind.CrossCalled or DiaryKind.CrossFirst or DiaryKind.CrossMany)).ToArray();

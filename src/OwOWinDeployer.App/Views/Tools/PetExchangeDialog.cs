@@ -62,7 +62,7 @@ public sealed class PetExchangeDialog : Window
         _care.BundleReplaced += Close;
         _care.HomeChanged += CheckHome;
         Closed += (_, _) => { _care.Changed -= Recount; _care.BundleReplaced -= Close; _care.HomeChanged -= CheckHome; };
-        void CheckHome() { if (!_care.CanCare) Close(); }
+        void CheckHome() => UpdatePreview();
 
         var root = new StackPanel { Margin = new Thickness(20) };
         root.Children.Add(Label(Localizer.T("pets.exchange.from")));
@@ -122,6 +122,12 @@ public sealed class PetExchangeDialog : Window
         {
             if (SelectedPet(_fromPet) is not { } fp || SelectedSnack(_fromSnack) is not { } fs
                 || SelectedPet(_toPet) is not { } tp || SelectedSnack(_toSnack) is not { } ts) return;
+            if (!_care.CanCare)
+            {
+                if (_care.Following?.AskOwner(new(PetAction.Exchange, fp.Id, tp.Id, From: fs, To: ts, Count: _giveCount)) == true)
+                    DialogResult = true;
+                return;
+            }
             if (_care.Exchange(fp.Id, fs, _giveCount, tp.Id, ts, DateTime.UtcNow).Ok) DialogResult = true;
             else Recount();
         };
@@ -193,7 +199,7 @@ public sealed class PetExchangeDialog : Window
             {
                 _waste.Visibility = Visibility.Collapsed;
             }
-            _confirm.IsEnabled = true;
+            _confirm.IsEnabled = _care.CanCare || _care.Following?.CanAskOwner == true;
         }
         else
         {

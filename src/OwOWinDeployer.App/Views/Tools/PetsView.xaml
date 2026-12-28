@@ -84,8 +84,9 @@
       </Border>
       <TextBlock Text="{Binding Note}" Style="{StaticResource Notice}" Margin="0,12,0,0" Foreground="{DynamicResource OkFg}" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Text="{Binding Error}" Style="{StaticResource Notice}" Margin="0,12,0,0" Foreground="{DynamicResource FailFg}" AutomationProperties.LiveSetting="Assertive" />
+      <TextBlock Text="{Binding SyncNotice}" Style="{StaticResource Notice}" AutomationProperties.LiveSetting="Polite" />
 
-      <StackPanel Visibility="{Binding IsMineTab, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanCare}">
+      <StackPanel Visibility="{Binding IsMineTab, Converter={StaticResource BoolToVis}}">
         <!-- the stage, in the colour of whoever is on it -->
         <Border CornerRadius="20" BorderThickness="1" BorderBrush="{DynamicResource CardEdge}" Background="{DynamicResource CardFill}" Margin="0,16,0,0">
           <Grid>
@@ -283,11 +284,11 @@
         </Grid>
       </StackPanel>
 
-      <local:PetPantryView Visibility="{Binding IsPantryTab, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanCare}" />
+      <local:PetPantryView Visibility="{Binding IsPantryTab, Converter={StaticResource BoolToVis}}" />
       <local:PetSettingsView Visibility="{Binding IsOptionsTab, Converter={StaticResource BoolToVis}}" />
 
       <!-- make one, and other people's -->
-      <StackPanel Visibility="{Binding IsMakeTab, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanCare}">
+      <StackPanel Visibility="{Binding IsMakeTab, Converter={StaticResource BoolToVis}}">
       <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
         <StackPanel>
           <TextBlock Text="{DynamicResource S.pets.make}" Style="{StaticResource Heading}" />

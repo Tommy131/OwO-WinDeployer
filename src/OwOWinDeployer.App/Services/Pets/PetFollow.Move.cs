@@ -46,7 +46,7 @@ public sealed partial class PetFollow
         }
         if (_peer?.Id != peer.Id || NeedsChoice(peer) || _resetAwaitingPeer != null || _home == null)
             return "pets.follow.moveChoose";
-        if (!SaveReady || _io || _outgoing != null || _home.Number == long.MaxValue
+        if (!SaveReady || _io || _outgoing != null || _home.Number == long.MaxValue || SyncRecoveryPending
             || !ignoreIncoming && (_incoming != null || _askedAt != null))
             return "pets.follow.moveBusy";
         return null;
@@ -66,6 +66,7 @@ public sealed partial class PetFollow
         if (_askedAt != null && Since(_askedAt) >= OfferTimeout) _askedAt = null;
         if (_incoming is { } move && Since(move.Started) >= OfferTimeout)
             ClearIncoming();
+        if (_readyOffer is { } ready && Since(ready.Started) >= OfferTimeout) _readyOffer = null;
         if (!_carryReturnedLocally && _carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
         if (presence.Locked)
         {

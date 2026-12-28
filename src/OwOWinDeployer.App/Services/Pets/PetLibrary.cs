@@ -60,6 +60,7 @@ public static class PetLibrary
     public static void Reload() { Read(); Changed?.Invoke(); }
 
     internal static void Invalidate() { _pets = null; Watch(); }
+    internal static void RefreshForCopy() { Read(); Watch(); }
 
     private static void Read()
     {

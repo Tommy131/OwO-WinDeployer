@@ -1213,6 +1213,8 @@ public sealed partial class PetFollowTests : IDisposable
                 if (Deliver) Link.Drain();
             }
         }
+
+        public void Advance(TimeSpan elapsed) => _time.Ticks += elapsed.Ticks;
     }
 
     private sealed class Node(string root, string id, Wire wire, Clock time)
@@ -1256,6 +1258,7 @@ public sealed partial class PetFollowTests : IDisposable
         public bool Connected;
         public bool Paired = true;
         public bool AllowA = true, AllowB = true;
+        public bool SyncA, SyncB;
         public bool PetsOpen => Connected && Paired && AllowA && AllowB;
         public PetPeer Other(string id) => (id == A.Link.Id ? B : A).Link.Peer;
         private readonly List<(string Sender, byte[] Bytes)> _frames = [];
@@ -1263,6 +1266,7 @@ public sealed partial class PetFollowTests : IDisposable
         public void Send(string sender, byte[] bytes)
         {
             if (!PetsOpen) return;
+            if (IsSync(bytes) && !(sender == A.Link.Id ? SyncA : SyncB)) return;
             Sending?.Invoke(bytes);
             _frames.Add((sender, bytes));
         }
@@ -1273,7 +1277,13 @@ public sealed partial class PetFollowTests : IDisposable
             A.Link.Close(B.Link.Peer);
             B.Link.Close(A.Link.Peer);
         }
-        public void Inject(Node target, byte[] bytes) => target.Link.Receive((target == A ? B : A).Link.Peer, bytes);
+        public void Inject(Node target, byte[] bytes)
+        {
+            if (IsSync(bytes) && !(target == A ? SyncA : SyncB)) return;
+            target.Link.Receive((target == A ? B : A).Link.Peer, bytes);
+        }
+        private static bool IsSync(byte[] bytes) => bytes.Length > 0
+            && bytes[0] >= (byte)PetFollow.Kind.SyncHello && bytes[0] <= (byte)PetFollow.Kind.SeedMerged;
         public void Drain()
         {
             for (var i = 0; _frames.Count != 0; i++)

@@ -48,6 +48,23 @@ public sealed partial class PetFollow
                 care.AcknowledgeKeyWidgetPet(selected);
         }, ReadPresence, post: action => app.Dispatcher.BeginInvoke(action, DispatcherPriority.Background),
             choicePreview: () => PetChoicePreview.For(care, PetLibrary.Get(settings.KeyWidgetPet), DateOnly.FromDateTime(DateTime.Now)));
+        var knownDesigns = OwnDesigns();
+        void DesignsChanged()
+        {
+            var current = OwnDesigns();
+            if (care.CanCare)
+            {
+                var edited = knownDesigns.Keys.Union(current.Keys)
+                    .Where(id => knownDesigns.GetValueOrDefault(id) != current.GetValueOrDefault(id)).ToArray();
+                foreach (var id in edited) care.RememberEdit("design:" + id);
+                if (edited.Length != 0) care.Keep(DateTime.UtcNow);
+            }
+            knownDesigns = current;
+            follow.DesignsChanged();
+        }
+        void ReadCopiedDesigns() => knownDesigns = OwnDesigns();
+        static Dictionary<string, string> OwnDesigns() => PetLibrary.Pets.Where(p => !p.IsBuiltIn)
+            .ToDictionary(p => p.Design.Id, p => p.Design.Source);
         KeyWidgetWindow? Widget() => app.Windows.OfType<KeyWidgetWindow>().FirstOrDefault(w => w.IsVisible);
         _configureInput = (side, routed, input) =>
         {
@@ -98,7 +115,9 @@ public sealed partial class PetFollow
         }, DispatcherPriority.Background);
         void Activated(object? sender, EventArgs e) => Prompt();
         care.HomeChanged += Prompt;
-        PetLibrary.Changed += follow.DesignsChanged;
+        PetLibrary.Changed += DesignsChanged;
+        care.SyncCopyChanged += ReadCopiedDesigns;
+        care.BundleReplaced += ReadCopiedDesigns;
         app.Activated += Activated;
         Window? observed = null;
         void ObserveWindow()
@@ -148,7 +167,9 @@ public sealed partial class PetFollow
             if (observed != null) observed.Activated -= Activated;
             app.Activated -= Activated;
             care.HomeChanged -= Prompt;
-            PetLibrary.Changed -= follow.DesignsChanged;
+            PetLibrary.Changed -= DesignsChanged;
+            care.SyncCopyChanged -= ReadCopiedDesigns;
+            care.BundleReplaced -= ReadCopiedDesigns;
             SystemEvents.SessionSwitch -= sessionSwitch;
         };
     }

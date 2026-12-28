@@ -2,7 +2,7 @@ namespace OwOWinDeployer.App.Services.Pets;
 
 public sealed partial class PetFollow
 {
-    private sealed record MergeOffer(string Peer, Guid Ticket, byte[] Bundle, byte[] OtherSave);
+    private sealed record MergeOffer(string Peer, Guid Ticket, byte[] Bundle, byte[] OtherSave, bool Together);
     private MergeOffer? _merge;
     private PetChoiceSave? _choiceHere, _choiceThere;
     private byte[]? _choiceThereBytes;
@@ -11,6 +11,14 @@ public sealed partial class PetFollow
     private long? _openedAt, _lastSurvey, _lastSurveyReply;
     internal (PetChoiceSave Here, PetChoiceSave There)? MultipleChoice =>
         _choiceHere is { } here && _choiceThere is { } there && PetChoiceSave.NeedsMultipleChoice(here, there) ? (here, there) : null;
+    internal bool CanChooseTogether => _syncPeer && _choiceHere != null && _choiceThere != null;
+
+    internal void ChooseTogether()
+    {
+        if (!CanChooseTogether || _choiceHere is not { } here || _choiceThere is not { } there) return;
+        var choices = here.Entries.Keys.Union(there.Entries.Keys).ToDictionary(id => id, here.Entries.ContainsKey);
+        ChooseMultiple(there, choices, here.Selected, here.Entries.Keys.Intersect(there.Entries.Keys).ToHashSet());
+    }
 
     internal void EnableSurvey()
     {
@@ -82,7 +90,7 @@ public sealed partial class PetFollow
         }
     }
 
-    internal void ChooseMultiple(PetChoiceSave there, IReadOnlyDictionary<string, bool> fromHere, string selected)
+    internal void ChooseMultiple(PetChoiceSave there, IReadOnlyDictionary<string, bool> fromHere, string selected, IReadOnlySet<string>? together = null)
     {
         if (!CanChoose || _io || !SaveReady || _peer is not { } peer || !ReferenceEquals(there, _choiceThere)
             || _choiceThereBytes is not { } other || fromHere.Count == 0 || !fromHere.ContainsKey(selected)) return;
@@ -92,10 +100,13 @@ public sealed partial class PetFollow
         RunIo(() =>
         {
             var here = PetChoiceSave.Read(PetBundle.PackForFollow(file, snapshot, selectedBefore, out _, keepActiveDesign: true));
-            var lead = PetChoiceSave.Ahead(here, there);
-            var bundle = PetChoiceSave.Combine(lead, fromHere.Select(p => (p.Value ? here : there, p.Key)), selected,
+            var combined = together != null && _syncPeer
+                ? PetChoiceSave.Read(PetMerge.Combine(null, PetBundle.Encode(here.Files, here.Selected), other)) : null;
+            var lead = combined ?? PetChoiceSave.Ahead(here, there);
+            var bundle = PetChoiceSave.Combine(lead, fromHere.Select(p =>
+                (combined != null && together!.Contains(p.Key) ? combined : p.Value ? here : there, p.Key)), selected,
                 lead == here ? there : here);
-            return new MergeOffer(peer.Id, Guid.NewGuid(), bundle, other);
+            return new MergeOffer(peer.Id, Guid.NewGuid(), bundle, other, combined != null);
         }, merge =>
         {
             EndWrite();
@@ -116,13 +127,14 @@ public sealed partial class PetFollow
         var home = new PetHome(_link.Id, 1) { Partner = peer.Id, PartnerName = peer.Name, Ticket = merge.Ticket };
         _outgoing = new(home, Seed: true, Now);
         Refresh();
-        Send(peer, Kind.Seed, home.Number, home.Ticket, merge.Bundle);
+        Send(peer, merge.Together ? Kind.SeedMerged : Kind.Seed, home.Number, home.Ticket, merge.Bundle);
     }
 
     private void CommitMerge(MergeOffer merge, PetHome home)
     {
         Replace(merge.Bundle, home, keep: true, arrive: false, completed: () =>
         {
+            if (_syncPeer) RememberHandoffBase(merge.Peer, merge.Bundle);
             _merge = null;
             _outgoing = null;
             _choice = null;
@@ -130,6 +142,7 @@ public sealed partial class PetFollow
             _repairOwner = null;
             _lastFailure = null;
             _failures = 0;
+            if (merge.Together) SyncNoticeKey = "pets.follow.merged";
             Refresh();
             Report();
         }, beforeWrite: () => PetBundleStorage.KeepPeerSave(_root, merge.Ticket, merge.OtherSave));
