@@ -17,8 +17,8 @@ public sealed class QuotaMeterViewModel
         (Left, Level) = (left ?? 0, QuotaLevels.Of(left));
         (Label, ShortLabel) = (window.Label, window.Label);
         ResetsAt = window.ResetsAt;
-        _used = left == null ? Localizer.T("quota.noUsage") : Localizer.Format("quota.usedPercent", Percent(100 - Left));
-        _resets = window.Resets;
+        _note = left == null ? Localizer.T("quota.noUsage") : "";
+        _resets = ShownReset(window);
     }
 
     public QuotaMeterViewModel(QuotaBalance balance, decimal total)
@@ -29,7 +29,7 @@ public sealed class QuotaMeterViewModel
         Level = QuotaLevels.Of(Left);   // no total means nothing was ever there: used up, not unknown
         (Label, ShortLabel) = (Localizer.T("quota.balance"), balance.Show(balance.Left));
         IsBalance = true;
-        _used = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total), balance.Show(total - left), Percent(100 - Left));
+        _note = Localizer.Format("quota.balanceDetail", balance.Show(balance.Left), balance.Show(total));
     }
 
     public string Label { get; }
@@ -41,11 +41,18 @@ public sealed class QuotaMeterViewModel
     private bool IsUnknown => Level == QuotaLevel.Unknown;
     public string LeftText => IsUnknown ? Localizer.T("quota.leftUnknown") : Localizer.Format("quota.left", Percent(Left));
     public string PercentText => IsUnknown ? "—" : Percent(Left) + "%";
-    private readonly string _used, _resets = "";
+    private readonly string _note, _resets = "";
     public bool IsBalance { get; }
     /// <summary>Local time; null for a balance, or when the service was not exact.</summary>
     public DateTime? ResetsAt { get; }
-    public string Detail => _used + (_resets.Length == 0 ? "" : " · " + Localizer.Format("quota.resets", ResetText(DateTime.Now) ?? _resets));
+    public string Detail => string.Join(" · ", new[] { _note, (ResetText(DateTime.Now) ?? _resets) is { Length: > 0 } at ? Localizer.Format("quota.resets", at) : "" }.Where(p => p.Length > 0));
+    /// <summary>Null instead of empty, which would open an empty tooltip.</summary>
+    public string? Tip => Detail is { Length: > 0 } detail ? detail : null;
+
+    /// <summary>Claude Code answers in English words, so only a day or a moment that was understood is shown.</summary>
+    private static string ShownReset(QuotaWindow window)
+        => window.ResetsAt is { } at ? at.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture)
+         : DateTime.TryParseExact(window.Resets, "MMM d", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString("MM-dd", CultureInfo.InvariantCulture) : "";
 
     /// <summary>The moment and how long that still takes, e.g. "23:40 (in 17 minutes)".</summary>
     public string? ResetText(DateTime now)
@@ -79,6 +86,7 @@ public sealed class QuotaAccountViewModel : ObservableObject
     public string Name => HasOwnName ? Account.Name : ProviderName;
     public bool HasOwnName => Account.Name.Length > 0;
     public string ProviderName => NameOf(Account.Provider);
+    internal bool Matches(string words) => new[] { Name, ProviderName, Plan }.Any(t => t.Contains(words, StringComparison.CurrentCultureIgnoreCase));
 
     private bool _isBusy;
     public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
@@ -165,6 +173,10 @@ public sealed class QuotaViewModel : LocalizedObject
         TellNowCommand = new RelayCommand(_ => _ = TellAsync());
         AddCommand = new RelayCommand(_ => Add());
         RemoveCommand = new RelayCommand(p => { if (p is QuotaAccountViewModel a) Remove(a); });
+        ToggleRemindersCommand = new RelayCommand(_ => ShowsReminders = !ShowsReminders);
+        ClearSearchCommand = new RelayCommand(_ => SearchText = "");
+        Accounts.CollectionChanged += (_, _) => Arrange();
+        Arrange();
     }
 
     public ObservableCollection<QuotaAccountViewModel> Accounts { get; } = new();
@@ -173,6 +185,47 @@ public sealed class QuotaViewModel : LocalizedObject
     /// <summary>The accounts with numbers, for the pet's panel. The others are explained on the page only.</summary>
     public IReadOnlyList<QuotaAccountViewModel> Ready => Accounts.Where(a => a.HasData).ToList();
     public bool HasReady => Accounts.Any(a => a.HasData);
+
+    // ── groups and search ────────────────────────────────────────────────────
+    private readonly Dictionary<QuotaProvider, QuotaGroupViewModel> _groups = new();
+    public IReadOnlyList<QuotaGroupViewModel> Groups { get; private set; } = Array.Empty<QuotaGroupViewModel>();
+    public bool CanSearch => Accounts.Count > 1;
+    public bool HasNoMatch => HasAccounts && Groups.Count == 0;
+    private bool IsSearching => SearchText.Trim().Length > 0;
+
+    private string _search = "";
+    public string SearchText
+    {
+        get => _search;
+        set
+        {
+            if (!Set(ref _search, value)) return;
+            foreach (var group in _groups.Values) group.SearchChanged();
+            Arrange();
+        }
+    }
+    public RelayCommand ClearSearchCommand { get; }
+
+    private void Arrange()
+    {
+        var words = SearchText.Trim();
+        // With a single account the search box is hidden, so it must not go on filtering.
+        var found = !IsSearching || !CanSearch ? Accounts.ToList() : Accounts.Where(a => a.Matches(words)).ToList();
+        var groups = new List<QuotaGroupViewModel>();
+        foreach (var accounts in found.GroupBy(a => a.Account.Provider))
+        {
+            if (!_groups.TryGetValue(accounts.Key, out var group)) _groups[accounts.Key] = group = new(accounts.Key, () => IsSearching && CanSearch);
+            group.Show(accounts.ToList());
+            groups.Add(group);
+        }
+        if (!Groups.SequenceEqual(groups)) { Groups = groups; OnPropertyChanged(nameof(Groups)); }
+        OnPropertyChanged(nameof(CanSearch));
+        OnPropertyChanged(nameof(HasNoMatch));
+    }
+
+    private bool _showsReminders;
+    public bool ShowsReminders { get => _showsReminders; private set => Set(ref _showsReminders, value); }
+    public RelayCommand ToggleRemindersCommand { get; }
 
     public RelayCommand RefreshCommand { get; }
     public RelayCommand ShowFormCommand { get; }
@@ -252,7 +305,7 @@ public sealed class QuotaViewModel : LocalizedObject
     /// <summary>Balances seen are part of the stored account.</summary>
     private QuotaAccountViewModel Watch(QuotaAccountViewModel account)
     {
-        account.Answered += () => { if (Accounts.Contains(account)) Save(); };
+        account.Answered += () => { if (Accounts.Contains(account)) { Save(); Arrange(); } };
         return account;
     }
 
@@ -325,6 +378,7 @@ public sealed class QuotaViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         foreach (var a in Accounts) a.RaiseAllPropertiesChanged();
+        Arrange();
         // Labels and problems are part of the answers, so ask again where there is one.
         _ = Task.WhenAll(Accounts.Where(a => a.ReadAt != null).Select(a => a.RefreshAsync()));
     }

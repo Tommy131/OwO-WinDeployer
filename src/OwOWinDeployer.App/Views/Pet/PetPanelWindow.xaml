@@ -93,7 +93,7 @@
                     <ItemsControl ItemsSource="{Binding Meters}" Focusable="False">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <Grid Margin="0,0,0,3" Background="Transparent" ToolTip="{Binding Detail}">
+                          <Grid Margin="0,0,0,3" Background="Transparent" ToolTip="{Binding Tip}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="82" /><ColumnDefinition Width="*" /><ColumnDefinition Width="46" /></Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding ShortLabel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <ProgressBar Grid.Column="1" Style="{StaticResource QuotaBar}" Value="{Binding Left, Mode=OneWay}" VerticalAlignment="Center" AutomationProperties.Name="{Binding ShortLabel}" AutomationProperties.HelpText="{Binding LeftText}" />

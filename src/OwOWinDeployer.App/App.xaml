@@ -306,6 +306,7 @@
       <!-- Opens the program again as administrator: the shield says so everywhere. -->
       <Style x:Key="AdminButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
         <Setter Property="Content" Value="{DynamicResource S.common.relaunchAdmin}" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.relaunchAdmin}" />
         <Setter Property="ContentTemplate">
           <Setter.Value>
             <DataTemplate>

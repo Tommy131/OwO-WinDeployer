@@ -40,6 +40,55 @@ public class QuotaWatchTests
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1800376193).LocalDateTime, codex.Windows[0].ResetsAt);
     }
 
+    [Fact]
+    public void AReset_IsNeverShownInTheWordsOfTheService()
+    {
+        Assert.Contains("12-29", new QuotaMeterViewModel(new QuotaWindow("w", 40, "Dec 29")).Detail);
+        var unclear = new QuotaMeterViewModel(new QuotaWindow("w", 40, "in a while"));
+        Assert.Equal("", unclear.Detail);
+        Assert.Null(unclear.Tip);
+    }
+
+    [Fact]
+    public void Accounts_AreGroupedAndFoundByServiceNameOrPlan()
+    {
+        var quota = new QuotaViewModel();
+        quota.Accounts.Clear();
+        QuotaAccountViewModel New(QuotaProvider provider, string name, string plan, double used)
+        {
+            var account = new QuotaAccountViewModel(new QuotaAccount { Provider = provider, Name = name });
+            account.Take(new QuotaReport(new[] { new QuotaWindow("5 h", used, "") }, Array.Empty<QuotaBalance>(), plan));
+            quota.Accounts.Add(account);
+            return account;
+        }
+        New(QuotaProvider.Codex, "Work", "plus", 58);
+        New(QuotaProvider.Claude, "", "max", 10);
+        New(QuotaProvider.Codex, "Home", "pro", 20);
+
+        Assert.Equal(new[] { QuotaProvider.Codex, QuotaProvider.Claude }, quota.Groups.Select(g => g.Provider));
+        Assert.Equal(2, quota.Groups[0].Accounts.Count);
+        Assert.Contains("42%", quota.Groups[0].Summary);
+
+        var codex = quota.Groups[0];
+        var wasOpen = codex.IsExpanded;
+        try
+        {
+            codex.IsExpanded = false;
+            quota.SearchText = "home";
+            Assert.Equal("Home", Assert.Single(Assert.Single(quota.Groups).Accounts).Name);
+            Assert.True(codex.IsExpanded);
+            codex.IsExpanded = false;                     // only for this search
+            quota.SearchText = "MAX";
+            Assert.Equal(QuotaProvider.Claude, Assert.Single(quota.Groups).Provider);
+            quota.SearchText = "nothing like it";
+            Assert.True(quota.HasNoMatch);
+            quota.ClearSearchCommand.Execute(null);
+            Assert.Equal(2, quota.Groups.Count);
+            Assert.False(codex.IsExpanded);
+        }
+        finally { codex.IsExpanded = wasOpen; }
+    }
+
     [Theory]
     [InlineData(0.2, "1 分钟")]
     [InlineData(59.5, "1 小时")]

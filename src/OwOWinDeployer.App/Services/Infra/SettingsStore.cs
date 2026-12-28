@@ -43,6 +43,7 @@ public sealed class AppSettings
     /// <summary>软件安装中心以列表详情显示（默认平铺卡片）。</summary>
     public bool InstallListView { get; set; }
     public HashSet<string> InstallCollapsedCategories { get; set; } = new();
+    public HashSet<string> QuotaCollapsedGroups { get; set; } = new();
 
     /// <summary>接收预览版（pre-release）更新提示。默认关闭；若当前运行的就是预览版，则无论此项如何都会检测预览版。</summary>
     public bool PreReleaseUpdates { get; set; }
@@ -293,6 +294,11 @@ public static class SettingsStore
     public static void SetFtpTab(int tab)
     {
         try { var s = Load(); s.FtpTab = tab; Save(s); } catch { /* best effort */ }
+    }
+
+    public static void SetQuotaGroupCollapsed(string group, bool collapsed)
+    {
+        try { var s = Load(); if (collapsed ? s.QuotaCollapsedGroups.Add(group) : s.QuotaCollapsedGroups.Remove(group)) Save(s); } catch { /* best effort */ }
     }
 
     public static void SetNavCollapsed(bool collapsed)

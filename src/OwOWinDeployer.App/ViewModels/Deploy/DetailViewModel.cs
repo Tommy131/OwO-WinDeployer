@@ -124,7 +124,7 @@ public sealed class DetailViewModel : LocalizedObject
     public string Name => Item.Name;
     public string Summary => Item.Summary;
     public bool IsInstalled => Item.IsInstalled;
-    public string Method => Item.Method;
+    public string Method => AppItemViewModel.MethodText(Item.Model.Install.Method, UsageLevels.Parse(SettingsStore.Load().UsageLevel) ?? UsageLevel.Basic);
     public bool ShowUpdateBadge => Item.ShowUpdateBadge;
     public string UpdateHint => Item.UpdateHint;
     public string StatusText => Item.IsInstalled

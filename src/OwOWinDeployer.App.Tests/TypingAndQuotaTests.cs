@@ -144,7 +144,7 @@ public class TypingAndQuotaTests
         Assert.Equal(QuotaLevel.Critical, new QuotaMeterViewModel(new QuotaWindow("5 h", 85, "")).Level);
         var balance = new QuotaMeterViewModel(new QuotaBalance("¥", 25), 100);
         Assert.Equal(25, balance.Left);
-        Assert.All(new[] { "¥25.00", "¥100.00", "¥75.00" }, amount => Assert.Contains(amount, balance.Detail));
+        Assert.All(new[] { "¥25.00", "¥100.00" }, amount => Assert.Contains(amount, balance.Detail));
         Assert.Equal(100, new QuotaMeterViewModel(new QuotaBalance("¥", 25), 10).Left);   // more than the total that was set
         Assert.Equal(0, new QuotaMeterViewModel(new QuotaBalance("¥", 0), 0).Left);
         Assert.Equal(0, new QuotaMeterViewModel(new QuotaBalance("¥", -3), 100).Left);     // in debt
