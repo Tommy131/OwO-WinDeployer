@@ -119,6 +119,14 @@
             <Border Style="{StaticResource OverviewCard}">
               <StackPanel>
                 <TextBlock Text="{DynamicResource S.sysov.disks.title}" Style="{StaticResource CardTitle}" />
+                <TextBlock Text="{DynamicResource S.sysov.smart.reading}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="12,6,12,10">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                      <Style.Triggers><DataTrigger Binding="{Binding HasDisks}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
                 <ItemsControl ItemsSource="{Binding Disks}" Focusable="False">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>

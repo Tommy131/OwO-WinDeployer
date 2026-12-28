@@ -133,7 +133,7 @@ public partial class MainWindow : Window
             {
                 if (ReferenceEquals(btn.DataContext, nav))
                 {
-                    btn.BringIntoView();
+                    btn.BringIntoView(new Rect(0, -8, btn.ActualWidth, btn.ActualHeight + 48));   // clear of the faded end of the list
                     break;
                 }
             }

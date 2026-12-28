@@ -4,6 +4,8 @@
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
   <UserControl.Resources>
+    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Padding" Value="8,5" /></Style>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}"><Setter Property="Padding" Value="8,5" /></Style>
     <Style x:Key="InputError" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
       <Setter Property="Foreground" Value="{DynamicResource FailFg}" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -63,7 +65,7 @@
           <StackPanel>
             <Border Style="{StaticResource RowFirst}">
               <DockPanel>
-                <Button Content="{DynamicResource S.ftp.user.add}" Style="{DynamicResource PrimaryButton}" DockPanel.Dock="Right" Command="{Binding AddUserCommand}" />
+                <Button Content="{DynamicResource S.ftp.user.add}" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right" Command="{Binding AddUserCommand}" />
                 <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.ftp.user.title}" />
               </DockPanel>
             </Border>
@@ -78,8 +80,8 @@
                               AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                         <Button.ContextMenu>
-                          <ContextMenu Style="{DynamicResource ThemedContextMenu}" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                            <MenuItem Header="{DynamicResource S.common.delete}" Command="{Binding Tag.RemoveUserCommand}"
+                          <ContextMenu Style="{StaticResource ThemedContextMenu}" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.common.delete}" Command="{Binding Tag.RemoveUserCommand}"
                                       CommandParameter="{Binding DataContext}" b:MenuKey.Letter="D" />
                           </ContextMenu>
                         </Button.ContextMenu>
@@ -118,7 +120,7 @@
                   </ComboBox>
               </HeaderedContentControl>
             </Border>
-            <Border Style="{StaticResource Row}" Visibility="{Binding TlsEnabled, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Row}" Visibility="{Binding ShowImplicitPort, Converter={StaticResource BoolToVis}}">
               <HeaderedContentControl Style="{StaticResource FieldRow}" Header="{DynamicResource S.ftp.config.implicitPort}">
                 <TextBox x:Name="ImplicitPort" AutomationProperties.Name="{DynamicResource S.ftp.config.implicitPort}" Text="{Binding ImplicitPort, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
               </HeaderedContentControl>
@@ -271,8 +273,8 @@
                                   AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                                   Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                             <Button.ContextMenu>
-                              <ContextMenu Style="{DynamicResource ThemedContextMenu}" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                                <MenuItem Header="{DynamicResource S.common.delete}" Command="{Binding Tag.RemoveGroupCommand}"
+                              <ContextMenu Style="{StaticResource ThemedContextMenu}" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.common.delete}" Command="{Binding Tag.RemoveGroupCommand}"
                                           CommandParameter="{Binding DataContext}" b:MenuKey.Letter="D" />
                               </ContextMenu>
                             </Button.ContextMenu>

@@ -157,11 +157,13 @@ public sealed class FtpConfigViewModel : LocalizedObject
             }
             SaveField(value, _cfg.TlsMode, (c, v) => c.TlsMode = v, startup: true);
             OnPropertyChanged(nameof(TlsEnabled));
+            OnPropertyChanged(nameof(ShowImplicitPort));
             OnPropertyChanged(nameof(ShowKey));
         }
     }
 
     public bool TlsEnabled => _cfg.TlsEnabled;
+    public bool ShowImplicitPort => _cfg.ImplicitTls;
     public bool ShowKey => TlsEnabled && IsPemPath(_cfg.CertPath);
     private static bool IsPemPath(string? path) => !string.IsNullOrEmpty(path) &&
         Path.GetExtension(path).ToLowerInvariant() is not (".pfx" or ".p12");

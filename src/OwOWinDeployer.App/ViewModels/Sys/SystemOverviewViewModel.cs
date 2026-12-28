@@ -233,6 +233,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     private string _headline = Environment.UserName;
     /// <summary>The Windows account, the edition of Windows and how long it has been running.</summary>
     public string Headline { get => _headline; private set => Set(ref _headline, value); }
+    public bool HasDisks => _lastInfo != null;
     public bool HasPhysicalDisks => PhysicalDisks.Count > 0;
 
     private string _inventoryNote = "";
@@ -489,6 +490,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 Bus = p.Bus,
             });
         OnPropertyChanged(nameof(HasPhysicalDisks));
+        OnPropertyChanged(nameof(HasDisks));
     }
 
     private static string Uptime(SystemSnapshot s) => s.UptimeHours >= 24
