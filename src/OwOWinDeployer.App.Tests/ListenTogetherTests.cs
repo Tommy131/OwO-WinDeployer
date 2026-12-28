@@ -49,6 +49,138 @@ public class ListenTogetherTests
     }
 
     [Fact]
+    public void TitlesFollowListeningConsentAndChangesEvenWithLocalListeningOff()
+    {
+        var ear = new MusicEar(new ManualTimers());
+        ear.SetPetListening(canDance: false, localSound: false);
+        using var rig = new Rig(ear) { Playing = true, Title = new("First", "Artist") };
+        rig.Allow(true, false);
+        rig.Advance(1);
+        Assert.Empty(rig.Titles);
+        rig.AllowBoth();
+        rig.Advance(1);
+        Assert.Empty(rig.Titles);
+
+        ear.SetPetListening(canDance: true, localSound: false);
+        rig.Advance(1);
+        Assert.False(ear.IsOn);
+        Assert.Equal(rig.Title, Assert.Single(rig.Titles));
+        Assert.Equal(rig.Title, rig.PetPlayback().Title);
+        Assert.Null(rig.PetPlayback().LocalGroove);
+        Assert.Contains("Laptop", rig.PetPlayback().RemoteText);
+        Assert.Contains("First", rig.PetPlayback().RemoteText);
+        rig.Advance(10);
+        Assert.Single(rig.Titles);
+
+        rig.Title = new("Second", "");
+        rig.Advance(1);
+        Assert.Equal(2, rig.Titles.Count);
+        Assert.Equal(rig.Title, rig.PetPlayback().Title);
+        Assert.Null(rig.PetPlayback(rig.LocalGroove).RemoteText);
+
+        rig.Title = null;
+        rig.Advance(1);
+        Assert.Null(rig.Titles.Last());
+        Assert.Null(rig.PetPlayback().Title);
+        Assert.Contains("Laptop", rig.PetPlayback().RemoteText);
+
+        ear.SetPetListening(canDance: false, localSound: false);
+        rig.Advance(1);   // The goodbye needs a moment to arrive.
+        rig.Title = new("Third", "");
+        rig.Advance(2);
+        Assert.Equal(3, rig.Titles.Count);
+        ear.SetPetListening(canDance: true, localSound: false);
+        rig.Advance(1);
+        Assert.Equal(rig.Title, rig.Titles.Last());
+        Assert.Equal(4, rig.Titles.Count);
+    }
+
+    [Theory]
+    [InlineData("stop")]
+    [InlineData("timeout")]
+    [InlineData("disconnect")]
+    public void TitlesAreForgottenBeforeTheNextBeat(string interruption)
+    {
+        using var rig = new Rig { Playing = true, Title = new("Previous song", "") };
+        rig.AllowBoth();
+        rig.Advance(1);
+        Assert.NotNull(rig.PetPlayback().Title);
+
+        if (interruption == "disconnect") rig.Allow(false, true);
+        else if (interruption == "stop") rig.Playing = false;
+        else rig.BlockSender = true;
+
+        // Bypass the sender on recovery to check that no cached title is attached to a fresh beat.
+        rig.Advance(interruption == "timeout" ? 3.1 : 0.3);
+        Assert.Null(rig.PetPlayback().RemoteText);
+        if (interruption == "disconnect")
+        {
+            rig.Title = null;
+            rig.AllowBoth();
+            rig.Advance(1);
+        }
+        else
+        {
+            rig.BlockSender = true;
+            rig.B.Inject(BeatMessage.Beat(rig.NowA, rig.LocalGroove));
+        }
+        Assert.True(rig.PetPlayback().Remote);
+        Assert.Null(rig.PetPlayback().Title);
+    }
+
+    [Fact]
+    public void ResumedBeatsGetTheCurrentTitleAfterTimeout()
+    {
+        using var rig = new Rig { Playing = true, Title = new("Song", "") };
+        rig.AllowBoth();
+        rig.Advance(1);
+        Assert.Equal(rig.Title, Assert.Single(rig.Titles));
+        rig.BlockSender = true;
+        rig.Advance(3.2);
+        Assert.Null(rig.PetPlayback().Title);
+        rig.BlockSender = false;
+        rig.Advance(2);
+        Assert.Equal(rig.Title, rig.PetPlayback().Title);
+    }
+
+    [Fact]
+    public void MalformedTitleMessagesLeaveCurrentPlaybackIntact()
+    {
+        using var rig = new Rig { Playing = true, Title = new("Valid title", "") };
+        rig.AllowBoth();
+        rig.Advance(1);
+        rig.B.Deliver([1, 7, 1, 0, 255]);
+        rig.B.Deliver([2, 7, 0, 0]);
+        var oversized = new byte[513];
+        oversized[0] = 1;
+        oversized[1] = 7;
+        rig.B.Deliver(oversized);
+        Assert.True(rig.PetPlayback().Remote);
+        Assert.Equal(rig.Title, rig.PetPlayback().Title);
+    }
+
+    [Fact]
+    public void TitleCodecBoundsUtf8AndRejectsBrokenPackets()
+    {
+        Assert.Null(MusicTitle.Clean("\u0000\u202e", "Artist"));
+        var title = MusicTitle.Clean("\u0000" + string.Concat(Enumerable.Repeat("\U0001f3b5", 200)), "Artist");
+        var bytes = MusicTitle.Encode(title);
+        Assert.Equal(512, bytes.Length);
+        Assert.True(MusicTitle.TryParse(bytes, out var decoded));
+        Assert.Equal(title, decoded);
+        Assert.Equal(127, decoded!.Title.Length / 2);
+        Assert.Equal("", decoded.Artist);
+        Assert.Equal(new MusicTitle("ab", "cd"), MusicTitle.Clean("a\u202eb", "c\nd"));
+
+        Assert.False(MusicTitle.TryParse(new byte[513], out _));
+        Assert.False(MusicTitle.TryParse([2, 7, 0, 0], out _));
+        Assert.False(MusicTitle.TryParse([1, 7, 3, 0, 97], out _));
+        Assert.False(MusicTitle.TryParse([1, 7, 1, 0, 255], out _));
+        Assert.False(MusicTitle.TryParse([1, 7, 0, 0, 97], out _));
+        Assert.Null(BeatMessage.Parse(bytes));
+    }
+
+    [Fact]
     public void MutualConsentStartsAHeadlessEar_AndIdleSendsNothing()
     {
         using var rig = new Rig { Playing = true };
@@ -292,9 +424,12 @@ public class ListenTogetherTests
         private readonly PriorityQueue<(int To, byte[] Bytes), (double Due, int Index)> _wire = new();
         private readonly double[] _lastArrival = new double[2];
         private bool _open;
+        private int _packets;
         public double NowA { get; private set; } = Start;
         public double NowB => NowA + Offset;
         public bool Playing, BlockSender, BlockPet;
+        public MusicTitle? Title;
+        public readonly List<MusicTitle?> Titles = [];
         public bool WantsMusic = true;
         public bool SenderListening { get; private set; }
         public int SourceReads { get; private set; }
@@ -310,10 +445,10 @@ public class ListenTogetherTests
             _ear = ear;
             A = new TestLink(bytes => Send(0, bytes));
             B = new TestLink(bytes => Send(1, bytes));
-            Sender = new ListenTogether(A, () => NowA, _ => { SourceReads++; return Playing ? LocalGroove : null; }, on => SenderListening = on, () => false);
+            Sender = new ListenTogether(A, () => NowA, _ => { SourceReads++; return Playing ? LocalGroove : null; }, on => SenderListening = on, () => false, () => Title);
             Pet = new ListenTogether(B, () => NowB, now => ear?.ForSharing(now),
                 on => ear?.Share(on, TimeSpan.FromSeconds(ListenTogether.ListeningLifetime)),
-                () => ear?.CanDance ?? WantsMusic);
+                () => ear?.CanDance ?? WantsMusic, peerName: _ => "Laptop");
         }
 
         public Groove LocalGroove => new((NowA - Start) * Bpm / 60, Bpm, 0.6, MusicMood.Happy);
@@ -335,17 +470,21 @@ public class ListenTogetherTests
         private Task<bool> Send(int from, byte[] bytes)
         {
             Assert.True(_open);
-            var message = BeatMessage.Parse(bytes)!;
-            Assert.NotNull(message);
-            Sent.Add((from, NowA, message));
+            var message = BeatMessage.Parse(bytes);
+            if (message != null) Sent.Add((from, NowA, message));
+            else
+            {
+                Assert.True(MusicTitle.TryParse(bytes, out var title));
+                Titles.Add(title);
+            }
             var endpoint = from == 0 ? A : B;
             if (endpoint.BlockedWrite is { } blocked) return blocked.Task;
             if (!(from == 0 ? BlockSender : BlockPet))
             {
                 var to = 1 - from;
-                var due = Math.Max(_lastArrival[to], NowA + Delay(from, message));
+                var due = Math.Max(_lastArrival[to], NowA + (message == null ? 0 : Delay(from, message)));
                 _lastArrival[to] = due;
-                _wire.Enqueue((to, bytes), (due, Sent.Count));
+                _wire.Enqueue((to, bytes), (due, ++_packets));
             }
             return Task.FromResult(true);
         }

@@ -12,6 +12,7 @@ public sealed class NavItemViewModel : LocalizedObject
     /// <summary>Localized nav label (resolved live from the i18n key passed to the ctor).</summary>
     public string Label => Localizer.T(_labelKey);
     public object Page { get; }
+    public Link.MyDevicesViewModel? DeviceConnection => Page as Link.MyDevicesViewModel;
 
     /// <summary>Stable id for this page, used to remember which page was open across launches.
     /// Null for pages that should not be restored (a per-click detail page, for instance).</summary>

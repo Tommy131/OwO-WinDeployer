@@ -320,6 +320,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         return Buddy.Report(act, alert.Spoken(DateTime.Now).Prepend(alert.Occasion.Length > 0 ? Buddy.Lines.Pick(alert.Occasion) : ""));
     }
 
+    internal bool TryTellConnection(string words) => CanTake && !Buddy.IsReporting && Buddy.Report(PetActs.Glance, [words]);
+
     public bool CanTake => _care.CanCare && IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
     public Serving Serve(Snack snack)

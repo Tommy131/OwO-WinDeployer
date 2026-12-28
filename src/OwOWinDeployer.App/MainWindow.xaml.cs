@@ -48,6 +48,12 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
         vm.Tasks.Cheered += line => _keyWidget?.Cheer(Localizer.T(line));
+        vm.Devices.ConnectionNotice += words =>
+        {
+            if (_keyWidget?.TryTellConnection(words) != true)
+                ToastService.TryShow(Localizer.T("devices.title"), words, clicked: () =>
+                    Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToDevices)));
+        };
         vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.Household.UserName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
         // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
         var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
@@ -293,6 +299,7 @@ public partial class MainWindow : Window
                 // Opening the panel asks for the name; it is there by the time of the click, or there is none.
                 actions.Insert(actions.Count - 2, new(liked ? "\uEA92" : "\uEB51", Localizer.T(liked ? "panel.songForget" : "panel.songLove"), () =>
                 {
+                    if (MusicEar.Shared.Now == null) return;
                     if (MusicEar.Shared.Song is { } song) PetCare.Shared.LoveSong(pet, song, !liked, DateTime.UtcNow);
                     else RestoreAndNavigate(vm.GoToPets);
                 }));

@@ -108,8 +108,9 @@
             </ItemsControl>
           </StackPanel>
 
+          <TextBlock Text="{Binding MoodText}" Style="{StaticResource Section}" TextWrapping="Wrap"
+                     Visibility="{Binding HasMoodText, Converter={StaticResource BoolToVis}}" />
           <StackPanel Visibility="{Binding HasMoods, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding MoodText}" Style="{StaticResource Section}" />
             <TextBlock Text="{DynamicResource S.panel.moodWrong}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="4,0,4,6" />
             <ItemsControl ItemsSource="{Binding Moods}" Focusable="False">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

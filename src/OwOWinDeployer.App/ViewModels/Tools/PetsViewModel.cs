@@ -74,11 +74,11 @@ public sealed class PetsViewModel : LocalizedObject
         ImportCommand = new RelayCommand(_ => Import());
         FolderCommand = new RelayCommand(_ => Try(() => { Directory.CreateDirectory(PetLibrary.Folder); PetLibrary.Watch(); Open(PetLibrary.Folder); }));
         GuideCommand = new RelayCommand(_ => Try(() => Open(PetCommunity.GuideUrl + (Localizer.Current == "zh" ? "Desktop-Pet-zh" : "Desktop-Pet"))));
-        TeachCommand = new RelayCommand(p => { if (CanCare && p is MoodChoice c) { MusicEar.Shared.Teach(c.Mood); Listen(); } });
-        LoveSongCommand = new RelayCommand(_ => { if (_picked is { } card && MusicEar.Shared.Song is { } song) { _care.LoveSong(card.Design.Id, song, true, DateTime.UtcNow); Listen(); } });
+        TeachCommand = new RelayCommand(p => { if (CanCare && MusicEar.Shared.Now != null && p is MoodChoice c) { MusicEar.Shared.Teach(c.Mood); Listen(); } });
+        LoveSongCommand = new RelayCommand(_ => { if (MusicEar.Shared.Now != null && _picked is { } card && MusicEar.Shared.Song is { } song) { _care.LoveSong(card.Design.Id, song, true, DateTime.UtcNow); Listen(); } });
         ForgetSongCommand = new RelayCommand(p => { if (_picked is { } card && p is string song) { _care.LoveSong(card.Design.Id, song, false, DateTime.UtcNow); Listen(); } });
         HearMusicCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetMusic = true; Listen(); } });
-        ForgetMoodCommand = new RelayCommand(_ => { if (CanCare) { MusicEar.Shared.Teach(null); Listen(); } });
+        ForgetMoodCommand = new RelayCommand(_ => { if (CanCare && MusicEar.Shared.Now != null) { MusicEar.Shared.Teach(null); Listen(); } });
         BrowseCommand = new RelayCommand(_ => _ = BrowseAsync(), _ => !IsBusy);
         PetLibrary.Changed += Refresh;
     }
@@ -348,16 +348,18 @@ public sealed class PetsViewModel : LocalizedObject
         OnPropertyChanged(nameof(SupplyCountdownText));
         var ear = MusicEar.Shared;
         if (on) ear.AskForSong();
-        var music = on ? ear.Now : null;
-        Hearing = !on ? Localizer.T("pets.hear.wait") : Bedtime.IsNow ? Localizer.T("pets.hear.asleep") : Describe(music);
+        var playback = ear.Playback;
+        var remote = playback.RemoteText;
+        var music = on ? playback.LocalGroove : null;
+        Hearing = remote ?? (!on ? Localizer.T("pets.hear.wait") : Bedtime.IsNow ? Localizer.T("pets.hear.asleep") : Describe(music));
         CanTeach = music != null;
         var playing = music != null ? ear.Song : null;
         var liked = _picked is { } card2 && _care.LikesSong(card2.Design.Id, playing);
-        IsMusicOff = _settings?.KeyWidgetMusic == false;
+        IsMusicOff = remote == null && _settings?.KeyWidgetMusic == false;
         CanLoveSong = playing != null && !liked && _picked?.Status?.Songs.Count < PetCare.MostSongs;
-        SongText = IsMusicOff ? Localizer.T("pets.songs.off")
+        SongText = remote ?? (IsMusicOff ? Localizer.T("pets.songs.off")
             : playing != null ? Localizer.Format(liked ? "pets.songs.liked" : "pets.songs.playing", playing)
-            : Localizer.T(music != null ? "pets.songs.noName" : "pets.songs.none");
+            : Localizer.T(music != null ? "pets.songs.noName" : "pets.songs.none"));
         IsTaught = music?.IsTaught == true;
         TeachText = ear.Song is { } song ? Localizer.Format(IsTaught ? "pets.teach.known" : "pets.teach.song", song) : Localizer.T("pets.teach.noName");
         var choices = MoodChoice.All.Select(m => new MoodChoice(m, music?.Mood == m)).ToList();

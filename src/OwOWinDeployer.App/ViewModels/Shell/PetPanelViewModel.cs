@@ -163,6 +163,7 @@ public sealed class PetPanelViewModel : ObservableObject
     public QuotaViewModel Quota { get; }
     /// <summary>What the pet hears, and what it could be instead. Empty without music.</summary>
     public string MoodText { get; }
+    public bool HasMoodText => MoodText.Length > 0;
     public IReadOnlyList<PanelTile> Moods { get; }
     public bool HasMoods => Moods.Count > 0;
     public IReadOnlyList<PanelResult> Results { get; private set; } = Array.Empty<PanelResult>();

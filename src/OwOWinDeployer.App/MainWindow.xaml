@@ -52,6 +52,7 @@
       <Setter Property="Template" Value="{DynamicResource T.NavItem}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="ToolTip" Value="{Binding Label}" /></DataTrigger>
+        <DataTrigger Binding="{Binding DeviceConnection.HasPair}" Value="True"><Setter Property="ToolTip" Value="{Binding DeviceConnection.ConnectionSummary}" /></DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="RailButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
@@ -69,7 +70,7 @@
     </Style>
     <DataTemplate x:Key="NavEntry">
       <Button Cursor="Hand" Margin="0,1,0,1" HorizontalContentAlignment="Stretch" Style="{StaticResource RailItem}"
-              AutomationProperties.Name="{Binding Label}"
+              AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding DeviceConnection.ConnectionSummary, FallbackValue={x:Null}}"
               Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
               Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}">
