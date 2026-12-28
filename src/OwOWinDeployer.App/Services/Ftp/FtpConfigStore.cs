@@ -21,8 +21,5 @@ public static class FtpConfigStore
         return DataFile.Read<FtpServerConfig>(FilePathValue, Opt) ?? new();
     }
 
-    public static void Save(FtpServerConfig cfg)
-    {
-        DataFile.Write(FilePathValue, cfg, Opt);
-    }
+    public static bool Save(FtpServerConfig cfg) => DataFile.Write(FilePathValue, cfg, Opt);
 }

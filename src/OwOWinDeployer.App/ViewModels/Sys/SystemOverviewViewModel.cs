@@ -14,6 +14,10 @@ public sealed class DiskRowViewModel
     public string Text { get; init; } = "";
     public double UsedPercent { get; init; }
     public bool Low { get; init; }   // < 10% free
+    public long SizeBytes { get; init; }
+    public long FreeBytes { get; init; }
+    public string Tip => Localizer.Format("sysov.disk.tip", UsedPercent.ToString("0"), SystemOverviewViewModel.Gb(SizeBytes - FreeBytes), SystemOverviewViewModel.Gb(FreeBytes));
+    public string Spoken => $"{Drive} {Label}, {Text}";
     public string BarLevel => UsedPercent >= 90 ? "crit" : UsedPercent >= 80 ? "warn" : "ok";
 }
 
@@ -21,6 +25,7 @@ public sealed class PhysDiskRowViewModel
 {
     public string Name { get; init; } = "";
     public string Detail { get; init; } = "";
+    public string Spoken => $"{Name}, {Detail}, {Health}";
     public string Health { get; init; } = "";
     /// <summary>The word Windows reports, which decides the colour; <see cref="Health"/> is what is shown.</summary>
     public string RawHealth { get; init; } = "";
@@ -63,25 +68,27 @@ public sealed class PhysDiskRowViewModel
     }
 }
 
-public sealed class PowerRowViewModel
+/// <summary>One line of the performance card. The same three or four objects stay for the life of the page, so that a new
+/// reading does not take the focus or an open tooltip away.</summary>
+public sealed class PerformanceRowViewModel : ObservableObject
 {
-    /// <summary>Used for layout/scaling logic — not shown directly.</summary>
-    public PowerKind Kind { get; init; }
+    public PerformanceRowViewModel(string kind) => Kind = kind;
+    public string Kind { get; }
 
-    /// <summary>Badge label for <see cref="Kind"/>. CPU / GPU stay as their acronyms.</summary>
-    public string KindLabel => Kind switch
-    {
-        PowerKind.Disk => Localizer.T("sysov.power.kind.disk"),
-        PowerKind.Memory => Localizer.T("sysov.power.kind.memory"),
-        PowerKind.Other => Localizer.T("sysov.power.kind.other"),
-        _ => Kind.ToString().ToUpperInvariant(),
-    };
+    private string _name = "", _detail = "", _value = "—", _tip = "";
+    public string Name { get => _name; set { if (Set(ref _name, value)) OnPropertyChanged(nameof(Spoken)); } }
+    public string Detail { get => _detail; set => Set(ref _detail, value); }
+    public string Value { get => _value; set { if (Set(ref _value, value)) OnPropertyChanged(nameof(Spoken)); } }
+    public string Tip { get => _tip; set => Set(ref _tip, value); }
+    public string Spoken => $"{Name}, {Value}";
 
-    public string Name { get; init; } = "";
-    public double Watts { get; init; }
-    public string WattsText { get; init; } = "";
-    public double BarPercent { get; init; }
-    public string BarTip { get; init; } = "";
+    private double _percent;
+    public double Percent { get => _percent; set => Set(ref _percent, value); }
+    public bool HasBar { get; init; } = true;
+
+    private bool _isHigh, _isShown;
+    public bool IsHigh { get => _isHigh; set => Set(ref _isHigh, value); }
+    public bool IsShown { get => _isShown; set => Set(ref _isShown, value); }
 }
 
 /// <summary>The "系统概览" page: a one-glance health board — OS, CPU, RAM, drives (+ SMART), battery,
@@ -91,17 +98,44 @@ public sealed class SystemOverviewViewModel : LocalizedObject
 {
     public ObservableCollection<DiskRowViewModel> Disks { get; } = new();
     public ObservableCollection<PhysDiskRowViewModel> PhysicalDisks { get; } = new();
-    public ObservableCollection<PowerRowViewModel> Powers { get; } = new();
+    public IReadOnlyList<PerformanceRowViewModel> Performance { get; }
+    private readonly PerformanceRowViewModel _cpuRow = new("cpu") { IsShown = true }, _gpuRow = new("gpu"),
+        _memoryRow = new("memory") { IsShown = true }, _powerRow = new("power") { HasBar = false };
     public RelayCommand RefreshCommand { get; }
     public RelayCommand ExportInventoryCommand { get; }
     public RelayCommand ShowSmartCommand { get; }
     public RelayCommand EjectCommand { get; }
-    public RelayCommand RelaunchAdminCommand { get; }
+    public RelayCommand ShowDetailCommand { get; }
+    public RelayCommand ShowDiskCommand { get; }
+
+    // What the page shows of other pages; the shell fills it in.
+    public Deploy.InstallCenterViewModel? Install { get; init; }
+    public Link.MyDevicesViewModel? Devices { get; init; }
+    /// <summary>Opens the page with this key.</summary>
+    public RelayCommand? OpenCommand { get; set; }
+    public ObservableCollection<NavItemViewModel> Shortcuts { get; } = new();
+    public bool HasShortcuts => Shortcuts.Count > 0;
+    private bool _showDevices;
+    public bool ShowDevices { get => _showDevices; private set => Set(ref _showDevices, value); }
+
+    private static readonly string[] ShortcutPages = { "nav.processes", "nav.startup", "nav.diskClean", "nav.maintenance", "nav.backup" };
+    private readonly HashSet<string> _pages = new();
+
+    /// <summary>Offers only pages that the side bar shows as well.</summary>
+    internal void SetPages(IReadOnlyCollection<NavItemViewModel> visible)
+    {
+        _pages.Clear();
+        foreach (var page in visible) if (page.PageKey is { } key) _pages.Add(key);
+        Shortcuts.Clear();
+        foreach (var key in ShortcutPages)
+            if (visible.FirstOrDefault(p => p.PageKey == key) is { } page) Shortcuts.Add(page);
+        ShowDevices = _pages.Contains("nav.devices");
+        OnPropertyChanged(nameof(HasShortcuts));
+    }
 
     private DispatcherTimer? _timer;
     private bool _sampling;
     private static readonly bool Elevated = IsElevated();
-    private readonly Dictionary<PowerKind, double> _powerCeiling = new();   // per-kind TDP ceiling (peak-hold)
 
     public SystemOverviewViewModel()
     {
@@ -113,7 +147,9 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 ModalWindow.Show(new SmartDialog(r.Name, r.DeviceId));
         });
         EjectCommand = new RelayCommand(p => { if (p is PhysDiskRowViewModel r) _ = EjectAsync(r); });
-        RelaunchAdminCommand = new RelayCommand(_ => RelaunchAsAdmin());
+        ShowDetailCommand = new RelayCommand(p => ModalWindow.Show(new HardwareDetailDialog(Detail(p as string ?? ""))));
+        ShowDiskCommand = new RelayCommand(p => { if (p is DiskRowViewModel d) ModalWindow.Show(new HardwareDetailDialog(DiskDetail(d))); });
+        Performance = new[] { _cpuRow, _gpuRow, _memoryRow, _powerRow };
         _ = LoadAsync();
     }
 
@@ -189,70 +225,20 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     private static void ShowEjectResult(bool success, string name, string message)
         => ModalWindow.Show(new EjectResultDialog(success, name, message));
 
-    /// <summary>True when NOT elevated — surfaces the "以管理员身份运行" button (CPU 温度/功耗 需管理员).</summary>
-    public bool ShowAdminHint => !Elevated;
-
-    private static void RelaunchAsAdmin() => App.RelaunchElevated("nav.systemOverview");
-
     private bool _isLoading;
     public bool IsLoading { get => _isLoading; set { if (Set(ref _isLoading, value)) OnPropertyChanged(nameof(IsReady)); } }
     public bool IsReady => !_isLoading;
 
-    private string _os = "", _cpu = "", _machine = "", _uptime = "", _activation = "", _battery = "";
-    public string Os { get => _os; set => Set(ref _os, value); }
-    public string Cpu { get => _cpu; set => Set(ref _cpu, value); }
-    public string Machine { get => _machine; set => Set(ref _machine, value); }
-    public string Uptime { get => _uptime; set => Set(ref _uptime, value); }
-    public string Activation { get => _activation; set => Set(ref _activation, value); }
-    public string Battery { get => _battery; set => Set(ref _battery, value); }
-
-    // Activation detail (edition / channel / partial key / grace) — mirrors slmgr.vbs /dlv.
-    private string _activationDetail = "";
-    public string ActivationDetail { get => _activationDetail; set { if (Set(ref _activationDetail, value)) OnPropertyChanged(nameof(HasActivationDetail)); } }
-    public bool HasActivationDetail => !string.IsNullOrEmpty(_activationDetail);
-
-    // GPU — name + live temperature/load (below the processor in the summary card).
-    private string _gpu = "";
-    public string Gpu { get => _gpu; set => Set(ref _gpu, value); }
-    private string _gpuLive = "";
-    public string GpuLive { get => _gpuLive; set => Set(ref _gpuLive, value); }
-    private bool _hasGpu;
-    public bool HasGpu { get => _hasGpu; set => Set(ref _hasGpu, value); }
-
-    // Live telemetry
-    private string? _cpuLive;   // null until a reading is in
-    private string _ramLive = "—";
-    public string CpuLive { get => _cpuLive ?? Localizer.T("sysov.cpu.loadDash"); set => Set(ref _cpuLive, value); }
-    /// <summary>Memory breakdown line, e.g. "已用 17.4 GB · 可用 14.5 GB · 共 31.9 GB".</summary>
-    public string RamLive { get => _ramLive; set => Set(ref _ramLive, value); }
-
-    private double _ramPercent;
-    /// <summary>Memory usage 0–100 for the bar.</summary>
-    public double RamPercent { get => _ramPercent; set => Set(ref _ramPercent, value); }
-
-    private string _ramPercentText = "—";
-    /// <summary>Memory usage as "55%".</summary>
-    public string RamPercentText { get => _ramPercentText; set => Set(ref _ramPercentText, value); }
-
-    private bool _ramHigh;
-    /// <summary>True when memory is nearly full (≥90%) — drives the "占用偏高" badge.</summary>
-    public bool RamHigh { get => _ramHigh; set => Set(ref _ramHigh, value); }
-
-    private string _totalPowerText = "—";
-    public string TotalPowerText { get => _totalPowerText; set => Set(ref _totalPowerText, value); }
-
-    private bool _hasPower;
-    public bool HasPower { get => _hasPower; set { if (Set(ref _hasPower, value)) OnPropertyChanged(nameof(NoPower)); } }
-    public bool NoPower => !_hasPower;
-
-    private bool _hasCpuPower;
-    public string PowerTotalLabel => Localizer.T(_hasCpuPower ? "sysov.power.total" : "sysov.power.measured");
-
-    private string? _powerNote;
-    public string PowerNote { get => _powerNote ?? Localizer.T("sysov.power.note.reading"); set => Set(ref _powerNote, value); }
+    public string ComputerName => Environment.MachineName;
+    private string _headline = Environment.UserName;
+    /// <summary>The Windows account, the edition of Windows and how long it has been running.</summary>
+    public string Headline { get => _headline; private set => Set(ref _headline, value); }
+    public bool HasDisks => _lastInfo != null;
+    public bool HasPhysicalDisks => PhysicalDisks.Count > 0;
 
     private string _inventoryNote = "";
-    public string InventoryNote { get => _inventoryNote; set => Set(ref _inventoryNote, value); }
+    public string InventoryNote { get => _inventoryNote; set { if (Set(ref _inventoryNote, value)) OnPropertyChanged(nameof(HasInventoryNote)); } }
+    public bool HasInventoryNote => _inventoryNote.Length > 0;
 
     // ── live timer ──────────────────────────────────────────────────────────
     public void StartLive()
@@ -281,125 +267,167 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         finally { _sampling = false; }
     }
 
+    private HwSample _now = new();
+
     private void ApplyLive(HwSample hw)
     {
-        // CPU — only show a temperature when it's a real reading (>0). AMD Tctl/Tdie needs admin (WinRing0
-        // MSR); without it the sensor reads 0, so show a hint instead of a misleading "0 °C".
-        if (hw.CpuLoad is double load)
+        _now = hw;
+        if (hw.CpuLoad is double load) SetCpu(load);
+        if (hw.GpuLoad != null || hw.GpuTemp is > 0)
         {
-            var tempPart = hw.CpuTemp is double tc && tc > 0 ? $"  ·  {tc:0} °C"
-                         : Elevated ? Localizer.T("sysov.cpu.noTemp") : Localizer.T("sysov.cpu.needAdminTemp");
-            CpuLive = Localizer.Format("sysov.cpu.loadTemp", load.ToString("0"), tempPart);
+            _gpuRow.Name = Localizer.T("sysov.gpu.label");
+            _gpuRow.Detail = hw.GpuName ?? "";
+            _gpuRow.Value = hw.GpuLoad is double gpu ? $"{gpu:0}%" : Degrees(hw.GpuTemp!.Value);
+            _gpuRow.Percent = hw.GpuLoad ?? 0;
+            _gpuRow.Tip = Lines(hw.GpuName, hw.GpuTemp is > 0 ? Pair("sysov.smart.temperature", Degrees(hw.GpuTemp.Value)) : null, GpuMemory() is { } used ? Pair("sysov.detail.videoMemory", used) : null);
+            _gpuRow.IsShown = true;
         }
+        if (hw.MemUsedGb is double usedGb && hw.MemAvailGb is double free && usedGb + free > 0) SetMemory(usedGb, usedGb + free);
 
-        // GPU — temperature (and load when available). NVIDIA/AMD/Intel report these without admin.
-        if (hw.GpuTemp is double gt && gt > 0)
-        {
-            Gpu = string.IsNullOrWhiteSpace(hw.GpuName) ? Localizer.T("sysov.gpu.label") : hw.GpuName!;
-            var loadPart = hw.GpuLoad is double gl ? Localizer.Format("sysov.gpu.loadSuffix", gl.ToString("0")) : "";
-            GpuLive = Localizer.Format("sysov.gpu.tempLoad", gt.ToString("0"), loadPart);
-            HasGpu = true;
-        }
-
-        // Memory
-        if (hw.MemUsedGb is double used && hw.MemAvailGb is double avail && used + avail > 0)
-            SetMemory(used, used + avail);
-
-        // Power — one curated row per device kind (CPU, GPU, disks, memory, other)
-        Powers.Clear();
-        double sum = 0;
-        foreach (var grp in hw.Powers.GroupBy(p => p.Kind).OrderBy(g => g.Key))
-        {
-            // prefer the package/total reading; otherwise the largest draw in that group
-            var primary = grp.FirstOrDefault(p => p.Name.Contains("Package") || p.Name.Contains("Total"))
-                          ?? grp.OrderByDescending(p => p.Watts).First();
-            sum += primary.Watts;
-            Powers.Add(new PowerRowViewModel
-            {
-                Kind = grp.Key,
-                Name = primary.Name,
-                Watts = primary.Watts,
-                WattsText = $"{primary.Watts:0.0} W",
-                BarPercent = 0, // filled below once total is known
-            });
-        }
-
-        HasPower = Powers.Count > 0;
-        if (HasPower)
-        {
-            // Scale each bar against the device's real power limit: the NVIDIA GPU's board limit (TGP) comes
-            // from nvidia-smi (exact — e.g. 300 W for an RTX 5070 Ti); other devices use a peak-hold estimate
-            // that converges to their realized max draw. Scaling against the largest current draw (or an
-            // over-high nominal TDP) would leave the busiest device pinned full / never full.
-            var scaled = Powers.Select(p =>
-            {
-                var (ceiling, exact) = PowerCeiling(p.Kind, p.Watts, hw.GpuPowerLimitW);
-                var pct = ceiling > 0 ? Math.Min(100, p.Watts / ceiling * 100) : 0;
-                return new PowerRowViewModel
-                {
-                    Kind = p.Kind, Name = p.Name, Watts = p.Watts, WattsText = p.WattsText,
-                    BarPercent = pct,
-                    BarTip = exact
-                        ? Localizer.Format("sysov.powerTip.exact", pct.ToString("0"), ceiling.ToString("0"))
-                        : Localizer.Format("sysov.powerTip.adaptive", pct.ToString("0"), ceiling.ToString("0")),
-                };
-            }).ToList();
-            Powers.Clear();
-            foreach (var p in scaled) Powers.Add(p);
-
-            TotalPowerText = $"{sum:0.0} W";
-            var hasCpuPower = Powers.Any(p => p.Kind == PowerKind.Cpu);
-            if (_hasCpuPower != hasCpuPower) { _hasCpuPower = hasCpuPower; OnPropertyChanged(nameof(PowerTotalLabel)); }
-            else OnPropertyChanged(nameof(PowerTotalLabel));
-            PowerNote = (!hasCpuPower && !Elevated)
-                ? Localizer.T("sysov.power.note.noCpu")
-                : Localizer.T("sysov.power.note.estimate");
-        }
-        else
-        {
-            TotalPowerText = Localizer.T("sysov.power.unavailable");
-            PowerNote = HardwareMonitor.Available
-                ? (Elevated
-                    ? Localizer.T("sysov.power.note.noSensorAdmin")
-                    : Localizer.T("sysov.power.note.noSensorUser"))
-                : Localizer.T("sysov.power.note.noDriver");
-        }
+        var power = PowerByDevice();
+        _powerRow.IsShown = power.Count > 0;
+        if (power.Count == 0) return;
+        _powerRow.Name = Localizer.T("sysov.power");
+        _powerRow.Detail = Localizer.T(power.Any(p => p.Kind == PowerKind.Cpu) ? "sysov.power.total" : "sysov.power.measured");
+        _powerRow.Value = $"{power.Sum(p => p.Watts):0.0} W";
+        _powerRow.Tip = Lines(power.Select(p => $"{KindName(p.Kind)}  {p.Watts:0.0} W").ToArray());
     }
 
-    /// <summary>The bar's 100% reference for a device kind, plus whether it's an exact hardware limit. The GPU
-    /// uses the NVIDIA board power limit from nvidia-smi when available (exact). Everything else uses peak-hold:
-    /// seeded with a LOW per-kind floor and grown to the highest wattage actually seen, so it converges to the
-    /// device's realized max draw (PPT) instead of being pinned by an over-high nominal guess.</summary>
-    private (double Ceiling, bool Exact) PowerCeiling(PowerKind kind, double watts, double? gpuLimitW)
+    private void SetCpu(double load)
     {
-        // Exact: NVIDIA GPU board power limit (TGP). The card can momentarily draw slightly above it, so the
-        // caller clamps the bar to 100%.
-        if (kind == PowerKind.Gpu && gpuLimitW is double gl && gl > 1)
-            return (gl, true);
-
-        // Floor = a typical lower-bound max for that device kind (desktop CPU TDP ≈ 65 W), so a lightly-loaded
-        // device doesn't read as a full bar before a real peak is observed; it then grows to the realized peak.
-        var floor = kind switch { PowerKind.Cpu => 65.0, PowerKind.Gpu => 120.0, PowerKind.Disk => 6.0, PowerKind.Memory => 10.0, _ => 25.0 };
-        var c = _powerCeiling.TryGetValue(kind, out var v) ? v : floor;
-        c = Math.Max(c, Math.Max(floor, watts));   // never below the floor; grow to realized peak
-        _powerCeiling[kind] = c;
-        return (c, false);
+        _cpuRow.Name = Localizer.T("sysov.proc");
+        _cpuRow.Detail = _lastInfo?.CpuName ?? "";
+        _cpuRow.Value = $"{load:0}%";
+        _cpuRow.Percent = load;
+        // Without administrator rights an AMD processor reports 0 degrees; that is no reading.
+        _cpuRow.Tip = Lines(_lastInfo?.CpuName, _now.CpuTemp is > 0 ? Pair("sysov.smart.temperature", Degrees(_now.CpuTemp.Value)) : null,
+            _now.CpuClockMhz is > 0 ? Pair("sysov.detail.clock", Clock(_now.CpuClockMhz.Value)) : null);
     }
 
-    /// <summary>Apply used / total memory (GB) to the card consistently from both the live sampler and the
-    /// initial WMI load: a labeled breakdown (已用 / 可用 / 共), the percent, and the bar value — so the
-    /// numbers are self-explanatory instead of a bare "17.4 / 31.9 GB · 55%".</summary>
+    private double _usedGb, _totalGb;
     private void SetMemory(double usedGb, double totalGb)
     {
         if (totalGb <= 0) return;
-        usedGb = Math.Clamp(usedGb, 0, totalGb);
-        var availGb = totalGb - usedGb;
-        var pct = usedGb / totalGb * 100;
-        RamPercent = pct;
-        RamPercentText = $"{pct:0}%";
-        RamHigh = pct >= 90;
-        RamLive = Localizer.Format("sysov.mem.live", usedGb.ToString("0.0"), availGb.ToString("0.0"), totalGb.ToString("0.0"));
+        (_usedGb, _totalGb) = (Math.Clamp(usedGb, 0, totalGb), totalGb);
+        var percent = _usedGb / totalGb * 100;
+        _memoryRow.Name = Localizer.T("sysov.mem.label");
+        _memoryRow.Detail = $"{_usedGb:0.0} / {totalGb:0.0} GB";
+        _memoryRow.Value = $"{percent:0}%";
+        _memoryRow.Percent = percent;
+        _memoryRow.IsHigh = percent >= 90;
+        _memoryRow.Tip = Localizer.Format("sysov.mem.live", _usedGb.ToString("0.0"), (totalGb - _usedGb).ToString("0.0"), totalGb.ToString("0.0"));
     }
+
+    // One reading per device: its total where it reports one, otherwise the largest.
+    private List<PowerReading> PowerByDevice() => _now.Powers.GroupBy(p => p.Kind).OrderBy(g => g.Key)
+        .Select(g => g.FirstOrDefault(p => p.Name.Contains("Package") || p.Name.Contains("Total")) ?? g.MaxBy(p => p.Watts)!).ToList();
+
+    private static string KindName(PowerKind kind) => Localizer.T(kind switch
+    {
+        PowerKind.Cpu => "sysov.proc", PowerKind.Gpu => "sysov.gpu.label", PowerKind.Disk => "sysov.power.kind.disk",
+        PowerKind.Memory => "sysov.power.kind.memory", _ => "sysov.power.kind.other",
+    });
+    private static string Degrees(double value) => $"{value:0} °C";
+    private static string Clock(double mhz) => $"{mhz / 1000:0.00} GHz";
+    private string? GpuMemory() => _now.GpuMemUsedMb is double used && _now.GpuMemTotalMb is > 0 ? $"{used / 1024:0.0} / {_now.GpuMemTotalMb / 1024:0.0} GB" : null;
+    private static string Pair(string key, string value) => $"{Localizer.T(key)}  {value}";
+    private static string Lines(params string?[] lines) => string.Join("\n", lines.Where(l => !string.IsNullOrWhiteSpace(l)));
+
+    // ── what opens behind a line ────────────────────────────────────────────
+    private HardwareDetailViewModel Detail(string kind) => kind switch
+    {
+        "cpu" => new(Localizer.T("sysov.proc"), CpuFacts, byCpu: true) { Note = AdminNote(_now.CpuTemp is not > 0, "sysov.detail.needAdminCpu"), Actions = Actions("nav.processes", "sysov.detail.openProcesses", admin: _now.CpuTemp is not > 0) },
+        "gpu" => new(Localizer.T("sysov.gpu.label"), GpuFacts),
+        "memory" => new(Localizer.T("sysov.mem.label"), MemoryFacts, byMemory: true) { Actions = Actions("nav.processes", "sysov.detail.openProcesses") },
+        "power" => new(Localizer.T("sysov.power"), PowerFacts) { Note = Lines(Localizer.T("sysov.power.note.estimate"), AdminNote(!HasCpuPower, "sysov.detail.needAdminPower")), Actions = Actions(null, "", admin: !HasCpuPower) },
+        _ => new("Windows", WindowsFacts),
+    };
+
+    private bool HasCpuPower => _now.Powers.Any(p => p.Kind == PowerKind.Cpu);
+    private static string AdminNote(bool missing, string key) => missing && !Elevated ? Localizer.T(key) : "";
+
+    private List<DetailAction> Actions(string? page, string key, bool admin = false)
+    {
+        var list = new List<DetailAction>();
+        if (page != null && _pages.Contains(page)) list.Add(new(Localizer.T(key), new RelayCommand(_ => Leave(() => OpenCommand?.Execute(page)))));
+        if (admin && !Elevated) list.Add(new(Localizer.T("sysov.adminRun"), new RelayCommand(_ => Leave(() => App.RelaunchElevated("nav.systemOverview")))));
+        return list;
+    }
+
+    // The window is modal: it closes before the page behind it changes.
+    private static void Leave(Action then)
+    {
+        foreach (var window in System.Windows.Application.Current.Windows.OfType<HardwareDetailDialog>().ToList()) window.Close();
+        then();
+    }
+
+    private IEnumerable<DetailFact> CpuFacts()
+    {
+        if (_lastInfo?.CpuName is { Length: > 0 } name) yield return Fact("sysov.smart.model", name.Trim());
+        if (_lastInfo is { Cores: > 0 } info) yield return Fact("sysov.detail.cores", Localizer.Format("sysov.cpu.cores", info.Cores, info.Threads));
+        yield return Fact("sysov.detail.load", _cpuRow.Value);
+        if (_now.CpuTemp is > 0) yield return Fact("sysov.smart.temperature", Degrees(_now.CpuTemp.Value));
+        if (_now.CpuClockMhz is > 0) yield return Fact("sysov.detail.clock", Clock(_now.CpuClockMhz.Value));
+        if (PowerByDevice().FirstOrDefault(p => p.Kind == PowerKind.Cpu) is { } power) yield return Fact("sysov.power", $"{power.Watts:0.0} W");
+    }
+
+    private IEnumerable<DetailFact> GpuFacts()
+    {
+        if (_now.GpuName is { } name) yield return Fact("sysov.smart.model", name);
+        if (_now.GpuLoad is double load) yield return Fact("sysov.detail.load", $"{load:0}%");
+        if (_now.GpuTemp is > 0) yield return Fact("sysov.smart.temperature", Degrees(_now.GpuTemp.Value));
+        if (_now.GpuClockMhz is > 0) yield return Fact("sysov.detail.clock", Clock(_now.GpuClockMhz.Value));
+        if (GpuMemory() is { } memory) yield return Fact("sysov.detail.videoMemory", memory);
+        if (PowerByDevice().FirstOrDefault(p => p.Kind == PowerKind.Gpu) is { } power)
+            yield return Fact("sysov.power", _now.GpuPowerLimitW is > 1 ? Localizer.Format("sysov.detail.powerOf", power.Watts.ToString("0.0"), _now.GpuPowerLimitW.Value.ToString("0")) : $"{power.Watts:0.0} W");
+    }
+
+    private IEnumerable<DetailFact> MemoryFacts()
+    {
+        yield return Fact("sysov.detail.used", $"{_usedGb:0.0} GB  ({_memoryRow.Value})");
+        yield return Fact("sysov.detail.free", $"{_totalGb - _usedGb:0.0} GB");
+        yield return Fact("sysov.detail.total", $"{_totalGb:0.0} GB");
+    }
+
+    private IEnumerable<DetailFact> PowerFacts()
+        => PowerByDevice().Select(p => new DetailFact(KindName(p.Kind), $"{p.Watts:0.0} W")).Append(Fact(HasCpuPower ? "sysov.power.total" : "sysov.power.measured", _powerRow.Value));
+
+    private IEnumerable<DetailFact> WindowsFacts()
+    {
+        yield return Fact("sysov.detail.computer", ComputerName);
+        yield return Fact("sysov.detail.user", Environment.UserName);
+        if (_lastInfo is not { } s) yield break;
+        yield return new DetailFact("Windows", $"{s.OsCaption} · {s.Arch} · {s.OsVersion}");
+        if ($"{s.Manufacturer} {s.Model}".Trim() is { Length: > 0 } machine) yield return Fact("sysov.smart.model", machine);
+        yield return Fact("sysov.runtime", Uptime(s));
+        if (s.BatteryCharge is int charge) yield return Fact("sysov.detail.battery", $"{charge}%");
+        yield return Fact("sysov.detail.activation", s.Activation switch { 1 => Localizer.T("sysov.activation.active"), null => Localizer.T("sysov.activation.unknown"), _ => Localizer.T("sysov.activation.inactive") });
+        if (!string.IsNullOrWhiteSpace(s.ActName)) yield return Fact("sysov.detail.edition", s.ActName.Trim());
+        if (!string.IsNullOrWhiteSpace(s.ActDescription)) yield return Fact("sysov.detail.channel", s.ActDescription.Trim());
+        if (!string.IsNullOrWhiteSpace(s.PartialKey)) yield return Fact("sysov.detail.partialKey", s.PartialKey.Trim());
+        if (s.GraceMinutes is > 0) yield return Fact("sysov.detail.grace", Localizer.Format("sysov.activation.grace", s.GraceMinutes / 1440));
+    }
+
+    private HardwareDetailViewModel DiskDetail(DiskRowViewModel disk)
+    {
+        var drive = PhysicalDisks.FirstOrDefault(p => int.TryParse(p.DeviceId, out var index) && DeviceEject.VolumesOnDrive(index).Any(l => disk.Drive.StartsWith(l.ToString(), StringComparison.OrdinalIgnoreCase)));
+        var facts = new List<DetailFact>
+        {
+            Fact("sysov.smart.capacity", Gb(disk.SizeBytes)),
+            Fact("sysov.detail.used", $"{Gb(disk.SizeBytes - disk.FreeBytes)}  ({disk.UsedPercent:0}%)"),
+            Fact("sysov.detail.free", Gb(disk.FreeBytes)),
+        };
+        if (drive != null)
+        {
+            facts.Add(Fact("sysov.detail.drive", $"{drive.Name} · {drive.Detail}"));
+            facts.Add(Fact("sysov.smart.health", drive.Health));
+        }
+        var actions = Actions("nav.diskClean", "sysov.detail.cleanDisk");
+        if (drive != null) actions.Add(new(Localizer.T("sysov.detail.driveHealth"), new RelayCommand(_ => Leave(() => ShowSmartCommand.Execute(drive)))));
+        return new($"{disk.Drive} {disk.Label}".Trim(), () => facts) { Actions = actions };
+    }
+
+    private static DetailFact Fact(string key, string value) => new(Localizer.T(key), value);
 
     private static bool IsElevated()
     {
@@ -426,18 +454,10 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     /// data (OS / CPU / uptime / activation / battery / disks) re-localizes without a reload.</summary>
     private void ApplyInfo(SystemSnapshot s)
     {
-        Os = $"{s.OsCaption} · {s.Arch} · {s.OsVersion}";
-        Cpu = $"{s.CpuName}  ·  " + Localizer.Format("sysov.cpu.cores", s.Cores, s.Threads);
+        Headline = string.Join(" · ", new[] { Environment.UserName, s.OsCaption?.Replace("Microsoft ", "").Trim(), Uptime(s), s.BatteryCharge is int charge ? Localizer.Format("sysov.battery.charge", charge) : null }.Where(t => !string.IsNullOrEmpty(t)));
+        SetCpu(_now.CpuLoad ?? s.CpuLoad);
         var usedKb = Math.Max(0, s.TotalMemKb - s.FreeMemKb);
         SetMemory(usedKb / 1024.0 / 1024, s.TotalMemKb / 1024.0 / 1024);
-        if (s.CpuLoad > 0) CpuLive = Localizer.Format("sysov.cpu.load", s.CpuLoad);
-        Machine = $"{s.Manufacturer} {s.Model}".Trim() + (string.IsNullOrWhiteSpace(s.User) ? "" : $"  ·  {s.User}");
-        Uptime = s.UptimeHours >= 24
-            ? Localizer.Format("sysov.uptime.days", (int)(s.UptimeHours / 24), (int)(s.UptimeHours % 24))
-            : Localizer.Format("sysov.uptime.hours", s.UptimeHours.ToString("0.0"));
-        Activation = s.Activation switch { 1 => Localizer.T("sysov.activation.active"), null => Localizer.T("sysov.activation.unknown"), _ => Localizer.T("sysov.activation.inactive") };
-        ActivationDetail = BuildActivationDetail(s);
-        Battery = s.BatteryCharge is int c ? Localizer.Format("sysov.battery.charge", c) : Localizer.T("sysov.battery.none");
 
         Disks.Clear();
         foreach (var d in s.Disks)
@@ -451,6 +471,8 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 Label = string.IsNullOrWhiteSpace(d.Label) ? "" : d.Label,
                 Text = Localizer.Format("sysov.disk.free", Gb(d.FreeBytes), Gb(d.SizeBytes)),
                 UsedPercent = pct,
+                SizeBytes = d.SizeBytes,
+                FreeBytes = d.FreeBytes,
                 Low = freePct < 10,
             });
         }
@@ -467,28 +489,19 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 DeviceId = p.DeviceId,
                 Bus = p.Bus,
             });
+        OnPropertyChanged(nameof(HasPhysicalDisks));
+        OnPropertyChanged(nameof(HasDisks));
     }
 
-    /// <summary>Compose the detailed activation lines (edition / channel / partial product key / grace),
-    /// the data slmgr.vbs /dlv surfaces. Empty when no licensing info was read.</summary>
-    private static string BuildActivationDetail(SystemSnapshot s)
-    {
-        var lines = new List<string>();
-        if (!string.IsNullOrWhiteSpace(s.ActName))
-            lines.Add(Localizer.Format("sysov.activation.edition", s.ActName.Trim()));
-        if (!string.IsNullOrWhiteSpace(s.ActDescription))
-            lines.Add(Localizer.Format("sysov.activation.channel", s.ActDescription.Trim()));
-        if (!string.IsNullOrWhiteSpace(s.PartialKey))
-            lines.Add(Localizer.Format("sysov.activation.partialKey", s.PartialKey.Trim()));
-        if (s.GraceMinutes is int g && g > 0)
-            lines.Add(Localizer.Format("sysov.activation.grace", (g / 1440)));   // minutes → whole days
-        return string.Join("\n", lines);
-    }
+    private static string Uptime(SystemSnapshot s) => s.UptimeHours >= 24
+        ? Localizer.Format("sysov.uptime.days", (int)(s.UptimeHours / 24), (int)(s.UptimeHours % 24))
+        : Localizer.Format("sysov.uptime.hours", s.UptimeHours.ToString("0.0"));
 
     /// <summary>On language switch, re-localize the cached snapshot (no WMI reload) plus all bound props.</summary>
     protected override void OnCultureChanged()
     {
         if (_lastInfo is { } snap) ApplyInfo(snap);
+        ApplyLive(_now);
         base.OnCultureChanged();
     }
 
@@ -516,7 +529,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         catch (Exception ex) { InventoryNote = Localizer.Format("sysov.export.failed", ex.Message); }
     }
 
-    private static string Gb(long bytes) => bytes >= 1024L * 1024 * 1024
+    internal static string Gb(long bytes) => bytes >= 1024L * 1024 * 1024
         ? $"{bytes / 1024.0 / 1024 / 1024:0.0} GB" : $"{bytes / 1024.0 / 1024:0.0} MB";
 }
 

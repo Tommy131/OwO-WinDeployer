@@ -16,9 +16,13 @@
     </StackPanel>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <RadioButton Content="{DynamicResource S.env.scope.user}" IsChecked="{Binding IsUser}" GroupName="scope" VerticalAlignment="Center" />
-      <RadioButton Content="{DynamicResource S.env.scope.machine}" IsChecked="{Binding IsMachine}" GroupName="scope" VerticalAlignment="Center" Margin="16,0,0,0" />
-      <Button Content="{DynamicResource S.common.add}" Style="{StaticResource MiniButton}" Command="{Binding AddCommand}" Margin="24,0,0,0" />
+      <Border Style="{DynamicResource SegmentTrack}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.env.scope.user}" IsChecked="{Binding IsUser}" GroupName="scope" />
+          <RadioButton Style="{DynamicResource SegmentRadio}" Content="{DynamicResource S.env.scope.machine}" IsChecked="{Binding IsMachine}" GroupName="scope" />
+        </StackPanel>
+      </Border>
+      <Button Content="{DynamicResource S.common.add}" Style="{StaticResource MiniButton}" Command="{Binding AddCommand}" Margin="16,0,0,0" />
       <Button Content="{DynamicResource S.env.reload}" Style="{StaticResource MiniButton}" Command="{Binding ReloadCommand}" Margin="8,0,0,0" />
       <Button Content="{DynamicResource S.env.undo}" Style="{StaticResource MiniButton}" Command="{Binding UndoCommand}" Margin="8,0,0,0" />
       <Button Content="{DynamicResource S.common.save}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Margin="8,0,0,0" />
@@ -39,7 +43,7 @@
           <DataGridTemplateColumn Header="{DynamicResource S.env.col.value}" Width="*" ClipboardContentBinding="{x:Null}">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding Shown}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Shown}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Shown}" />
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
             <DataGridTemplateColumn.CellEditingTemplate>
@@ -48,8 +52,8 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellEditingTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{DynamicResource S.env.col.state}" Binding="{Binding State, Mode=OneWay}" IsReadOnly="True" Width="96" />
-          <DataGridTemplateColumn IsReadOnly="True" Width="Auto" MinWidth="120">
+          <DataGridTextColumn Binding="{Binding State, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
+          <DataGridTemplateColumn IsReadOnly="True" Width="Auto" MinWidth="80">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -63,8 +67,20 @@
                           Visibility="{Binding IsList, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="&#xE8FD;" FontFamily="{DynamicResource IconFont}" FontSize="13" />
                   </Button>
-                  <Button Content="{Binding RemoveLabel}" Style="{StaticResource MiniButton}" Height="28" Margin="4,2"
-                          Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                  <Button Content="{Binding RemoveLabel}" Height="28" Margin="4,2"
+                          Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                    <Button.Style>
+                      <!-- On the line one is at; and it stays where a line is about to go. -->
+                      <Style TargetType="Button" BasedOn="{StaticResource MiniButton}">
+                        <Setter Property="Opacity" Value="0" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
+                          <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
+                          <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Opacity" Value="1" /></Trigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                  </Button>
                 </StackPanel>
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
@@ -73,6 +89,12 @@
       </DataGrid>
     </Border>
 
-    <TextBlock Grid.Row="3" Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="2,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock Grid.Row="3" Text="{Binding Note}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="2,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+          <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
   </Grid>
 </UserControl>

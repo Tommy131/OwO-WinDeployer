@@ -19,7 +19,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0">
+            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0">
               <Ellipse.Style>
                 <Style TargetType="Ellipse">
                   <Setter Property="Fill" Value="{DynamicResource TextTertiary}" />
@@ -31,7 +31,7 @@
                 </Style>
               </Ellipse.Style>
             </Ellipse>
-            <TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />

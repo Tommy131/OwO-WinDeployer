@@ -1,4 +1,9 @@
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Windows;
 using OwOWinDeployer.App;
 using OwOWinDeployer.App.Services;
@@ -30,7 +35,7 @@ public static class FtpPermText
 
 public sealed class FtpUserRow : ObservableObject
 {
-    public FtpUser Model { get; }
+    public FtpUser Model { get; private set; }
     public FtpUserRow(FtpUser m) { Model = m; }
     public string Name => Model.Name;
     public string Group => string.IsNullOrEmpty(Model.Group) ? "" : Localizer.Format("ftp.user.groupPrefix", Model.Group);
@@ -38,57 +43,34 @@ public sealed class FtpUserRow : ObservableObject
     public bool Enabled => Model.Enabled;
     public string PermText => Model.UseGroupPermissions && !string.IsNullOrEmpty(Model.Group)
         ? Localizer.T("ftp.perm.inherit") : FtpPermText.Summary(Model.Permissions);
-    public string StateText => Model.Enabled ? Localizer.T("ftp.user.stateEnabled") : Localizer.T("ftp.user.stateDisabled");
-    public string StateBrush => Model.Enabled ? "OkFg" : "TextTertiary";
-    public void Raise() { OnPropertyChanged(""); }
+    internal void Replace(FtpUser model) { Model = model; OnPropertyChanged(""); }
 }
 
 public sealed class FtpGroupRow : ObservableObject
 {
-    public FtpGroup Model { get; }
+    public FtpGroup Model { get; private set; }
     public FtpGroupRow(FtpGroup m) { Model = m; }
     public string Name => Model.Name;
     public string Home => string.IsNullOrEmpty(Model.Home) ? Localizer.T("ftp.group.homeUnset") : Model.Home!;
     public string PermText => FtpPermText.Summary(Model.Permissions);
-    public void Raise() { OnPropertyChanged(""); }
+    internal void Replace(FtpGroup model) { Model = model; OnPropertyChanged(""); }
 }
 
-/// <summary>The 服务端配置 tab: scalar server parameters (ports, TLS, passive range, concurrency caps,
-/// anonymous access) plus FileZilla-style user and group management. Holds the live config object; the
-/// server-run tab starts from <see cref="Snapshot"/>, and <see cref="SaveCommand"/> persists to ftp.json.</summary>
+/// <summary>Persists validated server and account settings as they are edited.</summary>
 public sealed class FtpConfigViewModel : LocalizedObject
 {
     private readonly FtpServerConfig _cfg;
 
-    public FtpConfigViewModel()
+    private readonly Func<FtpServerConfig, bool> _save;
+
+    public FtpConfigViewModel() : this(FtpConfigStore.Load(), FtpConfigStore.Save) { }
+
+    internal FtpConfigViewModel(FtpServerConfig config, Func<FtpServerConfig, bool> save)
     {
-        _cfg = FtpConfigStore.Load();
-
-        _port = _cfg.Port;
-        _listenAddress = _cfg.ListenAddress;
-        _tlsMode = _cfg.TlsMode;
-        _requireTls = _cfg.RequireTls;
-        _implicitPort = _cfg.ImplicitPort;
-        _certPath = _cfg.CertPath ?? "";
-        _keyPath = _cfg.KeyPath ?? "";
-        _certPassword = _cfg.CertPassword ?? "";
-        _passiveMin = _cfg.PassiveMin;
-        _passiveMax = _cfg.PassiveMax;
-        _passiveExternalIp = _cfg.PassiveExternalIp ?? "";
-        _maxConnections = _cfg.MaxConnections;
-        _maxPerUser = _cfg.MaxConnectionsPerUser;
-        _maxPerIp = _cfg.MaxConnectionsPerIp;
-        _allowAnonymous = _cfg.AllowAnonymous;
-        _anonymousHome = _cfg.AnonymousHome ?? "";
-        _anonAllowUpload = _cfg.AnonymousPermissions.HasFlag(FtpPerm.Upload);
-
+        _cfg = config;
+        _save = save;
         foreach (var u in _cfg.Users) Users.Add(new FtpUserRow(u));
         foreach (var g in _cfg.Groups) Groups.Add(new FtpGroupRow(g));
-
-        SaveCommand = new RelayCommand(_ => Save());
-        BrowseCertCommand = new RelayCommand(_ => BrowseCert());
-        BrowseKeyCommand = new RelayCommand(_ => BrowseKey());
-        ClearCertCommand = new RelayCommand(_ => { CertPath = ""; KeyPath = ""; CertPassword = ""; });
 
         AddUserCommand = new RelayCommand(_ => AddUser());
         EditUserCommand = new RelayCommand(p => { if (p is FtpUserRow r) EditUser(r); });
@@ -104,69 +86,243 @@ public sealed class FtpConfigViewModel : LocalizedObject
     public bool NoUsers => Users.Count == 0;
     public bool NoGroups => Groups.Count == 0;
 
-    // ── scalar properties ────────────────────────────────────────────────────
-    private int _port; public int Port { get => _port; set { if (Set(ref _port, value)) Touch(); } }
-    private string _listenAddress; public string ListenAddress { get => _listenAddress; set { if (Set(ref _listenAddress, value)) Touch(); } }
+    private FtpServerViewModel? _server;
+    private bool _startupChanged;
+    private (int Port, int ImplicitPort, string Address, string Mode, string? Cert, string? Key, string? Password) _started;
 
-    private string _tlsMode;
-    public bool IsTlsNone { get => _tlsMode == "none"; set { if (value) SetTls("none"); } }
-    public bool IsTlsExplicit { get => _tlsMode == "explicit"; set { if (value) SetTls("explicit"); } }
-    public bool IsTlsImplicit { get => _tlsMode == "implicit"; set { if (value) SetTls("implicit"); } }
-    private void SetTls(string m)
+    internal void AttachServer(FtpServerViewModel server)
     {
-        _tlsMode = m;
-        OnPropertyChanged(nameof(IsTlsNone));
-        OnPropertyChanged(nameof(IsTlsExplicit));
-        OnPropertyChanged(nameof(IsTlsImplicit));
-        OnPropertyChanged(nameof(TlsEnabled));
-        Touch();
+        _server = server;
+        server.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(FtpServerViewModel.Running)) return;
+            if (server.ActiveConfig is { } active)
+            {
+                _started = RestartSettings(active);
+                _startupChanged = false;
+            }
+            OnPropertyChanged(nameof(NeedsRestart));
+            OnPropertyChanged(nameof(CanRestart));
+        };
+        RestartCommand = new RelayCommand(_ =>
+        {
+            if (CanRestart && Dialogs.ConfirmDanger(Localizer.T("ftp.config.restartConfirm"),
+                    Localizer.T("ftp.config.restart"), Localizer.T("ftp.config.restart")))
+                server.RestartServer();
+        });
     }
-    public bool TlsEnabled => _tlsMode != "none";
 
-    private bool _requireTls; public bool RequireTls { get => _requireTls; set { if (Set(ref _requireTls, value)) Touch(); } }
-    private int _implicitPort; public int ImplicitPort { get => _implicitPort; set { if (Set(ref _implicitPort, value)) Touch(); } }
-    private string _certPath; public string CertPath { get => _certPath; set { if (Set(ref _certPath, value)) Touch(); } }
-    private string _keyPath; public string KeyPath { get => _keyPath; set { if (Set(ref _keyPath, value)) Touch(); } }
-    private string _certPassword; public string CertPassword { get => _certPassword; set { if (Set(ref _certPassword, value)) Touch(); } }
+    private static (int, int, string, string, string?, string?, string?) RestartSettings(FtpServerConfig c) =>
+        (c.Port, c.ImplicitTls ? c.ImplicitPort : 0, c.ListenAddress, c.TlsMode,
+         c.TlsEnabled ? c.CertPath : null, c.TlsEnabled && IsPemPath(c.CertPath) ? c.KeyPath : null,
+         c.TlsEnabled && !IsPemPath(c.CertPath) && c.CertPath != null ? c.CertPassword : null);
 
-    private int _passiveMin; public int PassiveMin { get => _passiveMin; set { if (Set(ref _passiveMin, value)) Touch(); } }
-    private int _passiveMax; public int PassiveMax { get => _passiveMax; set { if (Set(ref _passiveMax, value)) Touch(); } }
-    private string _passiveExternalIp; public string PassiveExternalIp { get => _passiveExternalIp; set { if (Set(ref _passiveExternalIp, value)) Touch(); } }
+    public bool NeedsRestart => _server?.Running == true ? _started != RestartSettings(_cfg) : _startupChanged;
+    public bool CanRestart => _server?.Running == true && NeedsRestart;
+    public RelayCommand? RestartCommand { get; private set; }
 
-    private int _maxConnections; public int MaxConnections { get => _maxConnections; set { if (Set(ref _maxConnections, value)) Touch(); } }
-    private int _maxPerUser; public int MaxConnectionsPerUser { get => _maxPerUser; set { if (Set(ref _maxPerUser, value)) Touch(); } }
-    private int _maxPerIp; public int MaxConnectionsPerIp { get => _maxPerIp; set { if (Set(ref _maxPerIp, value)) Touch(); } }
+    public string Port { get => _cfg.Port.ToString(); set => SetPort(value, false); }
+    public string ImplicitPort { get => _cfg.ImplicitPort.ToString(); set => SetPort(value, true); }
+    private void SetPort(string value, bool implicitPort)
+    {
+        var port = Number(value, 1, 65535, "ftp.config.errPortRange");
+        if (implicitPort ? _cfg.ImplicitTls && port == _cfg.Port : _cfg.ImplicitTls && port == _cfg.ImplicitPort)
+            throw Invalid("ftp.config.errSamePort");
+        if (implicitPort) SaveField(port, _cfg.ImplicitPort, (c, v) => c.ImplicitPort = v, startup: true);
+        else SaveField(port, _cfg.Port, (c, v) => c.Port = v, startup: true);
+    }
 
-    private bool _allowAnonymous; public bool AllowAnonymous { get => _allowAnonymous; set { if (Set(ref _allowAnonymous, value)) Touch(); } }
-    private string _anonymousHome; public string AnonymousHome { get => _anonymousHome; set { if (Set(ref _anonymousHome, value)) Touch(); } }
-    private bool _anonAllowUpload; public bool AnonAllowUpload { get => _anonAllowUpload; set { if (Set(ref _anonAllowUpload, value)) Touch(); } }
+    public string ListenAddress
+    {
+        get => _cfg.ListenAddress;
+        set
+        {
+            var address = value.Trim();
+            if (address != "*" && address.Length != 0 && !IPAddress.TryParse(address, out _))
+                throw Invalid("ftp.config.errIp");
+            SaveField(address.Length == 0 ? "0.0.0.0" : address, _cfg.ListenAddress, (c, v) => c.ListenAddress = v, startup: true);
+        }
+    }
 
-    private bool _dirty;
-    private string _note = Localizer.T("ftp.config.defaultNote");
-    public string Note { get => _note; set => Set(ref _note, value); }
+    public string TlsMode
+    {
+        get => _cfg.TlsMode;
+        set
+        {
+            if (value is not ("none" or "explicit" or "implicit")) return;
+            if (value == "implicit")
+            {
+                if (_cfg.ImplicitPort is < 1 or > 65535) throw Invalid("ftp.config.errPortRange");
+                if (_cfg.ImplicitPort == _cfg.Port) throw Invalid("ftp.config.errSamePort");
+            }
+            SaveField(value, _cfg.TlsMode, (c, v) => c.TlsMode = v, startup: true);
+            OnPropertyChanged(nameof(TlsEnabled));
+            OnPropertyChanged(nameof(ShowImplicitPort));
+            OnPropertyChanged(nameof(ShowKey));
+        }
+    }
 
-    private string _portError = "";
-    public string PortError { get => _portError; private set { if (Set(ref _portError, value)) OnPropertyChanged(nameof(HasPortError)); } }
-    public bool HasPortError => _portError.Length > 0;
+    public bool TlsEnabled => _cfg.TlsEnabled;
+    public bool ShowImplicitPort => _cfg.ImplicitTls;
+    public bool ShowKey => TlsEnabled && IsPemPath(_cfg.CertPath);
+    private static bool IsPemPath(string? path) => !string.IsNullOrEmpty(path) &&
+        Path.GetExtension(path).ToLowerInvariant() is not (".pfx" or ".p12");
 
-    private string _implicitPortError = "";
-    public string ImplicitPortError { get => _implicitPortError; private set { if (Set(ref _implicitPortError, value)) OnPropertyChanged(nameof(HasImplicitPortError)); } }
-    public bool HasImplicitPortError => _implicitPortError.Length > 0;
+    public bool RequireTls
+    {
+        get => _cfg.RequireTls;
+        set => SaveField(value, _cfg.RequireTls, (c, v) => c.RequireTls = v);
+    }
 
-    private string _passiveError = "";
-    public string PassiveError { get => _passiveError; private set { if (Set(ref _passiveError, value)) OnPropertyChanged(nameof(HasPassiveError)); } }
-    public bool HasPassiveError => _passiveError.Length > 0;
+    public string CertPath
+    {
+        get => _cfg.CertPath ?? "";
+        set
+        {
+            var path = OptionalPath(value, "ftp.config.errCertFile");
+            SaveField(path, _cfg.CertPath, (c, v) => c.CertPath = v, startup: true);
+            OnPropertyChanged(nameof(ShowKey));
+        }
+    }
 
-    private string _anonHomeError = "";
-    public string AnonHomeError { get => _anonHomeError; private set { if (Set(ref _anonHomeError, value)) OnPropertyChanged(nameof(HasAnonHomeError)); } }
-    public bool HasAnonHomeError => _anonHomeError.Length > 0;
+    public string KeyPath
+    {
+        get => _cfg.KeyPath ?? "";
+        set => SaveField(OptionalPath(value, "ftp.config.errKeyFile"), _cfg.KeyPath, (c, v) => c.KeyPath = v, startup: true);
+    }
 
-    private void Touch() { _dirty = true; Note = Localizer.T("ftp.config.dirtyNote"); }
+    public string CertPassword
+    {
+        get => _cfg.CertPassword ?? "";
+        set
+        {
+            if (value == CertPassword) return;
+            if (_cfg.CertPath is { } path && !IsPemPath(path))
+            {
+                try
+                {
+                    using var certificate = X509CertificateLoader.LoadPkcs12FromFile(path, value, X509KeyStorageFlags.EphemeralKeySet);
+                }
+                catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
+                {
+                    throw Invalid("ftp.config.errCertPassword");
+                }
+            }
+            SaveField(value.Length == 0 ? null : value, _cfg.CertPassword, (c, v) => c.CertPassword = v, startup: true);
+        }
+    }
 
-    public RelayCommand SaveCommand { get; }
-    public RelayCommand BrowseCertCommand { get; }
-    public RelayCommand BrowseKeyCommand { get; }
-    public RelayCommand ClearCertCommand { get; }
+    private static string? OptionalPath(string value, string error)
+    {
+        var path = NullIfBlank(value);
+        if (path == null) return null;
+        try { using var file = File.OpenRead(path); }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        { throw Invalid(error); }
+        return path;
+    }
+
+    public string PassiveMin { get => _cfg.PassiveMin.ToString(); set => SetPassive(value, true); }
+    public string PassiveMax { get => _cfg.PassiveMax.ToString(); set => SetPassive(value, false); }
+    private void SetPassive(string value, bool min)
+    {
+        var port = Number(value, 1024, 65535, "ftp.config.errPassiveRange");
+        if (min ? port > _cfg.PassiveMax : port < _cfg.PassiveMin) throw Invalid("ftp.config.errPassiveOrder");
+        if (min) SaveField(port, _cfg.PassiveMin, (c, v) => c.PassiveMin = v);
+        else SaveField(port, _cfg.PassiveMax, (c, v) => c.PassiveMax = v);
+    }
+
+    public string PassiveExternalIp
+    {
+        get => _cfg.PassiveExternalIp ?? "";
+        set
+        {
+            var address = NullIfBlank(value);
+            if (address != null && (!IPAddress.TryParse(address, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork))
+                throw Invalid("ftp.config.errIp");
+            SaveField(address, _cfg.PassiveExternalIp, (c, v) => c.PassiveExternalIp = v);
+        }
+    }
+
+    public string MaxConnections
+    {
+        get => _cfg.MaxConnections.ToString();
+        set => SaveField(Limit(value), _cfg.MaxConnections, (c, v) => c.MaxConnections = v);
+    }
+    public string MaxConnectionsPerUser
+    {
+        get => _cfg.MaxConnectionsPerUser.ToString();
+        set => SaveField(Limit(value), _cfg.MaxConnectionsPerUser, (c, v) => c.MaxConnectionsPerUser = v);
+    }
+    public string MaxConnectionsPerIp
+    {
+        get => _cfg.MaxConnectionsPerIp.ToString();
+        set => SaveField(Limit(value), _cfg.MaxConnectionsPerIp, (c, v) => c.MaxConnectionsPerIp = v);
+    }
+
+    public bool AllowAnonymous
+    {
+        get => _cfg.AllowAnonymous;
+        set
+        {
+            if (value) CheckAnonymousHome(_cfg.AnonymousHome);
+            SaveField(value, _cfg.AllowAnonymous, (c, v) => c.AllowAnonymous = v);
+        }
+    }
+    public string AnonymousHome
+    {
+        get => _cfg.AnonymousHome ?? "";
+        set
+        {
+            var path = NullIfBlank(value);
+            if (_cfg.AllowAnonymous || path != null) CheckAnonymousHome(path);
+            SaveField(path, _cfg.AnonymousHome, (c, v) => c.AnonymousHome = v);
+        }
+    }
+    public bool AnonAllowUpload
+    {
+        get => _cfg.AnonymousPermissions.HasFlag(FtpPerm.Upload);
+        set
+        {
+            if (value == AnonAllowUpload) return;
+            var perms = value ? FtpPerm.ReadOnly | FtpPerm.Upload | FtpPerm.Append | FtpPerm.CreateDir : FtpPerm.ReadOnly;
+            SaveField(perms, _cfg.AnonymousPermissions, (c, v) => c.AnonymousPermissions = v);
+        }
+    }
+
+    private static void CheckAnonymousHome(string? path)
+    {
+        if (path == null) throw Invalid("ftp.config.errAnonHomeRequired");
+        if (!Directory.Exists(path)) throw Invalid("ftp.config.errDirectory");
+    }
+
+    private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static ArgumentException Invalid(string key) => new(Localizer.T(key));
+    private static int Limit(string value) => Number(value, 0, int.MaxValue, "ftp.config.errLimit");
+    private static int Number(string value, int min, int max, string error) =>
+        int.TryParse(value, out var parsed) && parsed >= min && parsed <= max ? parsed : throw Invalid(error);
+
+    private void SaveField<T>(T value, T previous, Action<FtpServerConfig, T> apply, bool startup = false)
+    {
+        if (EqualityComparer<T>.Default.Equals(value, previous)) return;
+        if (!Commit(c => apply(c, value), startup)) throw Invalid("ftp.config.errSave");
+    }
+
+    private bool Commit(Action<FtpServerConfig> change, bool startup = false)
+    {
+        var updated = _cfg.Copy();
+        change(updated);
+        if (!_save(updated)) return false;
+        if (startup && RestartSettings(updated) != RestartSettings(_cfg)) _startupChanged = true;
+        change(_cfg);
+        if (!startup && _server?.ActiveConfig is { } active) change(active);
+        OnPropertyChanged(nameof(NeedsRestart));
+        OnPropertyChanged(nameof(CanRestart));
+        return true;
+    }
+
+    internal FtpServerConfig Snapshot() => _cfg.Copy();
+
     public RelayCommand AddUserCommand { get; }
     public RelayCommand EditUserCommand { get; }
     public RelayCommand RemoveUserCommand { get; }
@@ -174,177 +330,129 @@ public sealed class FtpConfigViewModel : LocalizedObject
     public RelayCommand EditGroupCommand { get; }
     public RelayCommand RemoveGroupCommand { get; }
 
-    public bool Validate()
+    internal void ClearCertificate()
     {
-        PortError = _port is < 1 or > 65535 ? Localizer.T("ftp.config.errPortRange") : "";
-        ImplicitPortError = IsTlsImplicit && _implicitPort is < 1 or > 65535
-            ? Localizer.T("ftp.config.errPortRange") : "";
-
-        if (_passiveMin is < 1024 or > 65535 || _passiveMax is < 1024 or > 65535)
-            PassiveError = Localizer.T("ftp.config.errPassiveRange");
-        else if (_passiveMax < _passiveMin)
-            PassiveError = Localizer.T("ftp.config.errPassiveOrder");
-        else
-            PassiveError = "";
-
-        AnonHomeError = _allowAnonymous && string.IsNullOrWhiteSpace(_anonymousHome)
-            ? Localizer.T("ftp.config.errAnonHomeRequired") : "";
-
-        return !HasPortError && !HasImplicitPortError && !HasPassiveError && !HasAnonHomeError;
+        if (!Commit(c => { c.CertPath = null; c.KeyPath = null; c.CertPassword = null; }, startup: true))
+            throw Invalid("ftp.config.errSave");
+        OnPropertyChanged(nameof(CertPath));
+        OnPropertyChanged(nameof(KeyPath));
+        OnPropertyChanged(nameof(ShowKey));
     }
 
-    /// <summary>Flush the scalar UI fields into the backing config and return it (used by the run tab).</summary>
-    public FtpServerConfig Snapshot()
+    internal bool SetUserEnabled(FtpUserRow row, bool enabled)
     {
-        if (Validate())
-        {
-            _cfg.Port = _port;
-            _cfg.ImplicitPort = _implicitPort;
-            _cfg.PassiveMin = _passiveMin;
-            _cfg.PassiveMax = _passiveMax;
-        }
-        _cfg.ListenAddress = string.IsNullOrWhiteSpace(_listenAddress) ? "0.0.0.0" : _listenAddress.Trim();
-        _cfg.TlsMode = _tlsMode;
-        _cfg.RequireTls = _requireTls;
-        _cfg.CertPath = string.IsNullOrWhiteSpace(_certPath) ? null : _certPath.Trim();
-        _cfg.KeyPath = string.IsNullOrWhiteSpace(_keyPath) ? null : _keyPath.Trim();
-        _cfg.CertPassword = string.IsNullOrEmpty(_certPassword) ? null : _certPassword;
-        _cfg.PassiveExternalIp = string.IsNullOrWhiteSpace(_passiveExternalIp) ? null : _passiveExternalIp.Trim();
-        _cfg.MaxConnections = Math.Max(0, _maxConnections);
-        _cfg.MaxConnectionsPerUser = Math.Max(0, _maxPerUser);
-        _cfg.MaxConnectionsPerIp = Math.Max(0, _maxPerIp);
-        _cfg.AllowAnonymous = _allowAnonymous;
-        _cfg.AnonymousHome = string.IsNullOrWhiteSpace(_anonymousHome) ? null : _anonymousHome.Trim();
-        _cfg.AnonymousPermissions = _anonAllowUpload
-            ? FtpPerm.List | FtpPerm.Download | FtpPerm.Upload | FtpPerm.Append | FtpPerm.CreateDir
-            : FtpPerm.ReadOnly;
-        // Users / Groups lists are mutated in place via the dialogs, already on _cfg.
-        return _cfg;
+        var replacement = row.Model.Copy();
+        replacement.Enabled = enabled;
+        if (!Commit(c => c.Users = c.Users.Select(u => u == row.Model ? replacement : u).ToList())) return false;
+        row.Replace(replacement);
+        return true;
     }
 
-    private void Save()
-    {
-        if (!Validate())
-        {
-            Note = Localizer.T("ftp.config.errFixFields");
-            return;
-        }
-        Snapshot();
-        FtpConfigStore.Save(_cfg);
-        _dirty = false;
-        AuditLog.Action($"FTP 配置已保存 · 端口 {_cfg.Port} · TLS {_cfg.TlsMode} · 用户 {_cfg.Users.Count} · 分组 {_cfg.Groups.Count}");
-        Note = Localizer.Format("ftp.config.saved", FtpConfigStore.FilePath);
-    }
-
-    private void BrowseCert()
-    {
-        var d = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = Localizer.T("ftp.config.browseCertTitle"),
-            Filter = Localizer.T("ftp.config.browseCertFilter"),
-        };
-        if (d.ShowDialog() == true) CertPath = d.FileName;
-    }
-
-    private void BrowseKey()
-    {
-        var d = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = Localizer.T("ftp.config.browseKeyTitle"),
-            Filter = Localizer.T("ftp.config.browseKeyFilter"),
-        };
-        if (d.ShowDialog() == true) KeyPath = d.FileName;
-    }
-
-    // ── users ─────────────────────────────────────────────────────────────────
     private void AddUser()
     {
-        var names = _cfg.Users.Select(u => u.Name).ToList();
-        var dlg = new FtpUserDialog(null, GroupNames(), names);
-        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
-        _cfg.Users.Add(dlg.Result);
-        Users.Add(new FtpUserRow(dlg.Result));
+        var dlg = new FtpUserDialog(null, _cfg.Groups, _cfg.Users.Select(u => u.Name).ToList());
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } result) return;
+        if (!Persist(c => c.Users = [.. c.Users, result], "ftp.config.userAdded", result.Name, "新增用户")) return;
+        Users.Add(new FtpUserRow(result));
         OnPropertyChanged(nameof(NoUsers));
-        Persist(Localizer.Format("ftp.config.userAdded", dlg.Result.Name), $"新增用户 {dlg.Result.Name}");
     }
 
     private void EditUser(FtpUserRow row)
     {
-        var otherNames = _cfg.Users.Where(u => u != row.Model).Select(u => u.Name).ToList();
-        var dlg = new FtpUserDialog(row.Model, GroupNames(), otherNames);
-        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
-        var idx = _cfg.Users.IndexOf(row.Model);
-        if (idx >= 0) _cfg.Users[idx] = dlg.Result;
-        var rIdx = Users.IndexOf(row);
-        if (rIdx >= 0) Users[rIdx] = new FtpUserRow(dlg.Result);
-        Persist(Localizer.Format("ftp.config.userEdited", dlg.Result.Name), $"编辑用户 {dlg.Result.Name}");
+        var names = _cfg.Users.Where(u => u != row.Model).Select(u => u.Name).ToList();
+        var dlg = new FtpUserDialog(row.Model, _cfg.Groups, names, mounts =>
+        {
+            var updated = row.Model.Copy();
+            updated.Mounts = mounts;
+            if (!Commit(c => c.Users = c.Users.Select(u => u == row.Model ? updated : u).ToList())) return false;
+            row.Replace(updated);
+            return true;
+        });
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } result) return;
+        if (Persist(c => c.Users = c.Users.Select(u => u == row.Model ? result : u).ToList(),
+            "ftp.config.userEdited", result.Name, "编辑用户")) row.Replace(result);
     }
 
     private void RemoveUser(FtpUserRow row)
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("ftp.user.removeConfirm", row.Name), Localizer.T("ftp.user.removeTitle"), Localizer.T("common.delete"))) return;
-        _cfg.Users.Remove(row.Model);
+        if (!Persist(c => c.Users = c.Users.Where(u => u != row.Model).ToList(), "ftp.config.userRemoved", row.Name, "删除用户")) return;
         Users.Remove(row);
         OnPropertyChanged(nameof(NoUsers));
-        Persist(Localizer.Format("ftp.config.userRemoved", row.Name), $"删除用户 {row.Name}");
     }
 
-    // ── groups ────────────────────────────────────────────────────────────────
     private void AddGroup()
     {
-        var names = _cfg.Groups.Select(g => g.Name).ToList();
-        var dlg = new FtpGroupDialog(null, names);
-        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
-        _cfg.Groups.Add(dlg.Result);
-        Groups.Add(new FtpGroupRow(dlg.Result));
+        var dlg = new FtpGroupDialog(null, _cfg.Groups.Select(g => g.Name).ToList());
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } result) return;
+        if (!Persist(c => c.Groups = [.. c.Groups, result], "ftp.config.groupAdded", result.Name, "新增分组")) return;
+        Groups.Add(new FtpGroupRow(result));
         OnPropertyChanged(nameof(NoGroups));
-        Persist(Localizer.Format("ftp.config.groupAdded", dlg.Result.Name), $"新增分组 {dlg.Result.Name}");
     }
 
     private void EditGroup(FtpGroupRow row)
     {
-        var old = row.Model.Name;
-        var otherNames = _cfg.Groups.Where(g => g != row.Model).Select(g => g.Name).ToList();
-        var dlg = new FtpGroupDialog(row.Model, otherNames);
-        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
-        var idx = _cfg.Groups.IndexOf(row.Model);
-        if (idx >= 0) _cfg.Groups[idx] = dlg.Result;
-        var rIdx = Groups.IndexOf(row);
-        if (rIdx >= 0) Groups[rIdx] = new FtpGroupRow(dlg.Result);
-        // keep member references consistent if the group was renamed
-        if (!old.Equals(dlg.Result.Name, StringComparison.Ordinal))
-            foreach (var u in _cfg.Users.Where(u => u.Group == old)) u.Group = dlg.Result.Name;
-        Persist(Localizer.Format("ftp.config.groupEdited", dlg.Result.Name), $"编辑分组 {dlg.Result.Name}");
+        var names = _cfg.Groups.Where(g => g != row.Model).Select(g => g.Name).ToList();
+        var dlg = new FtpGroupDialog(row.Model, names, mounts =>
+        {
+            var updated = row.Model.Copy();
+            updated.Mounts = mounts;
+            if (!Commit(c => c.Groups = c.Groups.Select(g => g == row.Model ? updated : g).ToList())) return false;
+            row.Replace(updated);
+            return true;
+        });
+        if (ModalWindow.Show(dlg) != true || dlg.Result is not { } result) return;
+        var users = RenameGroupMembers(row.Name, result.Name);
+        if (!Persist(c => { c.Groups = c.Groups.Select(g => g == row.Model ? result : g).ToList(); c.Users = users; },
+            "ftp.config.groupEdited", result.Name, "编辑分组")) return;
+        row.Replace(result);
+        RefreshUserRows(users);
     }
 
     private void RemoveGroup(FtpGroupRow row)
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("ftp.group.removeConfirm", row.Name), Localizer.T("ftp.group.removeTitle"), Localizer.T("common.delete"))) return;
-        _cfg.Groups.Remove(row.Model);
+        var users = RenameGroupMembers(row.Name, null);
+        if (!Persist(c => { c.Groups = c.Groups.Where(g => g != row.Model).ToList(); c.Users = users; },
+            "ftp.config.groupRemoved", row.Name, "删除分组")) return;
         Groups.Remove(row);
-        foreach (var u in _cfg.Users.Where(u => u.Group == row.Name)) u.Group = null;
-        for (var i = 0; i < Users.Count; i++) Users[i] = new FtpUserRow(Users[i].Model);   // refresh group column
+        RefreshUserRows(users);
         OnPropertyChanged(nameof(NoGroups));
-        Persist(Localizer.Format("ftp.config.groupRemoved", row.Name), $"删除分组 {row.Name}");
     }
 
-    private List<string> GroupNames() => _cfg.Groups.Select(g => g.Name).ToList();
-
-    /// <summary>User/group edits are discrete actions — persist them immediately so they survive a restart
-    /// even without pressing 保存配置 (which is for the scalar fields).</summary>
-    private void Persist(string note, string auditAction)
+    private List<FtpUser> RenameGroupMembers(string oldName, string? newName) => _cfg.Users.Select(u =>
     {
-        Snapshot();
-        FtpConfigStore.Save(_cfg);
-        AuditLog.Action("FTP：" + auditAction);
-        Note = Localizer.Format("ftp.config.savedNote", note);
+        if (u.Group != oldName || u.Group == newName) return u;
+        var updated = u.Copy();
+        updated.Group = newName;
+        return updated;
+    }).ToList();
+
+    private void RefreshUserRows(List<FtpUser> users)
+    {
+        for (var i = 0; i < users.Count; i++) Users[i].Replace(users[i]);
+    }
+
+    private string? _noteKey;
+    private string? _noteName;
+    public string Note => _noteKey == null ? "" : _noteName == null
+        ? Localizer.T(_noteKey) : Localizer.Format("ftp.config.savedNote", Localizer.Format(_noteKey, _noteName));
+    public bool HasSaveError => _noteKey == "ftp.config.errSave";
+
+    private bool Persist(Action<FtpServerConfig> change, string key, string name, string auditAction)
+    {
+        var saved = Commit(change);
+        _noteKey = saved ? key : "ftp.config.errSave";
+        _noteName = saved ? name : null;
+        OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(HasSaveError));
+        if (saved) AuditLog.Action($"FTP：{auditAction} {name}");
+        return saved;
     }
 
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
-        Note = _dirty ? Localizer.T("ftp.config.dirtyNote") : Localizer.T("ftp.config.defaultNote");
-        if (HasPortError || HasImplicitPortError || HasPassiveError || HasAnonHomeError) Validate();
         foreach (var u in Users) u.RaiseAllPropertiesChanged();
         foreach (var g in Groups) g.RaiseAllPropertiesChanged();
     }

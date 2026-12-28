@@ -133,7 +133,7 @@ public partial class MainWindow : Window
             {
                 if (ReferenceEquals(btn.DataContext, nav))
                 {
-                    btn.BringIntoView();
+                    btn.BringIntoView(new Rect(0, -8, btn.ActualWidth, btn.ActualHeight + 48));   // clear of the faded end of the list
                     break;
                 }
             }
@@ -492,6 +492,7 @@ public partial class MainWindow : Window
         if (terms > 0) items.Add(Localizer.Format("shell.exit.terminal", terms));
         if (vm.Hosts.IsDirty) items.Add(Localizer.T("shell.exit.hostsDirty"));
         if (vm.EnvVars.IsDirty) items.Add(Localizer.T("shell.exit.envDirty"));
+        if (vm.GnomeRemoteDesktop.IsDirty) items.Add(Localizer.T("shell.exit.remoteDirty"));
 
         if (items.Count == 0) return true;
         if (!IsVisible) RestoreFromTray();

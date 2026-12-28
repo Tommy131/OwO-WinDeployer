@@ -16,6 +16,7 @@ public sealed class GnomeRemoteProfileRowViewModel : ObservableObject
     public string UserName => Profile.UserName;
     public string TypeText => RemoteType.All.Contains(Profile.Type)
         ? Localizer.T("gnomerdp.type." + Profile.Type) : Localizer.Format("gnomerdp.type.unknown", Profile.Type);
+    public string Who => UserName.Length == 0 ? TypeText : $"{TypeText} · {UserName}";
     public string PasswordStatus => Profile.PasswordSaved
         ? Localizer.T("gnomerdp.password.saved") : Localizer.T("gnomerdp.password.prompt");
 }
@@ -36,13 +37,16 @@ public sealed class ShareableDriveRow : ObservableObject
     public string Display => string.IsNullOrWhiteSpace(Label) ? Letter : $"{Letter}  {Label}";
     public string KindText => Localizer.T("gnomerdp.drive." + Kind);
     private bool _checked;
-    public bool IsChecked { get => _checked; set => Set(ref _checked, value); }
+    public bool IsChecked { get => _checked; set { if (Set(ref _checked, value)) Changed?.Invoke(); } }
+    public Action? Changed { get; init; }
 }
 
 public sealed class ShareableUsbRow : ObservableObject
 {
-    public ShareableUsbRow(LocalUsbDevice device, bool isChecked)
+    public ShareableUsbRow(LocalUsbDevice device, bool isChecked, bool showId = true)
     {
+        IsInput = device.IsInput;
+        _showId = showId;
         InstanceId = device.InstanceId;
         Name = device.Name;
         Kind = device.Kind;
@@ -55,9 +59,13 @@ public sealed class ShareableUsbRow : ObservableObject
     public string Kind { get; }
     public string VidPid { get; }
     public string KindText => Localizer.T("gnomerdp.usb.kind." + Kind);
-    public string Detail => string.IsNullOrWhiteSpace(VidPid) ? KindText : $"{KindText}  {VidPid}";
+    private readonly bool _showId;
+    /// <summary>The id only where two devices have the same name.</summary>
+    public string Detail => string.IsNullOrWhiteSpace(VidPid) || !_showId ? KindText : $"{KindText}  {VidPid}";
+    public bool IsInput { get; }
     private bool _checked;
-    public bool IsChecked { get => _checked; set => Set(ref _checked, value); }
+    public bool IsChecked { get => _checked; set { if (Set(ref _checked, value)) Changed?.Invoke(); } }
+    public Action? Changed { get; init; }
 }
 
 public sealed class RemoteTypeOption(string key) : ObservableObject
@@ -144,7 +152,6 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     public bool ShowUsbRedirection => Type is RemoteType.Gnome or RemoteType.Windows;
     public bool ShowUsbIp => Type is RemoteType.Gnome or RemoteType.Linux;
     public string TypeNote => Localizer.T("gnomerdp.typeNote." + (RemoteType.All.Contains(Type) ? Type : "unknown"));
-    public string DrivesHint => Localizer.T(IsGnome ? "gnomerdp.resources.hint" : "gnomerdp.resources.hint.other");
 
     private string _name = "";
     public string Name { get => _name; set { if (Set(ref _name, value)) ClearError("name"); } }
@@ -176,11 +183,16 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private bool _vncMissing;
     public bool VncMissing { get => _vncMissing; private set => Set(ref _vncMissing, value); }
     private bool _shareDynamicDrives;
-    public bool ShareDynamicDrives { get => _shareDynamicDrives; set => Set(ref _shareDynamicDrives, value); }
+    public bool ShareDynamicDrives { get => _shareDynamicDrives; set { if (Set(ref _shareDynamicDrives, value)) RaiseSummaries(); } }
     private bool _hasDrives;
     public bool HasDrives { get => _hasDrives; private set => Set(ref _hasDrives, value); }
     private bool _hasUsbDevices;
     public bool HasUsbDevices { get => _hasUsbDevices; private set => Set(ref _hasUsbDevices, value); }
+    private static string Count(int chosen) => chosen == 0 ? Localizer.T("gnomerdp.chosen.none") : Localizer.Format("gnomerdp.chosen", chosen);
+    // Before the page has looked for devices, what the connection was saved with counts.
+    public string DrivesSummary => Count((_devicesLoaded ? Drives.Count(d => d.IsChecked) : _savedDrives.Count) + (ShareDynamicDrives ? 1 : 0));
+    public string UsbSummary => Count(_devicesLoaded ? UsbDevices.Count(d => d.IsChecked) : _savedUsb.Count);
+    private void RaiseSummaries() { OnPropertyChanged(nameof(DrivesSummary)); OnPropertyChanged(nameof(UsbSummary)); }
     private bool _usbRedirectionReady;
     public bool UsbRedirectionReady { get => _usbRedirectionReady; private set => Set(ref _usbRedirectionReady, value); }
     private UsbRedirectionPolicy.Mode _usbPolicy = UsbRedirectionPolicy.Mode.Disabled;
@@ -193,12 +205,9 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private bool _devicesLoaded;
     private int _refreshGeneration;
 
-    // The hint about the profile being edited is kept as a way to say it, so that it follows the language; the outcome
-    // of an action stays as it was reported.
-    private Func<string>? _hint = () => Localizer.T("gnomerdp.note");
     private string _note = "";
-    public string Note { get => _hint?.Invoke() ?? _note; private set { _hint = null; Set(ref _note, value); } }
-    private void Hint(Func<string> say) { _hint = say; OnPropertyChanged(nameof(Note)); }
+    /// <summary>How the last action ended; empty while there is nothing to say.</summary>
+    public string Note { get => _note; private set => Set(ref _note, value); }
     private bool _busy;
     public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) Requery(); } }
 
@@ -256,6 +265,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     {
         _selectedProfile = row;
         OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(IsSaved));
         Apply(row.Profile);
         Requery();
     }
@@ -264,16 +274,16 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     {
         _selectedProfile = null;
         OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(IsSaved));
         Fill(new GnomeRemoteProfile(), savePassword: true);
-        Hint(() => Localizer.T("gnomerdp.note.new"));
+        Note = "";
         Requery();
     }
 
     private void Apply(GnomeRemoteProfile profile)
     {
         Fill(profile, profile.PasswordSaved);
-        var loaded = profile.Name;
-        Hint(() => Localizer.Format("gnomerdp.note.loaded", loaded));
+        Note = "";
     }
 
     private void Fill(GnomeRemoteProfile profile, bool savePassword)
@@ -294,7 +304,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private void TypeChanged()
     {
         foreach (var name in new[] { nameof(Type), nameof(IsGnome), nameof(IsRdp), nameof(IsVnc), nameof(ShowUsbRedirection),
-                     nameof(ShowUsbIp), nameof(TypeNote), nameof(DrivesHint) })
+                     nameof(ShowUsbIp), nameof(TypeNote) })
             OnPropertyChanged(name);
         Requery();
     }
@@ -476,6 +486,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         }
         _selectedProfile = Profiles.First(x => ReferenceEquals(x.Profile, profile));
         OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(IsSaved));
         GnomeRemoteDesktopStore.Save(_file, Profiles.Select(x => x.Profile));
         _baseline = Snapshot();
         Requery();
@@ -516,6 +527,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         if (usb != null) _savedUsb.AddRange(usb.Where(d => !string.IsNullOrWhiteSpace(d)));
         ShareDynamicDrives = dynamicDrives;
         _devicesLoaded = false;
+        RaiseSummaries();
         if (_pageOpen) RefreshDevices();
     }
 
@@ -554,13 +566,14 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
 
         Drives.Clear();
         foreach (var device in snapshot.Drives)
-            Drives.Add(new ShareableDriveRow(device, Contains(_savedDrives, device.Letter)));
+            Drives.Add(new ShareableDriveRow(device, Contains(_savedDrives, device.Letter)) { Changed = RaiseSummaries });
         UsbDevices.Clear();
         foreach (var device in snapshot.UsbDevices)
-            UsbDevices.Add(new ShareableUsbRow(device, Contains(_savedUsb, device.InstanceId)));
+            UsbDevices.Add(new ShareableUsbRow(device, Contains(_savedUsb, device.InstanceId), snapshot.UsbDevices.Count(d => d.Name == device.Name) > 1) { Changed = RaiseSummaries });
         HasDrives = Drives.Count > 0;
         HasUsbDevices = UsbDevices.Count > 0;
         _devicesLoaded = true;
+        RaiseSummaries();
         RefreshPolicy();
     }
 
@@ -597,6 +610,9 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     // A type this version does not know may not need a host; it is listed all the same, or saving would drop it.
     private static bool IsSane(GnomeRemoteProfile p) => !string.IsNullOrWhiteSpace(p.Id) &&
         (!RemoteType.All.Contains(p.Type) || !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrWhiteSpace(p.Host));
+
+    /// <summary>Deleting is offered for what was saved.</summary>
+    public bool IsSaved => _selectedProfile != null;
 
     private static void Requery() => System.Windows.Input.CommandManager.InvalidateRequerySuggested();
 }

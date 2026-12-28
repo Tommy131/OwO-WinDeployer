@@ -35,6 +35,7 @@ public sealed class FtpMount
 /// <summary>A user group: members inherit its home + permissions when the user opts to (FileZilla 用户组语义)。</summary>
 public sealed class FtpGroup
 {
+    internal FtpGroup Copy() => (FtpGroup)MemberwiseClone();
     public string Name { get; set; } = "";
     /// <summary>Default home directory for members who don't set their own.</summary>
     public string? Home { get; set; }
@@ -46,6 +47,7 @@ public sealed class FtpGroup
 /// <summary>A login account. The password is never stored in clear — only a PBKDF2 salt+hash pair.</summary>
 public sealed class FtpUser
 {
+    internal FtpUser Copy() => (FtpUser)MemberwiseClone();
     public string Name { get; set; } = "";
     public string PasswordHash { get; set; } = "";   // base64(PBKDF2-SHA256)
     public string PasswordSalt { get; set; } = "";   // base64(16 bytes)
@@ -121,13 +123,19 @@ public sealed class FtpServerConfig
         return (home, perms, max);
     }
 
-    /// <summary>Resolve a user's extra mounted directories (user's own mounts, else group mounts).</summary>
+    internal FtpServerConfig Copy() => (FtpServerConfig)MemberwiseClone();
+
+    /// <summary>Resolve extra mounted directories, giving user aliases precedence over group aliases.</summary>
     public IReadOnlyList<FtpMount> ResolveMounts(FtpUser u)
     {
-        if (u.Mounts is { Count: > 0 }) return u.Mounts;
         var grp = u.Group != null ? Groups.FirstOrDefault(g => g.Name == u.Group) : null;
-        return grp?.Mounts ?? (IReadOnlyList<FtpMount>)Array.Empty<FtpMount>();
+        var own = u.Mounts ?? [];
+        if (grp?.Mounts is not { Count: > 0 } groupMounts) return own;
+        var ownAliases = own.Select(m => NormalizeMountAlias(m.Alias)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return own.Concat(groupMounts.Where(m => !ownAliases.Contains(NormalizeMountAlias(m.Alias)))).ToArray();
     }
+
+    internal static string NormalizeMountAlias(string? alias) => (alias ?? "").Trim().Trim('/', '\\');
 }
 
 /// <summary>PBKDF2-SHA256 password hashing — secrets never touch disk in clear.</summary>

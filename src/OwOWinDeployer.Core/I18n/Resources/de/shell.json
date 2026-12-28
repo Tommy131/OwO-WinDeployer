@@ -84,5 +84,6 @@
   "shell.tray.ftpService": "FTP-Server verwalten",
   "shell.search.more": "{0} weitere unter „{1}“",
   "shell.search.showOnce": "Einmal anzeigen",
-  "shell.rail.toggle": "Seitenleiste ein- oder ausklappen"
+  "shell.rail.toggle": "Seitenleiste ein- oder ausklappen",
+  "shell.exit.remoteDirty": "Nicht gespeicherte Änderungen bei Remotedesktop"
 }

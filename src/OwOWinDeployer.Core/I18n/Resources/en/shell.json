@@ -84,5 +84,6 @@
   "shell.tray.ftpService": "Manage FTP server",
   "shell.search.more": "{0} more in “{1}”",
   "shell.search.showOnce": "Show once",
-  "shell.rail.toggle": "Collapse or expand the sidebar"
+  "shell.rail.toggle": "Collapse or expand the sidebar",
+  "shell.exit.remoteDirty": "Unsaved remote desktop changes"
 }

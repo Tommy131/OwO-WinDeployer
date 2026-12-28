@@ -48,7 +48,13 @@ public static class ThemeManager
         }
         Style = style;
         // Replace each brush wholesale (new, unfrozen); DynamicResource usages re-resolve.
-        foreach (var (key, brush) in Skin.Brushes(style, _dark)) res[key] = brush;
+        var old = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+        foreach (var (key, brush) in Skin.Brushes(style, _dark))
+        {
+            if (res[key] is Brush before) old[before] = key;
+            res[key] = brush;
+        }
+        foreach (Window w in Application.Current!.Windows) Rebind(w, old);
 
         // Recolor every open window's native title bar to match.
         if (Application.Current?.Windows is { } windows)
@@ -59,6 +65,23 @@ public static class ThemeManager
 
     /// <summary>Flip a single window's native title bar to the current theme. Safe to call any time;
     /// re-applied on SourceInitialized so windows opened after Apply() still match.</summary>
+    // A window built in code holds the brushes it found when it was made. Where one of those is still set, the element is
+    // told to look the colour up from now on.
+    internal static void Rebind(DependencyObject element, IReadOnlyDictionary<object, string> old)
+    {
+        if (element is FrameworkElement or FrameworkContentElement)
+        {
+            var found = new List<(DependencyProperty Property, string Key)>();
+            for (var values = element.GetLocalValueEnumerator(); values.MoveNext();)
+                if (values.Current.Value is Brush brush && old.TryGetValue(brush, out var key)) found.Add((values.Current.Property, key));
+            foreach (var (property, key) in found)
+                if (element is FrameworkElement e) e.SetResourceReference(property, key);
+                else ((FrameworkContentElement)element).SetResourceReference(property, key);
+        }
+        foreach (var child in LogicalTreeHelper.GetChildren(element))
+            if (child is DependencyObject next) Rebind(next, old);
+    }
+
     public static void ApplyTitleBar(Window? w)
     {
         if (w == null) return;

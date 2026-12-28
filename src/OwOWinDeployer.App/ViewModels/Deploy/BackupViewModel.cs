@@ -121,6 +121,8 @@ public sealed class BackupViewModel : LocalizedObject
         base.OnCultureChanged();
         foreach (var p in Picks) p.RaiseAllPropertiesChanged();
         foreach (var i in Items) i.RaiseAllPropertiesChanged();
+        PickGroups.Refresh();   // the headings are made when the rows are grouped
+        ItemGroups.Refresh();
     }
 
     // ── where we are ────────────────────────────────────────────────────────────
@@ -227,7 +229,6 @@ public sealed class BackupViewModel : LocalizedObject
             var row = new BackupPickRow
             {
                 Found = f,
-                Group = AppData.IsApp(f.Source) ? "OwO! Win Deployer" : Localizer.T("backup.group." + (f.Recipe?.Group ?? "custom")),
                 IncludeSecrets = IncludeSecrets,
                 Changed = () => { CommandManager.InvalidateRequerySuggested(); OnPropertyChanged(nameof(ConfirmText)); },
             };
@@ -313,7 +314,7 @@ public sealed class BackupViewModel : LocalizedObject
             _settings.Custom.Add(entry);
             var row = new BackupPickRow
             {
-                Found = found, Group = Localizer.T("backup.group.custom"), IncludeSecrets = IncludeSecrets,
+                Found = found, IncludeSecrets = IncludeSecrets,
                 Changed = () => CommandManager.InvalidateRequerySuggested(),
             };
             row.IsChecked = true;
@@ -359,7 +360,7 @@ public sealed class BackupViewModel : LocalizedObject
     private Task ReplaceAsync(BackupPickRow row, CustomEntry entry) => BusyAsync(async () =>
     {
         var found = await Task.Run(() => BackupScanner.Scan(entry, _tokens));
-        var replacement = new BackupPickRow { Found = found, Group = row.Group, IncludeSecrets = IncludeSecrets, Changed = row.Changed };
+        var replacement = new BackupPickRow { Found = found, IncludeSecrets = IncludeSecrets, Changed = row.Changed };
         replacement.IsChecked = row.IsChecked;
         Picks[Picks.IndexOf(row)] = replacement;
         SaveSettings();
