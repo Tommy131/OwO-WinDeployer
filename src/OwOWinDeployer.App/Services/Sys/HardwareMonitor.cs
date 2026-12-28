@@ -12,6 +12,11 @@ public sealed class HwSample
 {
     public double? CpuLoad { get; set; }
     public double? CpuTemp { get; set; }
+    /// <summary>The fastest core. Read from the processor itself, so only with administrator rights.</summary>
+    public double? CpuClockMhz { get; set; }
+    public double? GpuClockMhz { get; set; }
+    public double? GpuMemUsedMb { get; set; }
+    public double? GpuMemTotalMb { get; set; }
     public double? GpuTemp { get; set; }
     public double? GpuLoad { get; set; }
     /// <summary>Short display name of the GPU whose temperature was captured (prefers a discrete card).</summary>
@@ -124,6 +129,18 @@ public static class HardwareMonitor
                                           && (s.GpuLoad == null || IsDiscreteGpu(hw)):
                     s.GpuLoad = val;
                     s.GpuName ??= Short(hw.Name);
+                    break;
+                case SensorType.Clock when kind == PowerKind.Cpu && sensor.Name.Contains("Core"):
+                    s.CpuClockMhz = Math.Max(s.CpuClockMhz ?? 0, val);
+                    break;
+                case SensorType.Clock when kind == PowerKind.Gpu && sensor.Name == "GPU Core" && (s.GpuClockMhz == null || IsDiscreteGpu(hw)):
+                    s.GpuClockMhz = val;
+                    break;
+                case SensorType.SmallData when kind == PowerKind.Gpu && sensor.Name == "GPU Memory Used" && (s.GpuMemUsedMb == null || IsDiscreteGpu(hw)):
+                    s.GpuMemUsedMb = val;
+                    break;
+                case SensorType.SmallData when kind == PowerKind.Gpu && sensor.Name == "GPU Memory Total" && (s.GpuMemTotalMb == null || IsDiscreteGpu(hw)):
+                    s.GpuMemTotalMb = val;
                     break;
                 case SensorType.Data when hw.HardwareType == HardwareType.Memory && sensor.Name == "Memory Used":
                     s.MemUsedGb = val;

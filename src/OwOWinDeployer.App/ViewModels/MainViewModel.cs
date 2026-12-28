@@ -40,7 +40,7 @@ public sealed class MainViewModel : LocalizedObject
     public LogViewModel Logs { get; } = new();
     public SettingsViewModel Settings { get; } = new();
     public AboutViewModel About { get; } = new();
-    public SystemOverviewViewModel SystemOverview { get; } = new();
+    public SystemOverviewViewModel SystemOverview { get; }
     public PowerViewModel Power { get; } = new();
     public MaintenanceViewModel Maintenance { get; } = new();
     public DiskCleanViewModel DiskClean { get; } = new();
@@ -147,6 +147,11 @@ public sealed class MainViewModel : LocalizedObject
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
+        SystemOverview = new SystemOverviewViewModel
+        {
+            Install = Install, Devices = Devices,
+            OpenCommand = new RelayCommand(key => { if (AllNavItems.FirstOrDefault(n => n.PageKey == key as string) is { } item) NavigateTo(item.Page); }),
+        };
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, ClipSync, SystemOverview, NavigateTo, Devices, GoToDevices);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
         Tour = new TourViewModel(NavigateTo);
@@ -695,6 +700,7 @@ public sealed class MainViewModel : LocalizedObject
         OnPropertyChanged(nameof(HasHidden));
         OnPropertyChanged(nameof(HiddenText));
         var visible = AllNavItems.Where(i => i.IsVisible).ToList();
+        SystemOverview.SetPages(visible);
         if (_selectedNav == null || !_selectedNav.IsVisible)
             SelectedNav = visible.FirstOrDefault();
     }
