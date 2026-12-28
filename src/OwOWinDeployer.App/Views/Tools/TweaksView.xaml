@@ -30,13 +30,13 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock Text="&#xEA18;" FontFamily="{DynamicResource IconFont}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0"
                                Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}" ToolTip="{DynamicResource S.tweaks.badge.needsAdmin}" AutomationProperties.Name="{DynamicResource S.tweaks.badge.needsAdmin}" />
                   </StackPanel>
-                  <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                  <TextBlock Style="{StaticResource EditNote}" Text="{Binding Detail}" Margin="0,4,0,0" />
                 </StackPanel>
                 <CheckBox Grid.Column="2" Style="{DynamicResource SettingSwitch}" IsChecked="{Binding IsOn, Mode=OneWay}" VerticalAlignment="Center" ToolTip="{Binding StateText}" AutomationProperties.Name="{Binding Title}"
                           Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />

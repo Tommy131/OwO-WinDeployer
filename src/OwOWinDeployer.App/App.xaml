@@ -389,7 +389,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,1,0,0" />
       </Style>
-      <!-- What became of the last change in a field; gone while there is nothing to say -->
+      <!-- A hint or the result of the last change; takes no room while there is nothing to say -->
       <Style x:Key="EditNote" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
         <Style.Triggers>
           <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>

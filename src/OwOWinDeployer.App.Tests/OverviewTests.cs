@@ -45,4 +45,13 @@ public class OverviewTests
         double Part(int at) { var v = Convert.ToInt32(hex.Substring(at, 2), 16) / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
         return 1.05 / (0.2126 * Part(1) + 0.7152 * Part(3) + 0.0722 * Part(5) + 0.05);
     }
+
+    /// <summary>The page shows these while the slow query still runs.</summary>
+    [Fact]
+    public void FixedDisks_HoldTheSystemDrive()
+    {
+        var system = System.IO.Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\');
+        var disk = Assert.Single(OwOWinDeployer.App.Services.Sys.SystemInfo.FixedDisks(), d => d.Drive == system);
+        Assert.InRange(disk.FreeBytes, 1, disk.SizeBytes);
+    }
 }

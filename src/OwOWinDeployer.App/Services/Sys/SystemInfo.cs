@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 using OwOWinDeployer.Core.I18n;
 using OwOWinDeployer.Core.Util;
@@ -127,6 +128,16 @@ public static class SystemInfo
           GraceMinutes=$(if($lic){$lic.GracePeriodRemaining}else{$null})
         } | ConvertTo-Json -Depth 4 -Compress
         """;
+
+    /// <summary>The built-in disks and what is free on them. At once, while <see cref="GetAsync"/> takes seconds.</summary>
+    public static IReadOnlyList<DiskInfo> FixedDisks()
+    {
+        var found = new List<DiskInfo>();
+        foreach (var d in DriveInfo.GetDrives())
+            try { if (d is { DriveType: DriveType.Fixed, IsReady: true }) found.Add(new DiskInfo(d.Name.TrimEnd('\\'), d.TotalSize, d.TotalFreeSpace, d.VolumeLabel)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // locked or just unplugged
+        return found;
+    }
 
     public static async Task<SystemSnapshot> GetAsync(CancellationToken ct = default)
     {

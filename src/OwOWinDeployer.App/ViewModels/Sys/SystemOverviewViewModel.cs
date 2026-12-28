@@ -149,6 +149,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         EjectCommand = new RelayCommand(p => { if (p is PhysDiskRowViewModel r) _ = EjectAsync(r); });
         ShowDetailCommand = new RelayCommand(p => ModalWindow.Show(new HardwareDetailDialog(Detail(p as string ?? ""))));
         ShowDiskCommand = new RelayCommand(p => { if (p is DiskRowViewModel d) ModalWindow.Show(new HardwareDetailDialog(DiskDetail(d))); });
+        NameRows();
         Performance = new[] { _cpuRow, _gpuRow, _memoryRow, _powerRow };
         _ = LoadAsync();
     }
@@ -233,7 +234,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     private string _headline = Environment.UserName;
     /// <summary>The Windows account, the edition of Windows and how long it has been running.</summary>
     public string Headline { get => _headline; private set => Set(ref _headline, value); }
-    public bool HasDisks => _lastInfo != null;
+    public bool HasDisks => _lastInfo != null || Disks.Count > 0;
     public bool HasPhysicalDisks => PhysicalDisks.Count > 0;
 
     private string _inventoryNote = "";
@@ -444,23 +445,17 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     private async Task LoadAsync()
     {
         IsLoading = true;
+        if (_lastInfo == null) ShowDisks(await Task.Run(SystemInfo.FixedDisks));
         var s = await SystemInfo.GetAsync();
         _lastInfo = s;
         ApplyInfo(s);
         IsLoading = false;
     }
 
-    /// <summary>Compose the snapshot's localized display lines. Re-invoked on language switch so the cached
-    /// data (OS / CPU / uptime / activation / battery / disks) re-localizes without a reload.</summary>
-    private void ApplyInfo(SystemSnapshot s)
+    private void ShowDisks(IEnumerable<DiskInfo> disks)
     {
-        Headline = string.Join(" · ", new[] { Environment.UserName, s.OsCaption?.Replace("Microsoft ", "").Trim(), Uptime(s), s.BatteryCharge is int charge ? Localizer.Format("sysov.battery.charge", charge) : null }.Where(t => !string.IsNullOrEmpty(t)));
-        SetCpu(_now.CpuLoad ?? s.CpuLoad);
-        var usedKb = Math.Max(0, s.TotalMemKb - s.FreeMemKb);
-        SetMemory(usedKb / 1024.0 / 1024, s.TotalMemKb / 1024.0 / 1024);
-
         Disks.Clear();
-        foreach (var d in s.Disks)
+        foreach (var d in disks)
         {
             var used = Math.Max(0, d.SizeBytes - d.FreeBytes);
             var pct = d.SizeBytes > 0 ? used * 100.0 / d.SizeBytes : 0;
@@ -476,6 +471,19 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 Low = freePct < 10,
             });
         }
+        OnPropertyChanged(nameof(HasDisks));
+    }
+
+    /// <summary>Compose the snapshot's localized display lines. Re-invoked on language switch so the cached
+    /// data (OS / CPU / uptime / activation / battery / disks) re-localizes without a reload.</summary>
+    private void ApplyInfo(SystemSnapshot s)
+    {
+        Headline = string.Join(" · ", new[] { Environment.UserName, s.OsCaption?.Replace("Microsoft ", "").Trim(), Uptime(s), s.BatteryCharge is int charge ? Localizer.Format("sysov.battery.charge", charge) : null }.Where(t => !string.IsNullOrEmpty(t)));
+        SetCpu(_now.CpuLoad ?? s.CpuLoad);
+        var usedKb = Math.Max(0, s.TotalMemKb - s.FreeMemKb);
+        SetMemory(usedKb / 1024.0 / 1024, s.TotalMemKb / 1024.0 / 1024);
+
+        ShowDisks(s.Disks);
 
         PhysicalDisks.Clear();
         foreach (var p in s.PhysicalDisks)
@@ -498,8 +506,12 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         : Localizer.Format("sysov.uptime.hours", s.UptimeHours.ToString("0.0"));
 
     /// <summary>On language switch, re-localize the cached snapshot (no WMI reload) plus all bound props.</summary>
+    /// <summary>These two are always shown, also before the first reading.</summary>
+    private void NameRows() => (_cpuRow.Name, _memoryRow.Name) = (Localizer.T("sysov.proc"), Localizer.T("sysov.mem.label"));
+
     protected override void OnCultureChanged()
     {
+        NameRows();
         if (_lastInfo is { } snap) ApplyInfo(snap);
         ApplyLive(_now);
         base.OnCultureChanged();
