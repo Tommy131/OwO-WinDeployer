@@ -23,6 +23,9 @@ internal static class ModalWindow
         return index < 0 ? null : windows[index];
     }
 
+    /// <summary>The window the user is working in: the active one, else the main window, even from the tray.</summary>
+    internal static Window? InUse() => Owner(null) ?? Application.Current.MainWindow;
+
     internal static bool? Show(Microsoft.Win32.CommonDialog dialog)
         => Owner(null) is { } owner ? dialog.ShowDialog(owner) : dialog.ShowDialog();
 
