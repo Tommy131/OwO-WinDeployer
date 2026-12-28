@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Text;
 using System.Text.RegularExpressions;
 using OwOWinDeployer.App.Services.Audio;
@@ -312,6 +313,78 @@ public sealed partial class PetFollowTests
         Assert.True(pair.A.Follow.RequestMove(PetMoveReason.Asked));
         pair.Link.Drain();
         pair.Tick(3);
+        Assert.True(pair.A.Follow.Owns);
+    }
+
+    // Lifting the pet changes its diary, so a copy is often being written just when it reaches the screen edge.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AMoveWaitsForTheCopyThatIsBeingWritten(bool ownerWrites, bool called)
+    {
+        var pair = StartSync();
+        using var written = new System.Collections.Concurrent.BlockingCollection<Action>();
+        pair.Link.Disconnect();
+        (ownerWrites ? pair.A : pair.B).Attach(written.Add);
+        pair.Connect();
+        void Settle()
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                while (written.TryTake(out var done, 150)) done();
+                pair.Link.Drain();
+            }
+        }
+        pair.Tick(3);
+        Settle();
+        var a = ListenCarry(pair.A);
+        var b = ListenCarry(pair.B);
+        Point? landed = null;
+        pair.B.Follow.CarryLanded = at => landed = at;
+        pair.A.Care.Rename("owl", "Lifted", Noon);
+        pair.A.Follow.Poll();
+        if (!ownerWrites) pair.Link.Pass(PetFollow.Kind.SyncManifest);
+        Assert.Null(pair.A.Follow.MoveProblem);
+        if (called) Assert.True(pair.B.Follow.RequestMove(PetMoveReason.Asked));
+        else
+        {
+            Assert.True(a.IsCarryingPet!());
+            a.Exit(PetSide.Right);
+            b.Enter(new(20, 300));
+        }
+        pair.Link.Drain();
+        Assert.True(pair.A.Follow.Owns);
+        if (!called) b.Drop(new(400, 300));
+        Settle();
+        Assert.True(pair.B.Follow.Owns);
+        Assert.False(pair.A.Follow.Owns);
+        Assert.Equal("Lifted", pair.B.Care.DisplayName(Owl));
+        if (!called) Assert.Equal(new Point(400, 300), landed);
+    }
+
+    [Fact]
+    public void AMoveThatWaitsTooLongIsCalledOff()
+    {
+        var pair = StartSync();
+        using var written = new System.Collections.Concurrent.BlockingCollection<Action>();
+        pair.Link.Disconnect();
+        pair.B.Attach(written.Add);
+        pair.Connect();
+        pair.Tick(3);
+        while (written.TryTake(out var done, 150)) { done(); pair.Link.Drain(); }
+        var returned = false;
+        pair.A.Follow.CarryReturned = () => returned = true;
+        var a = ListenCarry(pair.A);
+        ListenCarry(pair.B);
+        pair.A.Care.Rename("owl", "Lifted", Noon);
+        pair.A.Follow.Poll();
+        pair.Link.Pass(PetFollow.Kind.SyncManifest);
+        a.Exit(PetSide.Right);
+        pair.Link.Drain();
+        Assert.False(returned);
+        pair.Tick(11);
+        Assert.True(returned);
         Assert.True(pair.A.Follow.Owns);
     }
 

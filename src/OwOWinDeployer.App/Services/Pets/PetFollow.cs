@@ -971,8 +971,8 @@ public sealed partial class PetFollow
     private void RunIo<T>(Func<T> work, Action<T> success, Action<Exception>? failure = null)
     {
         _io = true;
-        void Complete(T value) { _io = false; Try(() => success(value), failure); }
-        void Failed(Exception error) { _io = false; Try(() => throw error, failure); }
+        void Complete(T value) { _io = false; Try(() => success(value), failure); ContinueWaitingMove(); }
+        void Failed(Exception error) { _io = false; Try(() => throw error, failure); ContinueWaitingMove(); }
         if (_post == null)
         {
             T value;

@@ -47,10 +47,41 @@ public sealed partial class PetFollow
         }
         if (_peer?.Id != peer.Id || NeedsChoice(peer) || _resetAwaitingPeer != null || _home == null)
             return "pets.follow.moveChoose";
-        if (!SaveReady || _io || _outgoing != null || _home.Number == long.MaxValue || SyncRecoveryPending
+        // A copy that is being written takes a moment. The move waits for it instead of being refused.
+        if (!_io && !SaveReady || _faulted || _outgoing != null || _home.Number == long.MaxValue || SyncRecoveryPending
             || !ignoreIncoming && (_incoming != null || _askedAt != null))
             return "pets.follow.moveBusy";
         return null;
+    }
+
+    // Lifting the pet or writing its diary starts a copy, so moves often meet one that is just being written.
+    private sealed record WaitingMove(PetMove Move, bool FromPeer, long Number, Guid Ticket, long Since, bool Intent);
+    private WaitingMove? _waitingMove;
+
+    private bool WaitForWrite(PetMove move, bool fromPeer, long number, Guid ticket, bool intent)
+    {
+        _waitingMove = new(move, fromPeer, number, ticket, Now, intent);
+        return true;
+    }
+
+    private void ContinueWaitingMove()
+    {
+        if (_waitingMove is not { } wait) return;
+        var late = Since(wait.Since) >= (wait.Move.Carried && !wait.Intent ? Recent : TimeSpan.FromSeconds(10));
+        if (_io && !late) return;
+        _waitingMove = null;
+        if (_peer is not { } peer) return;
+        if (wait.Intent)
+        {
+            if (late) Send(peer, Kind.Rejected, wait.Number, wait.Ticket);
+            else ReceiveIntent(peer, wait.Number, wait.Ticket, wait.Move);
+        }
+        else if (late || _home is not { } home || home.Number != wait.Number || home.Ticket != wait.Ticket
+            || !RequestMove(wait.Move.Reason, wait.Move.Side, wait.Move.Quick, wait.FromPeer))
+        {
+            if (wait.Move.Carried) CarryRefused?.Invoke(MoveProblem ?? "pets.follow.moveBusy");
+            else if (wait.FromPeer) Send(peer, Kind.CancelMove, wait.Number, wait.Ticket);
+        }
     }
 
     internal void ListenForTyping(bool allowedAndRunning) => _typing.Listen(allowedAndRunning);
@@ -67,6 +98,7 @@ public sealed partial class PetFollow
         if (_askedAt != null && Since(_askedAt) >= OfferTimeout) _askedAt = null;
         if (_incoming is { } move && Since(move.Started) >= OfferTimeout)
             ClearIncoming();
+        ContinueWaitingMove();
         if (_readyOffer is { } ready && Since(ready.Started) >= OfferTimeout) _readyOffer = null;
         if (!_carryReturnedLocally && _carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
         if (presence.Locked)
@@ -75,6 +107,7 @@ public sealed partial class PetFollow
             _care.StopCrossing();
             if (_outgoing?.Move.Carried == true) FailOffer();
             if (_incoming?.Move.Carried == true) CancelCarry();
+            if (_waitingMove is { Move.Carried: true, Intent: false }) _waitingMove = null;
         }
         else _lockedAt = null;
         var state = (MovePeerName, MoveProblem);
@@ -117,6 +150,7 @@ public sealed partial class PetFollow
             if (move.Explicit) Refresh();
             return true;
         }
+        if (_io) return move.Explicit && WaitForWrite(move, fromPeer, home.Number, home.Ticket, intent: false);
         if (!move.Explicit && (!CanMove || !CanGive(move) || !RetryOffer) || move.Carried && !CanGive(move)) return false;
         Start(peer, seed: false, move);
         return _outgoing != null;
@@ -129,6 +163,11 @@ public sealed partial class PetFollow
             || move.Carried && (_carry == null || _presence().Locked || Since(_carryCancelledAt) <= Recent))
         {
             if (move.NeedsReady) Send(peer, Kind.Rejected, number, ticket);
+            return;
+        }
+        if (_io)
+        {
+            if (move.NeedsReady) WaitForWrite(move, false, number, ticket, intent: true);
             return;
         }
         _askedAt = null;
@@ -171,6 +210,7 @@ public sealed partial class PetFollow
 
     private void CancelMove(PetPeer peer, long number, Guid ticket)
     {
+        if (_waitingMove is { Intent: true } wait && wait.Number == number && wait.Ticket == ticket) _waitingMove = null;
         if (_askedAt != null && _home is { } home && home.Number == number && home.Ticket == ticket)
         {
             _askedAt = null;
@@ -224,6 +264,7 @@ public sealed partial class PetFollow
         var returnCarry = _outgoing?.Move.Carried == true;
         ClearIncoming();
         ClearPicture();
+        _waitingMove = null;
         _askedAt = _lastQuick = _carryCancelledAt = null;
         _liveStageTicket = Guid.Empty;
         if (returnCarry) CarryReturned?.Invoke();
@@ -253,6 +294,7 @@ public sealed partial class PetFollow
             if (returning?.Invoke() == true && !IsAway && ValidPoint(at))
             {
                 if (_outgoing?.Move.Carried == true) FailOffer();
+                if (_waitingMove is { Move.Carried: true, Intent: false }) _waitingMove = null;
                 _carryReturnedLocally = true;
                 _carryEntered = Now;
                 MovePicture(at);
@@ -289,6 +331,11 @@ public sealed partial class PetFollow
     {
         if (_carryEntered != null && _incoming == null) _carryCancelledAt = Now;
         if (_outgoing?.Move.Carried == true) FailOffer();
+        if (_waitingMove is { Move.Carried: true } wait)
+        {
+            _waitingMove = null;
+            if (wait.Intent && _peer is { } asking) Send(asking, Kind.Rejected, wait.Number, wait.Ticket);
+        }
         if (_incoming is { Move.Carried: true } move && _peer is { } peer)
         {
             Send(peer, Kind.CancelMove, move.Number, move.Ticket);
