@@ -351,8 +351,9 @@ public sealed class InputStateTests
         Assert.True(a.State.Button(1, true, Inside));
         b.State.Receive(a.Sent[^1], false);
         var out1 = new InputPacket(InputKind.Move, 1, -800, 0);
-        b.State.Receive(out1, false);
+        for (var i = 0; i < 60; i++) b.State.Receive(out1, false);
         Assert.Equal(InputRole.Receiving, b.State.Role);
+        // The pet may be lifted only after the pointer is already at the edge. Pushing on is enough.
         b.State.PetHeld = () => true;
         b.State.Receive(out1, false);
         Assert.Equal(InputRole.Local, b.State.Role);

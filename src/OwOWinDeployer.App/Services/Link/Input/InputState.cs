@@ -408,7 +408,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         var next = _position + new Vector(packet.A * screen.ScaleX / 16, packet.B * screen.ScaleY / 16);
         var pick = _remoteButtons == 2 && !_carrying;
         if ((_remoteButtons == 0 || pick) && !(AvoidFullScreen && fullScreen)
-            && Desktop.TryCross(_entry, _position, next, out var fraction) && (!pick || PetHeld()))
+            && Desktop.TryCross(_entry, _position, next, out var fraction, retry: pick) && (!pick || PetHeld()))
         {
             if (pick)
             {
