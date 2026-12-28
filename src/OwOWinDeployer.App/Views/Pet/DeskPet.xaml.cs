@@ -266,6 +266,12 @@ public partial class DeskPet : UserControl
         }
     }
 
+    internal void PutDownFromPeer(Point at, Dangle? swing)
+    {
+        (_dangle, _carriedTo, _liftedFor) = (swing ?? new Dangle(), at, 0);
+        PutDown();
+    }
+
     /// <summary>Everything turns. Some want to go again, others are cross.</summary>
     private void Reel(PetAct? first)
     {
@@ -469,6 +475,7 @@ public partial class DeskPet : UserControl
 
     /// <summary>Something it says by itself, on its own terms.</summary>
     public void Tell(string words) { if (CanEat && MayTalk()) Say(words); }
+    internal void TellOnCrossing(string words) { if (IsVisible && MayTalk()) Say(words); }
 
     private readonly Queue<string> _report = new();   // the rest of a message in several bubbles
     /// <summary>In the middle of a message.</summary>

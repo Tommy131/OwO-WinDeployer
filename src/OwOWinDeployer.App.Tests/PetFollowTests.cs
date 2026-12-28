@@ -1,13 +1,12 @@
 ﻿using System.Buffers.Binary;
 using System.Text.Json;
-using System.Windows;
 using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.App.Views.Pet;
 using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
-public sealed class PetFollowTests : IDisposable
+public sealed partial class PetFollowTests : IDisposable
 {
     [Fact]
     public void OpenDialogsDeferTheAutomaticChoiceWithoutConsumingIt()
@@ -428,11 +427,8 @@ public sealed class PetFollowTests : IDisposable
     }
 
     [Fact]
-    public void CrossingUsesTheNearestScreenEdgeAndHonorsReducedMotion()
+    public void CrossingHonorsReducedMotion()
     {
-        var leftMonitor = new Rect(-1200, 0, 1200, 800);
-        Assert.Equal(-1400, PetTripWindow.CrossingEdge(leftMonitor, -1000, 200));
-        Assert.Equal(200, PetTripWindow.CrossingEdge(leftMonitor, -200, 200));
         Assert.True(KeyWidgetWindow.AnimateCrossing(true, true, true, false));
         Assert.False(KeyWidgetWindow.AnimateCrossing(false, true, true, false));
         Assert.False(KeyWidgetWindow.AnimateCrossing(true, true, true, true));
@@ -805,7 +801,7 @@ public sealed class PetFollowTests : IDisposable
         pair.Tick(5);
         Assert.Same(household, care.Household);
         Assert.True(care.CanCare);
-        Assert.Equal(0, notified);
+        Assert.Equal(1, notified);   // Once: the menu says why the pet cannot go over.
 
         pair.Link.AllowA = true;
         pair.A.Attach();
@@ -1025,6 +1021,14 @@ public sealed class PetFollowTests : IDisposable
         public string? NameOf(string id) => IsPaired(id) ? id : null;
         public bool IsPaired(string id) => wire.Paired && wire.Other(Id).Id == id;
         public bool IsOpen(string id) => wire.PetsOpen && IsPaired(id);
+        public PetPeer? PairedPeer => wire.Paired ? wire.Other(Id) : null;
+        public PetPeerAccess Access(string otherId)
+        {
+            if (!IsPaired(otherId) || !wire.Connected) return PetPeerAccess.Offline;
+            var local = id == wire.A.Link.Id ? wire.AllowA : wire.AllowB;
+            if (!local) return PetPeerAccess.LocalDisabled;
+            return (id == wire.A.Link.Id ? wire.AllowB : wire.AllowA) ? PetPeerAccess.Open : PetPeerAccess.RemoteDisabled;
+        }
         public PetPeer? OpenPeer => wire.PetsOpen ? wire.Other(Id) : null;
         public event Action<PetPeer>? Opened;
         public event Action<PetPeer>? Closed;

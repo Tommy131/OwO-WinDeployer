@@ -1,4 +1,13 @@
 {
+  "pets.follow.goTo": "Go to {0}’s desktop",
+  "pets.follow.callBack": "Call it back",
+  "pets.follow.moveOffline": "The other computer is offline.",
+  "pets.follow.moveLocalOff": "Allow your pet to follow on this computer first.",
+  "pets.follow.moveRemoteOff": "Allow your pet to follow on {0} first.",
+  "pets.follow.moveChoose": "Choose which pet to keep first.",
+  "pets.follow.moveBusy": "The pet is getting ready to move.",
+  "pets.follow.carryReturned": "I’m back!",
+  "pets.follow.chirp": "Chirp!",
   "pets.follow.previewHere": "Here · {0} · ♥ Lv.{1} · Diary days: {2}",
   "pets.follow.previewThere": "On {0} · {1} · ♥ Lv.{2} · Diary days: {3}",
   "pets.follow.activeDesignUnavailable": "The pet stays here because its design cannot be read. Repair the design or choose another pet.",

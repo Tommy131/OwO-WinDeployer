@@ -11,6 +11,7 @@
   "tastes": {"loves": ["millet"], "dislikes": ["carrot"]},
   "habit": {"zh": "草原上的食谷鸟，以草籽为主，也爱新鲜蔬果。牛油果和巧克力对它有毒。", "en": "A seed eater from the grasslands that also likes fresh fruit and greens. Avocado and chocolate are poisonous to it.", "de": "Ein Körnerfresser aus dem Grasland, der auch frisches Obst und Gemüse mag. Avocado und Schokolade sind giftig für ihn."},
   "farewell": "loop",
+  "crosses": "fly",
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#FFE43A", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#E9E24A", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},

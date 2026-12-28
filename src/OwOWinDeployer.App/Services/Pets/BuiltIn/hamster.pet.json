@@ -11,6 +11,7 @@
   "tastes": {"loves": ["seeds"], "dislikes": ["mealworm"]},
   "habit": {"zh": "杂食，以谷物和种子为主，偶尔来点蔬菜和小虫。吃不完的先塞进颊囊，再搬回窝里。", "en": "Eats a bit of everything: mostly grain and seeds, some vegetables, a rare insect. Leftovers go into its cheeks and then home.", "de": "Allesfresser: vor allem Körner und Samen, etwas Gemüse, selten ein Insekt. Reste kommen in die Backen und dann ins Nest."},
   "farewell": "hoard",
+  "crosses": "dig",
   "flies": false,
   "eyes": {"left": [80, 62], "size": 21, "look": 2.5, "lid": "#EFC288", "dark": "#1F1A1A", "line": "#1F1A1A"},
   "arm": {"fill": "#EBB878", "stroke": "#FFFFFF", "hand": "#FFB9B7", "width": 19, "bulge": 0.5, "rest": [90, 122]},

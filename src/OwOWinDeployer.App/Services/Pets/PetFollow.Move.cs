@@ -1,0 +1,282 @@
+using System.Windows;
+
+namespace OwOWinDeployer.App.Services.Pets;
+
+public sealed partial class PetFollow
+{
+    private sealed record Incoming(long Number, Guid Ticket, long Started, PetMove Move);
+    private sealed record CarryStage(Stage Stage, byte[] Packet);
+    private readonly PetTyping _typing;
+    private Incoming? _incoming;
+    private CarryStage? _carryStage;
+    private Guid _liveStageTicket;
+    private long? _askedAt, _lastQuick, _carryEntered, _carryCancelledAt, _lockedAt;
+    private Point? _carryPoint, _dropPoint;
+    private TimeSpan _movePause = Cooldown;
+    private IPetCarry? _carry;
+    private (string? Name, string? Problem) _moveMenuState;
+
+    internal Func<PetSide> PeerSide { get; set; } = () => PetSide.Right;
+    internal Func<bool> KeysGoToPeer { get; set; } = () => false;
+    internal Func<bool>? KeySensing { get; set; }
+    internal Func<bool>? KeyboardConsent { get; set; }
+    internal Func<Point, bool> OnScreen { get; set; } = _ => true;
+    internal Func<bool> IsLifted { get; set; } = () => false;
+    internal Action? CarryLeft { get; set; }
+    internal Action? CarryReturned { get; set; }
+    internal Action<string>? CarryRefused { get; set; }
+    internal Action<Point?, PetDesign?>? CarryPicture { get; set; }
+    internal Action<Point>? CarryLanded { get; set; }
+
+    private PetPeer? Paired => _peer is { } live && _link.IsPaired(live.Id) ? live
+        : _link.PairedPeer ?? (_home?.Partner is { } id && _link.IsPaired(id) ? new(id, PeerName ?? id) : null);
+    internal string? MovePeerName => Paired?.Name;
+
+    internal string? MoveProblem => Paired is not { } peer ? "pets.follow.moveOffline" : CheckMove(peer);
+
+    private string? CheckMove(PetPeer peer, bool ignoreIncoming = false)
+    {
+        switch (_link.Access(peer.Id))
+        {
+            case PetPeerAccess.Offline: return "pets.follow.moveOffline";
+            case PetPeerAccess.LocalDisabled: return "pets.follow.moveLocalOff";
+            case PetPeerAccess.RemoteDisabled: return "pets.follow.moveRemoteOff";
+        }
+        if (_peer?.Id != peer.Id || NeedsChoice(peer) || _resetAwaitingPeer != null || _home == null)
+            return "pets.follow.moveChoose";
+        if (!SaveReady || _io || _outgoing != null || _home.Number == long.MaxValue
+            || !ignoreIncoming && (_incoming != null || _askedAt != null))
+            return "pets.follow.moveBusy";
+        return null;
+    }
+
+    internal void ListenForTyping(bool allowedAndRunning) => _typing.Listen(allowedAndRunning);
+
+    internal void CountKey(bool text)
+    {
+        _typing.Press(text, KeysGoToPeer());
+        if (text && _typing.Burst(KeysGoToPeer())) RequestTypedMove(onlyQuick: true);
+    }
+
+    private void PollMoves(PetPresence presence)
+    {
+        if (KeySensing != null) ListenForTyping(KeySensing());
+        if (_askedAt != null && Since(_askedAt) >= OfferTimeout) _askedAt = null;
+        if (_incoming is { } move && Since(move.Started) >= OfferTimeout)
+            ClearIncoming();
+        if (_carryEntered != null && _incoming == null && Since(_carryEntered) >= Recent) ClearPicture();
+        if (presence.Locked)
+        {
+            _lockedAt ??= Now;
+            _care.StopCrossing();
+            if (_outgoing?.Move.Carried == true) FailOffer();
+            if (_incoming?.Move.Carried == true) CancelCarry();
+        }
+        else _lockedAt = null;
+        var state = (MovePeerName, MoveProblem);
+        if (_moveMenuState != state) { _moveMenuState = state; Refresh(); }
+    }
+
+    private void RequestTypedMove(bool onlyQuick = false)
+    {
+        if (!IsAway || !CanMove || !_presence().CanReceive || _peer == null) return;
+        var quick = _typing.StillTyping(KeysGoToPeer()) && Since(_lastQuick) >= TimeSpan.FromSeconds(1);
+        if (quick) RequestMove(PetMoveReason.Typed, quick: true);
+        else if (!onlyQuick && _wants && Since(_lastWant) >= Retry) RequestMove(PetMoveReason.Typed);
+    }
+
+    private bool CanGive(PetMove move)
+    {
+        var p = _presence();
+        if (KeySensing != null) ListenForTyping(KeySensing());
+        if (p.Locked) _lockedAt ??= Now;
+        else _lockedAt = null;
+        return move.Explicit ? !move.Carried || !p.Locked
+            : move.Quick ? _typing.Quiet() || p.Locked && KeyboardConsent?.Invoke() == true && Since(_lockedAt) >= PetTyping.QuietFor
+            : KeysGoToPeer() || p.CanGive(ActiveFor);
+    }
+
+    internal bool RequestMove(PetMoveReason reason, PetSide? direction = null, bool quick = false, bool fromPeer = false)
+    {
+        if (_peer is not { } peer || _home is not { } home || CheckMove(peer) != null) return false;
+        var side = direction ?? PeerSide();
+        var move = new PetMove(reason, Enum.IsDefined(side) ? side : PetSide.Right, quick);
+        if (IsAway)
+        {
+            if (fromPeer || move.Carried) return false;
+            if (move.Explicit) _askedAt = Now;
+            else if (quick) _lastQuick = Now;
+            else _lastWant = Now;
+            Send(peer, move.Explicit ? Kind.WantAsked : quick ? Kind.WantQuick : Kind.Want, home.Number, home.Ticket);
+            if (move.Explicit) Refresh();
+            return true;
+        }
+        if (!move.Explicit && (!CanMove || !CanGive(move) || !RetryOffer) || move.Carried && !CanGive(move)) return false;
+        Start(peer, seed: false, move);
+        return _outgoing != null;
+    }
+
+    private void ReceiveIntent(PetPeer peer, long number, Guid ticket, PetMove move)
+    {
+        if (!ExpectedOffer(peer, number) || _incoming != null || CheckMove(peer, ignoreIncoming: true) != null
+            || move.Quick && (!CanMove || !_presence().CanReceive || !_typing.Burst(KeysGoToPeer()))
+            || move.Carried && (_carry == null || _presence().Locked || Since(_carryCancelledAt) <= Recent))
+        {
+            if (move.NeedsReady) Send(peer, Kind.Rejected, number, ticket);
+            return;
+        }
+        _askedAt = null;
+        _incoming = new(number, ticket, Now, move);
+        if (move.NeedsReady)
+        {
+            _readyOffer = (number, ticket, Now);
+            Send(peer, Kind.Ready, number, ticket);
+        }
+        if (move.Carried && _carryPoint is { } at) CarryPicture?.Invoke(at, null);
+        Refresh();
+    }
+
+    private void AcknowledgeStage(PetPeer peer, Stage stage, Incoming? incoming)
+    {
+        if (incoming != null && !ReferenceEquals(_incoming, incoming)) return;
+        _liveStageTicket = stage.Ticket;
+        if (incoming?.Move.Carried == true)
+        {
+            if (_carryPoint is { } at) CarryPicture?.Invoke(at, stage.Design);
+            if (stage.Drop == null) return;
+        }
+        Send(peer, Kind.Saved, stage.Number, stage.Ticket);
+    }
+
+    private void SaveCarryDrop(PetPeer peer, Incoming incoming)
+    {
+        if (_io || _dropPoint is not { } drop || _carryStage is not { } carry || carry.Stage.Ticket != incoming.Ticket) return;
+        _carryStage = null;
+        RunIo(() =>
+        {
+            WriteStage(peer, carry.Packet, incoming.Move, drop);
+            return carry.Stage with { Drop = drop };
+        }, saved =>
+        {
+            _stage = saved;
+            if (_peer == peer && _link.IsOpen(peer.Id)) AcknowledgeStage(peer, saved, incoming);
+        }, _ => Send(peer, Kind.Rejected, carry.Stage.Number, carry.Stage.Ticket));
+    }
+
+    private void CancelMove(PetPeer peer, long number, Guid ticket)
+    {
+        if (_askedAt != null && _home is { } home && home.Number == number && home.Ticket == ticket)
+        {
+            _askedAt = null;
+            Refresh();
+            return;
+        }
+        if (_outgoing is { Move.Carried: true } plan && plan.Home.Number == number && plan.Home.Ticket == ticket)
+        {
+            FailOffer();
+            return;
+        }
+        if (_incoming is { } incoming && incoming.Number == number && incoming.Ticket == ticket)
+        {
+            ClearIncoming();
+            // A staged save stays inert and may still be needed if Saved crossed a cancellation.
+            Refresh();
+        }
+    }
+
+    private void ClearIncoming()
+    {
+        if (_incoming?.Move.Carried == true) ClearPicture();
+        _incoming = null;
+        _carryStage = null;
+        _readyOffer = null;
+    }
+
+    private void ClearPicture()
+    {
+        if (_carryPoint != null || _dropPoint != null) CarryPicture?.Invoke(null, null);
+        _carryEntered = null;
+        _carryPoint = _dropPoint = null;
+    }
+
+    private void CompleteIncoming(Incoming? incoming, Point? drop)
+    {
+        if (ReferenceEquals(incoming, _incoming)) ClearIncoming();
+        if (drop is { } at && OnScreen(at)) CarryLanded?.Invoke(at);
+    }
+
+    private void MarkMove(PetMove? move)
+    {
+        _lastMove = Now;
+        _movePause = move?.Pause ?? Cooldown;
+    }
+
+    private void StopMoves()
+    {
+        _care.StopCrossing();
+        var returnCarry = _outgoing?.Move.Carried == true;
+        ClearIncoming();
+        ClearPicture();
+        _askedAt = _lastQuick = _carryCancelledAt = null;
+        _liveStageTicket = Guid.Empty;
+        if (returnCarry) CarryReturned?.Invoke();
+    }
+
+    internal void AttachCarry(IPetCarry carry)
+    {
+        if (ReferenceEquals(_carry, carry)) return;
+        if (_carry != null) throw new InvalidOperationException("Pet follow already has an input carry source.");
+        _carry = carry;
+        carry.IsCarryingPet = () =>
+        {
+            if (!IsLifted()) return false;
+            var problem = MoveProblem;
+            if (problem != null) CarryRefused?.Invoke(problem);
+            return problem == null;
+        };
+        carry.CarriedOut += (side, along) =>
+        {
+            if (!IsLifted() || !Enum.IsDefined(side) || !double.IsFinite(along) || Math.Abs(along) > 100_000) return;
+            if (!RequestMove(PetMoveReason.Carried, side)) CarryRefused?.Invoke(MoveProblem ?? "pets.follow.moveBusy");
+        };
+        carry.CarriedIn += at =>
+        {
+            if (!ValidPoint(at) || !IsAway || _peer is not { } peer || !_link.IsOpen(peer.Id) || NeedsChoice(peer)
+                || _presence().Locked || _incoming is { Move.Carried: false } || _carryEntered != null) return;
+            _carryEntered = Now;
+            _carryCancelledAt = null;
+            MovePicture(at);
+        };
+        carry.CarryMoved += at => { if (_carryEntered != null && _dropPoint == null && ValidPoint(at)) MovePicture(at); };
+        carry.CarryDropped += at =>
+        {
+            if (_carryEntered == null || _dropPoint != null || !ValidPoint(at)) return;
+            _dropPoint = at;
+            MovePicture(at);
+            if (_peer is { } peer && _incoming is { Move.Carried: true } move) SaveCarryDrop(peer, move);
+        };
+        carry.CarryCancelled += () => { if (_dropPoint == null) CancelCarry(); };
+    }
+
+    private static bool BoundedPoint(Point at) => Math.Abs(at.X) <= 100_000 && Math.Abs(at.Y) <= 100_000;
+    private bool ValidPoint(Point at) => BoundedPoint(at) && OnScreen(at);
+
+    private void MovePicture(Point at)
+    {
+        _carryPoint = at;
+        if (_incoming?.Move.Carried == true) CarryPicture?.Invoke(at, null);
+    }
+
+    private void CancelCarry()
+    {
+        if (_carryEntered != null && _incoming == null) _carryCancelledAt = Now;
+        if (_outgoing?.Move.Carried == true) FailOffer();
+        if (_incoming is { Move.Carried: true } move && _peer is { } peer)
+        {
+            Send(peer, Kind.CancelMove, move.Number, move.Ticket);
+            ClearIncoming();
+            Refresh();
+        }
+        ClearPicture();
+    }
+}

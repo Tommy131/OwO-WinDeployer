@@ -11,6 +11,7 @@
   "tastes": {"loves": ["fish"], "dislikes": ["catGrass"]},
   "habit": {"zh": "天生的肉食动物，离不开动物蛋白。洋葱、葡萄和巧克力对猫有毒。", "en": "A born meat eater that cannot do without animal protein. Onions, grapes and chocolate are poisonous to cats.", "de": "Ein geborener Fleischfresser, der tierisches Eiweiß braucht. Zwiebeln, Trauben und Schokolade sind für Katzen giftig."},
   "farewell": "aloof",
+  "crosses": "climb",
   "flies": false,
   "eyes": {"left": [81, 68], "size": 34, "look": 5, "lid": "#F6A24B", "dark": "#33251C", "line": "#33251C"},
   "arm": {"fill": "#EE9238", "stroke": "#FFFFFF", "hand": "#FFF4E4", "width": 19, "bulge": 0.4, "marks": "#DB7A24"},

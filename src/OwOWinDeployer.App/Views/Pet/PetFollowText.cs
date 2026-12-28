@@ -6,6 +6,15 @@ namespace OwOWinDeployer.App.Views.Pet;
 internal static class PetFollowText
 {
     private static bool _choosing;
+    internal static string Move(PetFollow? follow) => follow?.MovePeerName is not { } peer ? ""
+        : follow.IsAway ? Localizer.T("pets.follow.callBack") : Localizer.Format("pets.follow.goTo", peer);
+
+    internal static string? MoveTip(PetFollow? follow) => follow?.MoveProblem is { } key ? MoveTip(key, follow.MovePeerName) : null;
+
+    internal static string MoveTip(string key, string? peer) => key == "pets.follow.moveRemoteOff"
+            ? Localizer.Format(key, peer ?? Localizer.T("pets.follow.other"))
+            : Localizer.T(key);
+
     internal static string Status(PetFollow? follow)
     {
         if (follow == null) return "";

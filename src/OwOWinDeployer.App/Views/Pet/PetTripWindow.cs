@@ -72,7 +72,7 @@ public sealed partial class PetTripWindow : Window
         foreach (var part in new UIElement[] { _figure, _luggage, _leftWing, _rightWing, _bubble }) _stage.Children.Add(part);
         Content = _stage;
 
-        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (Farewell != null) { Close(); return; } if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
+        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (Farewell != null || Crossing != null) { Close(); return; } if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
         SourceInitialized += (_, _) =>
         {
             DesktopWindow.KeepInBackground(this, clickThrough);
@@ -80,7 +80,7 @@ public sealed partial class PetTripWindow : Window
             // may be on another one.
             DesktopWindow.Enter(this, ground);
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.DpiChanged += (_, e) => e.Handled = true;
-            if (Crossing == PetCrossing.Arrive) _feet = new Point(Edge, ground.Bottom);
+            if (Crossing is { } crossing) BeginCrossing(crossing);
             MoveWindow();
         };
         Loaded += (_, _) => _ = RunAsync();
@@ -106,17 +106,17 @@ public sealed partial class PetTripWindow : Window
         _loop.Rate = FrameRate.Full;
         try
         {
-            if (Crossing is { } crossing)
+            if (Crossing != null)
             {
                 _returning = true;
-                Draw(default, 0);
-                if (crossing == PetCrossing.Arrive) await RunHomeAsync();
-                else
-                {
-                    if (WakeForDeparture) await PlayAsync(PetActs.WakeUp);
-                    await JumpDownAsync();
-                    await RunToAsync(Edge);
-                }
+                await CrossAsync();
+                Close();
+                return;
+            }
+            if (CarriedPointer != null)
+            {
+                _returning = true;
+                await DangleAsync();
                 Close();
                 return;
             }
@@ -145,15 +145,10 @@ public sealed partial class PetTripWindow : Window
         catch (OperationCanceledException) when (_closed) { return; }
         catch (Exception e) { AuditLog.App("桌面宠物外出动画出错：" + e.Message); }
         if (_closed) return;
-        if (Farewell != null) { Close(); return; }
+        if (Farewell != null || Crossing != null || CarriedPointer != null) { Close(); return; }
         Landed?.Invoke(_called);
         Close();
     }
-
-    private double Edge => CrossingEdge(_ground, _home().X, StageWidth * _pixels);
-
-    internal static double CrossingEdge(Rect ground, double homeX, double width) =>
-        homeX < ground.Left + ground.Width / 2 ? ground.Left - width : ground.Right + width;
 
     private async Task FlyOffAsync()
     {
@@ -439,7 +434,8 @@ public sealed partial class PetTripWindow : Window
         if (_flying)
         {
             // The shoulder stands upright so that the wing spreads sideways.
-            var beat = (15 - 48 * Math.Sin(2 * Math.PI * _flap)) * Math.PI / 180;
+            var stroke = Crossing != null && !Flutters ? 16 : 48;
+            var beat = (15 - stroke * Math.Sin(2 * Math.PI * _flap)) * Math.PI / 180;
             var reach = new Vector(66 * Math.Cos(beat), 66 * Math.Sin(beat));
             Point left = _figure.Design.Shoulder, right = PetDesign.Mirror(left);
             var half = new Vector(0, _figure.Design.ArmWidth * 0.63);
@@ -464,6 +460,14 @@ public sealed partial class PetTripWindow : Window
         var left = _feet.X - (MarginX + PetFigure.CenterX) * _pixels;
         var top = _feet.Y - (Headroom + PetFigure.FeetY) * _pixels;
         DesktopWindow.MoveTo(this, new Point(left, top));
+        if (Crossing != null)
+        {
+            var visibleArea = Rect.Intersect(_ground, new(left, top, StageWidth * _pixels, StageHeight * _pixels));
+            _stage.Clip = new RectangleGeometry(visibleArea.IsEmpty ? new Rect(0, 0, 0, 0) :
+                new Rect((visibleArea.Left - left) / _pixels, (visibleArea.Top - top) / _pixels, visibleArea.Width / _pixels, visibleArea.Height / _pixels));
+            return;
+        }
+        if (CarriedPointer != null) return;
         // Nothing is drawn below the edge: there the pet is behind the taskbar. The feet may overlap by a hair.
         var visible = Math.Clamp((_ground.Bottom - top) / _pixels + 2, 0, StageHeight);
         _stage.Clip = _feet.Y > _ground.Bottom + 1 ? new RectangleGeometry(new Rect(0, 0, StageWidth, visible)) : null;

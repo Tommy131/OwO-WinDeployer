@@ -11,6 +11,7 @@
   "tastes": {"loves": ["apple"], "dislikes": ["broccoli"]},
   "habit": {"zh": "和绿色那只是同一种鸟：草籽打底，加一点新鲜蔬果。苹果核不能给，里面有毒。", "en": "The same kind of bird as the green one: seeds, and a little fresh fruit and greens. Never the apple pips, they are poisonous.", "de": "Dieselbe Vogelart wie der grüne: Samen, dazu etwas Obst und Gemüse. Nie Apfelkerne geben, sie sind giftig."},
   "farewell": "drift",
+  "crosses": "fly",
   "flies": true,
   "eyes": {"left": [89.5, 68.5], "size": 23, "look": 2.2, "lid": "#F1F4F9", "dark": "#26241F", "line": "#26241F"},
   "arm": {"fill": "#EEF2F8", "stroke": "#FFFFFF", "width": 16, "bulge": 1.35, "marks": "#33332B", "shoulder": [74, 110], "rest": [68, 146]},

@@ -62,6 +62,8 @@ public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 /// Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
 {
+    internal static KeyboardMonitor Widget { get; } = new();
+    internal event Action<bool>? Pressed;
     public event Action<KeyTap>? Tapped;
     public event Action<LockKeys>? LocksChanged;
 
@@ -142,7 +144,9 @@ public sealed class KeyboardMonitor : IDisposable
             ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
             : null;
         var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
-        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), _spots.Use(key, now), KeyLayout.PlaceOf(key)));
+        var text = !shortcut && KeyLayout.WritesText(vk);
+        Pressed?.Invoke(text);
+        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, text, _spots.Use(key, now), KeyLayout.PlaceOf(key)));
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });

@@ -180,6 +180,7 @@ public sealed class AppSettings
     /// <summary>大小倍率 0.5–2。</summary>
     public double KeyWidgetScale { get; set; } = 0.8;
     public ScreenSpot? KeyWidgetSpot { get; set; }
+    public ScreenSpot? KeyWidgetPendingDrop { get; set; }
     public double? KeyWidgetLeft { get; set; }
     public double? KeyWidgetTop { get; set; }
 

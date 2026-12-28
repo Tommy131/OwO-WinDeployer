@@ -534,6 +534,12 @@ public partial class MainWindow : Window
     {
         var items = new List<TrayMenuItem>();
         if (DataContext is not MainViewModel vm) return items;
+        if (PetCare.Shared.Following is { MovePeerName: not null } follow)
+        {
+            items.Add(new() { Text = PetFollowText.Move(follow), Enabled = follow.MoveProblem == null,
+                ToolTip = PetFollowText.MoveTip(follow), OnClick = () => follow.RequestMove(PetMoveReason.Asked) });
+            if (follow.CanRecover) items.Add(TrayMenuItem.Item(Localizer.T("pets.follow.recover"), () => PetFollowText.Recover(follow)));
+        }
 
         // The tray follows the usage level, like the nav: 终端 / 管理服务 / FTP / Cloudflare DDNS at 开发与运维,
         // 环境变量设置 from 系统维护. Read live on every open.
