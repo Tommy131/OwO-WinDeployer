@@ -434,7 +434,8 @@ public sealed class PetsViewModel : LocalizedObject
     {
         var selected = _care.PendingKeyWidgetPet ?? _care.Following?.SelectedPetId ?? _settings?.KeyWidgetPet;
         var current = PetLibrary.Get(selected).Id;
-        var picked = _picked?.Design.Id;
+        // The chosen pet stays on the stage when another one is chosen, here or on the other computer.
+        var picked = _picked is { IsCurrent: false } looking ? looking.Design.Id : null;
         var cards = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design), _care.DisplayName(p.Design))).ToList();
         if (!Mine.SequenceEqual(cards))
         {

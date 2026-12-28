@@ -63,7 +63,7 @@
     <StackPanel>
       <Border Style="{StaticResource Panel}" Margin="0,14,0,0" Visibility="{Binding HasFollowStatus, Converter={StaticResource BoolToVis}}">
         <StackPanel>
-          <TextBlock Text="{Binding FollowStatus}" Style="{StaticResource Notice}" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="{Binding FollowStatus}" Style="{StaticResource Notice}" Margin="0" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Text="{Binding FollowError}" Style="{StaticResource Notice}" Foreground="{DynamicResource FailFg}" />
           <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.choose}" HorizontalAlignment="Left"
                   Command="{Binding ChooseHomeCommand}" Visibility="{Binding CanChooseHome, Converter={StaticResource BoolToVis}}" />

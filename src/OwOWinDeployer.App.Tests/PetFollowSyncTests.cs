@@ -18,9 +18,13 @@ public sealed partial class PetFollowTests
         try
         {
             var page = new PetsViewModel(pair.B.Care);
-            pair.A.Selected = "cat";
-            pair.Tick(1);
-            Assert.Equal("cat", page.Current?.Design.Id);
+            foreach (var chosen in new[] { "hamster", "cat" })
+            {
+                pair.A.Selected = chosen;
+                pair.Tick(1);
+                Assert.Equal(chosen, page.Current?.Design.Id);
+                Assert.Equal(chosen, page.Picked?.Design.Id);
+            }
             page.NextCommand.Execute(null);
             var picked = page.Picked!.Design.Id;
             page.ShowPantryCommand.Execute(null);

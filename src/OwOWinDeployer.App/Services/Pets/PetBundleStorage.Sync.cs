@@ -87,7 +87,7 @@ internal static partial class PetBundleStorage
         else
         {
             if (moods.Count >= 2000 && !moods.ContainsKey(key)) moods.Remove(moods.Keys.First());
-            moods[key] = mood.ToString();
+            moods[key] = mood.Value.ToString();
         }
         Put(root, path, JsonSerializer.SerializeToUtf8Bytes(moods));
     }
