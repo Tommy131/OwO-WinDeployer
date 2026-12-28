@@ -16,7 +16,7 @@
         <Border Style="{StaticResource Row}">
           <DockPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-              <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.cpu}" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
+              <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.cpu}" Text="{Binding CpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
               <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.tempmon.unit}" Margin="6,0,12,0" VerticalAlignment="Center" />
               <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.cpu}" IsChecked="{Binding TempCpu}" VerticalAlignment="Center" />
             </StackPanel>
@@ -26,7 +26,7 @@
         <Border Style="{StaticResource Row}">
           <DockPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-              <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.gpu}" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
+              <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.gpu}" Text="{Binding GpuTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
               <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.tempmon.unit}" Margin="6,0,12,0" VerticalAlignment="Center" />
               <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.gpu}" IsChecked="{Binding TempGpu}" VerticalAlignment="Center" />
             </StackPanel>
@@ -36,7 +36,7 @@
         <Border Style="{StaticResource Row}">
           <DockPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-              <TextBox AutomationProperties.Name="{DynamicResource S.settings.tempmon.disk}" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
+              <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.disk}" Text="{Binding DiskTempThreshold}" b:InputFilter.Mode="digits" Width="56" HorizontalContentAlignment="Center" />
               <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.tempmon.unit}" Margin="6,0,12,0" VerticalAlignment="Center" />
               <CheckBox Style="{DynamicResource SettingSwitch}" AutomationProperties.Name="{DynamicResource S.settings.tempmon.disk}" IsChecked="{Binding TempDisk}" VerticalAlignment="Center" />
             </StackPanel>

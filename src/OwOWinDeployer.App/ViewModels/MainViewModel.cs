@@ -122,6 +122,7 @@ public sealed class MainViewModel : LocalizedObject
         Progress.RetryRequested += OnRetryProgressRow;
         Progress.RetryFailedRequested += OnRetryFailedRows;
         Settings.Saved += () => Secrets.ExtraKeywords = SettingsViewModel.ParseKeywords(Settings.RedactKeywords);
+        Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.SectionTitle)) OnPropertyChanged(nameof(BarTitle)); };
         Settings.ChangeLevelRequested += () => ChooseLevel();
         Settings.TourRequested += StartTour;
         Settings.RefreshIconsRequested += () => _ = RefreshIconsManualAsync();
@@ -682,7 +683,7 @@ public sealed class MainViewModel : LocalizedObject
     }
 
     /// <summary>The name of the page, for the bar above it (clear look).</summary>
-    public string BarTitle => _selectedNav?.Label ?? "";
+    public string BarTitle => InSettings ? Settings.SectionTitle : _selectedNav?.Label ?? "";
 
     /// <summary>Reads the page in view again; null where there is nothing to read.</summary>
     public RelayCommand? PageRefresh => Current switch
@@ -713,6 +714,7 @@ public sealed class MainViewModel : LocalizedObject
             if (_current is NetworkToolsViewModel net && !ReferenceEquals(net, value)) net.Deactivate();
             if (!Set(ref _current, value)) return;
             Tour?.Follow(value);
+            OnPropertyChanged(nameof(BarTitle));   // inside the settings it names the section
             OnPropertyChanged(nameof(PageRefresh));
             UpdateInstallWatch();
             if (value != null) _history.Visit(value is DetailViewModel detail ? detail.Item : value);

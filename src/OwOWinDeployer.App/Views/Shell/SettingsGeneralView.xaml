@@ -86,7 +86,7 @@
               <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.devices.settingHint}" />
             </StackPanel>
           </CheckBox>
-          <TextBlock Style="{StaticResource RowHint}" Text="{Binding StartMessage}" Foreground="{DynamicResource WarnFg}" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Style="{StaticResource EditNote}" Text="{Binding StartMessage}" Foreground="{DynamicResource WarnFg}" AutomationProperties.LiveSetting="Polite" />
           <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.devices.retry}" Command="{Binding RetryCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Border>

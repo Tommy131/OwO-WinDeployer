@@ -17,7 +17,7 @@
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
               <DockPanel>
                 <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.path.browse}" Command="{Binding BrowseFolderCommand}" DockPanel.Dock="Right" Margin="8,0,0,0" CommandParameter="DevRoot" />
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.devRoot}" Text="{Binding DevRoot, UpdateSourceTrigger=LostFocus}" />
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.paths.devRoot}" Text="{Binding DevRoot, UpdateSourceTrigger=LostFocus}" />
               </DockPanel>
               <TextBlock Style="{StaticResource EditNote}" Text="{Binding DevRootNote}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
@@ -33,7 +33,7 @@
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
               <DockPanel>
                 <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.path.browse}" Command="{Binding BrowseFolderCommand}" DockPanel.Dock="Right" Margin="8,0,0,0" CommandParameter="ToolsDir" />
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.toolsDir}" Text="{Binding ToolsDir, UpdateSourceTrigger=LostFocus}" />
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.paths.toolsDir}" Text="{Binding ToolsDir, UpdateSourceTrigger=LostFocus}" />
               </DockPanel>
               <TextBlock Style="{StaticResource EditNote}" Text="{Binding ToolsDirNote}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
@@ -49,7 +49,7 @@
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
               <DockPanel>
                 <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.path.browse}" Command="{Binding BrowseFolderCommand}" DockPanel.Dock="Right" Margin="8,0,0,0" CommandParameter="DownloadDir" />
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.paths.downloadDir}" Text="{Binding DownloadDir, UpdateSourceTrigger=LostFocus}" />
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.paths.downloadDir}" Text="{Binding DownloadDir, UpdateSourceTrigger=LostFocus}" />
               </DockPanel>
               <TextBlock Style="{StaticResource EditNote}" Text="{Binding DownloadDirNote}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
@@ -89,7 +89,7 @@
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
               <DockPanel>
                 <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.settings.proxy.retry}" Command="{Binding RetryProxyCommand}" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding CanRetryProxy, Converter={StaticResource BoolToVis}}" />
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.proxy.url}" Text="{Binding ProxyUrl, UpdateSourceTrigger=LostFocus}"
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.proxy.url}" Text="{Binding ProxyUrl, UpdateSourceTrigger=LostFocus}"
                          IsEnabled="{Binding ProxyEnabled}" b:InputFilter.Mode="proxy" FontFamily="{DynamicResource MonoFont}" />
               </DockPanel>
               <TextBlock Style="{StaticResource EditNote}" Text="{Binding ProxyUrlNote}" AutomationProperties.LiveSetting="Polite" />
@@ -112,7 +112,7 @@
               </Grid.ColumnDefinitions>
               <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.repo.url}" />
               <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.repo.url}" Text="{Binding RepoUrl, UpdateSourceTrigger=LostFocus}" />
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.repo.url}" Text="{Binding RepoUrl, UpdateSourceTrigger=LostFocus}" />
                 <TextBlock Style="{StaticResource EditNote}" Text="{Binding RepoUrlNote}" AutomationProperties.LiveSetting="Polite" />
               </StackPanel>
             </Grid>
@@ -125,7 +125,7 @@
               </Grid.ColumnDefinitions>
               <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.repo.mirror}" />
               <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                <TextBox AutomationProperties.Name="{DynamicResource S.settings.repo.mirror}" Text="{Binding Mirror, UpdateSourceTrigger=LostFocus}" />
+                <TextBox Style="{StaticResource ToolField}" AutomationProperties.Name="{DynamicResource S.settings.repo.mirror}" Text="{Binding Mirror, UpdateSourceTrigger=LostFocus}" />
                 <TextBlock Style="{StaticResource EditNote}" Text="{Binding MirrorNote}" AutomationProperties.LiveSetting="Polite" />
               </StackPanel>
             </Grid>

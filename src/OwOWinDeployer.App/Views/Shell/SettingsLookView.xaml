@@ -87,7 +87,7 @@
             <StackPanel VerticalAlignment="Center">
               <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.settings.icons.title}" />
               <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.icons.desc}" />
-              <TextBlock Style="{StaticResource RowHint}" Text="{Binding IconNote}" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Style="{StaticResource EditNote}" Text="{Binding IconNote}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
           </DockPanel>
         </Border>

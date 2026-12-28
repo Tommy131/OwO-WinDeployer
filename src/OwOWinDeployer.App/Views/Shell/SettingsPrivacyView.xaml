@@ -14,7 +14,7 @@
         <Border Style="{StaticResource RowFirst}">
           <StackPanel>
             <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.settings.redact.desc}" Margin="0,0,0,6" />
-            <TextBox AutomationProperties.Name="{DynamicResource S.settings.redact.title}" Text="{Binding RedactKeywords, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" VerticalContentAlignment="Top" />
+            <TextBox Padding="8,6" AutomationProperties.Name="{DynamicResource S.settings.redact.title}" Text="{Binding RedactKeywords, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" VerticalContentAlignment="Top" />
             <TextBlock Style="{StaticResource EditNote}" Text="{Binding RedactKeywordsNote}" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
         </Border>
