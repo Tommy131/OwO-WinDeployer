@@ -49,6 +49,18 @@ public class ListenTogetherTests
     }
 
     [Fact]
+    public void ThePetNamesTheSongButCutsALongOne()
+    {
+        MusicPlayback Song(string title) => new(null, null, true, Remote: true, Title: new(title, "Band"), PeerName: "Laptop");
+        Assert.Contains("Morning Rain", Song("Morning Rain").Spoken);
+        Assert.DoesNotContain("Band", Song("Morning Rain").Spoken);
+        Assert.Contains(new string('a', 40), Song(new string('a', 40)).Spoken);
+        Assert.Contains(new string('歌', 39) + "…", Song(new string('歌', 200)).Spoken);
+        Assert.Contains("Laptop", (Song("x") with { Title = null }).Spoken);
+        Assert.Null((Song("x") with { Remote = false }).Spoken);
+    }
+
+    [Fact]
     public void TitlesFollowListeningConsentAndChangesEvenWithLocalListeningOff()
     {
         var ear = new MusicEar(new ManualTimers());

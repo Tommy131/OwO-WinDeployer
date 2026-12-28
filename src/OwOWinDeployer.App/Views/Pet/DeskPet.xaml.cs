@@ -45,6 +45,9 @@ public partial class DeskPet : UserControl
     private DateTime _nextQuestion;
     private Groove? _music;
     private bool _remoteMusic;
+    /// <summary>The song of the other computer that the pet named last.</summary>
+    private MusicTitle? _namedSong;
+    private double _unnamedFor;
     private readonly MusicFlow _flow = new();
     private MusicScene _scene;
     private DateTime _musicSaid, _nextMoodLine;
@@ -748,6 +751,24 @@ public partial class DeskPet : UserControl
     // ── drawing ──────────────────────────────────────────────────────────────
     private void Halt() { _loop.Rate = FrameRate.Off; (_dangle, _offered) = (null, null); _later.Clear(); EndReport(); Bubble.Hush(); }
 
+    /// <summary>Says once per song what the other computer plays. The name follows a moment after the beat.</summary>
+    private void NameRemoteSong(MusicPlayback music, double ms)
+    {
+        if (!music.Remote) { if (_now - _musicSaid > SongPause) _unnamedFor = 0; return; }
+        if (Doing != Doing.Dancing || IsAway || _typing != TypingMood.None) return;
+        if (music.Title == null)
+        {
+            var before = _unnamedFor;
+            _unnamedFor += ms;
+            // Some players give no name.
+            if (_namedSong != null || before >= 6000 || _unnamedFor < 6000) return;
+        }
+        else if (music.Title == _namedSong) return;
+        _namedSong = music.Title;
+        Say(music.Spoken!, linger: 2);
+        (_musicSaid, _nextMoodLine) = (_now, _now.AddSeconds(12));
+    }
+
     private void OnFrame(double elapsed)
     {
         _now = DateTime.UtcNow;
@@ -767,6 +788,7 @@ public partial class DeskPet : UserControl
                 _remoteMusic ? _music != null : music.Sounds, music.FollowBeat);
         }
         else { _flow.Reset(); _scene = default; _remoteMusic = false; }
+        NameRemoteSong(music, ms);
         if (_scene.NewSong) { if (!_remoteMusic) NewSong(); _saidMood = MusicMood.Unknown; }
         if (_scene.Cue != MusicCue.None) React(_scene);
         if (_now >= _nextThought && IsVisible) { _nextThought = _now + ThinkEvery; Think(Idle()); }

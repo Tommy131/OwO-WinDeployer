@@ -22,6 +22,16 @@ internal readonly record struct MusicPlayback(Groove? Groove, PlayerSignal? Play
         ? Localizer.Format("devices.remoteMusic", PeerName)
         : Localizer.Format(song.Artist.Length == 0 ? "devices.remoteSong" : "devices.remoteArtist", PeerName, song.Title, song.Artist)
         : null;
+    /// <summary>What the pet says about it: no artist, and a long name is cut to fit the bubble.</summary>
+    internal string? Spoken => !Remote ? null : Title is not { } song ? RemoteText
+        : Localizer.Format("devices.remoteSong", PeerName, Short(song.Title));
+
+    private const int BubbleLength = 40;
+    private static string Short(string title)
+    {
+        var text = new System.Globalization.StringInfo(title);
+        return text.LengthInTextElements <= BubbleLength ? title : text.SubstringByTextElements(0, BubbleLength - 1).TrimEnd() + "…";
+    }
 }
 
 public sealed class ListenTogether : IDisposable

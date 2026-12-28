@@ -43,6 +43,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _networkTimer.Tick += (_, _) =>
         {
             UpdateFirewallVisibility();
+            UpdatePeerSong();
             if (TimeProvider.System.GetElapsedTime(_lastNetworkRead) >= TimeSpan.FromSeconds(5))
                 _ = RefreshNetworkAsync();
         };
@@ -183,6 +184,11 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string LocalAddresses => string.Join(Environment.NewLine, _network.Addresses);
     public bool HasPublicNetwork => _network.HasPublic;
 
+    private string _peerSong = "";
+    /// <summary>What the other computer plays, while the pet here dances to it.</summary>
+    public string PeerSong { get => _peerSong; private set { if (_peerSong == value) return; _peerSong = value; OnPropertyChanged(); } }
+    private void UpdatePeerSong() => PeerSong = MusicEar.Shared.Playback.RemoteText ?? "";
+
     public void ShowPage()
     {
         if (_visible) return;
@@ -190,6 +196,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
         _networkTimer.Start();
         InputSharing.ShowPage();
+        UpdatePeerSong();
         Refresh();
         _ = RefreshNetworkAsync();
     }

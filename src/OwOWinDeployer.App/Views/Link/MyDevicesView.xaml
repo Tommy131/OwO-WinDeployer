@@ -43,6 +43,15 @@
               <TextBlock Text="{Binding ConnectionName}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
                          Visibility="{Binding HasPair, Converter={StaticResource BoolToVis}}" />
               <TextBlock Text="{Binding ConnectionText}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding PeerSong}" TextWrapping="Wrap" Margin="0,4,0,0">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                    <Style.Triggers>
+                      <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
             </StackPanel>
           </DockPanel>
           <StackPanel Margin="0,8,0,0" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}">
