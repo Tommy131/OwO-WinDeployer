@@ -28,7 +28,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
-        Features = LinkFeatures.Names.Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Features = LinkFeatures.Names.Where(feature => feature != "input").Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        InputSharing = new(this, devices);
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
         _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -60,6 +61,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public RelayCommand NetworkSettingsCommand { get; }
     public RelayCommand? OpenClipboardCommand { get; set; }
     public RelayCommand? InstallPowerToysCommand { get; set; }
+    public InputShareViewModel InputSharing { get; }
+    internal LinkDevice? PairedPeer => _peer;
     public bool PowerToysInstalled { get => _powerToysInstalled; set => Set(ref _powerToysInstalled, value); }
 
     public bool Enabled
@@ -104,6 +107,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _visible = true;
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
         _networkTimer.Start();
+        InputSharing.ShowPage();
         Refresh();
         _ = RefreshNetworkAsync();
     }
@@ -114,6 +118,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _visible = false;
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkTimer.Stop();
+        InputSharing.HidePage();
     }
 
     private void OnNetworkChanged(object? sender, EventArgs e)

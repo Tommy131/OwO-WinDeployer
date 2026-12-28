@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
@@ -97,6 +98,7 @@ public sealed class KeyboardMonitor : IDisposable
         if (!Register(RidevInputSink, sink.Handle)) { sink.Dispose(); return false; }
         sink.AddHook(OnMessage);
         _sink = sink;
+        InputShare.PeerKey += OnPeerKey;
         _lockPoll.Start();
         ReadLocks();
         return true;
@@ -106,6 +108,7 @@ public sealed class KeyboardMonitor : IDisposable
     {
         if (_sink == null) return;
         Register(RidevRemove, IntPtr.Zero);
+        InputShare.PeerKey -= OnPeerKey;
         _sink.Dispose();
         _sink = null;
         _lockPoll.Stop();
@@ -121,9 +124,16 @@ public sealed class KeyboardMonitor : IDisposable
         if (msg != WmInput) return IntPtr.Zero;
         var size = (uint)Marshal.SizeOf<RawKeyboardInput>();
         if (GetRawInputData(lParam, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
-            || input.Header.Type != RimTypeKeyboard) return IntPtr.Zero;
+            || input.Header.Type != RimTypeKeyboard || input.ExtraInformation == InputShare.Marker
+            || InputShare.KeysGoToPeer) return IntPtr.Zero;
         OnKey(input.VirtualKey, KeyLayout.IdOf(input.ScanCode, (input.Flags & RiKeyE0) != 0, (input.Flags & RiKeyE1) != 0), (input.Flags & RiKeyBreak) != 0);
         return IntPtr.Zero;   // DefWindowProc must still see WM_INPUT to clean up
+    }
+
+    private void OnPeerKey(int scan, bool down)
+    {
+        var key = scan == InputPacket.PauseScan ? 0x21D : scan;
+        OnKey(KeyLayout.VirtualKeyOf(key), key, !down);
     }
 
     private void OnKey(int vk, int key, bool released)

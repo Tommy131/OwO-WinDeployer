@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
-             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
+             xmlns:link="clr-namespace:OwOWinDeployer.App.Views.Link">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,18,24,18">
       <TextBlock Text="{DynamicResource S.devices.title}" FontSize="{DynamicResource TitleSize}" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" />
@@ -137,18 +138,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16">
-        <StackPanel>
-          <TextBlock Text="{DynamicResource S.devices.powerToys}" FontSize="14" FontWeight="SemiBold" />
-          <TextBlock Text="{DynamicResource S.devices.powerToysHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
-                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
-          <Button Content="{DynamicResource S.devices.installPowerToys}" Margin="0,8,0,0" Style="{StaticResource MiniButton}"
-                  Command="{Binding InstallPowerToysCommand}" HorizontalAlignment="Left"
-                  Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
-          <TextBlock Text="{DynamicResource S.devices.powerToysSetup}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
-                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource BoolToVis}}" />
-        </StackPanel>
-      </Border>
+      <link:InputShareView DataContext="{Binding InputSharing}" Margin="0,12,0,0" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

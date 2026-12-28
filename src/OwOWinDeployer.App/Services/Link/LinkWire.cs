@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, UrgentInput,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -131,7 +131,8 @@ internal sealed class LinkWire : IDisposable
         if (length is < 1 or > ChunkBytes + 5) throw new IOException("Invalid device frame size");
         var packet = new byte[length];
         await _tls.ReadExactlyAsync(packet, limit.Token);
-        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 64 : HeaderBytes + 4))
+        if (packet[0] != (byte)LinkKind.Chunk && packet[0] != (byte)LinkKind.UrgentInput
+            && length > (packet[0] == (byte)LinkKind.Permissions ? 128 : HeaderBytes + 4))
             throw new IOException("Invalid device header size");
         return packet;
     }
@@ -164,6 +165,14 @@ internal sealed class LinkWire : IDisposable
         BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(5), length);
         Encoding.ASCII.GetBytes(feature, header.AsSpan(9));
         return ClipProtocol.WriteFrameAsync(_tls, header, ct);
+    }
+
+    public Task WriteInputAsync(ReadOnlyMemory<byte> bytes, CancellationToken ct)
+    {
+        var packet = new byte[1 + bytes.Length];
+        packet[0] = (byte)LinkKind.UrgentInput;
+        bytes.CopyTo(packet.AsMemory(1));
+        return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
     }
 
     public Task WriteChunkAsync(int stream, ReadOnlyMemory<byte> bytes, CancellationToken ct)

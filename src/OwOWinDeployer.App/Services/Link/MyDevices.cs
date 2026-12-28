@@ -4,26 +4,34 @@ using System.Net;
 using System.Text.Json;
 using System.Text;
 using OwOWinDeployer.Core.Util;
+using OwOWinDeployer.App.Services.Link.Input;
+using OwOWinDeployer.App.Views.Link;
+using System.Windows;
 
 namespace OwOWinDeployer.App.Services.Link;
 
 public sealed class MyDevices : IDisposable
 {
-    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot, onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }));
+    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot,
+        onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }, windowsInput: true));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;
     private readonly Action<DeviceHub>? _onCreate;
+    private readonly bool _windowsInput;
+    private InputBadge? _inputBadge;
     public static MyDevices Shared => Instance.Value;
     public DeviceHub? Hub { get; private set; }
+    internal InputController? Input { get; private set; }
     internal event Action<DeviceHub>? HubCreated;
     internal event Action? Stopped;
 
-    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null)
+    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false)
     {
         _root = root;
         _discovery = discovery;
         _onCreate = onCreate;
+        _windowsInput = windowsInput;
         _addressFile = Path.Combine(root, "devices-address.json");
     }
 
@@ -38,7 +46,19 @@ public sealed class MyDevices : IDisposable
                 hub.RememberTrustedAddress(saved.Fingerprint, address, saved.Port);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
-        try { _onCreate?.Invoke(hub); }
+        try
+        {
+            _onCreate?.Invoke(hub);
+            if (_windowsInput && Application.Current?.Dispatcher is { } dispatcher)
+            {
+                var platform = new WindowsInput();
+                Input = new(hub, platform, TimeProvider.System, _root, action => dispatcher.BeginInvoke(action), InputShare.Carry);
+                platform.ObserveSession(Input);
+                _inputBadge = new();
+                Input.StatusChanged += InputShare.Publish;
+                Input.StatusChanged += _inputBadge.Update;
+            }
+        }
         catch { hub.Dispose(); throw; }
         Hub = hub;
         HubCreated?.Invoke(hub);
@@ -81,7 +101,18 @@ public sealed class MyDevices : IDisposable
         }
     }
 
-    public void Dispose() => Hub?.Dispose();
+    public void Dispose()
+    {
+        if (Input is { } input)
+        {
+            if (_inputBadge is { } badge) input.StatusChanged -= badge.Update;
+            input.Dispose();
+            Input = null;
+        }
+        _inputBadge?.Dispose();
+        _inputBadge = null;
+        Hub?.Dispose();
+    }
 
     internal static string FirewallScript(string path)
     {

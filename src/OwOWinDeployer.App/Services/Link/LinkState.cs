@@ -117,8 +117,8 @@ internal static class LinkState
 
 internal static class LinkFeatures
 {
-    public static readonly string[] Names = ["clipboard", "pets", "music"];
-    public const int All = 7;
+    public static readonly string[] Names = ["clipboard", "pets", "music", "input"];
+    public static readonly int All = (1 << Names.Length) - 1;
     public static int Bit(string feature)
     {
         var index = Array.IndexOf(Names, feature);

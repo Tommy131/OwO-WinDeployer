@@ -14,7 +14,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
         public CancellationToken Permission;
     }
 
-    private readonly Channel<Write> _out = Channel.CreateBounded<Write>(new BoundedChannelOptions(16) { SingleReader = true });
+    private readonly Channel<Write> _out = Channel.CreateBounded<Write>(new BoundedChannelOptions(256) { SingleReader = true });
     private readonly SemaphoreSlim[] _sending = LinkFeatures.Names.Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly SemaphoreSlim[] _credits = LinkFeatures.Names.Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly ConcurrentDictionary<int, int> _unacknowledged = new();
@@ -28,6 +28,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public Guid RemoteOffer { get; set; }
     private readonly CancellationTokenSource?[] _permissions = new CancellationTokenSource?[LinkFeatures.Names.Length];
     public CancellationToken Permission(int index) => _permissions[index]!.Token;
+    public CancellationToken PermissionIfOpen(int index) => _permissions[index]?.Token ?? default;
 
     public void SetPermission(int index, bool open)
     {
@@ -45,6 +46,21 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public bool Permissions(int allowed, Guid offer)
         => _out.Writer.TryWrite(new(LinkKind.Permissions, allowed, null, default, null) { Offer = offer });
     public bool Pong(int nonce) => _out.Writer.TryWrite(new(LinkKind.Pong, nonce, null, default, null));
+    public bool TryInput(ReadOnlyMemory<byte> bytes, CancellationToken permission)
+        => _out.Writer.TryWrite(new(LinkKind.UrgentInput, 0, null, bytes, null) { Permission = permission });
+
+    private double _inputBudget = 256;
+    private long? _lastInput;
+    public bool TakeInputBudget(TimeProvider clock)
+    {
+        var now = clock.GetTimestamp();
+        if (_lastInput is { } last)
+            _inputBudget = Math.Min(256, _inputBudget + clock.GetElapsedTime(last, now).TotalSeconds * 1500);
+        _lastInput = now;
+        if (_inputBudget < 1) return false;
+        _inputBudget--;
+        return true;
+    }
 
     public void ReturnCredit(int stream)
     {
@@ -124,12 +140,15 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                 for (var i = 0; i < 16 && _out.Reader.TryRead(out var entry); i++)
                 {
                     if (entry.Feature != null) { pending.Enqueue(entry); continue; }
+                    if (entry.Permission.IsCancellationRequested) continue;
                     var sent = false;
                     try
                     {
                         using var timeout = Timeout(ct);
                         if (entry.Kind == LinkKind.Permissions)
                             await Wire.WritePermissionsAsync(entry.Value, timeout.Token, entry.Offer);
+                        else if (entry.Kind == LinkKind.UrgentInput)
+                            await Wire.WriteInputAsync(entry.Bytes, timeout.Token);
                         else await Wire.WriteControlAsync(entry.Kind, entry.Value, timeout.Token);
                         sent = true;
                     }

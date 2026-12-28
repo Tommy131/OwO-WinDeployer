@@ -1,0 +1,424 @@
+using System.Windows;
+
+namespace OwOWinDeployer.App.Services.Link.Input;
+
+internal enum InputRole { Local, Sending, Receiving }
+internal enum InputEffect { Send, Park, Place, Inject, Relinquish, LockLocal, Role, Lost, Blocked, CarriedOut, CarriedIn, CarryMoved, CarryDropped, CarryCancelled }
+internal readonly record struct InputAction(InputEffect Effect, InputPacket Packet = default, Point Point = default);
+internal readonly record struct InputShortcut(int Key, int Modifiers)
+{
+    public static InputShortcut Default => new(0x58, 3);
+    public bool Valid => Key == 0 && Modifiers == 0 || InputPacket.IsScan(Key) && Key != 1
+        && Modifier(Key) == 0 && Modifiers is >= 0 and <= 15
+        && (Modifiers != 0 || Key is >= 0x3B and <= 0x44 or 0x57 or 0x58)
+        && !(Key is 0x53 or 0x153 && (Modifiers & 3) == 3);
+
+    public static int Modifier(int key) => key switch
+    {
+        0x1D or 0x11D => 1,
+        0x38 or 0x138 => 2,
+        0x2A or 0x36 => 4,
+        0x15B or 0x15C => 8,
+        _ => 0,
+    };
+}
+
+internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
+{
+    private static readonly TimeSpan Heartbeat = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan Silence = TimeSpan.FromSeconds(1);
+    private readonly HashSet<int> _physicalKeys = [], _detachedKeys = [], _remoteKeys = [];
+    private int _physicalButtons, _detachedButtons, _remoteButtons, _escapes;
+    private bool _ready, _winsTie, _carrying, _localCarry, _swallowLeft, _departedCarry;
+    private bool _releasedCarry;
+    private uint _lease, _nextLease;
+    private long _heard, _sent, _escapeStarted;
+    private Point _home, _position, _park;
+    private InputScreen _parkScreen;
+    private InputEdge _entry;
+
+    public InputRole Role { get; private set; }
+    public bool MayCarry => Role == InputRole.Local && _physicalButtons == 2 && !_localCarry;
+    public InputEdge Edge { get; set; }
+    public InputDesktop Desktop { get; set; } = new();
+    public InputShortcut Shortcut { get; set; } = InputShortcut.Default;
+    public bool AvoidFullScreen { get; set; } = true;
+
+    public void Open(bool winsTie) { _ready = true; _winsTie = winsTie; }
+
+    public void Seed(IEnumerable<int> keys, int buttons)
+    {
+        _physicalKeys.UnionWith(keys);
+        _physicalButtons = buttons;
+    }
+
+    public void Close(bool lost)
+    {
+        var active = Role != InputRole.Local || _localCarry;
+        Stop(notify: false);
+        if (lost && active) Effect(InputEffect.Lost);
+        _ready = false;
+        _physicalKeys.Clear();
+        _detachedKeys.Clear();
+        _physicalButtons = 0;
+        _detachedButtons = 0;
+        _swallowLeft = false;
+    }
+
+    public void Interrupt(bool blocked = false)
+    {
+        if (blocked && Role != InputRole.Local) Effect(InputEffect.Blocked);
+        Stop(blocked: blocked);
+    }
+
+    public bool Move(Point previous, Point point, bool fullScreen, bool pet, bool blocked = false)
+    {
+        if (!_ready) return false;
+        if (Role == InputRole.Receiving) { Stop(); return false; }
+        if (Role == InputRole.Sending)
+        {
+            var dx = Fixed((point.X - _park.X) / _parkScreen.ScaleX);
+            var dy = Fixed((point.Y - _park.Y) / _parkScreen.ScaleY);
+            if (dx != 0 || dy != 0) Send(InputKind.Move, dx, dy);
+            return true;
+        }
+        var carrying = _physicalButtons == 2 && (pet || _localCarry);
+        if (!blocked && (_physicalButtons == 0 || carrying) && !(AvoidFullScreen && fullScreen)
+            && Desktop.TryCross(Edge, previous, point, out var fraction))
+        {
+            Start(Desktop.AtEdge(Edge, fraction), fraction, carrying);
+            return true;
+        }
+        if (_localCarry) Effect(InputEffect.CarryMoved, point);
+        return false;
+    }
+
+    private static int Fixed(double value) => (int)Math.Clamp(Math.Round(value * 16),
+        -InputPacket.MoveLimit, InputPacket.MoveLimit);
+
+    public bool Button(int button, bool down, Point point)
+    {
+        if (!_ready || button is < 1 or > 5) return false;
+        var bit = 1 << button;
+        var wasDown = (_physicalButtons & bit) != 0;
+        if (down) _physicalButtons |= bit;
+        else _physicalButtons &= ~bit;
+        if (Role == InputRole.Receiving) Stop(keepButton: down ? button : 0);
+        if (button == 1 && !down && _swallowLeft)
+        {
+            _swallowLeft = false;
+            if (Role == InputRole.Sending && _carrying)
+            {
+                Send(InputKind.Button, 1, 0);
+                _carrying = false;
+                _departedCarry = false;
+                _releasedCarry = true;
+            }
+            if (_localCarry)
+            {
+                _localCarry = false;
+                Effect(InputEffect.CarryDropped, point);
+                Send(InputKind.CarryEnd);
+            }
+            _detachedButtons &= ~bit;
+            return true;
+        }
+        if (!down && (_detachedButtons & bit) != 0)
+        {
+            _detachedButtons &= ~bit;
+            return true;
+        }
+        if (Role != InputRole.Sending) return false;
+        if (wasDown != down) Send(InputKind.Button, button, down ? 1 : 0);
+        return true;
+    }
+
+    public bool Wheel(int delta, bool horizontal)
+    {
+        if (!_ready) return false;
+        if (Role == InputRole.Receiving) Stop();
+        if (Role != InputRole.Sending) return false;
+        if (delta != 0) Send(InputKind.Wheel, delta, horizontal ? 1 : 0);
+        return true;
+    }
+
+    public bool Key(int key, bool down, Point point, bool fullScreen, bool blocked = false, bool? lockKey = null)
+    {
+        if (!_ready || !InputPacket.IsScan(key)) return false;
+        var fresh = down && _physicalKeys.Add(key);
+        if (!down) _physicalKeys.Remove(key);
+        var modifiers = Modifiers(_physicalKeys);
+        var receiving = Role == InputRole.Receiving;
+        if (receiving) Stop(keepKey: down ? key : 0);
+
+        if (fresh && Secure(key, modifiers, lockKey))
+        {
+            if (Role != InputRole.Sending) return false;
+            Stop();
+            if (key is 0x53 or 0x153)
+            {
+                // The actual secure-attention key continues to Windows.
+                _detachedKeys.Remove(key);
+                return false;
+            }
+            Effect(InputEffect.LockLocal);
+            return true;
+        }
+
+        if (fresh && key == 1 && (Role == InputRole.Sending || _localCarry))
+        {
+            if (_escapes == 0 || clock.GetElapsedTime(_escapeStarted) >= Silence)
+            {
+                _escapes = 0;
+                _escapeStarted = clock.GetTimestamp();
+            }
+            if (++_escapes == 3)
+            {
+                Stop();
+                _detachedKeys.Add(key);
+                return true;
+            }
+        }
+
+        if (!receiving && fresh && key == Shortcut.Key && modifiers == Shortcut.Modifiers)
+        {
+            if (Role == InputRole.Sending || _localCarry) Stop();
+            else if (!blocked && _physicalButtons == 0 && !(AvoidFullScreen && fullScreen)) Start(point, InputPacket.EdgeUnits / 2, false, key);
+            else return false;
+            _detachedKeys.Add(key);
+            return true;
+        }
+
+        if (_detachedKeys.Contains(key))
+        {
+            if (!down) _detachedKeys.Remove(key);
+            return true;
+        }
+        if (Role != InputRole.Sending) return false;
+        Send(InputKind.Key, key, down ? 1 : 0);
+        return true;
+    }
+
+    private static int Modifiers(HashSet<int> keys)
+    {
+        var modifiers = 0;
+        foreach (var key in keys) modifiers |= InputShortcut.Modifier(key);
+        return modifiers;
+    }
+
+    private static bool Secure(int key, int modifiers, bool? lockKey)
+        => (lockKey ?? key == 0x26) && (modifiers & 8) != 0 || key is 0x53 or 0x153 && (modifiers & 3) == 3;
+
+    private void Start(Point point, int fraction, bool carry, int trigger = 0)
+    {
+        _home = Desktop.Nearest(point);
+        _parkScreen = Desktop.ScreenAt(_home);
+        var bounds = _parkScreen.Bounds;
+        _park = new((int)(bounds.Left + bounds.Width / 2), (int)(bounds.Top + bounds.Height / 2));
+        if (++_nextLease == 0) ++_nextLease;
+        _lease = _nextLease;
+        _heard = _sent = clock.GetTimestamp();
+        _escapes = 0;
+        _carrying = carry;
+        _releasedCarry = false;
+        foreach (var key in _physicalKeys)
+            if (key != trigger && _detachedKeys.Add(key)) Inject(InputKind.Key, key, 0);
+        if (carry)
+        {
+            if (!_localCarry) Inject(InputKind.Button, 1, 0);
+            _localCarry = false;
+            _swallowLeft = true;
+            _departedCarry = true;
+            Effect(InputEffect.CarriedOut, packet: new(InputKind.Enter, A: fraction, B: (int)Edge));
+        }
+        SetRole(InputRole.Sending);
+        Effect(InputEffect.Park, _park);
+        Send(InputKind.Enter, fraction | (carry ? 65536 : 0), (int)Edge);
+    }
+
+    public void Receive(InputPacket packet, bool blocked, bool fullScreen = false, bool? lockKey = null)
+    {
+        if (!_ready) return;
+        if (packet.Kind == InputKind.Enter)
+        {
+            Enter(packet, blocked);
+            return;
+        }
+        if (packet.Lease != _lease) return;
+        if (Role == InputRole.Local)
+        {
+            if (packet.Kind == InputKind.CarryEnd && _departedCarry)
+            {
+                _departedCarry = false;
+                if (packet.A == 1) Effect(InputEffect.CarryCancelled);
+            }
+            return;
+        }
+        if (Role == InputRole.Sending)
+        {
+            switch (packet.Kind)
+            {
+                case InputKind.Reply:
+                    _heard = clock.GetTimestamp();
+                    break;
+                case InputKind.Return:
+                    var carrying = packet.A >= 0 && packet.Carrying && (_carrying || _releasedCarry);
+                    var target = packet.A >= 0 ? Desktop.AtEdge(_entry, packet.Position) : _home;
+                    Stop(notify: false, target: target, returnCarry: carrying);
+                    if (carrying && (_physicalButtons & 2) == 0)
+                    {
+                        _localCarry = false;
+                        Effect(InputEffect.CarryDropped, target);
+                        Send(InputKind.CarryEnd);
+                    }
+                    break;
+                case InputKind.Blocked:
+                    Effect(InputEffect.Blocked);
+                    Stop(notify: false);
+                    break;
+            }
+            return;
+        }
+        if (packet.Kind == InputKind.Leave) { Stop(notify: false); return; }
+        if (blocked) { Stop(blocked: true); return; }
+        switch (packet.Kind)
+        {
+            case InputKind.Heartbeat:
+                _heard = clock.GetTimestamp();
+                Send(InputKind.Reply);
+                break;
+            case InputKind.Move:
+                MoveRemote(packet, fullScreen);
+                break;
+            case InputKind.Key:
+                if (packet.B != 0)
+                {
+                    if (Secure(packet.A, Modifiers(_remoteKeys), lockKey)) { Stop(blocked: true); break; }
+                    _remoteKeys.Add(packet.A);
+                }
+                else if (!_remoteKeys.Remove(packet.A)) break;
+                Effect(InputEffect.Inject, packet: packet);
+                break;
+            case InputKind.Button:
+                if (_carrying && packet.A == 1)
+                {
+                    if (packet is { A: 1, B: 0 })
+                    {
+                        _carrying = false;
+                        Effect(InputEffect.CarryDropped, Desktop.Nearest(_position));
+                    }
+                    break;
+                }
+                var bit = 1 << packet.A;
+                if (((_remoteButtons & bit) != 0) == (packet.B != 0)) break;
+                _remoteButtons ^= bit;
+                Effect(InputEffect.Inject, packet: packet);
+                break;
+            case InputKind.Wheel:
+                Effect(InputEffect.Inject, packet: packet);
+                break;
+        }
+    }
+
+    private void Enter(InputPacket packet, bool blocked)
+    {
+        if (Role == InputRole.Receiving || Role == InputRole.Sending && _winsTie || _physicalButtons != 0
+            || _physicalKeys.Count != 0 && Role == InputRole.Local || _localCarry)
+            return;
+        if (Role == InputRole.Local && packet.Carrying) _departedCarry = false;
+        Stop();
+        _lease = packet.Lease;
+        if (blocked) { Send(InputKind.Blocked); return; }
+        _entry = InputDesktop.Opposite((InputEdge)packet.B);
+        _position = Desktop.AtEdge(_entry, packet.Position);
+        _heard = clock.GetTimestamp();
+        _carrying = packet.Carrying;
+        SetRole(InputRole.Receiving);
+        Effect(InputEffect.Place, _position);
+        if (_carrying) Effect(InputEffect.CarriedIn, _position);
+        Send(InputKind.Reply);
+    }
+
+    private void MoveRemote(InputPacket packet, bool fullScreen)
+    {
+        var screen = Desktop.ScreenAt(_position);
+        var next = _position + new Vector(packet.A * screen.ScaleX / 16, packet.B * screen.ScaleY / 16);
+        if (_remoteButtons == 0 && !(AvoidFullScreen && fullScreen) && Desktop.TryCross(_entry, _position, next, out var fraction))
+        {
+            if (_carrying) Effect(InputEffect.CarriedOut, packet: new(InputKind.Enter, A: fraction, B: (int)_entry));
+            Stop(returnPosition: fraction | (_carrying ? 65536 : 0), returnCarry: _carrying);
+            return;
+        }
+        _position = Desktop.InBounds(next);
+        var point = Desktop.Nearest(_position);
+        Effect(InputEffect.Place, point);
+        if (_carrying) Effect(InputEffect.CarryMoved, point);
+    }
+
+    public void Tick()
+    {
+        if (Role == InputRole.Local) return;
+        if (clock.GetElapsedTime(_heard) >= Silence)
+        {
+            Stop();
+            Effect(InputEffect.Lost);
+        }
+        else if (Role == InputRole.Sending && clock.GetElapsedTime(_sent) >= Heartbeat)
+        {
+            Send(InputKind.Heartbeat);
+            _sent = clock.GetTimestamp();
+        }
+    }
+
+    private void Stop(bool notify = true, bool blocked = false, int returnPosition = -1, Point? target = null,
+        bool returnCarry = false, int keepKey = 0, int keepButton = 0)
+    {
+        var was = Role;
+        if (was == InputRole.Sending)
+        {
+            if (notify) Send(InputKind.Leave);
+            _detachedKeys.UnionWith(_physicalKeys);
+            _detachedButtons |= _physicalButtons;
+            Effect(InputEffect.Place, Desktop.Nearest(target ?? _home));
+        }
+        else if (was == InputRole.Receiving)
+        {
+            foreach (var key in _remoteKeys) Release(InputKind.Key, key, keepKey);
+            _remoteKeys.Clear();
+            for (var button = 1; button <= 5; button++)
+                if ((_remoteButtons & (1 << button)) != 0) Release(InputKind.Button, button, keepButton);
+            _remoteButtons = 0;
+            if (notify) Send(blocked ? InputKind.Blocked : InputKind.Return, returnPosition);
+        }
+        if (returnCarry && was == InputRole.Sending)
+        {
+            _localCarry = true;
+            _departedCarry = false;
+            Effect(InputEffect.CarriedIn, target ?? _home);
+        }
+        else if (returnCarry && was == InputRole.Receiving) _departedCarry = true;
+        else if (!returnCarry && (_carrying || _localCarry || _departedCarry))
+        {
+            if (notify && _localCarry) Send(InputKind.CarryEnd, 1);
+            Effect(InputEffect.CarryCancelled);
+            _localCarry = _departedCarry = false;
+        }
+        _carrying = false;
+        _releasedCarry = false;
+        SetRole(InputRole.Local);
+    }
+
+    private void SetRole(InputRole role)
+    {
+        if (Role == role) return;
+        if (role == InputRole.Sending) _entry = Edge;
+        Role = role;
+        Effect(InputEffect.Role, packet: new(default, A: (int)role));
+    }
+
+    private void Send(InputKind kind, int a = 0, int b = 0) => Effect(InputEffect.Send, packet: new(kind, _lease, a, b));
+    private void Inject(InputKind kind, int a, int b) => Effect(InputEffect.Inject, packet: new(kind, _lease, a, b));
+    private void Release(InputKind kind, int code, int kept)
+        => Effect(code == kept ? InputEffect.Relinquish : InputEffect.Inject, packet: new(kind, _lease, code));
+    private void Effect(InputEffect effect, Point point = default, InputPacket packet = default) => emit(new(effect, packet, point));
+}
