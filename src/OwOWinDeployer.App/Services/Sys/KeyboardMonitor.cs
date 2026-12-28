@@ -244,6 +244,8 @@ public sealed class KeyboardMonitor : IDisposable
     {
         // Ignore modifiers alone, including the synthetic Ctrl before AltGr.
         if (vk is 0x10 or 0x11 or 0x12 or 0x5B or 0x5C or >= 0xA0 and <= 0xA5) return null;
+        // Win+Space and Ctrl+Space change the input method and paste nothing.
+        if (vk == 0x20 && (win || ctrl) && !alt) return null;
         var altGr = ctrl && alt && rightAlt;
         if (win || (ctrl || alt) && !altGr || vk == 0x2D && shift) return TypingKey.Shortcut;
         return vk switch

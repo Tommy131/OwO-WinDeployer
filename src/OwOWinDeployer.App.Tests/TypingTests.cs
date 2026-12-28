@@ -222,6 +222,9 @@ public sealed class TypingTests
     [InlineData(0xba, false, false, true, false, false, "Text")]
     [InlineData(0x60, false, false, false, false, false, "Text")]
     [InlineData(0x20, false, false, false, false, false, "Text")]
+    [InlineData(0x20, true, false, false, false, false, null)]
+    [InlineData(0x20, false, false, false, true, false, null)]
+    [InlineData(0x20, false, true, false, false, false, "Shortcut")]
     [InlineData(0x0d, false, false, false, false, false, "Enter")]
     [InlineData(0x08, false, false, false, false, false, "Delete")]
     [InlineData(0x2e, false, false, false, false, false, "Delete")]
@@ -232,7 +235,7 @@ public sealed class TypingTests
     [InlineData(0x09, false, false, false, false, false, "Navigation")]
     [InlineData(0x1b, false, false, false, false, false, "Navigation")]
     [InlineData(0x70, false, false, false, false, false, "Navigation")]
-    public void KeyboardReportsOnlyInputClasses(int key, bool ctrl, bool alt, bool shift, bool win, bool rightAlt, string expected)
+    public void KeyboardReportsOnlyInputClasses(int key, bool ctrl, bool alt, bool shift, bool win, bool rightAlt, string? expected)
         => Assert.Equal(expected, KeyboardMonitor.ClassifyTypingKey(key, ctrl, alt, shift, win, rightAlt)?.ToString());
 
     [Fact]
