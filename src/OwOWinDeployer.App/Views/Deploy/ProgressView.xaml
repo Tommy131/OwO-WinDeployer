@@ -13,7 +13,7 @@
     </Grid.RowDefinitions>
 
     <Grid Grid.Row="0" Margin="0,0,0,12">
-      <TextBlock Text="{DynamicResource S.nav.progress}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.nav.progress}" VerticalAlignment="Center" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button Content="{DynamicResource S.progress.totalLog}" Style="{StaticResource MiniButton}" Command="{Binding OpenTotalLogCommand}"
                 ToolTip="{DynamicResource S.progress.totalLogTip}" />

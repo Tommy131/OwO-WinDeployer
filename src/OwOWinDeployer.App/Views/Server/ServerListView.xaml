@@ -11,9 +11,9 @@
     </Grid.RowDefinitions>
 
     <DockPanel Grid.Row="0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource RefreshButton}" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource PageRefresh}" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
       <StackPanel>
-        <TextBlock Text="{DynamicResource S.nav.serviceConfig}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.nav.serviceConfig}" />
         <TextBlock Text="{DynamicResource S.svc.view.listSubtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
       </StackPanel>
     </DockPanel>

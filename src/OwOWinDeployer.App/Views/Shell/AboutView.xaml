@@ -9,7 +9,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.about.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.about.title}" />
       <TextBlock Text="{DynamicResource S.about.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
     </StackPanel>
@@ -65,6 +65,7 @@
                       ToolTip="{DynamicResource S.settings.about.checkUpdateTip}" />
               <Button Content="{DynamicResource S.settings.about.openDataDir}" Style="{StaticResource MiniButton}" Command="{Binding OpenFolderCommand}" Margin="8,0,0,0"
                       ToolTip="{DynamicResource S.settings.about.openDataDirTip}" />
+              <Button Content="{DynamicResource S.nav.logs}" Style="{StaticResource MiniButton}" Command="{Binding LogsCommand}" Margin="8,0,0,0" />
               <Button Content="{DynamicResource S.star.about}" Style="{StaticResource MiniButton}" Command="{Binding StarCommand}" Margin="8,0,0,0" />
               <TextBlock Text="{Binding UpdateNote}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </StackPanel>

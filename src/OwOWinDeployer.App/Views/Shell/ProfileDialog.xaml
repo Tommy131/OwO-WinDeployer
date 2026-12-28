@@ -1,0 +1,27 @@
+<Window x:Class="OwOWinDeployer.App.Views.Shell.ProfileDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
+        Title="{DynamicResource S.profile.title}" Width="420" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{DynamicResource PageBg}">
+  <StackPanel Margin="24,22,24,20" TextElement.Foreground="{DynamicResource TextPrimary}">
+    <DockPanel>
+      <common:Avatar x:Name="Face" Width="72" Height="72" VerticalAlignment="Center" />
+      <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+        <TextBlock x:Name="Account" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+        <WrapPanel Margin="0,8,0,0">
+          <Button x:Name="ChooseButton" Style="{StaticResource MiniButton}" Content="{DynamicResource S.profile.choose}" Click="Choose_Click" />
+          <Button x:Name="ClearButton" Style="{StaticResource MiniButton}" Content="{DynamicResource S.profile.clear}" Margin="8,0,0,0" Click="Clear_Click" />
+        </WrapPanel>
+      </StackPanel>
+    </DockPanel>
+    <TextBlock Text="{DynamicResource S.profile.name}" FontSize="13" Margin="0,20,0,6" />
+    <TextBox x:Name="NameBox" Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.profile.name}" TextChanged="NameBox_TextChanged" />
+    <TextBlock Text="{DynamicResource S.profile.hint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+    <TextBlock x:Name="Problem" FontSize="13" Foreground="{DynamicResource FailFg}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+      <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource S.common.save}" MinWidth="88" IsDefault="True" Click="Save_Click" />
+      <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.common.cancel}" MinWidth="88" Margin="8,0,0,0" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

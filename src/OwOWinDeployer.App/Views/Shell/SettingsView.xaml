@@ -40,7 +40,7 @@
 
     <Grid Grid.Row="0">
       <StackPanel Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{DynamicResource S.settings.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.settings.title}" />
         <TextBlock Text="{DynamicResource S.settings.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
       </StackPanel>
       <!-- where in the settings this is, and the way back -->

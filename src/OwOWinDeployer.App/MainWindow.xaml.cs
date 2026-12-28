@@ -59,7 +59,7 @@ public partial class MainWindow : Window
                 ToastService.TryShow(Localizer.T("devices.title"), words, clicked: () =>
                     Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToDevices)));
         };
-        vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.Household.UserName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
+        vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.CallName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
         // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
         var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
         vm.Quota.TellNow = guard.TellNowAsync;
@@ -127,8 +127,6 @@ public partial class MainWindow : Window
 
     private void ScrollNavIntoView(NavItemViewModel nav)
     {
-        var group = (DataContext as MainViewModel)?.NavGroups.FirstOrDefault(g => g.Items.Contains(nav));
-        if (group is { IsExpanded: false }) group.IsExpanded = true;
         Dispatcher.BeginInvoke(new Action(() =>
         {
             foreach (var btn in FindVisualChildren<System.Windows.Controls.Button>(NavGroupsList))

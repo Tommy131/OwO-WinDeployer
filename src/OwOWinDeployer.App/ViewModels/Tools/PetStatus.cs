@@ -286,7 +286,7 @@ public sealed class PetStatus : ObservableObject
         return text.Replace("{0}", value);
     }
 
-    private string Named(string text) => PetWords.Fill(text, _care.Household.UserName, Name);
+    private string Named(string text) => PetWords.Fill(text, _care.CallName, Name);
 
     private DiaryNote Note(DiaryEntry entry)
     {

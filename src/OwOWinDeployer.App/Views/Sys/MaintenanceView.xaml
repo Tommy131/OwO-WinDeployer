@@ -13,7 +13,7 @@
         <Button DockPanel.Dock="Right" Content="{DynamicResource S.common.relaunchAdmin}" Style="{StaticResource MiniButton}"
                 VerticalAlignment="Center" Margin="12,0,0,0" Command="{Binding RelaunchAdminCommand}"
                 Visibility="{Binding ShowAdminHint, Converter={StaticResource BoolToVis}}" />
-        <TextBlock Text="{DynamicResource S.maint.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.maint.title}" />
       </DockPanel>
       <TextBlock Text="{DynamicResource S.maint.subtitle}"
                  FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />

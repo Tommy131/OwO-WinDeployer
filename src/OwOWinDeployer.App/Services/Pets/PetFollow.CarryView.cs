@@ -53,7 +53,7 @@ public sealed partial class PetFollow
             var size = Math.Clamp(settings.KeyWidgetScale, 0.5, 2);
             var feet = pointer + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight) * size * monitor.Scale);
             lines.Design = design;
-            lines.Names = () => (follow._care.Household.UserName, follow._care.DisplayName(design));
+            lines.Names = () => (follow._care.CallName, follow._care.DisplayName(design));
             picture = new(design, Trip.Walk, size, monitor.Scale, () => feet, monitor.Work, lines, clickThrough: true)
             {
                 CarriedPointer = pointer,

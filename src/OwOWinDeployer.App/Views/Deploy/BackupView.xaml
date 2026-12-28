@@ -28,7 +28,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.backup.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.backup.title}" />
       <TextBlock Text="{DynamicResource S.backup.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
       <StackPanel Orientation="Horizontal" Margin="0,14,0,0" Visibility="{Binding IsHome, Converter={StaticResource InverseBoolToVis}}">
         <Border Background="{DynamicResource AccentBg}" b:Capsule.UpTo="{DynamicResource R.10}" Padding="10,3" VerticalAlignment="Center">

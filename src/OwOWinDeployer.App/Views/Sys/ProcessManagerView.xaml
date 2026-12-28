@@ -9,13 +9,13 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="{DynamicResource S.proc.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.proc.title}" />
       <TextBlock Text="{DynamicResource S.proc.subtitle}" FontSize="13"
                  Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
     </StackPanel>
 
     <WrapPanel Grid.Row="1" Margin="0,12,0,0">
-      <Button Style="{StaticResource RefreshButton}" Margin="0,0,8,6" Command="{Binding RefreshCommand}"
+      <Button Style="{StaticResource PageRefresh}" Margin="0,0,8,6" Command="{Binding RefreshCommand}"
               ToolTip="{DynamicResource S.proc.refresh.tip}"
               AutomationProperties.Name="{DynamicResource S.proc.refresh.tip}" />
       <Button Content="{Binding ToggleAllLabel}" Style="{StaticResource InfoButton}" Command="{Binding ToggleAllCommand}" Margin="0,0,8,6"

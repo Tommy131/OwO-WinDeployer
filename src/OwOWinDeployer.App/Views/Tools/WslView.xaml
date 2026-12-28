@@ -12,11 +12,11 @@
     </Grid.RowDefinitions>
 
     <DockPanel Grid.Row="0">
-      <Button DockPanel.Dock="Right" Style="{StaticResource RefreshButton}" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
-      <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,8,0" VerticalAlignment="Top" Command="{Binding ShutdownCommand}"
+      <Button DockPanel.Dock="Right" Style="{StaticResource PageRefresh}" Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
+      <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,0,0" VerticalAlignment="Top" Command="{Binding ShutdownCommand}"
               Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}" />
       <StackPanel>
-        <TextBlock Text="{DynamicResource S.wsl.title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+        <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.wsl.title}" />
         <TextBlock Text="{DynamicResource S.wsl.subtitle}" FontSize="13" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" />
       </StackPanel>
     </DockPanel>

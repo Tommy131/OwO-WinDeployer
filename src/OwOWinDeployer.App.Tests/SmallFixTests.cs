@@ -144,7 +144,7 @@ public class SmallFixTests
     [Fact]
     public void PinnedEntries_DoNotScrollWithTheirGroup()
     {
-        var group = new ViewModels.NavGroupViewModel("", "nav.group.misc");
+        var group = new ViewModels.NavGroupViewModel("nav.group.misc");
         group.Items.Add(new ViewModels.NavItemViewModel("", "nav.logs", this));
         group.Items.Add(new ViewModels.NavItemViewModel("", "nav.settings", this) { IsPinned = true });
         Assert.Equal(group.Items[0], Assert.Single(group.ScrollingItems));

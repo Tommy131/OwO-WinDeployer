@@ -7,7 +7,7 @@
              xmlns:files="clr-namespace:OwOWinDeployer.App.Views.Link.Files">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,18,24,18">
-      <TextBlock Text="{DynamicResource S.devices.title}" FontSize="{DynamicResource TitleSize}" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" />
+      <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.devices.title}" />
       <TextBlock Text="{DynamicResource S.devices.subtitle}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
       <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
         <StackPanel>

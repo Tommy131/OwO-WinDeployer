@@ -59,6 +59,7 @@ public sealed class AboutViewModel : ObservableObject
     public RelayCommand CheckUpdateCommand { get; }
     public RelayCommand OpenLinkCommand { get; }
     public RelayCommand OpenFolderCommand { get; }
+    public RelayCommand? LogsCommand { get; set; }
     public RelayCommand StarCommand { get; } = new(_ => ModalWindow.Show(new Views.Shell.StarDialog()));
 
     public AboutViewModel()

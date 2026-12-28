@@ -92,6 +92,7 @@
 
       <!-- Primary button -->
       <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}" />
         <Setter Property="Background" Value="{DynamicResource PrimaryBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryEdge}" />
@@ -109,6 +110,7 @@
 
       <!-- Small secondary button -->
       <Style x:Key="MiniButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Foreground" Value="{DynamicResource MiniFg}" />
         <Setter Property="Background" Value="{DynamicResource MiniBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MiniEdge}" />
@@ -121,13 +123,12 @@
         </Style.Triggers>
       </Style>
 
-      <!-- Reads the page again. The same everywhere; pages set ToolTip when they have more to say. -->
+      <!-- Reads the page again. PageRefresh is the one of the whole page, which the clear look has in the bar above it. The same everywhere; pages set ToolTip when they have more to say. -->
       <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="ToolTip" Value="{DynamicResource S.common.refresh}" />
-        <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
         <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
         <Setter Property="Content" Value="&#xE72C;" />
         <Setter Property="ContentTemplate">
@@ -137,6 +138,10 @@
             </DataTemplate>
           </Setter.Value>
         </Setter>
+      </Style>
+      <Style x:Key="PageRefresh" TargetType="Button" BasedOn="{StaticResource RefreshButton}">
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource S.common.refresh}" />
+        <Setter Property="Visibility" Value="{DynamicResource Shell.PageRefresh}" />
       </Style>
 
       <!-- Words beside a control that can be switched off: they fade with it. -->
@@ -183,6 +188,7 @@
 
       <!-- Small round icon button on cards (e.g. ▶ 启动) -->
       <Style x:Key="CardIconButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Width" Value="{DynamicResource Round.Size}" />
         <Setter Property="Height" Value="{DynamicResource Round.Size}" />
         <Setter Property="FontSize" Value="{DynamicResource Fs.11}" />
@@ -206,6 +212,7 @@
 
       <!-- Small round STOP button on cards (■) -->
       <Style x:Key="CardStopButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Width" Value="{DynamicResource Round.Size}" />
         <Setter Property="Height" Value="{DynamicResource Round.Size}" />
         <Setter Property="FontSize" Value="{DynamicResource Fs.10}" />
@@ -238,6 +245,7 @@
       </Style>
 
       <Style TargetType="ComboBox">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Background" Value="{DynamicResource FieldBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource FieldEdge}" />
@@ -308,6 +316,7 @@
 
       <!-- Dropdown toggle button (looks like MiniButton; checked = accent) -->
       <Style x:Key="MiniToggle" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Foreground" Value="{DynamicResource MiniFg}" />
         <Setter Property="Background" Value="{DynamicResource MiniBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MiniEdge}" />
@@ -319,6 +328,7 @@
 
       <!-- Filter chip (toggle) — theme-aware -->
       <Style x:Key="ChipToggle" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,0,6,4" />
         <Setter Property="Template" Value="{DynamicResource T.ChipToggle}" />
@@ -337,6 +347,7 @@
       </Style>
 
       <Style TargetType="Expander">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing.Look}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="Template" Value="{DynamicResource T.Expander}" />
@@ -344,6 +355,7 @@
 
       <!-- The question mark of HelpTip -->
       <Style x:Key="HelpTipButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Cursor" Value="Help" />
         <Setter Property="Margin" Value="6,0,0,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -358,7 +370,7 @@
         <Setter Property="MinHeight" Value="48" />
       </Style>
       <Style x:Key="Row" TargetType="Border" BasedOn="{StaticResource RowFirst}">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RowLine}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
       </Style>
       <Style x:Key="RowTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -422,6 +434,7 @@
 
       <!-- Tool pages (网络工具): tabs, one row of fields with the run button, figure tiles, status line -->
       <Style x:Key="ToolTab" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="Template" Value="{DynamicResource T.ToolTab}" />

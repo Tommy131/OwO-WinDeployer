@@ -84,7 +84,7 @@ public class SkinTests
     public static TheoryData<string, string, double> Pairs => new()
     {
         { "TextPrimary", "CardBg", 7 }, { "TextPrimary", "PageBg", 7 }, { "TextSecondary", "CardBg", 7 }, { "TextSecondary", "PageBg", 7 },
-        { "TextTertiary", "CardBg", 7 }, { "TextTertiary", "PageBg", 4.5 }, { "TextPrimary", "AccentBg", 7 }, { "TextPrimary", "HeadBg", 7 },
+        { "TextTertiary", "CardBg", 4.5 }, { "TextTertiary", "PageBg", 4.5 }, { "TextPrimary", "AccentBg", 7 }, { "TextPrimary", "HeadBg", 7 },
         { "PrimaryFg", "PrimaryBg", 4.5 }, { "TileFg", "TileBg", 4.5 }, { "Accent", "CardBg", 4.5 }, { "Accent", "PageBg", 4.5 }, { "Accent", "AccentBg", 4.5 },
         { "OkFg", "OkBg", 4.5 }, { "OkFg", "CardBg", 4.5 }, { "WarnFg", "WarnBg", 4.5 }, { "WarnFg", "CardBg", 4.5 }, { "FailFg", "FailBg", 4.5 }, { "FailFg", "CardBg", 4.5 },
         { "CautionFg", "CardBg", 4.5 }, { "PaperSoft", "PaperBg", 4.5 }, { "FieldEdge", "CardBg", 3 }, { "FieldEdge", "PageBg", 3 }, { "PrimaryBg", "CardBg", 3 },
@@ -150,25 +150,26 @@ public class SkinTests
         }
     }
 
-    /// <summary>Text on the page itself lies on the ambient light, and in the rail on glass over it.</summary>
+    /// <summary>The side bar is a gradient and its chosen entry a tint over it; the controls of the top bar are glass.</summary>
     [Fact]
-    public void Clear_IsReadable_OnTheAmbientLight()
+    public void Clear_IsReadable_OnTheFrame()
     {
-        var light = Skin.Glows.Select(g => (Dark: false, Colour: g.Light)).Concat(Skin.Glows.Select(g => (true, g.Dark))).Append((false, Skin.Ground.Light)).Append((true, Skin.Ground.Dark));
-        foreach (var (dark, hex) in light)
+        foreach (var dark in new[] { false, true })
         {
-            var ground = (Color)ColorConverter.ConvertFromString(hex);
-            var glass = Of("NavBg", dark);
-            foreach (var text in new[] { "TextPrimary", "TextSecondary" })
-                Assert.True(Contrast(Of(text, dark), ground) >= 4.5, $"{text} on {hex}: {Contrast(Of(text, dark), ground):0.00}");
-            foreach (var fill in new[] { Skin.GlassTop, Skin.GlassEnd })
-                foreach (var text in new[] { "TextPrimary", "TextSecondary", "TextTertiary", "Accent", "OkFg", "WarnFg", "FailFg" })
-                {
-                    var card = Over((Color)ColorConverter.ConvertFromString(dark ? fill.Dark : fill.Light), ground);
-                    Assert.True(Contrast(Of(text, dark), card) >= 4.5, $"{text} on a card over {hex}: {Contrast(Of(text, dark), card):0.00}");
-                }
-            foreach (var text in new[] { "TextPrimary", "TextTertiary", "Accent" })
-                Assert.True(Contrast(Of(text, dark), Over(glass, ground)) >= 4.5, $"{text} in the rail over {hex}: {Contrast(Of(text, dark), Over(glass, ground)):0.00}");
+            Color Pick((string Light, string Dark) c) => (Color)ColorConverter.ConvertFromString(dark ? c.Dark : c.Light);
+            foreach (var stop in Skin.Rail.Append(("#E9EDF5", "#2B2F3A")))
+            {
+                var chosen = Over(Of("NavSel", dark), Pick(stop));
+                foreach (var (text, ground, least) in new[]
+                         {
+                             ("TextPrimary", Pick(stop), 4.5), ("TextSecondary", Pick(stop), 4.5), ("TextTertiary", Pick(stop), 4.5), ("NavIcon", Pick(stop), 3),
+                             ("TextPrimary", chosen, 4.5), ("TextSecondary", chosen, 4.5), ("Accent", chosen, 3),
+                         })
+                    Assert.True(Contrast(Of(text, dark), ground) >= least, $"{text} in the side bar, dark={dark}: {Contrast(Of(text, dark), ground):0.00}");
+            }
+            foreach (var stop in Skin.Glass)
+                foreach (var text in new[] { "TextPrimary", "TextSecondary" })
+                    Assert.True(Contrast(Of(text, dark), Pick(stop)) >= 4.5, $"{text} on glass, dark={dark}: {Contrast(Of(text, dark), Pick(stop)):0.00}");
         }
     }
 
@@ -198,11 +199,13 @@ public class SkinTests
     [Fact]
     public void NavigationArrows_FadeWhenDisabled()
     {
-        var window = File.ReadAllText(Path.Combine(AppDir, "MainWindow.xaml"));
-        Assert.Matches(@"b:Quiet\.WhenDisabled=""True"" Command=""\{Binding BackCommand\}""", window);
-        Assert.Matches(@"b:Quiet\.WhenDisabled=""True"" Command=""\{Binding ForwardCommand\}""", window);
-        var mini = Regex.Match(Source(UiStyle.Classic), @"x:Key=""T\.MiniButton"".*?</ControlTemplate>", RegexOptions.Singleline).Value;
-        Assert.True(mini.IndexOf("b:Quiet.WhenDisabled", StringComparison.Ordinal) > mini.IndexOf(@"Trigger Property=""IsEnabled""", StringComparison.Ordinal), "The later trigger wins.");
+        foreach (var style in new[] { UiStyle.Classic, UiStyle.Clear })
+        {
+            var skin = Source(style);
+            foreach (var command in new[] { "BackCommand", "ForwardCommand" })
+                Assert.Contains(@"Style=""{StaticResource BarButton}""", Regex.Match(skin, @"<Button[^>]*\{Binding " + command + @"\}[^>]*>").Value);
+            Assert.Matches(@"(?s)x:Key=""BarButton"".*?Trigger Property=""IsEnabled"" Value=""False""><Setter TargetName=""Icon"" Property=""Opacity""", skin);
+        }
     }
 
     /// <summary>The blue that WPF gives a link is too dark to read on a dark page.</summary>

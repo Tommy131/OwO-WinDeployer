@@ -6,7 +6,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <TextBlock Text="{DynamicResource S.nav.sshTools}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" />
+    <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.nav.sshTools}" />
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,-24,0" Padding="0,0,24,0">
       <StackPanel>
         <Border Style="{StaticResource Card}" Padding="14">

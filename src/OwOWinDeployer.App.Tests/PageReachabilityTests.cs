@@ -36,7 +36,7 @@ public class PageReachabilityTests
         var pages = Regex.Matches(shell, @"public (\w+ViewModel) (\w+) \{ get; \} = new\(\);");
         Assert.NotEmpty(pages);
 
-        foreach (Match p in pages)
+        foreach (var p in pages.Where(p => p.Groups[2].Value != "Profile"))   // the person in the side bar, no page
         {
             Assert.Matches($@"Items\.Add\(new\([^)]*, {p.Groups[2].Value}[,)]", shell);
             Assert.Matches($@"DataType=""\{{x:Type \w+:{p.Groups[1].Value}\}}""", app);
