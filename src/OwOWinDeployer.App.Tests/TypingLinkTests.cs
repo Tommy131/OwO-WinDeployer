@@ -15,6 +15,8 @@ public sealed partial class LinkTests
     {
         var a = Hub("a");
         var b = Hub("b");
+        // The side with the lower fingerprint keeps its connection; otherwise a second one replaces it during the test.
+        if (StringComparer.Ordinal.Compare(a.Fingerprint, b.Fingerprint) > 0) (a, b) = (b, a);
         await Pair(a, b);
         const string feature = TypingMessage.Feature;
         var message = new TypingMessage(Guid.NewGuid(), 1, "\u4f60\u597d\u3001\u65e5\u672c\u8a9e");
@@ -51,6 +53,8 @@ public sealed partial class LinkTests
     {
         var a = Hub("a");
         var b = Hub("b");
+        // The side with the lower fingerprint keeps its connection; otherwise a second one replaces it during the test.
+        if (StringComparer.Ordinal.Compare(a.Fingerprint, b.Fingerprint) > 0) (a, b) = (b, a);
         await Pair(a, b);
         Assert.True(a.AllowTyping(b.Fingerprint, true, confirmed: true));
         Assert.True(b.AllowTyping(a.Fingerprint, true, confirmed: true));
