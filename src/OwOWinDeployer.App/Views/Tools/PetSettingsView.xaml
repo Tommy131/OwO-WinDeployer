@@ -57,7 +57,7 @@
         <TextBlock Text="{DynamicResource S.pet.farewellDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.music}" IsChecked="{Binding Settings.KeyWidgetMusic}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.musicDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
-        <TextBlock Text="{Binding Hearing}" Style="{StaticResource Notice}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+        <TextBlock Text="{Binding Hearing}" Style="{StaticResource Notice}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
             <StackPanel Visibility="{Binding CanTeach, Converter={StaticResource BoolToVis}}">
               <TextBlock Text="{Binding TeachText}" Style="{StaticResource Notice}" />
               <WrapPanel Margin="0,6,0,0">

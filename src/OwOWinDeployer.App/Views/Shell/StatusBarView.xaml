@@ -33,6 +33,9 @@
                       <DataTrigger Binding="{Binding Tone}" Value="Ok">
                         <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource OkFg}" />
                       </DataTrigger>
+                      <DataTrigger Binding="{Binding Tone}" Value="Neutral">
+                        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                      </DataTrigger>
                       <DataTrigger Binding="{Binding Tone}" Value="Warn">
                         <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource WarnFg}" />
                         <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource WarnFg}" />

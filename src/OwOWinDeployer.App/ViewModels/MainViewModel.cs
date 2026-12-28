@@ -145,7 +145,7 @@ public sealed class MainViewModel : LocalizedObject
         Maintenance.OpenDiskCleanCommand = new RelayCommand(_ => NavigateTo(DiskClean));
         BackCommand = new RelayCommand(_ => MoveInHistory(-1), _ => InSettings || _history.CanMove(-1, IsPageAvailable));
         ForwardCommand = new RelayCommand(_ => MoveInHistory(1), _ => _history.CanMove(1, IsPageAvailable));
-        Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, ClipSync, SystemOverview, NavigateTo);
+        Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, ClipSync, SystemOverview, NavigateTo, Devices, GoToDevices);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
         Tour = new TourViewModel(NavigateTo);
         LookTrial = new LookTrialViewModel(Settings, Tour);
@@ -278,6 +278,8 @@ public sealed class MainViewModel : LocalizedObject
     }
 
     /// <summary>Services that keep running keep their page listed, so they can still be seen and stopped.</summary>
+    public void GoToDevices() => OpenDevicePage(Devices);
+
     private void OpenDevicePage(object page)
     {
         var nav = AllNavItems.First(n => ReferenceEquals(n.Page, page));
@@ -408,12 +410,13 @@ public sealed class MainViewModel : LocalizedObject
         var settings = AllNavItems.First(n => ReferenceEquals(n.Page, Settings));
         var ear = MusicEar.Shared;
         ear.AskForSong();
-        var music = ear.Now;
-        var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => ear.Teach(m))).ToArray();
+        var playback = ear.Playback;
+        var music = playback.LocalGroove;
+        var moods = music == null ? Array.Empty<PanelTile>() : MoodChoice.All.Select(m => new PanelTile(m == music.Value.Mood ? "\uE73E" : "", MoodChoice.NameOf(m), () => { if (ear.Now != null) ear.Teach(m); })).ToArray();
         // The panel has no "show once", so it offers what the level shows.
         return new PetPanelViewModel(() => CollectSearchEntries().Where(e => e.HiddenAt == null), showMainWindow, shortcuts,
             new PanelTile("\uE80F", Localizer.T("panel.open"), showMainWindow),
-            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, music is { } heard ? PetsViewModel.Describe(heard) : "", moods, taker, PetCare.Shared, PetLibrary.Get(Settings.KeyWidgetPet));
+            new PanelTile(settings.Glyph, settings.Label, () => { showMainWindow(); GoToSettings(); }), petActions, Quota, playback.RemoteText ?? (music is { } heard ? PetsViewModel.Describe(heard) : ""), moods, taker, PetCare.Shared, PetLibrary.Get(Settings.KeyWidgetPet));
     }
 
     private Action? _showMainWindow;
