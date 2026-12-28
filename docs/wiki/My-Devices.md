@@ -77,7 +77,7 @@ Each switch works only when it is turned on at **both** computers:
 ## Share keyboard and mouse
 
 1. Turn on **Allow keyboard and mouse sharing** at both computers.
-2. In the picture, put the other computer where it really stands: left, right, above, or below.
+2. In the picture, drag the screen of the other computer to where it really stands: left, right, above, or below. The arrow keys work too.
 3. Push the pointer past that edge of the screen. Pointer and keyboard are now on the other computer. Push back to return.
 
 - Press Esc three times quickly, or Ctrl+Alt+F12, to return at any time. The shortcut can be changed.

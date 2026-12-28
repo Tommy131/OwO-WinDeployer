@@ -8,6 +8,15 @@ public static partial class PetWords
 {
     public const int MostLetters = 24;
 
+    /// <summary>At most <see cref="MostLetters"/> long, without cutting an emoji in half.</summary>
+    internal static string? Shorten(string? name)
+    {
+        if (name == null || name.Length <= MostLetters) return name;
+        var end = 0;
+        foreach (var start in System.Globalization.StringInfo.ParseCombiningCharacters(name)) if (start <= MostLetters) end = start;
+        return name[..end];
+    }
+
     /// <summary>Without a name for the user, an address such as "Hello, {user}!" is left out, and any other {user} becomes "you".</summary>
     public static string Fill(string text, string? user, string me)
     {

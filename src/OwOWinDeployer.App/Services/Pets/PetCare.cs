@@ -301,7 +301,7 @@ public sealed partial class PetCare
     }
 
     /// <summary>What the pets call the user: the name given here, otherwise the nickname from the side bar.</summary>
-    public string? CallName => Household.UserName ?? (UserProfile.Nickname is { Length: > PetWords.MostLetters } name ? name[..PetWords.MostLetters] : UserProfile.Nickname);
+    public string? CallName => Household.UserName ?? (PetWords.Shorten(UserProfile.Nickname));
 
     /// <summary>What the pets call the user; nothing to go back to "you".</summary>
     public void CallUser(string? name, DateTime utc)

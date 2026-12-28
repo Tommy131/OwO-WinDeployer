@@ -243,7 +243,8 @@ All milestones are complete:
 
 ### Settings & Appearance
 
-- Two looks: Classic (default) and Clear, one click to switch, no restart
+- Two looks: Classic (default, after Windows 11) and Clear (after macOS), one click to switch, no restart
+- Your picture and nickname at the top of the sidebar, kept on this computer
 - Light / dark theme, live toggle
 - Path variable configuration (`${DevRoot}` / `${ToolsDir}`)
 - Repository URL and mirror source

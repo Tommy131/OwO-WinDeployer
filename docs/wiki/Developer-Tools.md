@@ -21,6 +21,7 @@ A built-in FTP/FTPS server (users and permission groups, self-signed certificate
 - When a folder is transferred, linked folders and special files inside it are skipped and noted in the protocol log. Open the link to transfer its content. Deleting a link never touches what it points to.
 - Files of 1 MB and more can be continued after a cancel or a lost connection: transfer the same file again. If the source has changed, it starts over.
 - When a file already exists, you see the size and time of both and decide for each: overwrite, skip, keep both, or only replace older ones.
+- The settings of the server are saved as you change them; a wrong value is pointed out at once and not saved. The server tab shows the address and port to use on other computers.
 - Besides the home folder, the server can mount more folders. Example: the home is `D:\Share` and `E:\Movies` is mounted as `movies`; after login both are visible. Each mount can be read-only.
 - The built-in server offers FTP/FTPS only. To let others reach this computer over SFTP, enable the OpenSSH server of Windows.
 

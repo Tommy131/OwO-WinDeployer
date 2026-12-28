@@ -17,7 +17,7 @@ Never removed: files tracked by git, worktrees with uncommitted changes or commi
 
 | Page | What it does |
 |---|---|
-| System Overview | CPU, memory, disks, battery, activation; drive SMART including USB; safe eject; software inventory export |
+| System Overview | Processor, graphics, memory, disks, battery, activation; click any line for the details; drive health (SMART) including USB; safe eject; software inventory export |
 | Maintenance | SFC, DISM, chkdsk, network reset, icon cache rebuild, event log digest. SFC, DISM and chkdsk can check first; each repair explains its consequences and reports the error code when it fails |
 | Processes / Startup items | Process tree by application with total CPU and memory, search and sorting; ending a system process warns first, and a failure says why; enable or disable startup entries. Removing one can be undone and files go to the Recycle Bin; when unsure, disable it instead |
 | Power / Environment variables | Switch power plans; edit user and system variables. Changes are listed before saving and the last save can be undone; PATH is edited line by line; values that look like secrets are hidden |

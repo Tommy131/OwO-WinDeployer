@@ -5,11 +5,11 @@ The catalog holds 358 programs in 15 categories.
 ## Installing
 
 1. Tick what you want, or apply a preset from "Quick select".
-2. Press "Install" and follow speed, time left and per-item results on the Progress page.
+2. Press the button at the top right, which says how many programs it installs and updates, and follow speed, time left and per-item results on the Progress page.
 
 What you tick and untick is remembered, also after a restart, and the programs are listed before anything starts. While installing you can "Skip this one" or cancel everything; "Retry" repeats a failed operation as it was.
 
-Installed programs are skipped, so running again is safe. Right-click a program to install, uninstall, launch, update or view its log. The icons on the right switch between **tiles** and **list**.
+Installed programs are skipped, so running again is safe. Right-click a program to install, uninstall, launch, update or view its log. The icons on the right switch between **tiles** and **list**. Click the heading of a category to fold it; what is ticked inside is still installed, and the heading says how many.
 
 The three menus above the list:
 

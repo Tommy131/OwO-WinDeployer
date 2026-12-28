@@ -24,7 +24,7 @@ The app is not code-signed. If SmartScreen appears, choose "More info → Run an
 
 ## First launch
 
-The app asks what you will use it for and gives a short tour. Change it any time under Settings → General → Usage.
+The app asks what you will use it for and gives a short tour that points at the buttons to use. Change it any time under Settings → General → Usage; the tour can be repeated there.
 
 | Level | Pages added | Software categories added |
 |---|---|---|
@@ -32,11 +32,15 @@ The app asks what you will use it for and gives a short tour. Change it any time
 | System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
 | Development & operations | Terminal, Remote Desktop, Service Config, FTP, My devices, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
 
-A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`.
+A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`. The search also knows everyday words such as “edit video”, “disk full” or “send files”.
+
+## Picture and nickname
+
+The top of the sidebar shows your picture and nickname, with the Windows user and the name of the computer below. Click it to choose a picture or a nickname; without a picture, the first letter of the name stands in. Both stay on this computer.
 
 ## Looks
 
-There are two looks with the same functions: Classic (default) and Clear (glass sidebar, rounder corners, pill buttons). Switch under Settings → Appearance → Look, or press `Ctrl+K` and search for the look; it applies at once. Both have light and dark themes.
+There are two looks with the same functions: Classic (default, close to the Settings of Windows 11) and Clear (glass sidebar, rounder corners, pill buttons). Switch under Settings → Appearance → Look, or press `Ctrl+K` and search for the look; it applies at once. Both have light and dark themes.
 
 ## Where data lives
 

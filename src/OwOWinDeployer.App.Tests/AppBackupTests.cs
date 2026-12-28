@@ -360,6 +360,18 @@ public sealed class AppBackupTests : IDisposable
     }
 
     [Fact]
+    public void NicknameAndPicture_ArriveUnchanged()
+    {
+        // The picture is a long run of base64, which must not be taken for a key.
+        var picture = Convert.ToBase64String(Enumerable.Range(0, 60_000).Select(i => (byte)(i * 7919 >> 3)).ToArray());
+        Put(A, "profile.json", $$"""{ "Name": "小欧", "Picture": {{Q(picture)}} }""");
+        Pack();
+        Restore_();
+        Assert.Equal("小欧", Json(B, "profile.json")["Name"]!.GetValue<string>());
+        Assert.Equal(picture, Json(B, "profile.json")["Picture"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void OnlyTheKnownSecretFields_AreDroppedByName()
     {
         // A new field whose name looks like a secret has to be decided on here.
