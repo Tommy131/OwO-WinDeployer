@@ -480,10 +480,10 @@ public sealed partial class DeviceHub
     {
         try
         {
-            // Leave time for the two-second reply deadline even if traffic went silent just after the last probe.
+            // A lost connection is noticed within ten seconds, and a pause of a few seconds is not taken for one.
             while (true)
             {
-                await Task.Delay(TimeSpan.FromSeconds(7), ct);
+                await Task.Delay(TimeSpan.FromSeconds(5), ct);
                 if (!await CheckConnectionAsync(run, session, networkCheck: false, ct)) return;
             }
         }
@@ -495,7 +495,7 @@ public sealed partial class DeviceHub
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(run.Token, ct);
         try
         {
-            if (await session.IsAliveAsync(limit.Token)) return true;
+            if (await session.IsAliveAsync(limit.Token, networkCheck ? 2 : 4)) return true;
             lock (_gate)
             {
                 if (_run != run || !Current(session) || limit.IsCancellationRequested) return false;

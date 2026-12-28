@@ -177,7 +177,7 @@ internal sealed class InputController : IDisposable
         _ui = ui;
         _file = Path.Combine(root, "devices-input.json");
         _preferences = InputPreferences.Load(_file, clock.GetUtcNow());
-        _state = new(clock, Enqueue) { PetHeld = carry.IsCarrying };
+        _state = new(clock, Enqueue) { PetHeld = carry.IsCarrying, Ended = text => ui(() => Log?.Invoke(text)) };
         _timer = clock.CreateTimer(_ => QueueTick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _ = Task.Run(WriteInputAsync);
         _hub.Opened += Opened;
@@ -186,6 +186,8 @@ internal sealed class InputController : IDisposable
         if (hub.Devices.FirstOrDefault(p => p.Active.Contains(InputShare.Feature)) is { } peer) Opened(peer, InputShare.Feature);
     }
 
+    /// <summary>Gets a line whenever control ends by itself.</summary>
+    internal Action<string>? Log { get; set; }
     public InputPreferences Preferences => _preferences;
     public InputStatus Status => _status;
     private bool Permitted => _peer?.InputPermission.IsCancellationRequested == false;
@@ -200,14 +202,18 @@ internal sealed class InputController : IDisposable
     {
         _recording = recording;
         ApplyPreferences();
-        if (recording) { _state.Interrupt(); Drain(); }
+        if (recording) { _state.Interrupt(why: "正在设置快捷键"); Drain(); }
     });
 
-    public void SourceInterrupted() => _platform.Post(() =>
+    /// <summary>Some input got past the hooks, for example a touch on the screen, or Windows removed them. New hooks are
+    /// enough, unless something is held down on this keyboard or mouse: then its release may be what was missed.</summary>
+    internal bool OutlivesMissedInput => _state.Role == InputRole.Receiving || _state.Role == InputRole.Sending && !_state.HasPhysicalHolds;
+
+    public void SourceInterrupted(string why = "按着键时漏掉了键盘或鼠标的输入") => _platform.Post(() =>
     {
         if (_disposed) return;
         var active = _state.Role != InputRole.Local;
-        _state.Interrupt();
+        _state.Interrupt(why: why);
         Drain();
         Stop(lost: false);
         if (active) SetStatus(message: "input.lost");
@@ -257,7 +263,7 @@ internal sealed class InputController : IDisposable
                 || current.InputPermission != peer.InputPermission || peer.InputPermission.IsCancellationRequested) return;
             if (_received != 0 && sequence != _received + 1)
             {
-                if (_ready) { _state.Interrupt(); Drain(); }
+                if (_ready) { _state.Interrupt(why: "中间漏收了数据"); Drain(); }
                 _received = sequence;
                 return;
             }
@@ -349,7 +355,7 @@ internal sealed class InputController : IDisposable
         _suspended = value;
         if (value)
         {
-            _state.Interrupt(blocked: true);
+            _state.Interrupt(blocked: true, why: "电脑锁屏或睡眠");
             Drain();
             Stop(lost: false);
         }
@@ -423,12 +429,14 @@ internal sealed class InputController : IDisposable
         if (_state.Role == InputRole.Sending) _state.CheckParking(_platform.Cursor);
         if (_state.Role == InputRole.Local && _state.HasPhysicalHolds
             && _clock.GetElapsedTime(_lastReconcile) >= TimeSpan.FromSeconds(2)) Reconcile();
-        if (!_wasBlocked && blocked && _state.Role != InputRole.Local) _state.Interrupt(blocked: true);
+        if (!_wasBlocked && blocked && _state.Role != InputRole.Local) _state.Interrupt(blocked: true, why: "当前窗口不接受输入");
         _wasBlocked = blocked;
         _state.Tick();
         Drain();
-        if (_clock.GetElapsedTime(_lastMove) >= MoveInterval) FlushMove();
+        if (MayFlush) FlushMove();
     }
+
+    private bool MayFlush => _clock.GetElapsedTime(_lastMove) >= MoveInterval && !_state.Stalled;
 
     private void Reconcile(int changingKey = 0)
     {
@@ -498,10 +506,10 @@ internal sealed class InputController : IDisposable
                 default: _ui(() => _carry.Notify(action)); break;
             }
         }
-        if (!injectionFailed && _clock.GetElapsedTime(_lastMove) >= MoveInterval) FlushMove();
+        if (!injectionFailed && MayFlush) FlushMove();
         if (injectionFailed && _state.Role != InputRole.Local)
         {
-            _state.Interrupt(blocked: true);
+            _state.Interrupt(blocked: true, why: "Windows 没有接受输入");
             Drain();
         }
         if (_failed && _ready) Stop(lost: true);

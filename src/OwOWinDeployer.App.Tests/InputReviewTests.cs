@@ -55,7 +55,8 @@ public sealed class InputReviewTests
         clock.Advance(201);
         Assert.True(state.Move(new(4, 300), new(5, 300), false, false));
         Assert.Equal(InputRole.Receiving, state.Role);
-        Assert.False(state.Move(new(5, 300), new(7, 300), false, false));
+        Assert.True(state.Move(new(5, 300), new(9, 300), false, false));
+        Assert.False(state.Move(new(9, 300), new(13, 300), false, false));
         Assert.Equal(InputRole.Local, state.Role);
     }
 

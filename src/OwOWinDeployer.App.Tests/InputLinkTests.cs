@@ -177,6 +177,47 @@ public sealed class InputLinkTests
     }
 
     [Fact]
+    public async Task MovementWaitsInOnePieceWhileTheNetworkStalls()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        await pair.Cross();
+        var logged = 0;
+        pair.Local.Log = _ => logged++;
+        // The other computer is not pumped: nothing comes back.
+        for (var i = 0; i < 200; i++)
+        {
+            pair.Clock.Advance(4);
+            Assert.True(pair.Local.MouseMove(pair.First.Parking + new Vector(1, 0)));
+            pair.First.Pump();
+        }
+        await Task.Delay(100);
+        var soFar = pair.Received.Where(p => p.Kind == InputKind.Move).ToArray();
+        Assert.InRange(soFar.Length, 1, 105);
+        await pair.Until(() => pair.Received.Where(p => p.Kind == InputKind.Move).Sum(p => p.A) == 200 * 16 || Step());
+        Assert.InRange(pair.Received.Count(p => p.Kind == InputKind.Move), 2, 110);
+        Assert.Equal(InputRole.Sending, pair.Local.Status.Role);
+        Assert.Equal(0, logged);
+        bool Step() { pair.Clock.Advance(4); return false; }
+    }
+
+    [Fact]
+    public async Task ATouchThatPassesTheHooksOnlyEndsControlWhileSomethingIsHeld()
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        Assert.False(pair.Local.OutlivesMissedInput);
+        await pair.Cross();
+        await pair.Until(() => pair.Remote.Status.Role == InputRole.Receiving);
+        Assert.True(pair.Local.OutlivesMissedInput);
+        Assert.True(pair.Remote.OutlivesMissedInput);
+        Assert.True(pair.Local.Key(0x1D, true));
+        Assert.False(pair.Local.OutlivesMissedInput);
+    }
+
+    [Fact]
     public async Task CrossingAndReparkingNeverSendTheDisplacedCursorOffset()
     {
         using var pair = new Pair();

@@ -218,7 +218,7 @@ public sealed class InputStateTests
     }
 
     [Fact]
-    public void HeartbeatEvery250MillisecondsAndOneSecondOfSilenceUnwindsBothEnds()
+    public void HeartbeatEvery250MillisecondsAndThreeSecondsOfSilenceUnwindBothEnds()
     {
         var a = new Rig();
         var b = new Rig();
@@ -235,10 +235,13 @@ public sealed class InputStateTests
         Assert.Equal(InputKind.Heartbeat, a.Sent[^1].Kind);
         Assert.Equal(InputKind.Reply, b.Sent[^1].Kind);
         a.State.Receive(b.Sent[^1], false);
-        a.Clock.Advance(999);
-        b.Clock.Advance(999);
+        List<string> why = [];
+        a.State.Ended = why.Add;
+        a.Clock.Advance(2999);
+        b.Clock.Advance(2999);
         a.State.Tick();
         b.State.Tick();
+        Assert.True(a.State.Stalled);
         Assert.Equal(InputRole.Sending, a.State.Role);
         Assert.Equal(InputRole.Receiving, b.State.Role);
         a.Clock.Advance(1);
@@ -246,6 +249,7 @@ public sealed class InputStateTests
         a.State.Tick();
         b.State.Tick();
         Assert.True(a.Effect(InputEffect.Lost));
+        Assert.Contains("3 秒", Assert.Single(why));
         Assert.True(a.Effect(InputEffect.Place));
         Assert.True(b.Effect(InputEffect.Lost));
         Assert.Contains(b.Injected, p => p is { Kind: InputKind.Key, B: 0 });
@@ -457,8 +461,8 @@ public sealed class InputStateTests
         b.State.Receive(new(InputKind.Key, 1, 0x11D, 1), false);
         if (reason == "lost")
         {
-            a.Clock.Advance(1000);
-            b.Clock.Advance(1000);
+            a.Clock.Advance(3000);
+            b.Clock.Advance(3000);
             a.State.Tick();
             b.State.Tick();
         }

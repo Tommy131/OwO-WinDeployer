@@ -26,13 +26,19 @@ internal readonly record struct InputShortcut(int Key, int Modifiers)
 internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
 {
     private static readonly TimeSpan Heartbeat = TimeSpan.FromMilliseconds(250);
-    private static readonly TimeSpan Silence = TimeSpan.FromSeconds(1);
+    // Wi-Fi can pause for a second or two, for example while it looks for other networks. That is no reason to let go.
+    private static readonly TimeSpan Silence = TimeSpan.FromSeconds(3), EscapesWithin = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan StallAfter = TimeSpan.FromMilliseconds(400);
+    /// <summary>So far, in points and within a fifth of a second, a mouse has to move to take this computer back. A desk
+    /// that shakes moves it less.</summary>
+    internal const double Nudge = 8;
     private readonly HashSet<int> _physicalKeys = [], _detachedKeys = [], _remoteKeys = [];
     private int _physicalButtons, _detachedButtons, _remoteButtons, _escapes;
     private bool _ready, _winsTie, _carrying, _localCarry, _swallowLeft, _departedCarry;
     private bool _releasedCarry;
     private uint _lease, _nextLease;
-    private long _heard, _sent, _escapeStarted;
+    private long _heard, _sent, _escapeStarted, _began;
+    private TimeSpan _slowest;
     private Point _home, _position, _park;
     private InputScreen _parkScreen;
     private bool _parked;
@@ -41,6 +47,11 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     private InputEdge _entry;
 
     public InputRole Role { get; private set; }
+    /// <summary>The other computer has not answered for a moment. Movement then waits here and goes out in one piece, instead
+    /// of piling up on the way.</summary>
+    public bool Stalled => Role == InputRole.Sending && clock.GetElapsedTime(_heard) >= StallAfter;
+    /// <summary>Told why control ended, unless the user ended it on purpose. In Chinese, for the log.</summary>
+    public Action<string>? Ended { get; set; }
     public bool MayCarry => Role == InputRole.Local && _physicalButtons == 2 && !_localCarry;
     public bool HasPhysicalHolds => _physicalKeys.Count != 0 || _detachedKeys.Count != 0 || _physicalButtons != 0 || _detachedButtons != 0;
     public void Reconcile(Func<int, bool> keyDown, Func<int, bool> buttonDown, int changingKey = 0)
@@ -62,12 +73,12 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     }
 
     public void Parked(bool success) => _parked = Role == InputRole.Sending && success;
-    public void RefuseCarry() { if (_carrying || _localCarry) Stop(); }
+    public void RefuseCarry() { if (_carrying || _localCarry) Stop(why: "宠物不能过去"); }
     public void CheckParking(Point cursor)
     {
         if (!_parked || Role != InputRole.Sending || (cursor - _park).LengthSquared <= 1) return;
         _parked = false;
-        if (Desktop.Nearest(_park) != _park) Stop();
+        if (Desktop.Nearest(_park) != _park) Stop(why: "屏幕布局变了");
         else Effect(InputEffect.Park, _park);
     }
     public InputEdge Edge { get; set; }
@@ -88,7 +99,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     public void Close(bool lost)
     {
         var active = Role != InputRole.Local || _localCarry;
-        Stop(notify: false);
+        Stop(notify: false, why: lost ? "两台电脑的连接断了" : "键鼠共享关闭或暂停");
         if (lost && active) Effect(InputEffect.Lost);
         _ready = false;
         _physicalKeys.Clear();
@@ -98,10 +109,10 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         _swallowLeft = false;
     }
 
-    public void Interrupt(bool blocked = false)
+    public void Interrupt(bool blocked = false, string why = "")
     {
         if (blocked && Role != InputRole.Local) Effect(InputEffect.Blocked);
-        Stop(blocked: blocked);
+        Stop(blocked: blocked, why: why);
     }
 
     public bool Move(Point previous, Point point, bool fullScreen, bool pet, bool blocked = false)
@@ -117,7 +128,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
             var screen = Desktop.ScreenAt(previous);
             var delta = point - previous;
             _jitter += new Vector(delta.X / screen.ScaleX, delta.Y / screen.ScaleY).Length;
-            if (_jitter >= 3) { Stop(); return false; }
+            if (_jitter >= Nudge) { Stop(why: "这台电脑自己的鼠标动了"); return false; }
             return true;
         }
         if (Role == InputRole.Sending)
@@ -149,7 +160,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         var wasDown = (_physicalButtons & bit) != 0;
         if (down) _physicalButtons |= bit;
         else _physicalButtons &= ~bit;
-        if (Role == InputRole.Receiving) Stop(keepButton: down ? button : 0);
+        if (Role == InputRole.Receiving) Stop(keepButton: down ? button : 0, why: "这台电脑按了鼠标键");
         if (button == 1 && down && _localCarry && _swallowLeft)
         {
             // The release was missed, for example on a secure screen. This press is a new one.
@@ -191,7 +202,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     public bool Wheel(int delta, bool horizontal)
     {
         if (!_ready) return false;
-        if (Role == InputRole.Receiving) Stop();
+        if (Role == InputRole.Receiving) Stop(why: "这台电脑滚了滚轮");
         if (Role != InputRole.Sending) return false;
         if (delta != 0) Send(InputKind.Wheel, delta, horizontal ? 1 : 0);
         return true;
@@ -204,7 +215,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         if (!down) _physicalKeys.Remove(key);
         var modifiers = Modifiers(_physicalKeys);
         var receiving = Role == InputRole.Receiving;
-        if (receiving) Stop(keepKey: down ? key : 0);
+        if (receiving) Stop(keepKey: down ? key : 0, why: "这台电脑按了键盘");
 
         if (fresh && Secure(key, modifiers, lockKey))
         {
@@ -222,7 +233,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
 
         if (fresh && key == 1 && (Role == InputRole.Sending || _localCarry))
         {
-            if (_escapes == 0 || clock.GetElapsedTime(_escapeStarted) >= Silence)
+            if (_escapes == 0 || clock.GetElapsedTime(_escapeStarted) >= EscapesWithin)
             {
                 _escapes = 0;
                 _escapeStarted = clock.GetTimestamp();
@@ -273,7 +284,8 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         _nextLease = (_nextLease % 0x7FFFFFFF) + 1;
         _lease = _nextLease | (_winsTie ? 0u : 0x80000000u);
         _parked = false;
-        _heard = _sent = clock.GetTimestamp();
+        _heard = _sent = _began = clock.GetTimestamp();
+        _slowest = default;
         _escapes = 0;
         _carrying = carry;
         _releasedCarry = false;
@@ -315,13 +327,13 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
             switch (packet.Kind)
             {
                 case InputKind.Reply:
-                    _heard = clock.GetTimestamp();
+                    Hear();
                     break;
                 case InputKind.Return:
                     // The pet can also have been picked up over there.
                     var carrying = packet.A >= 0 && packet.Carrying;
                     var target = packet.A >= 0 ? Desktop.AtEdge(_entry, packet.Position) : _home;
-                    Stop(notify: false, target: target, returnCarry: carrying);
+                    Stop(notify: false, target: target, returnCarry: carrying, why: packet.A >= 0 ? "" : "另一台电脑那边有人动了键盘或鼠标");
                     if (carrying) _swallowLeft = (_physicalButtons & 2) != 0;
                     if (carrying && !_swallowLeft)
                     {
@@ -332,17 +344,17 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
                     break;
                 case InputKind.Blocked:
                     Effect(InputEffect.Blocked, packet: packet);
-                    Stop(notify: false);
+                    Stop(notify: false, why: packet.A == 2 ? "另一台电脑正在被使用" : "另一台电脑的当前窗口不接受输入");
                     break;
             }
             return;
         }
         if (packet.Kind == InputKind.Leave) { Stop(notify: false); return; }
-        if (blocked) { Stop(blocked: true); return; }
+        if (blocked) { Stop(blocked: true, why: "当前窗口不接受输入"); return; }
         switch (packet.Kind)
         {
             case InputKind.Heartbeat:
-                _heard = clock.GetTimestamp();
+                Hear();
                 Send(InputKind.Reply);
                 break;
             case InputKind.Move:
@@ -351,7 +363,7 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
             case InputKind.Key:
                 if (packet.B != 0)
                 {
-                    if (Secure(packet.A, Modifiers(_remoteKeys), lockKey)) { Stop(blocked: true); break; }
+                    if (Secure(packet.A, Modifiers(_remoteKeys), lockKey)) { Stop(blocked: true, why: "系统保留的快捷键"); break; }
                     _remoteKeys.Add(packet.A);
                 }
                 else if (!_remoteKeys.Remove(packet.A)) break;
@@ -392,7 +404,8 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         _lease = packet.Lease;
         _entry = InputDesktop.Opposite((InputEdge)packet.B);
         _position = Desktop.AtEdge(_entry, packet.Position);
-        _heard = clock.GetTimestamp();
+        _heard = _began = clock.GetTimestamp();
+        _slowest = default;
         _jitter = 0;
         _jitterAt = _heard;
         _carrying = packet.Carrying;
@@ -426,12 +439,18 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         if (_carrying) Effect(InputEffect.CarryMoved, point);
     }
 
+    private void Hear()
+    {
+        if (clock.GetElapsedTime(_heard) is var gap && gap > _slowest) _slowest = gap;
+        _heard = clock.GetTimestamp();
+    }
+
     public void Tick()
     {
         if (Role == InputRole.Local) return;
         if (clock.GetElapsedTime(_heard) >= Silence)
         {
-            Stop();
+            Stop(why: $"{Silence.TotalSeconds:0} 秒没有收到另一台电脑的回应");
             Effect(InputEffect.Lost);
         }
         else if (Role == InputRole.Sending && clock.GetElapsedTime(_sent) >= Heartbeat)
@@ -442,9 +461,12 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     }
 
     private void Stop(bool notify = true, bool blocked = false, int returnPosition = -1, Point? target = null,
-        bool returnCarry = false, int keepKey = 0, int keepButton = 0)
+        bool returnCarry = false, int keepKey = 0, int keepButton = 0, string why = "")
     {
         var was = Role;
+        if (was != InputRole.Local && why.Length != 0)
+            Ended?.Invoke($"键鼠共享：{(was == InputRole.Sending ? "控制另一台电脑" : "被另一台电脑控制")}时中断，原因：{why}；"
+                + $"持续 {clock.GetElapsedTime(_began).TotalSeconds:0} 秒，两次回应最多隔了 {_slowest.TotalMilliseconds:0} 毫秒");
         if (was == InputRole.Sending)
         {
             if (notify) Send(InputKind.Leave);

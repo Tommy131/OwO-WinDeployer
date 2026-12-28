@@ -81,7 +81,9 @@ Each switch works only when it is turned on at **both** computers:
 3. Push the pointer past that edge of the screen. Pointer and keyboard are now on the other computer. Push back to return.
 
 - Press Esc three times quickly, or Ctrl+Alt+F12, to return at any time. The shortcut can be changed.
-- If the connection drops, keyboard and mouse are back within about a second. Nothing has to be set up again afterwards.
+- If the connection drops, keyboard and mouse are back after about three seconds. Nothing has to be set up again afterwards. A short pause in the network does not end sharing.
+- Using the mouse or keyboard of the computer being controlled ends sharing, and that computer is yours again.
+- If sharing ends by itself, the reason is in the app's log.
 - While an app is full screen, the pointer stays here unless you change that.
 - The lock screen, Windows permission prompts, and apps running as administrator cannot be controlled. This is a Windows limit.
 - PowerToys is not needed. If Mouse Without Borders is running, close it first because the two interfere.

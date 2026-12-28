@@ -67,7 +67,7 @@ public sealed class MyDevices : IDisposable
             {
                 var platform = new WindowsInput(shared: true);
                 var input = new InputController(hub, platform, TimeProvider.System, _root,
-                    action => dispatcher.BeginInvoke(action), InputShare.Carry, shared: true);
+                    action => dispatcher.BeginInvoke(action), InputShare.Carry, shared: true) { Log = AuditLog.App };
                 Input = input;
                 platform.ObserveSession(input);
                 var carry = new PetCarryAdapter(InputShare.Carry, action => dispatcher.BeginInvoke(action), input.CancelCarry);

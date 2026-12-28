@@ -178,13 +178,13 @@ internal sealed partial class WindowsInput : IInputPlatform
             if (!Blocked && GetLastInputInfo(ref last) && MissedHook(_lastHook, last.Time, (uint)Environment.TickCount))
             {
                 _lastHook = last.Time;
-                _controller?.SourceInterrupted();
+                if (_controller?.OutlivesMissedInput != true || !Install()) _controller?.SourceInterrupted();
                 return;
             }
             if (Environment.TickCount64 - _renew < 1000) return;
             ReadScreens();
             // Windows silently removes timed-out hooks. Replace both, even if there has been no input.
-            if (!Install()) _controller?.SourceInterrupted();
+            if (!Install()) _controller?.SourceInterrupted("不能监听键盘和鼠标");
         };
         return poll;
     }
@@ -210,7 +210,7 @@ internal sealed partial class WindowsInput : IInputPlatform
         _renew = Environment.TickCount64;
         _lastHook = (uint)Environment.TickCount;
         if (_shared) InputShare.SetKeyHook(true);
-        if (!keyboardAlive || !mouseAlive) _controller?.SourceInterrupted();
+        if ((!keyboardAlive || !mouseAlive) && _controller?.OutlivesMissedInput != true) _controller?.SourceInterrupted();
         return true;
     }
 
@@ -459,9 +459,11 @@ internal sealed partial class WindowsInput : IInputPlatform
     {
         if (window == 0) return true;
         GetWindowThreadProcessId(window, out var pid);
+        if (pid == 0) return true;   // It was closed just now.
         if (pid == (uint)Environment.ProcessId) return IntegrityAllows(_integrity, _integrity);
         var process = OpenProcess(0x1000, false, pid);
-        if (process == 0) return false;
+        // The program of a window that is just closing may be gone already.
+        if (process == 0) return !IsWindow(window);
         try { return IntegrityAllows(_integrity, Integrity(process)); }
         finally { CloseHandle(process); }
     }

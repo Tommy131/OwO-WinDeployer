@@ -103,7 +103,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     private (int Nonce, TaskCompletionSource<bool> Done)? _probe;
     private static int _nonce;
 
-    public async Task<bool> IsAliveAsync(CancellationToken ct)
+    public async Task<bool> IsAliveAsync(CancellationToken ct, int seconds = 2)
     {
         Task<bool> reply;
         lock (_probeGate)
@@ -117,7 +117,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
             }
             reply = _probe.Value.Done.Task;
         }
-        try { return await reply.WaitAsync(TimeSpan.FromSeconds(2), ct); }
+        try { return await reply.WaitAsync(TimeSpan.FromSeconds(seconds), ct); }
         catch (TimeoutException) { return false; }
     }
 

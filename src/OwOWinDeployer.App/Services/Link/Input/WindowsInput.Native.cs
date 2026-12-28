@@ -118,6 +118,9 @@ internal sealed partial class WindowsInput
     private static extern int DwmGetWindowAttribute(nint window, int attribute, out Rectangle rect, int size);
     [DllImport("user32.dll")]
     private static extern bool IsZoomed(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(nint window);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(nint window, int index);
     [DllImport("user32.dll")]
