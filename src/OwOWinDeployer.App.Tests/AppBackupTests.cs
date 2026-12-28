@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using OwOWinDeployer.App.Services.Clip;
 using OwOWinDeployer.App.Services.Ftp;
 using OwOWinDeployer.App.Services.Infra;
+using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.App.Services.Launch;
 using OwOWinDeployer.App.Services.Net;
 using OwOWinDeployer.Core;
@@ -54,7 +55,7 @@ public sealed class AppBackupTests : IDisposable
         Put(root, "cloudflare.json", $$"""{ "TokenProtected": {{Q(Dpapi.Protect("plant-cf-token"))}}, "IntervalSeconds": 600, "NewApiToken": "plant-new-field", "Mystery": {{Q(Dpapi.Protect("plant-unknown-dpapi"))}} }""");
         Put(root, "quota.json", $$"""[ { "Id": "q", "Provider": "DeepSeek", "KeyEnc": {{Q(Dpapi.Protect("plant-quota-key"))}} } ]""");
         Put(root, "gnome-remote-desktop.json", """{ "Version": 1, "Profiles": [ { "Id": "g", "Host": "h", "PasswordSaved": true } ] }""");
-        Put(root, "pet-care.json", """{ "Format": 1, "DaysTogether": 12, "Names": { "cat": "Mimi" }, "Pets": { "cat": { "Bond": 120, "MetOn": "2026-01-02" } } }""");
+        Put(root, "pet-care.json", """{ "Format": 1, "DaysTogether": 12, "Names": { "cat": "Mimi" }, "Pets": { "cat": { "Bond": 120, "MetOn": "2026-01-02", "Home": { "Days": ["2026-01-02"], "Had": { "blanket": "2026-01-03" } } } } }""");
         Put(root, "pet-diary\\cat\\2026-01.json", """[ { "Day": "2026-01-02", "Kind": "Met" } ]""");
         Put(root, "pets\\mine.pet.json", """{ "id": "mine" }""");
         Put(root, "song-moods.json", """{ "AB": "Happy" }""");
@@ -247,6 +248,7 @@ public sealed class AppBackupTests : IDisposable
 
         Restore_(keepPets: false);
         Assert.Equal(12, (int)Json(B, "pet-care.json")["DaysTogether"]!);
+        Assert.Equal(["blanket"], new PetCare(System.IO.Path.Combine(B, "pet-care.json")).Household.Pets["cat"].Home!.Had.Keys);
         Assert.False(File.Exists(Path.Combine(B, "pet-diary\\owl\\2026-02.json")));
     }
 
