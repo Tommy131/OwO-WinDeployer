@@ -105,6 +105,8 @@
 |---|---|
 | `id` | 3–32 位小写字母、数字、连字符，文件名为 `<id>.pet.json` |
 | `flies` | `true` 表示会飞，出门和回家时扇着翅膀飞；默认 `false`，改为跳下去、小跑、蹦回来 |
+| `crosses` | 怎么去另一台电脑：`fly` 飞、`dig` 钻地道、`climb` 爬过去、`run` 跑过去；不写时会飞的用 `fly`，其他用 `run`。需要 v2.0.0 |
+| `callHomeItems` | 被叫回来时带的小东西，和 `callHome` 的台词一一对应：`button` 纽扣、`leaf` 叶子、`crumb` 饼干屑，不带写 `null`。需要 v2.0.0 |
 | `farewell` | 退出程序时怎么离场：`wave` 挥手离开（默认）、`nightcap` 戴睡帽飞走、`loop` 翻跟头、`drift` 像羽毛飘走、`hoard` 抱着粮食溜走、`aloof` 高冷地走开又回头。`nightcap`、`loop` 和 `drift` 适合会飞的 |
 | `about` | 一句话介绍性格，按语言写，最多 60 字 |
 | `temper` | 性格倾向，见下文 |
@@ -152,6 +154,8 @@
 
 `hello` 打招呼、`giggle` 怕痒、`annoyed` 生气、`dizzy` 晕倒、`wake` 被叫醒、`busy` 正在打字、`forgive` 原谅、`night` 深夜、`bedtime` 就寝时间催你睡（可写 `{time}`，会换成当前时间）、`caps` 大写锁定、`spin` 被绕晕、`bored` 无聊、`dream` 梦话、`leave` 出门、`trip` 散步、`found` 被发现、`back` 回来、`music` 音乐响起、`musichappy` 欢快的歌、`musicwild` 激昂的歌、`musiccalm` 平静的歌、`musictender` 感伤的歌、`musicsad` 悲伤的歌、`musicover` 音乐停止、`lifted` 被拎起来、`landed` 落地、`meal` 吃东西、`treat` 吃到最爱、`yuck` 不爱吃、`full` 吃不下了、`drink` 喝水、`stroked` 被抚摸、`hungry` 饿了、`thirsty` 渴了、`glum` 心情不好、`whee` 转圈圈玩得开心、`fast` 你打字很快（可写 `{speed}`，会换成速度）、`faint` 你打字太快，它看晕倒了（也可写 `{speed}`）、`song` 听到它喜欢的歌、`bye` 退出程序时告别、`quotalow` AI 额度快不够、`quotagone` AI 额度用完、`quotaback` AI 额度恢复（账号、数字和重置时间由程序接着说）、`gotobed` 熬夜时飞起来催你睡（可写 `{time}`）、`woken` 就寝时间被摇醒。从 `lifted` 开始的都需要 1.6.3 之后的版本，更早的版本会拒绝包含它们的文件；`faint` 需要 v1.12.0。
 
+在两台电脑之间来往时（需要 v2.0.0）：`carryLift` 被拎起来准备搬走、`carryEdge` 挤过屏幕边缘、`carryThrough` 到了另一边、`carryDrop` 在那边落地、`sendGo` 被派去另一台、`sendArrive` 到达、`callHurry` 听到叫它、`callHome` 赶回来、`carryAgain` 短时间内被搬来搬去、`wayClosed` 对方不在线，过不去。
+
 所有台词和日记里还能写两个占位：`{user}` 是宠物对用户的称呼，`{me}` 是它自己的名字。用户没填称呼时，像“{user}，你好”里的招呼会自动省掉。需要 v1.12.0，更早的版本会原样显示。
 
 ### 日记
@@ -163,6 +167,7 @@
 - 平常的小事，每天最多记一次：`petted` 被摸头、`greeted` 你点了它一下、`carried` 被搬到别处、`drank` 喝水、`musing` 随便想到的心事、`incident` 当天的小插曲、`song` 听到喜欢的歌（`{0}` 会换成歌名）。`musing` 和 `incident` 每天合计最多出现四次，值得多写几句。这几项和 `fainted` 需要 v1.12.0。
 - 睡着和出门时：`dream` 夜里做的梦（早上写进日记）、`outing` 出门遇到的事。`{0}` 换成梦或事情的内容（通用文字）。
 - 此刻的心里话：`thoughtHungry` 饿、`thoughtThirsty` 渴、`thoughtGlum` 闷、`thoughtHappy` 开心、`thoughtFine` 平常、`thoughtResting` 在小窝休息。
+- 来往两台电脑（需要 v2.0.0）：`crossCarried` 被拖过去、`crossSent` 被派过去、`crossCalled` 被叫回来、`crossFirst` 第一次去另一台、`crossMany` 一天里跑了很多趟，`{0}` 换成那台电脑的名字；每天最多记两条。心里话有 `thoughtCarried` 刚被搬过来、`thoughtLeaving` 正要出发、`thoughtNewDesk` 刚到新桌面、`thoughtMissing` 想念另一台。
 
 ## 分享给大家
 

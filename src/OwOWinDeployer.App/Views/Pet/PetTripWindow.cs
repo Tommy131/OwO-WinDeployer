@@ -20,7 +20,7 @@ public sealed partial class PetTripWindow : Window
     /// <summary>The pet has landed. True when the user called it back.</summary>
     public event Action<bool>? Landed;
 
-    private const double MarginX = 60, Headroom = 72, StageWidth = PetFigure.FigureWidth + 2 * MarginX, StageHeight = Headroom + PetFigure.FigureHeight;
+    private const double MarginX = 60, Headroom = 72, StageWidth = PetFigure.FigureWidth + 2 * MarginX, StageHeight = Headroom + PetFigure.FigureHeight + 27;
     private static readonly TimeSpan NoticeFor = TimeSpan.FromSeconds(6);
 
     private readonly PetFigure _figure;
@@ -72,7 +72,7 @@ public sealed partial class PetTripWindow : Window
         foreach (var part in new UIElement[] { _figure, _luggage, _leftWing, _rightWing, _bubble }) _stage.Children.Add(part);
         Content = _stage;
 
-        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (Farewell != null || Crossing != null) { Close(); return; } if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
+        MouseLeftButtonDown += (_, e) => { e.Handled = true; if (Farewell != null || Crossing != null || CarryScene != null) { Close(); return; } if (_returning) return; _clicked = true; CallHome(Recall.Pointer); };
         SourceInitialized += (_, _) =>
         {
             DesktopWindow.KeepInBackground(this, clickThrough);
@@ -113,6 +113,13 @@ public sealed partial class PetTripWindow : Window
                 Close();
                 return;
             }
+            if (CarryScene is { } carry)
+            {
+                _returning = true;
+                await FinishCarryAsync(carry);
+                Close();
+                return;
+            }
             if (CarriedPointer != null)
             {
                 _returning = true;
@@ -143,9 +150,10 @@ public sealed partial class PetTripWindow : Window
             if (_flies) await FlyAsync(_home); else await RunHomeAsync();
         }
         catch (OperationCanceledException) when (_closed) { return; }
+        catch (OperationCanceledException) when (!SystemParameters.ClientAreaAnimation) { Close(); return; }
         catch (Exception e) { AuditLog.App("桌面宠物外出动画出错：" + e.Message); }
         if (_closed) return;
-        if (Farewell != null || Crossing != null || CarriedPointer != null) { Close(); return; }
+        if (Farewell != null || Crossing != null || CarriedPointer != null || CarryScene != null) { Close(); return; }
         Landed?.Invoke(_called);
         Close();
     }
@@ -460,6 +468,7 @@ public sealed partial class PetTripWindow : Window
         var left = _feet.X - (MarginX + PetFigure.CenterX) * _pixels;
         var top = _feet.Y - (Headroom + PetFigure.FeetY) * _pixels;
         DesktopWindow.MoveTo(this, new Point(left, top));
+        PlaceCaption();
         if (Crossing != null)
         {
             var visibleArea = Rect.Intersect(_ground, new(left, top, StageWidth * _pixels, StageHeight * _pixels));

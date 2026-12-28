@@ -15,6 +15,7 @@ public sealed partial class PetFollow
         DesktopMonitor? screen = null;
         PetDesign? shown = null;
         Dangle? swing = null, landingSwing = null;
+        var lines = new PetLines(new Random());
         follow.OnScreen = at => screen?.Bounds.Contains(at) == true || DesktopWindow.Monitors().Any(m => m.Bounds.Contains(at));
         follow.CarryPicture = (at, design) =>
         {
@@ -41,10 +42,14 @@ public sealed partial class PetFollow
             shown = design;
             var size = Math.Clamp(settings.KeyWidgetScale, 0.5, 2);
             var feet = pointer + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight) * size * monitor.Scale);
-            picture = new(design, Trip.Walk, size, monitor.Scale, () => feet, monitor.Work, new PetLines(new Random()) { Design = design }, clickThrough: true)
+            lines.Design = design;
+            lines.Names = () => (follow._care.Household.UserName, follow._care.DisplayName(design));
+            picture = new(design, Trip.Walk, size, monitor.Scale, () => feet, monitor.Work, lines, clickThrough: true)
             {
                 CarriedPointer = pointer,
                 CarrySwing = swing ?? new(),
+                CarryPop = swing == null,
+                Narrate = settings.KeyWidgetTripNarration,
             };
             swing = picture.CarrySwing;
             picture.Show();

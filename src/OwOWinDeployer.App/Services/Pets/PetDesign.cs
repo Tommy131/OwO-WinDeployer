@@ -50,6 +50,7 @@ public sealed class PetDesign
     {
         "hello", "giggle", "annoyed", "dizzy", "wake", "busy", "forgive", "night", "bedtime", "caps", "spin", "bored", "dream", "leave", "trip", "found", "back", "music", "musichappy", "musicwild", "musiccalm", "musictender", "musicsad", "musicover",
         "lifted", "landed", "meal", "treat", "yuck", "full", "drink", "stroked", "hungry", "thirsty", "glum", "whee", "fast", "bye", "quotalow", "quotagone", "quotaback", "gotobed", "woken", "faint", "song",
+        "carryLift", "carryEdge", "carryThrough", "carryDrop", "sendGo", "sendArrive", "callHurry", "callHome", "carryAgain", "wayClosed",
     };
 
     /// <summary>What it can do when bored; a pet may like some of them more.</summary>
@@ -63,6 +64,8 @@ public sealed class PetDesign
         "thoughtHungry", "thoughtThirsty", "thoughtGlum", "thoughtHappy", "thoughtFine", "thoughtResting",
         "hungry", "thirsty", "glum", "annoyed", "stuffed", "dizzy", "ride", "typing", "dream", "outing",
         "petted", "greeted", "carried", "drank", "fainted", "musing", "incident", "song",
+        "crossCarried", "crossSent", "crossCalled", "crossFirst", "crossMany",
+        "thoughtCarried", "thoughtLeaving", "thoughtNewDesk", "thoughtMissing",
     };
     private const int MaxDiaryLength = 200, MaxHabitLength = 160, MaxDiaryVariants = 12;
     private readonly Dictionary<(string Topic, string Language), IReadOnlyList<string>> _diary = new();
@@ -70,6 +73,7 @@ public sealed class PetDesign
     private readonly Dictionary<string, string> _name = new(), _about = new();
     private readonly Dictionary<PetPart, IReadOnlyList<PetShape>> _parts = new();
     private readonly Dictionary<(string Occasion, string Language), IReadOnlyList<string>> _lines = new();
+    internal PetSouvenir[]? CallHomeItems { get; private set; }
     private int _shapes;
 
     public string Id { get; private set; } = "";
@@ -168,7 +172,11 @@ public sealed class PetDesign
     {
         var own = _diary.GetValueOrDefault((topic, Localizer.Current)) ?? _diary.GetValueOrDefault((topic, "en"));
         var pool = new List<string>();
-        if (own is { Count: > 0 }) pool.AddRange(own);
+        if (own is { Count: > 0 })
+        {
+            if (topic.StartsWith("cross", StringComparison.Ordinal) || PetCrossingWords.Thoughts.Contains(topic)) return own;
+            pool.AddRange(own);
+        }
         else if (Localizer.Has("pets.diary." + topic)) pool.Add(Localizer.T("pets.diary." + topic));
 
         if (pool.Count < 5)
@@ -254,6 +262,17 @@ public sealed class PetDesign
 
         ReadParts(Object(root, "parts") ?? throw Missing("parts"));
         ReadLines(root);
+        if (root.TryGetProperty("callHomeItems", out var items))
+        {
+            if (items.ValueKind != JsonValueKind.Array || items.GetArrayLength() > MaxLinesPerGroup
+                || _lines.Where(p => p.Key.Occasion == "callHome").Any(p => p.Value.Count != items.GetArrayLength())
+                || !_lines.Keys.Any(k => k.Occasion == "callHome")) throw Wrong("callHomeItems");
+            CallHomeItems = items.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.Null ? PetSouvenir.None :
+                item.ValueKind == JsonValueKind.String ? item.GetString() switch
+                {
+                    "button" => PetSouvenir.Button, "leaf" => PetSouvenir.Leaf, "crumb" => PetSouvenir.Crumb, _ => throw Wrong("callHomeItems"),
+                } : throw Wrong("callHomeItems")).ToArray();
+        }
         ReadDiary(root);
     }
 

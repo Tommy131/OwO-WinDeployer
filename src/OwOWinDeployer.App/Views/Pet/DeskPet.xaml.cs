@@ -212,11 +212,12 @@ public partial class DeskPet : UserControl
 
     // ── picked up ────────────────────────────────────────────────────────────
     public bool IsLifted => _dangle != null;
+    internal Func<bool> MayCarryAcross { get; set; } = () => false;
 
     /// <summary>The user picks it up by the body. False when it cannot be carried like that, and the window just moves.</summary>
     public bool Lift()
     {
-        if (IsAway || !IsLive || !Animate || !IsVisible || UserPresence.Pointer is not { } pointer) return false;
+        if (IsAway || !IsLive || !IsVisible || !Animate && !MayCarryAcross() || UserPresence.Pointer is not { } pointer) return false;
         var now = DateTime.UtcNow;
         (_dangle, _liftedFor, _carriedTo, _act, _offered) = (new Dangle(), 0, pointer, null, null);
         _later.Clear();
@@ -225,7 +226,7 @@ public partial class DeskPet : UserControl
         _lifts.Enqueue(now);
         while (now - _lifts.Peek() > LiftSeries) _lifts.Dequeue();
         // Not a word when it is only moved a little, see Dangling.
-        _later.Enqueue((Lines.Pick(IsFedUp ? "annoyed" : "lifted"), 0.35));
+        _later.Enqueue((IsFedUp ? Lines.Pick("annoyed") : MayCarryAcross() ? Lines.Travel("carryLift").Text : Lines.Pick("lifted"), 0.35));
         return true;
     }
 
@@ -270,6 +271,14 @@ public partial class DeskPet : UserControl
     {
         (_dangle, _carriedTo, _liftedFor) = (swing ?? new Dangle(), at, 0);
         PutDown();
+    }
+
+    internal void DizzyFromCrossing()
+    {
+        var now = DateTime.UtcNow;
+        if (_pokes.IsDizzy(now)) return;
+        _pokes.MakeDizzy(now);
+        Reel(PetActs.Drop);
     }
 
     /// <summary>Everything turns. Some want to go again, others are cross.</summary>
@@ -790,7 +799,7 @@ public partial class DeskPet : UserControl
         // Now and then the notes become hearts.
         if (LovesSong && _act == null && Doing == Doing.Dancing && goal.Floating == Floating.Notes && _seconds % 10 < 4) goal = goal with { Floating = Floating.Hearts };
         if (Animate && !_still && !IsLifted) goal = PetActs.Fidget(goal, _seconds);
-        var pose = Animate ? Soften(goal, ms) : goal with { Tilt = 0, Rise = 0, Stretch = 0, Slide = 0, Tail = 0, Ears = 0, LeftWing = null, RightWing = null, Held = null };
+        var pose = Animate ? Soften(goal, ms) : goal with { Tilt = 0, Rise = 0, Stretch = 0, Slide = 0, Swing = 0, Tail = 0, Ears = 0, LeftWing = null, RightWing = null, Held = null };
         _shown = pose;
         // Cut off the endless tails, so that at rest nothing changes from frame to frame.
         _sway = Math.Abs(_sway) < 0.02 ? 0 : _sway * (1 - Step(ms, 120));
