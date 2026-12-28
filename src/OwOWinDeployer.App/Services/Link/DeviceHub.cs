@@ -7,6 +7,9 @@ namespace OwOWinDeployer.App.Services.Link;
 public sealed record LinkDevice(string Fingerprint, string Name, bool Online,
     IReadOnlyList<string> Allowed, IReadOnlyList<string> RemoteAllowed, IReadOnlyList<string> Active)
 {
+    internal Guid PairingInstance { get; init; }
+    internal bool TypingConsent { get; init; }
+    internal bool TypingPaused { get; init; }
     internal Guid ClipboardGrant { get; init; }
 }
 
@@ -78,7 +81,7 @@ public sealed partial class DeviceHub : IDisposable
     {
         var link = _sessions.GetValueOrDefault(peer.Fingerprint);
         return new(peer.Fingerprint, peer.Name, link != null, LinkFeatures.List(peer.Allowed),
-            LinkFeatures.List(link?.RemoteAllowed ?? 0), LinkFeatures.List(link?.Open ?? 0)) { ClipboardGrant = peer.ClipboardGrant };
+            LinkFeatures.List(link?.RemoteAllowed ?? 0), LinkFeatures.List(link?.Open ?? 0)) { ClipboardGrant = peer.ClipboardGrant, PairingInstance = peer.PairingInstance, TypingConsent = peer.TypingConsent, TypingPaused = peer.TypingPaused };
     }
 
     public void Start(int port = LinkEdition.TcpPort, IPAddress? bindAddress = null)

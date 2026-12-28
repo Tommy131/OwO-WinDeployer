@@ -15,6 +15,7 @@ namespace OwOWinDeployer.App.Services.Clip;
 /// resulting change is ignored once.</summary>
 public sealed class ClipboardMonitor : IDisposable
 {
+    internal const string LocalOnlyFormat = "ExcludeClipboardContentFromMonitorProcessing";
     private const int WM_CLIPBOARDUPDATE = 0x031D;
     private static readonly IntPtr HWND_MESSAGE = new(-3);
 
@@ -92,6 +93,7 @@ public sealed class ClipboardMonitor : IDisposable
         {
             try
             {
+                if (Clipboard.ContainsData(LocalOnlyFormat)) return null;
                 if (Clipboard.ContainsText())
                 {
                     var text = Clipboard.GetText();

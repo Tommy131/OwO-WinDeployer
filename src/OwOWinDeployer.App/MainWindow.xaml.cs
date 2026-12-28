@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
@@ -12,6 +13,7 @@ namespace OwOWinDeployer.App;
 
 public partial class MainWindow : Window
 {
+    private TypingSharing? _typingSharing;
     private TrayIcon? _tray;
     private bool _exiting;    // set when a real shutdown is in progress
     private bool _resident;   // tray icon stays visible at all times (设置 → 始终在系统托盘显示常驻图标)
@@ -46,6 +48,7 @@ public partial class MainWindow : Window
         vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
+        Loaded += (_, _) => _typingSharing ??= new(MyDevices.Shared, () => _keyWidget, new AutomationTypingSource());
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
         vm.Tasks.Cheered += line => _keyWidget?.Cheer(Localizer.T(line));
         vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.Household.UserName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
@@ -106,6 +109,7 @@ public partial class MainWindow : Window
             (DataContext as MainViewModel)?.Terminal.Dispose();
             (DataContext as MainViewModel)?.Ftp.Shutdown();
             (DataContext as MainViewModel)?.ClipSync.Shutdown();
+            _typingSharing?.Dispose();
             MyDevices.Shared.Dispose();
             (DataContext as MainViewModel)?.Cloudflare.Shutdown();
             // Not only when the last window is gone: a pet may still be saying goodbye.

@@ -18,6 +18,12 @@ public sealed class MyDevices : IDisposable
     public DeviceHub? Hub { get; private set; }
     internal event Action<DeviceHub>? HubCreated;
     internal event Action? Stopped;
+    internal Action? CopyTyping { get; set; }
+    internal Func<bool>? CanCopyTyping { get; set; }
+    internal Action? ToggleTypingPause { get; set; }
+    internal Func<bool>? TypingPaused { get; set; }
+    internal event Action? TypingPauseChanged;
+    internal void NotifyTypingPause() => TypingPauseChanged?.Invoke();
 
     internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null)
     {

@@ -385,6 +385,16 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Listen();
     }
 
+    internal bool ShowsTypingPet => IsVisible && Buddy.IsVisible && !_paused && !Buddy.IsAway;
+    private int _remoteTap;
+    internal void TapFromOtherDevice()
+    {
+        if (!ShowsTypingPet) return;
+        var id = --_remoteTap;
+        Buddy.Tap(new KeyTap(id % 2 == 0 ? KeyZone.Left : KeyZone.Right, id, null), remote: true);
+        Buddy.Release(id);
+    }
+
     private void OnTap(KeyTap tap)
     {
         Buddy.Tap(tap);

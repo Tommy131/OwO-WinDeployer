@@ -154,11 +154,11 @@ public partial class DeskPet : UserControl
     public Point FeetOnScreen => Scene.PointToScreen(new Point(PetFigure.CenterX, PetFigure.FeetY));
 
     // ── typing ───────────────────────────────────────────────────────────────
-    public void Tap(KeyTap tap)
+    public void Tap(KeyTap tap, bool remote = false)
     {
         _now = DateTime.UtcNow;
-        _pace.Tap(_now);
-        _nextThought = default;   // notice at once that the user is back
+        if (!remote) _pace.Tap(_now);
+        if (!remote) _nextThought = default;   // notice at once that the user is back
         var target = Board.Press(tap.Zone, tap.Press, tap.Spot, tap.Place) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
         if (_night) return;
         if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }

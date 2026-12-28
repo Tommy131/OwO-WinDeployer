@@ -10,7 +10,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
-public sealed class LinkTests : IDisposable
+public sealed partial class LinkTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("owo-link-").FullName;
     private readonly LoopbackDiscovery _discovery = new();
@@ -371,7 +371,7 @@ public sealed class LinkTests : IDisposable
     private DeviceHub TrustRaw(string name, LinkIdentity identity)
     {
         using var self = LinkIdentity.Open(Dir(name));
-        LinkState.Save(Path.Combine(Dir(name), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
+        LinkState.Save(Path.Combine(Dir(name), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All) { TypingConsent = true }]);
         return Hub(name);
     }
 
@@ -740,7 +740,7 @@ public sealed class LinkTests : IDisposable
     {
         using var identity = LinkIdentity.Open(Dir("raw"));
         using var self = LinkIdentity.Open(Dir("a"));
-        LinkState.Save(Path.Combine(Dir("a"), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
+        LinkState.Save(Path.Combine(Dir("a"), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All) { TypingConsent = true }]);
         var clock = new Clock();
         var a = Hub("a", clock);
         using var wire = await RawConnect(a, identity);

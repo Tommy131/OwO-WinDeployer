@@ -128,6 +128,8 @@ public sealed class AppSettings
     /// <summary>色相随时间缓慢流动（强调色 / 专辑 / 彩虹）。默认关闭。</summary>
     public bool AudioWidgetHueDrift { get; set; }
     /// <summary>鼠标穿透：开启后点击穿过组件落到桌面（组件变为纯装饰、不可交互，需在设置页关闭）。默认关闭。</summary>
+    public bool ShowReceivedTyping { get; set; } = true;
+    public int ReceivedTypingSize { get; set; } = 1;
     public bool AudioWidgetClickThrough { get; set; }
 
     // ── 键盘状态桌面组件（锁定键指示 + 打字宠物）───────────────

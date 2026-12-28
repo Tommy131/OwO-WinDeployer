@@ -18,6 +18,8 @@ public static class UserPresence
     /// <summary>False during full-screen videos, games and presentations, and while the screen is locked.</summary>
     public static bool MayDisturb => SHQueryUserNotificationState(out var state) != 0 || state >= 5;
 
+    internal static bool FullScreenActivity => SHQueryUserNotificationState(out var state) == 0 && state is 3 or 4;
+
     /// <summary>The mouse pointer in screen pixels.</summary>
     public static System.Windows.Point? Pointer => GetCursorPos(out var p) ? new System.Windows.Point(p.X, p.Y) : null;
 

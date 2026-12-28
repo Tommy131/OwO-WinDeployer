@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -28,7 +29,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
-        Features = LinkFeatures.Names.Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Typing = new(devices, () => _peer, AllowTyping);
+        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature).Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
         _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -83,6 +85,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string PeerName => _peer?.Name is { Length: > 0 } name ? name : Localizer.T("devices.unnamed");
     public string PeerStatus => Localizer.T(_peer?.Online == true ? "devices.online" : "devices.offline");
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
+    public TypingCardViewModel Typing { get; }
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
     public bool HasCandidates => Candidates.Count > 0;
@@ -193,6 +196,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
             foreach (var peer in next) Candidates.Add(peer);
             Selected = Candidates.FirstOrDefault(p => p.Fingerprint == selected) ?? Candidates.FirstOrDefault();
         }
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
         RefreshCode();
         RaiseAllPropertiesChanged();
@@ -312,6 +316,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
     private void OnDanceAvailabilityChanged()
     {
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
     }
 
@@ -335,6 +340,17 @@ public sealed class MyDevicesViewModel : LocalizedObject
             ChangeTrust(() => Hub?.Allow(peer.Fingerprint, feature, allowed) == true);
             Refresh();
         }
+    }
+
+    private void AllowTyping(bool allowed)
+    {
+        if (_peer is not { } peer) return;
+        var confirmed = allowed && !peer.TypingConsent;
+        if (confirmed && Dialogs.Choose(Localizer.Format("typingShare.consent", PeerName), Localizer.T("typingShare.title"),
+                MessageBoxImage.Warning, new DialogChoice(Localizer.T("typingShare.allow")),
+                new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true)) != 0) return;
+        ChangeTrust(() => Hub?.AllowTyping(peer.Fingerprint, allowed, confirmed, peer.PairingInstance) == true);
+        Refresh();
     }
 
     private void ChangeTrust(Func<bool> change)
@@ -362,6 +378,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
     }
 }

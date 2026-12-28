@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -32,6 +32,7 @@ internal sealed class LinkWire : IDisposable
 
     public string PeerFingerprint { get; }
     public bool Outbound { get; }
+    internal SslProtocols Protocol => _tls.SslProtocol;
     public IPAddress RemoteAddress { get; }
 
     private LinkWire(TcpClient client, SslStream tls, bool outbound)
@@ -131,9 +132,17 @@ internal sealed class LinkWire : IDisposable
         if (length is < 1 or > ChunkBytes + 5) throw new IOException("Invalid device frame size");
         var packet = new byte[length];
         await _tls.ReadExactlyAsync(packet, limit.Token);
-        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 64 : HeaderBytes + 4))
+        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 128 : HeaderBytes + 4))
             throw new IOException("Invalid device header size");
         return packet;
+    }
+
+    public Task WriteTypingEndAsync(Guid run, CancellationToken ct)
+    {
+        var packet = new byte[17];
+        packet[0] = (byte)LinkKind.TypingEnd;
+        run.TryWriteBytes(packet.AsSpan(1));
+        return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
     }
 
     public Task WriteControlAsync(LinkKind kind, int value, CancellationToken ct)
