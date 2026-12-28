@@ -336,6 +336,49 @@
         <Setter Property="Template" Value="{DynamicResource T.Slider}" />
       </Style>
 
+      <Style TargetType="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Template" Value="{DynamicResource T.Expander}" />
+      </Style>
+
+      <!-- The question mark of HelpTip -->
+      <Style x:Key="HelpTipButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Help" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Template" Value="{DynamicResource T.HelpTip}" />
+      </Style>
+
+      <!-- Several things of one kind in one card, a fine line between them: Card, then a RowFirst and Rows.
+           Left the name (RowTitle) with one line under it at most (RowHint), right what can be changed. -->
+      <Style x:Key="RowFirst" TargetType="Border">
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="MinHeight" Value="48" />
+      </Style>
+      <Style x:Key="Row" TargetType="Border" BasedOn="{StaticResource RowFirst}">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+      </Style>
+      <Style x:Key="RowTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <Style x:Key="RowHint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,1,0,0" />
+      </Style>
+      <!-- The heading over a group of cards -->
+      <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="2,0,0,8" />
+      </Style>
+
       <!-- Themed context menu (matches the app theme instead of the OS default) -->
       <Style x:Key="ThemedContextMenu" TargetType="ContextMenu">
         <Setter Property="Background" Value="{DynamicResource CardBg}" />

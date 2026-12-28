@@ -434,6 +434,57 @@
     <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5" /></Trigger></ControlTemplate.Triggers>
   </ControlTemplate>
 
+  <!-- A heading that folds what is under it. The arrow is the one of the rail; whatever stands in the header stretches. -->
+  <ControlTemplate x:Key="T.Expander" TargetType="Expander">
+    <DockPanel>
+      <ToggleButton x:Name="Head" DockPanel.Dock="Top" Cursor="Hand" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                    Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" MinHeight="{DynamicResource Touch.Row}"
+                    IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent">
+              <Grid>
+                <Border x:Name="Wash" Background="{DynamicResource TextPrimary}" CornerRadius="{DynamicResource R.6}" Opacity="0" />
+                <DockPanel Margin="{TemplateBinding Padding}">
+                  <TextBlock x:Name="Arrow" Text="&#xE76C;" FontFamily="{DynamicResource IconFont}" FontSize="10" Width="10" Height="10" LineHeight="10" LineStackingStrategy="BlockLineHeight"
+                             Margin="0,0,10,0" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock.RenderTransform><RotateTransform x:Name="Turn" /></TextBlock.RenderTransform>
+                  </TextBlock>
+                  <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
+                </DockPanel>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="0.05" /></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Turn" Storyboard.TargetProperty="Angle" To="90" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Turn" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </ToggleButton.Template>
+      </ToggleButton>
+      <ContentPresenter x:Name="Body" Visibility="Collapsed" />
+    </DockPanel>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible" /></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Head" Property="Opacity" Value="0.45" /></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="T.HelpTip" TargetType="Button">
+    <Grid Background="Transparent" Width="20" Height="20">
+      <Ellipse x:Name="Ring" Width="15" Height="15" Stroke="{DynamicResource FieldEdge}" StrokeThickness="1" />
+      <TextBlock x:Name="Mark" Text="?" FontSize="10" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" />
+        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Accent}" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
   <ControlTemplate x:Key="T.Slider" TargetType="Slider">
     <Grid VerticalAlignment="Center" Height="22">
       <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource BorderSoft}" />
