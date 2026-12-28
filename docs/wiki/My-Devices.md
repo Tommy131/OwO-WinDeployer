@@ -48,7 +48,7 @@ Each switch works only when it is turned on at **both** computers:
 - It goes where you type: a few quick letters bring it over at once. Both computers must allow key sensing for this. Without typing, it comes after about 12 seconds of use, at most once a minute.
 - Pets that fly fly over, diggers take a tunnel, and climbers climb.
 - Right-click the pet to send it to the other desktop or call it back.
-- With keyboard and mouse sharing on, you can grab the pet, drag it past the edge of the screen, and drop it on the other computer.
+- With keyboard and mouse sharing on, you can grab the pet, drag it past the edge of the screen, and drop it on the other computer. The same mouse can bring it back.
 - A pet you can see does not leave by itself for a computer where the desktop pet is hidden. Calling it from the menu still works.
 - The first time, you choose which pets to keep. A pet that exists on both computers can be put together, with both diaries. Saves you do not pick are backed up and can be brought back.
 - If the other computer is turned off, click **Bring pet here** to carry on. When it returns, the progress from both computers is merged automatically.
