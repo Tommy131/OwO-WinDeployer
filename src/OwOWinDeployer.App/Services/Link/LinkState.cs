@@ -59,6 +59,11 @@ internal sealed class LinkIdentity(X509Certificate2 certificate) : IDisposable
 internal sealed record LinkTrust(string Fingerprint, string Name, int Allowed)
 {
     public int Allowed { get; set; } = Allowed;
+    [JsonIgnore] public Guid PairingInstance { get; init; } = Guid.NewGuid();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TypingConsent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TypingPaused { get; set; }
     public Guid ClipboardOffer { get; set; }
     public Guid ClipboardRemoteOffer { get; set; }
     public Guid ClipboardGrant { get; set; }
@@ -90,6 +95,7 @@ internal static class LinkState
                     || peer.Name != CleanName(peer.Name) || (peer.Allowed & ~LinkFeatures.All) != 0
                     || peer.ClipboardGrant != Guid.Empty && (peer.ClipboardOffer == Guid.Empty
                         || peer.ClipboardRemoteOffer == Guid.Empty || (peer.Allowed & LinkFeatures.Bit("clipboard")) == 0)
+                    || !peer.TypingConsent && (peer.Allowed & LinkFeatures.Bit(Typing.TypingMessage.Feature)) != 0
                     || !trusted.TryAdd(peer.Fingerprint, peer)) return new();
             }
             return trusted;
@@ -117,7 +123,7 @@ internal static class LinkState
 
 internal static class LinkFeatures
 {
-    public static readonly string[] Names = ["clipboard", "pets", "music", "files"];
+    public static readonly string[] Names = ["clipboard", "pets", "music", Files.DeviceFiles.Feature, Typing.TypingMessage.Feature];
     public static int All => (1 << Names.Length) - 1;
     public static int Bit(string feature)
     {

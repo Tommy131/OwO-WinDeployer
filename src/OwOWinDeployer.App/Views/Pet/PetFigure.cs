@@ -17,6 +17,7 @@ public sealed class PetFigure : Canvas
     private static readonly Brush Sky = Frozen("#3FA2F7"), Star = Frozen("#F6A623"), Band = Frozen("#2B3240"), Cushion = Frozen("#FF6B8A"), Drool = Frozen("#90BFE3FF"), Spark = Frozen("#FF7A3D"), Cap = Frozen("#6C63C7"), CapDark = Frozen("#544BAA"), Wool = Frozen("#F6F1FF"), TearDrop = Frozen("#7CC4FF"), Love = Frozen("#FF5C86"), Crumb = Frozen("#C98A3D");
 
     private readonly ScaleTransform _size = new() { CenterX = CenterX, CenterY = 156 }, _mouthOpen = new(0, 0), _mouth = new(), _bubble = new(0, 0);
+    private readonly ScaleTransform _puff = new(1, 1, CenterX, 85);
     private readonly RotateTransform _tilt = new() { CenterX = CenterX, CenterY = 150 }, _tail = new(), _leftEar = new(), _rightEar = new(), _leftSpin = new(), _rightSpin = new(), _swing = new() { CenterX = CenterX, CenterY = GripY };
     private readonly ScaleTransform _leftPupil = new(), _rightPupil = new();
     private readonly TranslateTransform _shift = new(), _leftFoot = new(), _rightFoot = new(), _look = new();
@@ -93,7 +94,7 @@ public sealed class PetFigure : Canvas
         {
             Children = { Eye(d.LeftEye, "M -20,-20 Q -4,-25 11,-33", d.EyeDark, 6, null), Eye(d.RightEye, "M 20,-20 Q 4,-25 -11,-33", d.EyeDark, 6, null) },
         });
-        Add(_cheeks = Layer(PetPart.Cheeks));
+        Add(_cheeks = Layer(PetPart.Cheeks, _puff));
         var open = Layer(PetPart.MouthOpen, _mouthOpen);
         var mouth = Layer(PetPart.Mouth, _mouth);
         // A mouth opens downwards from its upper edge.
@@ -256,6 +257,7 @@ public sealed class PetFigure : Canvas
         var frowns = pose.Face == PetFace.Sad && _design.Has(PetPart.MouthSad);
         (_usualMouth.Visibility, _sadMouth.Visibility) = (Show(!frowns), Show(frowns));
         _cheeks.Visibility = Show(pose.Face is PetFace.Happy or PetFace.Annoyed || pose.Face == PetFace.Normal && Blushing);
+        (_puff.ScaleX, _puff.ScaleY) = (1 + 0.18 * pose.PuffedCheeks, 1 + 0.55 * pose.PuffedCheeks);
         _headphones.Visibility = Show(Listening);
         _nightcap.Visibility = Show(WearsNightcap);
         _nightcap.RenderTransform = Ruffled ? new RotateTransform(26, CenterX, _design.HeadTop + 14) : Transform.Identity;

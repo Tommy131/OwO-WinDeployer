@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
@@ -12,6 +13,7 @@ namespace OwOWinDeployer.App;
 
 public partial class MainWindow : Window
 {
+    private TypingSharing? _typingSharing;
     private TrayIcon? _tray;
     private bool _exiting;    // set when a real shutdown is in progress
     private bool _resident;   // tray icon stays visible at all times (设置 → 始终在系统托盘显示常驻图标)
@@ -46,8 +48,15 @@ public partial class MainWindow : Window
         vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
+        Loaded += (_, _) => _typingSharing ??= new(MyDevices.Shared, () => _keyWidget, new AutomationTypingSource());
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
         vm.Tasks.Cheered += line => _keyWidget?.Cheer(Localizer.T(line));
+        vm.Devices.ConnectionNotice += words =>
+        {
+            if (_keyWidget?.TryTellConnection(words) != true)
+                ToastService.TryShow(Localizer.T("devices.title"), words, clicked: () =>
+                    Dispatcher.BeginInvoke(() => RestoreAndNavigate(vm.GoToDevices)));
+        };
         vm.Pets.TryReminder = pet => Remind(pet, new PetLines(new Random()) { Design = pet, Names = () => (PetCare.Shared.Household.UserName, PetCare.Shared.DisplayName(pet)) }.Pick("hungry"));
         // The pet keeps an eye on the AI quotas; without a pet on the desktop it is a notification.
         var guard = new QuotaGuard(vm.Quota, SettingsStore.Load) { Speak = alert => _keyWidget?.Tell(alert) ?? (_keyWidget is { CanTake: true } ? null : false), Notify = NotifyQuota };
@@ -106,6 +115,7 @@ public partial class MainWindow : Window
             (DataContext as MainViewModel)?.Terminal.Dispose();
             (DataContext as MainViewModel)?.Ftp.Shutdown();
             (DataContext as MainViewModel)?.ClipSync.Shutdown();
+            _typingSharing?.Dispose();
             MyDevices.Shared.Dispose();
             (DataContext as MainViewModel)?.Cloudflare.Shutdown();
             // Not only when the last window is gone: a pet may still be saying goodbye.
@@ -293,6 +303,7 @@ public partial class MainWindow : Window
                 // Opening the panel asks for the name; it is there by the time of the click, or there is none.
                 actions.Insert(actions.Count - 2, new(liked ? "\uEA92" : "\uEB51", Localizer.T(liked ? "panel.songForget" : "panel.songLove"), () =>
                 {
+                    if (MusicEar.Shared.Now == null) return;
                     if (MusicEar.Shared.Song is { } song) PetCare.Shared.LoveSong(pet, song, !liked, DateTime.UtcNow);
                     else RestoreAndNavigate(vm.GoToPets);
                 }));
@@ -368,7 +379,7 @@ public partial class MainWindow : Window
             if (!s.LogoChangeSeen) { s.LogoChangeSeen = true; SettingsStore.Save(s); }
             if (!newLogo && string.Equals(s.LastWelcomedVersion, AppInfo.Version, StringComparison.Ordinal)) return;
             bool firstRun = string.IsNullOrEmpty(s.LastWelcomedVersion);
-            new Views.Common.WelcomeDialog(firstRun, newLogo) { Owner = this }.ShowDialog();
+            ModalWindow.Show(new Views.Common.WelcomeDialog(firstRun, newLogo));
             var s2 = SettingsStore.Load();
             s2.LastWelcomedVersion = AppInfo.Version;
             SettingsStore.Save(s2);
@@ -407,7 +418,7 @@ public partial class MainWindow : Window
             settings.StarSettled |= found;
             if (!found) StarReminder.Asked(settings, DateTime.Now, Random.Shared);
             SettingsStore.Save(settings);
-            if (!found) new StarDialog { Owner = this }.ShowDialog();
+            if (!found) ModalWindow.Show(new StarDialog());
         }
         catch (Exception ex) { AuditLog.App("star 提醒失败：" + ex.Message); }
         finally { if (!SettingsStore.Load().StarSettled) _starTimer.Start(); }
@@ -419,7 +430,7 @@ public partial class MainWindow : Window
         var invite = LookTrialViewModel.ShouldInvite(settings, firstRun);
         if (!settings.LookInviteSeen) { settings.LookInviteSeen = true; SettingsStore.Save(settings); }
         if (!invite) return;
-        if (new LookInviteDialog { Owner = this }.ShowDialog() == true) vm.LookTrial.Start();
+        if (ModalWindow.Show(new LookInviteDialog()) == true) vm.LookTrial.Start();
         AuditLog.App($"新界面邀请：{(vm.LookTrial.IsActive ? "开始试用" : "暂不使用")}");
     }
 
@@ -452,8 +463,8 @@ public partial class MainWindow : Window
         if (action == "tray") { e.Cancel = true; HideToTray(); return; }
 
         // ask
-        var dlg = new CloseChoiceDialog { Owner = this };
-        var ok = dlg.ShowDialog();
+        var dlg = new CloseChoiceDialog();
+        var ok = ModalWindow.Show(dlg);
         if (ok != true || dlg.Choice == CloseChoice.Cancel) { e.Cancel = true; return; }
 
         if (dlg.Remember) SettingsStore.SetCloseAction(dlg.Choice == CloseChoice.Tray ? "tray" : "exit");
@@ -534,6 +545,12 @@ public partial class MainWindow : Window
     {
         var items = new List<TrayMenuItem>();
         if (DataContext is not MainViewModel vm) return items;
+        if (PetCare.Shared.Following is { MovePeerName: not null } follow)
+        {
+            items.Add(new() { Text = PetFollowText.Move(follow), Enabled = follow.MoveProblem == null,
+                ToolTip = PetFollowText.MoveTip(follow), OnClick = () => follow.RequestMove(PetMoveReason.Asked) });
+            if (follow.CanRecover) items.Add(TrayMenuItem.Item(Localizer.T("pets.follow.recover"), () => PetFollowText.Recover(follow)));
+        }
 
         // The tray follows the usage level, like the nav: 终端 / 管理服务 / FTP / Cloudflare DDNS at 开发与运维,
         // 环境变量设置 from 系统维护. Read live on every open.

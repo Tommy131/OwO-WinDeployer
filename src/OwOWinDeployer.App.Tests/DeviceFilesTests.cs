@@ -117,7 +117,7 @@ public sealed class DeviceFilesTests(ITestOutputHelper output) : IAsyncLifetime
         using var legacy = LinkIdentity.Open(Path.Combine(_root, "legacy-sender"));
         using var identity = LinkIdentity.Open(state);
         LinkState.Save(Path.Combine(state, "devices.json"), identity.Fingerprint,
-            [new(legacy.Fingerprint, "trial", LinkFeatures.All)]);
+            [new(legacy.Fingerprint, "trial", LinkFeatures.All) { TypingConsent = true }]);
         using var receiver = Start("legacy-receiver", Path.Combine(_root, "legacy-files"));
         var peer = new LinkPeer(receiver.Fingerprint, "receiver", IPAddress.Loopback, receiver.Port);
         using var wire = await LinkWire.DialAsync(peer, legacy, _deadline.Token);

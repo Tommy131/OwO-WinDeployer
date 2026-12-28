@@ -102,6 +102,7 @@ public sealed class PetDesign
     public bool Flies { get; private set; }
     /// <summary>How it says goodbye.</summary>
     public Farewell Farewell { get; private set; }
+    internal PetCrosses Crosses { get; private set; }
     /// <summary>What a file can choose from.</summary>
     public static readonly Farewell[] Farewells = { Farewell.Wave, Farewell.Nightcap, Farewell.Loop, Farewell.Drift, Farewell.Hoard, Farewell.Aloof };
     /// <summary>The text it was read from, for saving a copy.</summary>
@@ -216,6 +217,12 @@ public sealed class PetDesign
         Version = Words(root, "version", "version", 20) ?? "";
         License = Words(root, "license", "license", MaxNameLength) ?? "";
         if (root.TryGetProperty("flies", out var flies)) Flies = flies.ValueKind is JsonValueKind.True or JsonValueKind.False ? flies.GetBoolean() : throw Wrong("flies");
+        Crosses = (root.TryGetProperty("crosses", out var crossing) && crossing.ValueKind == JsonValueKind.String
+            ? crossing.GetString() : null) switch
+        {
+            "fly" => PetCrosses.Fly, "dig" => PetCrosses.Dig, "climb" => PetCrosses.Climb, "run" => PetCrosses.Run,
+            _ => Flies ? PetCrosses.Fly : PetCrosses.Run,
+        };
         if (Words(root, "farewell", "farewell", MaxNameLength) is { } leaves)
             Farewell = Farewells.Where(w => JsonNamingPolicy.CamelCase.ConvertName(w.ToString()) == leaves).Select(w => (Farewell?)w).FirstOrDefault() ?? throw Wrong("farewell");
         ReadNames(root);

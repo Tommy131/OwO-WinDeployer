@@ -119,8 +119,11 @@ public static class AppRestore
         if (node is JsonObject item)
         {
             var old = mine as JsonObject;
-            if (Is("settings.json") && otherComputer)
-                foreach (var name in MachineSettings) Keep(item, old, name);
+            if (Is("settings.json"))
+            {
+                if (otherComputer) foreach (var name in MachineSettings) Keep(item, old, name);
+                PetHabits.RestoreRevision(item, old, otherComputer);
+            }
             if (Is("backup.json"))
             {
                 if (otherComputer) Keep(item, old, "destination");

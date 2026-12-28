@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.Buffers.Binary;
 using System.IO;
 using System.Text;
@@ -50,6 +51,12 @@ public sealed partial class DeviceHub
 
     private void NotifyChanged(bool discovery = false)
     {
+        if (!discovery)
+        {
+            var peer = _trust.Values.FirstOrDefault();
+            _connection.Observe(_run != null, peer?.Fingerprint, peer?.Name,
+                peer != null && _sessions.GetValueOrDefault(peer.Fingerprint)?.Ready == true);
+        }
         if (discovery)
         {
             _discoveryChanged = true;
@@ -129,6 +136,7 @@ public sealed partial class DeviceHub
     private void Refresh(LinkSession session, int open)
     {
         var changed = open ^ session.Open;
+        if ((changed & session.Open & LinkFeatures.Bit(TypingMessage.Feature)) != 0 && Current(session)) session.EndTyping();
         session.Open = open;
         if (changed == 0) return;
         var peer = Snapshot(session.Trust);
@@ -149,11 +157,33 @@ public sealed partial class DeviceHub
     }
 
     public bool Allow(string fingerprint, string feature, bool allowed)
+        => Allow(fingerprint, feature, allowed, false);
+
+    internal bool AllowTyping(string fingerprint, bool allowed, bool confirmed, Guid? pairing = null)
+        => Allow(fingerprint, Typing.TypingMessage.Feature, allowed, confirmed, pairing);
+
+    internal bool PauseTyping(string fingerprint, bool paused)
+    {
+        lock (_gate)
+        {
+            if (!_trust.TryGetValue(fingerprint, out var peer) || !peer.TypingConsent) return false;
+            if (peer.TypingPaused == paused) return true;
+            LinkState.Save(_stateFile, Fingerprint, _trust.Values.Select(p => p == peer ? p with { TypingPaused = paused } : p));
+            peer.TypingPaused = paused;
+            NotifyChanged();
+            return true;
+        }
+    }
+
+    private bool Allow(string fingerprint, string feature, bool allowed, bool confirmed, Guid? pairing = null)
     {
         var bit = LinkFeatures.Bit(feature);
         lock (_gate)
         {
-            if (bit == 0 || !_trust.TryGetValue(fingerprint, out var peer)) return false;
+            if (bit == 0 || !_trust.TryGetValue(fingerprint, out var peer)
+                || pairing is { } expected && peer.PairingInstance != expected) return false;
+            var consent = peer.TypingConsent || confirmed && allowed && feature == Typing.TypingMessage.Feature;
+            if (allowed && feature == Typing.TypingMessage.Feature && !consent) return false;
             var permissions = allowed ? peer.Allowed | bit : peer.Allowed & ~bit;
             if (permissions == peer.Allowed) return true;
             var session = _sessions.GetValueOrDefault(fingerprint);
@@ -161,7 +191,7 @@ public sealed partial class DeviceHub
             if (!allowed && session != null) Refresh(session, session.Open & ~bit);
             try
             {
-                SavePermissions(peer, permissions, offer, session?.RemoteOffer ?? (bit == ClipboardBit ? Guid.Empty : peer.ClipboardRemoteOffer));
+                SavePermissions(peer, permissions, offer, session?.RemoteOffer ?? (bit == ClipboardBit ? Guid.Empty : peer.ClipboardRemoteOffer), consent);
             }
             catch
             {
@@ -180,20 +210,21 @@ public sealed partial class DeviceHub
 
     private static readonly int ClipboardBit = LinkFeatures.Bit("clipboard");
 
-    private void SavePermissions(LinkTrust peer, int allowed, Guid offer, Guid remoteOffer)
+    private void SavePermissions(LinkTrust peer, int allowed, Guid offer, Guid remoteOffer, bool? typingConsent = null)
     {
         var grant = offer != Guid.Empty && remoteOffer != Guid.Empty
             ? peer.ClipboardOffer == offer && peer.ClipboardRemoteOffer == remoteOffer && peer.ClipboardGrant != Guid.Empty
                 ? peer.ClipboardGrant : Guid.NewGuid()
             : Guid.Empty;
         if (peer.Allowed == allowed && peer.ClipboardOffer == offer && peer.ClipboardRemoteOffer == remoteOffer && peer.ClipboardGrant == grant) return;
-        var updated = peer with { Allowed = allowed, ClipboardOffer = offer, ClipboardRemoteOffer = remoteOffer, ClipboardGrant = grant };
+        var updated = peer with { Allowed = allowed, ClipboardOffer = offer, ClipboardRemoteOffer = remoteOffer, ClipboardGrant = grant, TypingConsent = typingConsent ?? peer.TypingConsent };
         try { LinkState.Save(_stateFile, Fingerprint, _trust.Values.Select(p => p == peer ? updated : p)); }
         catch
         {
             if (remoteOffer != peer.ClipboardRemoteOffer) peer.ClipboardGrant = Guid.Empty;
             throw;
         }
+        peer.TypingConsent = updated.TypingConsent;
         peer.Allowed = allowed;
         peer.ClipboardOffer = offer;
         peer.ClipboardRemoteOffer = remoteOffer;
@@ -236,10 +267,19 @@ public sealed partial class DeviceHub
 
     /// <summary>Sends in feature order, waiting for the peer's receive capacity when negotiated.
     /// Returns false if offline or not mutually allowed. Keep the bytes stable until it completes.</summary>
+    internal void EndTyping(LinkDevice peer)
+    {
+        lock (_gate)
+            if (_sessions.GetValueOrDefault(peer.Fingerprint) is { } session
+                && session.Trust.PairingInstance == peer.PairingInstance
+                && (session.Open & LinkFeatures.Bit(TypingMessage.Feature)) != 0)
+                session.EndTyping();
+    }
+
     public Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes)
         => SendAsync(fingerprint, feature, bytes, null);
 
-    internal async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes, Guid? clipboardGrant)
+    internal async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes, Guid? clipboardGrant, CancellationToken cancellation = default)
     {
         if (bytes.Length > LinkEdition.MaxMessage) throw new ArgumentOutOfRangeException(nameof(bytes));
         var bit = LinkFeatures.Bit(feature);
@@ -251,9 +291,12 @@ public sealed partial class DeviceHub
         {
             session = _sessions.GetValueOrDefault(fingerprint);
             if (session == null || (session.Open & bit) == 0
+                || feature == Typing.TypingMessage.Feature && session.Trust.TypingPaused
                 || clipboardGrant is { } grant && session.Trust.ClipboardGrant != grant) return false;
             permission = session.Permission(index);
         }
+        using var linked = cancellation.CanBeCanceled ? CancellationTokenSource.CreateLinkedTokenSource(permission, cancellation) : null;
+        if (linked != null) permission = linked.Token;
         var sending = session.Sending(index);
         try { await sending.WaitAsync(permission).ConfigureAwait(false); }
         catch (OperationCanceledException) { return false; }
@@ -264,14 +307,20 @@ public sealed partial class DeviceHub
             lock (_gate)
             {
                 if (!Current(session) || permission.IsCancellationRequested || (session.Open & bit) == 0
+                    || feature == Typing.TypingMessage.Feature && session.Trust.TypingPaused
                     || clipboardGrant is { } grant && session.Trust.ClipboardGrant != grant)
                 {
                     session.ReleaseCredit(index);
                     return false;
                 }
                 send = session.SendAsync(feature, bytes, permission);
+                if (feature == TypingMessage.Feature && (!send.IsCompletedSuccessfully || send.Result)
+                    && TypingMessage.TryRead(bytes.Span, out var update) && !update.Ended) session.RememberTyping(update);
             }
-            return await send.ConfigureAwait(false);
+            var sent = await send.ConfigureAwait(false);
+            if (sent && feature == TypingMessage.Feature && TypingMessage.TryRead(bytes.Span, out var finished) && finished.Ended)
+                lock (_gate) session.RememberTyping(finished);
+            return sent;
         }
         finally { sending.Release(); }
     }
@@ -279,6 +328,8 @@ public sealed partial class DeviceHub
     private async Task RunSessionAsync(Run run, LinkSession session)
     {
         var writer = session.WriteAsync(run.Token);
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+        var keepAlive = KeepAliveAsync(run, session, lifetime.Token);
         var streams = new Dictionary<int, IncomingStream>();
         try
         {
@@ -345,6 +396,23 @@ public sealed partial class DeviceHub
                     case LinkKind.Chunk when header.Length > 5:
                         ReceiveChunk(session, streams, header);
                         break;
+                    case LinkKind.TypingEnd when header.Length == 17:
+                        lock (_gate)
+                        {
+                            var index = Array.IndexOf(LinkFeatures.Names, TypingMessage.Feature);
+                            var id = new Guid(header.AsSpan(1));
+                            if (id == Guid.Empty || !Current(session) || (session.Open & (1 << index)) == 0) break;
+                            var peer = Snapshot(session.Trust);
+                            var ended = new TypingMessage(id, uint.MaxValue, "", true).Encode();
+                            var epoch = session.Epochs[index];
+                            if (!NotifyFeature(index, () =>
+                            {
+                                lock (_gate)
+                                    if (!Current(session) || session.Epochs[index] != epoch) return;
+                                Received?.Invoke(peer, TypingMessage.Feature, ended);
+                            })) session.Close();
+                        }
+                        break;
                     case LinkKind.Unpair when header.Length == 1:
                         lock (_gate)
                             if (Current(session) && Forget(session.Trust.Fingerprint)) Detach(session, retry: false);
@@ -355,10 +423,54 @@ public sealed partial class DeviceHub
         catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
         finally
         {
-            lock (_gate) Detach(session, retry: true);
+            lifetime.Cancel();
+            lock (_gate)
+            {
+                var immediate = session.CheckingNetwork && Current(session) && _run == run;
+                Detach(session, retry: !immediate);
+                if (immediate) DialReady(run);
+            }
             session.Close();
             await writer;
+            await keepAlive;
         }
+    }
+
+    private async Task KeepAliveAsync(Run run, LinkSession session, CancellationToken ct)
+    {
+        try
+        {
+            // Leave time for the two-second reply deadline even if traffic went silent just after the last probe.
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(7), ct);
+                if (!await CheckConnectionAsync(run, session, networkCheck: false, ct)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task<bool> CheckConnectionAsync(Run run, LinkSession session, bool networkCheck, CancellationToken ct = default)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(run.Token, ct);
+        try
+        {
+            if (await session.IsAliveAsync(limit.Token)) return true;
+            lock (_gate)
+            {
+                if (_run != run || !Current(session) || limit.IsCancellationRequested) return false;
+                var immediate = session.CheckingNetwork;
+                Detach(session, retry: !immediate);
+                session.Close();
+                if (immediate) DialReady(run);
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            if (networkCheck) lock (_gate) session.CheckingNetwork = false;
+        }
+        return false;
     }
 
     private sealed class IncomingStream(int length, int index, int epoch, long progress)
@@ -382,9 +494,12 @@ public sealed partial class DeviceHub
         var epoch = -1;
         lock (_gate)
             if (index >= 0 && LinkFeatures.Names[index] != Files.DeviceFiles.Feature
-                && Current(session) && (session.Open & (1 << index)) != 0)
+                && Current(session) && (session.Open & (1 << index)) != 0
+                && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize))
                 epoch = session.Epochs[index];
 
+        if (index >= 0 && LinkFeatures.Names[index] == Typing.TypingMessage.Feature
+            && length is < Typing.TypingMessage.Header or > Typing.TypingMessage.MaxBytes) epoch = -1;
         var stream = new IncomingStream(length, index, epoch, _clock.GetTimestamp());
         if (length == 0) Deliver(session, id, stream);
         else streams.Add(id, stream);

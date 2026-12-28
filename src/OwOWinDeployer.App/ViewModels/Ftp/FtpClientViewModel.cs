@@ -42,7 +42,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         Sites.Changed += OnSitesChanged;
         Sites.Picked += site => { if (IsDialogOpen) SelectedProfile = site; };
         Sites.Reported += (text, failed) => Tell(text, failed);
-        OpenConnectDialog = () => new FtpConnectDialog(this) { Owner = Application.Current.MainWindow }.ShowDialog();
+        OpenConnectDialog = () => ModalWindow.Show(new FtpConnectDialog(this));
 
         Left = new FtpSideViewModel(this, isLeft: true);
         Right = new FtpSideViewModel(this, isLeft: false);

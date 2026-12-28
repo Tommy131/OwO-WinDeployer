@@ -38,7 +38,7 @@ public sealed class SshToolsViewModel : LocalizedObject
     {
         SshCommand = new RelayCommand(async _ => await GenerateAsync(), _ => !IsBusy);
         RemoteDeployCommand = new RelayCommand(_ =>
-            new RemoteDeployDialog(_repoRoot) { Owner = Application.Current.MainWindow }.ShowDialog());
+            ModalWindow.Show(new RemoteDeployDialog(_repoRoot)));
     }
 
     public void Initialize(string repoRoot) => _repoRoot = repoRoot;

@@ -14,7 +14,7 @@ public static class ToastService
     /// back to a legacy balloon. Best-effort — never throws.</summary>
     /// <param name="picture">Instead of the icon of the app: a file.</param>
     /// <param name="clicked">Called on some thread, as long as the app runs.</param>
-    public static bool TryShow(string title, string body, string? picture = null, Action? clicked = null, string? action = null)
+    public static bool TryShow(string title, string body, string? picture = null, Action? clicked = null, string? action = null, string? tag = null)
     {
         try
         {
@@ -23,8 +23,7 @@ public static class ToastService
                 ? $"<image placement=\"appLogoOverride\" src=\"{SecurityElement.Escape(logo)}\"/>"
                 : "";
             var actions = action == null ? "" :
-                $"<actions><action content=\"{SecurityElement.Escape(action)}\" arguments=\"openFolder\" /></actions>";
-
+                $"<actions><action content=\"{SecurityElement.Escape(action)}\" arguments=\"open\" activationType=\"foreground\"/></actions>";
             var xml = new XmlDocument();
             xml.LoadXml($"""
                 <toast>
@@ -40,10 +39,17 @@ public static class ToastService
                 """);
 
             var toast = new ToastNotification(xml);
+            if (tag != null) toast.Tag = tag;
             if (clicked != null) toast.Activated += (_, _) => clicked();
             ToastNotificationManager.CreateToastNotifier(AppUserModel.Aumid).Show(toast);
             return true;
         }
         catch { return false; }
+    }
+
+    internal static void Dismiss(string tag)
+    {
+        try { ToastNotificationManager.History.Remove(tag, "", AppUserModel.Aumid); }
+        catch { /* The shell may disable notifications. */ }
     }
 }

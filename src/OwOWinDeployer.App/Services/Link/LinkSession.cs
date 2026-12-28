@@ -24,8 +24,21 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public bool Preferred { get; } = preferred;
     public bool Credits { get; } = credits;
     public int RemotePort { get; init; }
+    public bool Ready { get; set; }
+    public bool CheckingNetwork { get; set; }
     public int RemoteAllowed { get; set; }
     public int Open { get; set; }
+    private readonly Typing.TypingEndState _typingEnd = new();
+
+    // Called while the hub gate keeps the session and its grant current.
+    public void RememberTyping(Typing.TypingMessage message) => _typingEnd.Remember(message);
+
+    public void EndTyping()
+    {
+        var run = _typingEnd.Take();
+        if (run != Guid.Empty)
+            _out.Writer.TryWrite(new(LinkKind.TypingEnd, 0, null, default, null) { Offer = run });
+    }
     public Guid RemoteOffer { get; set; }
     private readonly CancellationTokenSource?[] _permissions = new CancellationTokenSource?[LinkFeatures.Names.Length];
     public CancellationToken Permission(int index) => _permissions[index]!.Token;
@@ -131,6 +144,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                         using var timeout = Timeout(ct);
                         if (entry.Kind == LinkKind.Permissions)
                             await Wire.WritePermissionsAsync(entry.Value, timeout.Token, entry.Offer);
+                        else if (entry.Kind == LinkKind.TypingEnd) await Wire.WriteTypingEndAsync(entry.Offer, timeout.Token);
                         else await Wire.WriteControlAsync(entry.Kind, entry.Value, timeout.Token);
                         sent = true;
                     }

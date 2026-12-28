@@ -10,7 +10,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
-public sealed class LinkTests : IDisposable
+public sealed partial class LinkTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("owo-link-").FullName;
     private readonly LoopbackDiscovery _discovery = new();
@@ -40,10 +40,10 @@ public sealed class LinkTests : IDisposable
         }
     }
 
-    private sealed class Clock : TimeProvider
+    private sealed class Clock(bool frozen = false) : TimeProvider
     {
         private long _offset;
-        public override long GetTimestamp() => base.GetTimestamp() + Interlocked.Read(ref _offset);
+        public override long GetTimestamp() => (frozen ? 0 : base.GetTimestamp()) + Interlocked.Read(ref _offset);
         public void Advance(TimeSpan amount) => Interlocked.Add(ref _offset, (long)(amount.TotalSeconds * TimestampFrequency));
     }
 
@@ -368,11 +368,11 @@ public sealed class LinkTests : IDisposable
         catch { wire.Dispose(); throw; }
     }
 
-    private DeviceHub TrustRaw(string name, LinkIdentity identity)
+    private DeviceHub TrustRaw(string name, LinkIdentity identity, Clock? clock = null)
     {
         using var self = LinkIdentity.Open(Dir(name));
-        LinkState.Save(Path.Combine(Dir(name), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
-        return Hub(name);
+        LinkState.Save(Path.Combine(Dir(name), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All) { TypingConsent = true }]);
+        return Hub(name, clock);
     }
 
     [Fact]
@@ -421,6 +421,50 @@ public sealed class LinkTests : IDisposable
             Assert.False(oldest.Client.Poll(0, SelectMode.SelectRead));
         }
         finally { foreach (var socket in sockets) socket.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(false, 10.5)]
+    [InlineData(true, 3.5)]
+    public async Task KeepAliveDropsASilentPeerWithNoGoodbye(bool checkOnResume, double deadlineSeconds)
+    {
+        using var identity = LinkIdentity.Open(Dir("raw"));
+        var receiver = TrustRaw("receiver", identity);
+        using var silent = await RawConnect(receiver, identity);
+        await Until(() => receiver.Connection.State == DeviceConnectionState.Connected);
+        var start = TimeProvider.System.GetTimestamp();
+        if (checkOnResume) receiver.ReconnectNow(checkConnection: true);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        limit.CancelAfter(TimeSpan.FromSeconds(deadlineSeconds));
+        while (receiver.Connection.State == DeviceConnectionState.Connected) await Task.Delay(20, limit.Token);
+        Assert.InRange(TimeProvider.System.GetElapsedTime(start).TotalSeconds, 0, deadlineSeconds);
+        Assert.Equal(DeviceConnectionState.Reconnecting, receiver.Connection.State);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryNowAndNetworkChangeDialWithoutWaitingForBackoff(bool checkConnection)
+    {
+        using var remote = LinkIdentity.Open(Dir("raw"));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var hub = TrustRaw("receiver", remote, new Clock(frozen: true));
+        hub.RememberTrustedAddress(remote.Fingerprint, IPAddress.Loopback, port);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        limit.CancelAfter(TimeSpan.FromSeconds(6));
+
+        using (var first = await listener.AcceptTcpClientAsync(limit.Token))
+        using (var wire = await LinkWire.AcceptAsync(first, remote, limit.Token))
+            await wire.ExpectAsync(LinkKind.Connect, limit.Token);
+
+        hub.ReconnectNow(checkConnection);
+        using var second = await listener.AcceptTcpClientAsync(limit.Token);
+        using var ready = await LinkWire.AcceptAsync(second, remote, limit.Token);
+        await ready.ExpectAsync(LinkKind.Connect, limit.Token);
+        await ready.WriteHelloAsync(new(LinkKind.Ready), limit.Token);
+        await Until(() => hub.Connection.State == DeviceConnectionState.Connected);
     }
 
     [Fact]
@@ -740,7 +784,7 @@ public sealed class LinkTests : IDisposable
     {
         using var identity = LinkIdentity.Open(Dir("raw"));
         using var self = LinkIdentity.Open(Dir("a"));
-        LinkState.Save(Path.Combine(Dir("a"), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All)]);
+        LinkState.Save(Path.Combine(Dir("a"), "devices.json"), self.Fingerprint, [new(identity.Fingerprint, "raw", LinkFeatures.All) { TypingConsent = true }]);
         var clock = new Clock();
         var a = Hub("a", clock);
         using var wire = await RawConnect(a, identity);

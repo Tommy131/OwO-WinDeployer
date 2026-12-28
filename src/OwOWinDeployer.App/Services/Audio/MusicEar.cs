@@ -20,7 +20,8 @@ public sealed class MusicEar
     private int _quietLooks;
     private volatile bool _petListening, _canDance, _wanted;
     private bool _sharing, _working, _capturing, _watchingPlayer;
-    private int _petSession;
+    private int _petSession, _shareSession, _readingShared;
+    private MusicTitle? _sharedTitle;
     private long _sharedAt;
     private TimeSpan? _shareFor;
 
@@ -43,6 +44,15 @@ public sealed class MusicEar
     /// <summary>What the pet hears. A mood taught by the user beats the guess, and is there at once.</summary>
     public Groove? Now => LocalAt(MusicSense.Clock);
 
+    internal MusicPlayback Playback
+    {
+        get
+        {
+            var now = MusicSense.Clock;
+            return ListenTogether.Hear(now, LocalAt(now), Player, IsSounding);
+        }
+    }
+
     internal Groove? LocalAt(double now)
     {
         if (!_petListening || _sense.At(now) is not { } music) { _onlyNow = null; return null; }
@@ -53,6 +63,24 @@ public sealed class MusicEar
     {
         lock (_gate)
             return _sharing && !SharingExpired() ? _sense.At(now) : null;
+    }
+
+    internal MusicTitle? TitleForSharing()
+    {
+        lock (_gate) return _sharing && !SharingExpired() ? _sharedTitle : null;
+    }
+
+    private async Task ReadSharedTitleAsync(int session)
+    {
+        if (Interlocked.Exchange(ref _readingShared, 1) == 1) return;
+        try
+        {
+            var (title, artist) = await Task.Run(SongTitle.ReadPlayerAsync).ConfigureAwait(false);
+            lock (_gate)
+                if (_sharing && session == _shareSession && !SharingExpired())
+                    _sharedTitle = MusicTitle.Clean(title, artist);
+        }
+        finally { Volatile.Write(ref _readingShared, 0); }
     }
 
     /// <summary>The song that plays, while somebody wants to know; null when its name cannot be read.</summary>
@@ -135,6 +163,7 @@ public sealed class MusicEar
             }
             if (sharing is { } remote)
             {
+                if (!remote || !_sharing || SharingExpired()) { _shareSession++; _sharedTitle = null; }
                 _sharing = remote;
                 _shareFor = lease;
                 _sharedAt = _timers.GetTimestamp();
@@ -150,16 +179,19 @@ public sealed class MusicEar
     private void Look()
     {
         bool wanted, pet;
+        int? sharing;
         lock (_gate)
         {
             if (_working || _timer == null) return;
             if (_sharing && SharingExpired())
             {
                 _sharing = false;
+                _sharedTitle = null;
                 _wanted = _petListening;
             }
             _working = true;
             (wanted, pet) = (_wanted, _petListening);
+            sharing = _sharing ? _shareSession : null;
         }
         try
         {
@@ -167,6 +199,7 @@ public sealed class MusicEar
             _watchingPlayer = pet;
             _quietLooks = wanted && Sounds() ? 0 : Math.Min(QuietLooksToStop, _quietLooks + 1);
             var capture = wanted && (_quietLooks == 0 || _capturing && _quietLooks < QuietLooksToStop);
+            if (capture && sharing is { } session) _ = ReadSharedTitleAsync(session);
             if (capture && pet && ReadsNames) _ = ReadSongAsync();
             if (capture == _capturing) return;
             _capturing = capture;

@@ -1,0 +1,18 @@
+{
+  "typingShare.title": "在另一台电脑上显示我输入的文字",
+  "typingShare.consent": "你在这台电脑上输入的文字会发送到 {0} 并在那里显示。连接使用配对时的证书加密，同一网络里的其他人无法读取。应用不会保存或记录你输入的文字，也不会发送到其他地方。粘贴的文字通常不会发送。应用会跳过程序标明的密码框，但有些程序没有标明。输入隐私内容前请先暂停共享。",
+  "typingShare.allow": "允许共享输入",
+  "typingShare.pause": "正在共享输入 · 暂停",
+  "typingShare.resume": "已暂停共享 · 继续",
+  "typingShare.from": "{0} 正在输入",
+  "typingShare.unsupported": "无法在另一台电脑上显示来自 {0} 的文字。",
+  "typingShare.copy": "复制",
+  "typingShare.waiting": "请在另一台电脑上也开启此功能。",
+  "typingShare.showHere": "在这台电脑上显示对方输入的文字",
+  "typingShare.size": "文字大小",
+  "typingShare.small": "小",
+  "typingShare.normal": "中",
+  "typingShare.large": "大",
+  "typingShare.pauseAction": "暂停共享",
+  "typingShare.resumeAction": "继续共享"
+}

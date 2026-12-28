@@ -1,0 +1,18 @@
+{
+  "typingShare.title": "Show my typing on the other computer",
+  "typingShare.consent": "Text you type on this computer is sent to {0} and shown there. The connection is encrypted using the certificates from pairing, so others on the network cannot read it. This app never saves or logs your typing or sends it anywhere else. Pasted text is normally left out. Password fields are left out when programs identify them. Some programs don’t, so pause sharing before typing anything private.",
+  "typingShare.allow": "Allow typing sharing",
+  "typingShare.pause": "Sharing typing · Pause",
+  "typingShare.resume": "Typing paused · Resume",
+  "typingShare.from": "{0} is typing",
+  "typingShare.unsupported": "Text from {0} cannot be shown on the other computer.",
+  "typingShare.copy": "Copy",
+  "typingShare.waiting": "Turn this on at the other computer too.",
+  "typingShare.showHere": "Show typing on this computer",
+  "typingShare.size": "Text size",
+  "typingShare.small": "Small",
+  "typingShare.normal": "Normal",
+  "typingShare.large": "Large",
+  "typingShare.pauseAction": "Pause sharing",
+  "typingShare.resumeAction": "Resume sharing"
+}

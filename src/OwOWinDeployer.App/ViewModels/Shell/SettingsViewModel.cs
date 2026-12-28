@@ -13,6 +13,7 @@ public sealed class SettingsViewModel : LocalizedObject
 
     public SettingsViewModel()
     {
+        PetHabits.Applied += RefreshPetHabits;
         _s = SettingsStore.Load();
         _lang = _s.Language ?? Localizer.Current;
         _devRoot = _s.DevRoot ?? "%USERPROFILE%/dev";
@@ -551,8 +552,8 @@ public sealed class SettingsViewModel : LocalizedObject
     public bool KeyWidgetFarewell { get => _s.KeyWidgetFarewell; set => SetKeyWidget(() => _s.KeyWidgetFarewell = value); }
     public bool KeyWidgetReminders { get => _s.KeyWidgetReminders; set => SetKeyWidget(() => _s.KeyWidgetReminders = value); }
     /// <summary>In the order of the list on the page.</summary>
-    public static readonly int[] ReminderMinutes = { 30, 60, 120, 240 };
-    public int ReminderEveryIndex { get => Array.IndexOf(ReminderMinutes, _s.KeyWidgetReminderMinutes) is >= 0 and var i ? i : 2; set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetReminderMinutes = ReminderMinutes[value]); } }
+    public static readonly int[] ReminderMinutes = PetHabits.Intervals;
+    public int ReminderEveryIndex { get => Array.IndexOf(ReminderMinutes, _s.KeyWidgetReminderMinutes) is >= 0 and var i ? i : 2; set { if (value >= 0 && value < ReminderMinutes.Length) SetKeyWidget(() => _s.KeyWidgetReminderMinutes = ReminderMinutes[value]); } }
     // ── AI quotas ──
     public bool QuotaWatch { get => _s.QuotaWatch; set { SetKeyWidget(() => _s.QuotaWatch = value); AuditLog.Action($"AI 额度提醒：{(value ? "开启" : "关闭")}"); } }
     public bool QuotaWatchNotify { get => _s.QuotaWatchNotify; set => SetKeyWidget(() => _s.QuotaWatchNotify = value); }
@@ -566,8 +567,8 @@ public sealed class SettingsViewModel : LocalizedObject
     public bool KeyWidgetBedtimeWake { get => _s.KeyWidgetBedtimeWake; set => SetKeyWidget(() => _s.KeyWidgetBedtimeWake = value); }
     /// <summary>Every half hour of the day.</summary>
     public IReadOnlyList<string> HalfHours { get; } = Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{i % 2 * 30:00}").ToList();
-    public int BedtimeFromIndex { get => Math.Clamp(_s.KeyWidgetBedtimeFrom / 30, 0, 47); set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetBedtimeFrom = value * 30); } }
-    public int BedtimeToIndex { get => Math.Clamp(_s.KeyWidgetBedtimeTo / 30, 0, 47); set { if (value >= 0) SetKeyWidget(() => _s.KeyWidgetBedtimeTo = value * 30); } }
+    public int BedtimeFromIndex { get => Math.Clamp(_s.KeyWidgetBedtimeFrom / 30, 0, 47); set { if (value is >= 0 and < 48) SetKeyWidget(() => _s.KeyWidgetBedtimeFrom = value * 30); } }
+    public int BedtimeToIndex { get => Math.Clamp(_s.KeyWidgetBedtimeTo / 30, 0, 47); set { if (value is >= 0 and < 48) SetKeyWidget(() => _s.KeyWidgetBedtimeTo = value * 30); } }
     /// <summary>Opens the page where the pet is chosen; set by the shell.</summary>
     public RelayCommand? ChoosePetCommand { get; set; }
     public bool KeyWidgetShowSpeed { get => _s.KeyWidgetShowSpeed; set => SetKeyWidget(() => _s.KeyWidgetShowSpeed = value); }
@@ -593,9 +594,21 @@ public sealed class SettingsViewModel : LocalizedObject
 
     private void SetKeyWidget(Action change, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
+        var before = PetHabits.Read(_s);
         change();
+        var habitChanged = before != PetHabits.Read(_s);
+        if (habitChanged && _s.PetHabitRevision is { } stamp) _s.PetHabitRevision = stamp.Edit();
         SettingsStore.Save(_s);
         OnPropertyChanged(name);
+        KeyWidgetChanged?.Invoke();
+        if (habitChanged) PetCare.Shared.Following?.HabitsChanged();
+    }
+
+    private void RefreshPetHabits()
+    {
+        foreach (var name in new[] { nameof(KeyWidgetBedtime), nameof(BedtimeFromIndex), nameof(BedtimeToIndex),
+            nameof(KeyWidgetBedtimeWake), nameof(KeyWidgetFarewell), nameof(KeyWidgetReminders), nameof(ReminderEveryIndex),
+            nameof(KeyWidgetTrips) }) OnPropertyChanged(name);
         KeyWidgetChanged?.Invoke();
     }
 
@@ -853,8 +866,8 @@ public sealed class SettingsViewModel : LocalizedObject
         var dlg = new ConfirmPhraseDialog(
             Localizer.T("settings.reset.confirm.title"),
             Localizer.T("settings.reset.confirm.body"),
-            Localizer.T("settings.reset.confirm.phrase")) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+            Localizer.T("settings.reset.confirm.phrase"));
+        if (ModalWindow.Show(dlg) != true) return;
 
         PerformResetAndRestart();
     }

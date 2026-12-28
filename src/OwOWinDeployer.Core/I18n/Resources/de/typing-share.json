@@ -1,0 +1,18 @@
+{
+  "typingShare.title": "Meine Eingaben auf dem anderen Computer zeigen",
+  "typingShare.consent": "Was du auf diesem Computer tippst, wird an {0} gesendet und dort angezeigt. Die Verbindung ist mit den Zertifikaten aus der Kopplung verschlüsselt, damit andere im Netzwerk nicht mitlesen können. Die App speichert oder protokolliert deine Eingaben nicht und sendet sie nirgendwo sonst hin. Eingefügter Text wird normalerweise ausgelassen. Passwortfelder werden ausgelassen, wenn Programme sie als solche kennzeichnen. Manche Programme tun das nicht. Pausiere die Freigabe, bevor du etwas Vertrauliches eingibst.",
+  "typingShare.allow": "Eingaben freigeben",
+  "typingShare.pause": "Eingaben werden geteilt · Pausieren",
+  "typingShare.resume": "Freigabe pausiert · Fortsetzen",
+  "typingShare.from": "{0} tippt",
+  "typingShare.unsupported": "Text aus {0} kann auf dem anderen Computer nicht angezeigt werden.",
+  "typingShare.copy": "Kopieren",
+  "typingShare.waiting": "Aktiviere die Freigabe auch auf dem anderen Computer.",
+  "typingShare.showHere": "Eingaben auf diesem Computer anzeigen",
+  "typingShare.size": "Textgröße",
+  "typingShare.small": "Klein",
+  "typingShare.normal": "Normal",
+  "typingShare.large": "Groß",
+  "typingShare.pauseAction": "Freigabe pausieren",
+  "typingShare.resumeAction": "Freigabe fortsetzen"
+}

@@ -24,6 +24,7 @@ public record struct PetPose
     public double Lids { get; set; }
     /// <summary>0 closed … 1 wide open.</summary>
     public double Mouth { get; set; }
+    public double PuffedCheeks { get; set; }
     /// <summary>Size of the bubble at the beak of a sleeper, 0 … 1.</summary>
     public double Bubble { get; set; }
     /// <summary>Sideways, to the right.</summary>

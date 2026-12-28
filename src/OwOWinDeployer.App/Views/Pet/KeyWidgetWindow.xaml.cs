@@ -14,7 +14,7 @@ using OwOWinDeployer.Core.I18n;
 namespace OwOWinDeployer.App.Views.Pet;
 
 /// <summary>The floating keyboard widget: lock-key indicators and the pet that types along. It listens to the
-/// keyboard only while it is visible and not paused, and never takes the focus from the program being typed in.</summary>
+/// keyboard when visible and running, and never takes the focus from the program being typed in.</summary>
 public partial class KeyWidgetWindow : Window, ITreatTaker
 {
     /// <summary>The user clicked the close button; the owner turns the setting off.</summary>
@@ -26,7 +26,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     private readonly TypingMeter _meter = new();
     private readonly DispatcherTimer _showSpeed;
-    private readonly KeyboardMonitor _keyboard = new();
+    private readonly KeyboardMonitor _keyboard = KeyboardMonitor.Widget;
     private readonly MusicEar _ear = MusicEar.Shared;
     private readonly DispatcherTimer _hideKeys, _hideTools, _hideToolsAfterTouch;
     private bool _paused, _failed;
@@ -51,7 +51,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         MouseRightButtonUp += (_, e) => { e.Handled = true; PanelRequested?.Invoke(); };
         _keyboard.Tapped += OnTap;
         _keyboard.Released += Buddy.Release;
-        _keyboard.LocksChanged += _ => ShowLocks();
+        _keyboard.LocksChanged += OnLocks;
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
         Buddy.Music = now => ListenTogether.Hear(now, _ear.LocalAt(now), _ear.Player, _ear.IsSounding);
         Buddy.Hears = () => _ear.IsOn || ListenTogether.CanHearRemote;
@@ -101,7 +101,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Topmost = SettingsStore.Load().KeyWidgetPinned;
         ShowPinned();
         SourceInitialized += (_, _) => ApplyWindowStyles();
-        Loaded += (_, _) => Place();
+        Loaded += (_, _) => { Place(); UsePendingDrop(); };
         IsVisibleChanged += (_, _) => Watch();
         Buddy.IsVisibleChanged += (_, _) => Listen();
         PetLibrary.Changed += ApplySettings;
@@ -110,14 +110,17 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _care.BundleReplaced += ReloadPet;
         _care.HomeChanged += FollowChanged;
         _care.Crossing += Cross;
+        _care.CrossingStopped += StopCrossing;
         _care.PreparingDeparture += FinishOutingForDeparture;
         Closed += (_, _) =>
         {
             _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp;
             _care.BundleReplaced -= ReloadPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
             _care.PreparingDeparture -= FinishOutingForDeparture;
+            _care.CrossingStopped -= StopCrossing;
             Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings;
-            _keyboard.Dispose(); _ear.SetPetListening(canDance: false, localSound: false); EndTrip(); _crossing?.Close();
+            _keyboard.Tapped -= OnTap; _keyboard.Released -= Buddy.Release; _keyboard.LocksChanged -= OnLocks;
+            _keyboard.Stop(); _ear.SetPetListening(canDance: false, localSound: false); EndTrip(); _crossing?.Close();
             _hideKeys.Stop(); _hideTools.Stop(); _hideToolsAfterTouch.Stop(); _showSpeed.Stop();
         };
         ApplySettings();
@@ -138,6 +141,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         }
         ShowHome(s);
         if (!s.KeyWidgetShowPet || !s.KeyWidgetTrips) EndTrip();
+        if (!s.KeyWidgetShowPet) StopCrossing();
         // Beside the pet there is room for the buttons; without it they take the row above.
         TopRow.Height = s.KeyWidgetShowPet ? 46 : 32;
         Tools.Orientation = s.KeyWidgetShowPet ? Orientation.Vertical : Orientation.Horizontal;
@@ -149,7 +153,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         if (!s.KeyWidgetShowKeys || !s.KeyWidgetListenKeys) { KeyText.Text = ""; KeyChip.Visibility = Visibility.Collapsed; }
         Watch();
         ApplyWindowStyles();
-        if (IsLoaded && IsVisible) Dispatcher.BeginInvoke(ClampToScreen, DispatcherPriority.Loaded);
+        if (IsLoaded && IsVisible) Dispatcher.BeginInvoke(() => { UsePendingDrop(); ClampToScreen(); }, DispatcherPriority.Loaded);
     }
 
     // ── looking after the pet ────────────────────────────────────────────────
@@ -161,6 +165,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     internal bool CanReceivePet => IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet;
     internal PetTravelState TravelState => Buddy.TravelState;
+    internal bool IsCarryingPet => Buddy.IsLifted;
 
     private void ReloadPet()
     {
@@ -185,8 +190,9 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void ShowHome(AppSettings settings)
     {
         var ours = _care.Following?.Owns ?? _care.CanCare;
+        if (!ours) _carryingAway = false;
         Buddy.Visibility = settings.KeyWidgetShowPet && ours
-            ? _crossing == null ? Visibility.Visible : Visibility.Hidden
+            ? _crossing == null && !_carryingAway ? Visibility.Visible : Visibility.Hidden
             : Visibility.Collapsed;
         Buddy.IsHitTestVisible = _care.CanCare && _crossing == null;
         FollowText.Text = PetFollowText.Status(_care.Following);
@@ -198,23 +204,30 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void Cross(PetCrossing direction)
     {
         var settings = SettingsStore.Load();
-        if (!_care.AnimateFollow() || !AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)
-            || direction == PetCrossing.Depart && _departingFromTrip) return;
+        var from = direction == PetCrossing.Depart ? _departingFrom : null;
+        _departingFrom = null;
+        if (!_care.AnimateFollow() || !AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)) return;
         _crossing?.Close();
         EndTrip();
         Buddy.Visibility = Visibility.Hidden;
         UpdateLayout();
-        var feet = Buddy.FeetOnScreen;
+        var feet = from ?? Buddy.FeetOnScreen;
+        var area = DesktopWindow.WorkArea(this);
+        var monitor = DesktopWindow.Monitors().FirstOrDefault(m => m.Work == area);
         var trip = _crossing = new PetTripWindow(Buddy.Design, Trip.Walk, Math.Clamp(settings.KeyWidgetScale, 0.5, 2),
             DesktopWindow.ScaleOf(this), () => direction == PetCrossing.Depart ? feet : Buddy.FeetOnScreen,
-            DesktopWindow.WorkArea(this), Buddy.Lines, clickThrough: true)
+            area, Buddy.Lines, clickThrough: settings.KeyWidgetClickThrough)
         {
             Crossing = direction,
+            CrossingSide = _care.CrossingSide,
+            CrossingMonitor = monitor?.Bounds ?? area,
             WakeForDeparture = direction == PetCrossing.Depart && _departureState is PetTravelState.Dozing or PetTravelState.Asleep,
         };
         trip.Closed += (_, _) => { _crossing = null; ShowHome(SettingsStore.Load()); };
         trip.Show();
     }
+
+    private void StopCrossing() => _crossing?.Close();
 
     internal static bool AnimateCrossing(bool systemAnimations, bool visible, bool showPet, bool paused) =>
         systemAnimations && visible && showPet && !paused;
@@ -320,6 +333,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         return Buddy.Report(act, alert.Spoken(DateTime.Now).Prepend(alert.Occasion.Length > 0 ? Buddy.Lines.Pick(alert.Occasion) : ""));
     }
 
+    internal bool TryTellConnection(string words) => CanTake && !Buddy.IsReporting && Buddy.Report(PetActs.Glance, [words]);
+
     public bool CanTake => _care.CanCare && IsVisible && !_paused && SettingsStore.Load().KeyWidgetShowPet && !Bedtime.IsNow && Buddy.CanEat;
     public void Offer(Snack? snack) => Buddy.Offer(snack);
     public Serving Serve(Snack snack)
@@ -365,13 +380,15 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     private void Watch()
     {
-        var listen = SettingsStore.Load().KeyWidgetListenKeys;
+        var settings = SettingsStore.Load();
+        var listen = settings.KeyWidgetListenKeys && settings.KeyWidgetNoticeAccepted;
+        _keyboard.IncludeLabels = settings.KeyWidgetShowKeys && IsVisible && !_paused;
         if (IsVisible && !_paused && listen) _failed = !_keyboard.Start();
         else
         {
             _keyboard.Stop();
             _failed = false;
-            if (!IsVisible || _paused) { Buddy.ReleaseAll(); EndTrip(); }
+            if (!IsVisible || _paused) { Buddy.ReleaseAll(); EndTrip(); StopCrossing(); }
         }
         if (IsVisible && !_paused) _showSpeed.Start(); else _showSpeed.Stop();
         ShowSpeed();
@@ -385,8 +402,21 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Listen();
     }
 
+    internal bool ShowsTypingPet => IsVisible && Buddy.IsVisible && !_paused && !Buddy.IsAway;
+    private int _remoteTap;
+    internal void TapFromOtherDevice()
+    {
+        if (!ShowsTypingPet) return;
+        var id = --_remoteTap;
+        Buddy.Tap(new KeyTap(id % 2 == 0 ? KeyZone.Left : KeyZone.Right, id, null), remote: true);
+        Buddy.Release(id);
+    }
+
+    private void OnLocks(LockKeys _) => ShowLocks();
+
     private void OnTap(KeyTap tap)
     {
+        if (!IsVisible || _paused || _care.Following?.KeysGoToPeer() == true) return;
         Buddy.Tap(tap);
         if (tap.IsText)
         {
@@ -413,13 +443,14 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     }
 
     public bool IsPaused => _paused;
-    public void TogglePause() { _paused = !_paused; Watch(); }
+    public void TogglePause() { _paused = !_paused; Watch(); UsePendingDrop(); }
     public void SendOut() { if (_care.CanCare) Buddy.SendOut(); }
     public void Cheer(string words) { if (_care.CanCare) Buddy.Cheer(words); }
 
     private void ShowLocks()
     {
-        var listen = SettingsStore.Load().KeyWidgetListenKeys;
+        var settings = SettingsStore.Load();
+        var listen = settings.KeyWidgetListenKeys && settings.KeyWidgetNoticeAccepted;
         var keysLive = listen && _keyboard.IsRunning;
         var petLive = _care.CanCare && !_paused && (!listen || _keyboard.IsRunning);
         var now = _keyboard.Locks;
@@ -448,7 +479,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     // ── trips ────────────────────────────────────────────────────────────────
     private PetTripWindow? _trip;
     private Action<bool>? _landOuting;
-    private bool _departingFromTrip;
+    private Point? _departingFrom;
     private PetTravelState _departureState;
 
     private void GoOut(Trip where)
@@ -473,7 +504,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void FinishOutingForDeparture()
     {
         _departureState = Buddy.TravelState;
-        _departingFromTrip = _trip != null;
+        _departingFrom = _trip?.Feet;
         if (_trip == null) return;
         var land = _landOuting;
         EndTrip();
@@ -542,6 +573,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             // Held by its body, it hangs from the pointer. By the keyboard, everything just moves.
             if (_onPet && Buddy.Lift())
             {
+                _beforeLift = window.TopLeft;
+                _carryWarning = null;
                 Tools.Visibility = Visibility.Collapsed;
                 _care.Lift(DateTime.UtcNow, Today);
                 return;
@@ -561,6 +594,69 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         var s = SettingsStore.Load();
         s.KeyWidgetSpot = DesktopWindow.Spot(this);
         SettingsStore.Save(s);
+    }
+
+    private Point _beforeLift;
+    private bool _carryingAway;
+    private string? _carryWarning;
+
+    internal void FollowCarryLeft()
+    {
+        _carryingAway = true;
+        _pressedAt = null;
+        Buddy.PutDown();
+        ReleaseMouseCapture();
+        DesktopWindow.Settle(this, _beforeLift);
+        ShowHome(SettingsStore.Load());
+    }
+
+    internal void FollowCarryReturned()
+    {
+        _carryingAway = false;
+        ShowHome(SettingsStore.Load());
+        Dispatcher.BeginInvoke(() => Buddy.TellOnCrossing(Localizer.T("pets.follow.carryReturned")));
+    }
+
+    internal void FollowCarryRefused(string reason)
+    {
+        if (_carryWarning == reason) return;
+        _carryWarning = reason;
+        Buddy.TellOnCrossing(PetFollowText.MoveTip(reason, _care.Following?.MovePeerName));
+    }
+
+    private void UsePendingDrop()
+    {
+        var settings = SettingsStore.Load();
+        if (!IsLoaded || !CanReceivePet || !_care.CanCare || settings.KeyWidgetPendingDrop is not { } drop) return;
+        var at = new Point(drop.X, drop.Y);
+        if (DesktopWindow.Monitors().Any(m => m.Bounds.Contains(at))) FollowCarryLanded(at, null, animate: false);
+        else
+        {
+            settings.KeyWidgetPendingDrop = null;
+            SettingsStore.Save(settings);
+        }
+    }
+
+    internal void FollowCarryLanded(Point at, Dangle? swing, bool animate = true)
+    {
+        var settings = SettingsStore.Load();
+        ShowHome(settings);
+        UpdateLayout();
+        var bounds = DesktopWindow.Bounds(this);
+        var grip = Buddy.FeetOnScreen - new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight)
+            * DesktopWindow.ScaleOf(this) * Math.Clamp(settings.KeyWidgetScale, 0.5, 2));
+        DesktopWindow.Settle(this, bounds.TopLeft + (at - grip));
+        // A monitor change also changes the distance from the window corner to the grip.
+        UpdateLayout();
+        var feet = Buddy.FeetOnScreen;
+        var target = at + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight)
+            * DesktopWindow.ScaleOf(this) * Math.Clamp(settings.KeyWidgetScale, 0.5, 2));
+        DesktopWindow.Settle(this, DesktopWindow.Position(this) + (target - feet));
+        ClampToScreen();
+        settings.KeyWidgetSpot = DesktopWindow.Spot(this);
+        settings.KeyWidgetPendingDrop = null;
+        SettingsStore.Save(settings);
+        if (animate) Buddy.PutDownFromPeer(at, swing);
     }
 
     private void SetPinned(bool pinned)

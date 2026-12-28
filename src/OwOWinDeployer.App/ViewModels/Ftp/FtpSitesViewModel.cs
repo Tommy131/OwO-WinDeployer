@@ -211,9 +211,8 @@ public sealed class FtpSitesViewModel : LocalizedObject
     {
         var dialog = new InputDialog(title, Localizer.T("ftp.group.namePrompt"), current, current)
         {
-            Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(x => x.IsActive) ?? Application.Current.MainWindow,
         };
-        return dialog.ShowDialog() == true ? dialog.Value : null;
+        return ModalWindow.Show(dialog) == true ? dialog.Value : null;
     };
 
     /// <summary>Asks before a group with connections is dissolved; receives its name and their number.</summary>

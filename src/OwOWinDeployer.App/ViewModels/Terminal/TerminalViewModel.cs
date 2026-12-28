@@ -101,16 +101,16 @@ public sealed class TerminalViewModel : ObservableObject, IDisposable
     {
         if (session.IsRunning)
         {
-            var dlg = new TerminalCloseConfirmDialog(session.Title) { Owner = Application.Current.MainWindow };
-            if (dlg.ShowDialog() != true) return;
+            var dlg = new TerminalCloseConfirmDialog(session.Title);
+            if (ModalWindow.Show(dlg) != true) return;
         }
         CloseSession(session);
     }
 
     private void RequestEdit(TerminalSessionViewModel session)
     {
-        var dlg = new TerminalSessionEditDialog(session.Title, session.ColorHex) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+        var dlg = new TerminalSessionEditDialog(session.Title, session.ColorHex);
+        if (ModalWindow.Show(dlg) != true) return;
         session.Title = dlg.SessionName;       // setter ignores blank, keeping the old name
         session.ColorHex = dlg.ColorHex;
     }
