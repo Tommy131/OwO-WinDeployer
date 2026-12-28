@@ -22,7 +22,7 @@
   "shell.search.buttonTip": "搜索页面、软件和操作 (Ctrl+K)",
   "shell.search.placeholder": "搜索页面、软件或操作",
   "shell.search.results": "搜索结果",
-  "shell.search.none": "没有找到匹配的内容",
+  "shell.search.none": "没有找到。换个词试试，例如“传文件”“截图”。",
   "shell.search.keys": "↑↓ 选择    Enter 打开    Esc 关闭",
   "shell.search.page": "页面",
   "shell.search.action": "操作",

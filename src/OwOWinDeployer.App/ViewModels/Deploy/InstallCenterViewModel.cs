@@ -604,7 +604,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
                 var textOk = q.Length == 0
                     || i.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
                     || i.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
-                    || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+                    || i.Summary.Contains(q, StringComparison.OrdinalIgnoreCase)
+                    || Shell.SearchWords.Purpose(i.Id).Contains(q, StringComparison.OrdinalIgnoreCase);
 
                 if (categoryOn && i.Hidden && q.Length > 0 && stateOk && textOk)
                     hiddenMatches++;

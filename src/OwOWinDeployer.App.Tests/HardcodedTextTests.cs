@@ -31,6 +31,7 @@ public class HardcodedTextTests
         ("App/Services/Sys/TypingSpeed.cs", "*", "the sentences of the Chinese typing test"),
         ("App/Behaviors/InputFilter.cs", "0-9", "accepts the Chinese comma and semicolon as input"),
         ("App/ViewModels/MainViewModel.cs", "*search", "search words, so that each language finds a page"),
+        ("App/ViewModels/Shell/SearchWords.cs", "*", "search words, so that each language finds a page"),
         ("App/ViewModels/Sys/EnvVarsViewModel.cs", "，", "composes the audit entry"),
         ("App/ViewModels/Sys/EnvVarsViewModel.cs", "新增", "composes the audit entry"),
         ("App/ViewModels/Sys/EnvVarsViewModel.cs", "删除", "composes the audit entry"),

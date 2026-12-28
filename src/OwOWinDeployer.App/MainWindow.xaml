@@ -235,30 +235,7 @@
       <Button Style="{StaticResource CaptionClose}" Tag="&#xE8BB;" Click="Close_Click" AutomationProperties.Name="{DynamicResource S.shell.caption.close}" />
     </StackPanel>
 
-    <!-- Tour card: beside the page it describes, never over the nav. -->
-    <Border x:Name="TourCard" Grid.Row="1" Grid.Column="1" DataContext="{Binding Tour}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16"
-            Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderThickness="2"
-            Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
-            KeyboardNavigation.TabNavigation="Continue">
-      <Border.BorderBrush><DynamicResource ResourceKey="Accent" /></Border.BorderBrush>
-      <Border.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding StopCommand}" />
-        <KeyBinding Key="Right" Command="{Binding NextCommand}" />
-        <KeyBinding Key="Left" Command="{Binding BackCommand}" />
-      </Border.InputBindings>
-      <StackPanel TextElement.Foreground="{DynamicResource TextPrimary}">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Text="{Binding Position}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-          <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
-        </DockPanel>
-        <TextBlock Text="{Binding Body}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,14" AutomationProperties.LiveSetting="Polite" />
-        <DockPanel LastChildFill="False">
-          <Button DockPanel.Dock="Left" Style="{StaticResource MiniButton}" Command="{Binding StopCommand}" Content="{DynamicResource S.usage.tour.skip}" />
-          <Button x:Name="TourNext" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" Content="{Binding NextText}" Margin="8,0,0,0" />
-          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Command="{Binding BackCommand}" Content="{DynamicResource S.usage.tour.back}" />
-        </DockPanel>
-      </StackPanel>
-    </Border>
+    <vshell:TourOverlay x:Name="TourLayer" Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Tour}" Panel.ZIndex="1" />
 
     <!-- While the new look is tried: keep it, or back with one click. Like the tour card, which goes first. -->
     <Border Grid.Row="1" Grid.Column="1" DataContext="{Binding LookTrial}" Style="{StaticResource Card}" Background="{DynamicResource CardBg}" Width="340" Padding="16" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"

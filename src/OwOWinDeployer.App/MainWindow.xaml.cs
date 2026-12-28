@@ -89,7 +89,8 @@ public partial class MainWindow : Window
         {
             vm.Rail.HoldOpen(vm.Tour.IsActive);
             if (!vm.Tour.IsActive) return;
-            Dispatcher.BeginInvoke(() => TourNext.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            TourLayer.Seek();
+            Dispatcher.BeginInvoke(TourLayer.FocusCard, System.Windows.Threading.DispatcherPriority.Input);
             // Also for a step on the page that is selected already, which raises no change of the selection.
             if (vm.SelectedNav is { } nav) ScrollNavIntoView(nav);
         };

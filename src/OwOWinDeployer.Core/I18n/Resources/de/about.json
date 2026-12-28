@@ -19,14 +19,13 @@
   "welcome.title": "Willkommen",
   "welcome.firstRun": "Willkommen bei {0}",
   "welcome.updated": "{0} wurde auf v{1} aktualisiert",
-  "welcome.notice": "OwO! Win Deployer Community ist kostenlos und quelloffen, nur für privates Lernen und Forschen – keine kommerzielle Nutzung. Ohne Gewähr, Nutzung auf eigenes Risiko. Über einen Star oder eine Spende freuen wir uns!",
-  "welcome.contact.title": "Kontakt & Unterstützung",
+  "welcome.notice": "Kostenlose Open-Source-Community-Edition, nur zum privaten Lernen und Forschen, nicht für kommerzielle Nutzung; ohne Gewähr, auf eigene Gefahr. Alle Hinweise und Kontakte stehen unter „Über“.",
   "welcome.btn.ok": "Verstanden",
-  "welcome.btn.donate": "Autor unterstützen",
   "logo.before": "Altes Symbol",
   "logo.after": "Neues Symbol",
   "logo.title": "Wir haben ein neues Symbol",
   "logo.body": "Dieselbe Eule, jetzt selbst ein Werkzeugkasten. Gleiche App, gleiche Funktionen, Einstellungen und Daten.",
   "logo.pinned": "Taskleiste oder Desktop zeigen vielleicht noch das alte Symbol. Heften Sie die App neu an, um es zu aktualisieren.",
-  "welcome.about": "Einen neuen Windows-PC in einem Durchgang einrichten: Programme und Entwicklungswerkzeuge installieren und die eigenen Einstellungen mitnehmen. Danach hilft die App, den Rechner zu prüfen, aufzuräumen und zu warten."
+  "welcome.about": "Einen neuen Windows-PC in einem Durchgang einrichten: Programme und Entwicklungswerkzeuge installieren und die eigenen Einstellungen mitnehmen. Danach hilft die App, den Rechner zu prüfen, aufzuräumen und zu warten.",
+  "welcome.btn.start": "Los geht’s"
 }

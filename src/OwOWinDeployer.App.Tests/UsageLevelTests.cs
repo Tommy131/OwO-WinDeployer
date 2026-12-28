@@ -63,5 +63,43 @@ public class UsageLevelTests
         Assert.Equal(new object[] { "install", "settings", "install", "settings" }, opened);
     }
 
+    [Fact]
+    public void Tour_FollowsTheUser_AndEndsWhereTheWorkBegins()
+    {
+        var opened = new List<object>();
+        var tour = new TourViewModel(opened.Add, "home");
+        TourStep Step(string page) => new(new NavItemViewModel("", "nav.settings", page), "usage.tour." + page);
+        tour.Start(new[] { Step("install"), Step("overview"), Step("config") });
+
+        tour.Follow("config");                    // picked in the side bar
+        Assert.Equal("3 / 3", tour.Position);
+        Assert.Equal("usage.tour.config", tour.BodyKey);
+        tour.NextCommand.Execute(null);
+        Assert.False(tour.IsActive);
+        Assert.Equal("home", opened[^1]);
+
+        tour.Start(new[] { Step("install"), Step("overview") });
+        tour.Follow("somewhere else");
+        Assert.False(tour.IsActive);
+        Assert.Equal("install", opened[^1]);      // left where the user went
+    }
+
+    [Theory]
+    [InlineData(700, 20, 100, 34)]     // a button top right
+    [InlineData(10, 300, 200, 34)]     // a page in the side bar
+    [InlineData(10, 560, 200, 34)]     // the last one in it
+    [InlineData(300, 560, 400, 34)]    // at the bottom of the page
+    public void TourCard_StaysWhole_AndBesideWhatItIsAbout(double x, double y, double w, double h)
+    {
+        var target = new System.Windows.Rect(x, y, w, h);
+        var card = new System.Windows.Rect(OwOWinDeployer.App.Views.Shell.TourOverlay.Place(target, new(320, 160), new(820, 600)), new System.Windows.Size(320, 160));
+        Assert.True(new System.Windows.Rect(0, 0, 820, 600).Contains(card));
+        Assert.False(card.IntersectsWith(target));
+    }
+
+    [Fact]
+    public void EveryLevel_HasThreeExamples()
+        => Assert.All(Enum.GetValues<UsageLevel>(), l => Assert.Equal(3, new OwOWinDeployer.App.Views.Common.UsageCard(l).Examples.Count));
+
     private static string Here([CallerFilePath] string path = "") => path;
 }

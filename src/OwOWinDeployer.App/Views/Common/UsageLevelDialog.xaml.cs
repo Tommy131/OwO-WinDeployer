@@ -6,26 +6,14 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Common;
 
-/// <summary>One choice in <see cref="UsageLevelDialog"/>: a usage level and what it adds.</summary>
-public sealed class UsageCard
+/// <summary>One choice in <see cref="UsageLevelDialog"/>: who it is for and three things to do with it.</summary>
+public sealed class UsageCard(UsageLevel level)
 {
-    public UsageCard(UsageLevel level, IReadOnlyList<string> pages, IReadOnlyList<string> software)
-    {
-        Level = level;
-        Pages = pages;
-        var list = string.Join(Localizer.T("usage.separator"), software);
-        Software = software.Count == 0 ? "" : Localizer.Format("usage.software", list);
-    }
-
-    public UsageLevel Level { get; }
-    public IReadOnlyList<string> Pages { get; }
-    public string Software { get; }
+    public UsageLevel Level { get; } = level;
+    public IReadOnlyList<string> Examples => Text("examples").Split('\n');
     public string Name => Text("name");
     public string Who => Text("who");
     public string Limit => Text("limit");
-    public string Lead => Level == UsageLevel.Basic
-        ? Localizer.T("usage.lead")
-        : Localizer.Format("usage.leadMore", Localizer.T($"usage.{UsageLevels.Key(Level - 1)}.name"));
     public string Summary => $"{Who} {Limit}";
     public bool IsRisky => Level == UsageLevel.Full;
     public bool IsSelected { get; set; }

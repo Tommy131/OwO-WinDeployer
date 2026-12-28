@@ -19,14 +19,13 @@
   "welcome.title": "欢迎",
   "welcome.firstRun": "欢迎使用 {0}",
   "welcome.updated": "{0} 已更新到 v{1}",
-  "welcome.notice": "OwO! Win Deployer 是免费开源的社区版，只供个人学习和研究，不能商用；不提供任何担保，风险自负。觉得有用的话，欢迎点个 Star 或捐赠。",
-  "welcome.contact.title": "联系与支持",
+  "welcome.notice": "免费开源的社区版，仅供个人学习和研究，不能商用；不提供担保，风险自负。完整说明和联系方式在“关于”里。",
   "welcome.btn.ok": "知道了",
-  "welcome.btn.donate": "支持作者",
   "logo.before": "旧图标",
   "logo.after": "新图标",
   "logo.title": "我们换了新图标",
   "logo.body": "还是那只猫头鹰，现在它本身就是个工具箱。程序没换，功能、设置和数据都没变。",
   "logo.pinned": "任务栏或桌面上可能还显示旧图标，重新固定一次就会更新。",
-  "welcome.about": "一键在新电脑上装好常用软件和开发环境，并带上你的个人配置。平时也可以用它查看系统、清理和维护电脑。"
+  "welcome.about": "一键在新电脑上装好常用软件和开发环境，并带上你的个人配置。平时也可以用它查看系统、清理和维护电脑。",
+  "welcome.btn.start": "开始"
 }

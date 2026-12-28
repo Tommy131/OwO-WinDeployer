@@ -19,14 +19,13 @@
   "welcome.title": "Welcome",
   "welcome.firstRun": "Welcome to {0}",
   "welcome.updated": "{0} has been updated to v{1}",
-  "welcome.notice": "OwO! Win Deployer Community is free and open source, for personal learning and research only. No commercial use. It comes with no warranty; use at your own risk. If it helps, a Star or a donation is very welcome!",
-  "welcome.contact.title": "Contact & support",
+  "welcome.notice": "Free, open-source Community Edition, for personal study and research only, not for commercial use; no warranty, use at your own risk. The full notice and contacts are under “About”.",
   "welcome.btn.ok": "Got it",
-  "welcome.btn.donate": "Support the author",
   "logo.before": "Old icon",
   "logo.after": "New icon",
   "logo.title": "We have a new icon",
   "logo.body": "Same owl, now a toolbox itself. Same app, same features, settings and data.",
   "logo.pinned": "The taskbar or desktop may still show the old icon. Pin the app again to update it.",
-  "welcome.about": "Set up a new Windows PC in one go: install your software and development tools and bring your settings along. Later on, use it to check, clean and maintain the computer."
+  "welcome.about": "Set up a new Windows PC in one go: install your software and development tools and bring your settings along. Later on, use it to check, clean and maintain the computer.",
+  "welcome.btn.start": "Get started"
 }

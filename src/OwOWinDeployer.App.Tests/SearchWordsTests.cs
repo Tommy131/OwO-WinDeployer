@@ -17,7 +17,7 @@ public class SearchWordsTests
 
     private static List<string> Search(string query)
     {
-        var entries = Pages.Select(key => new SearchEntry(SearchKind.Page, Localizer.T(key), "", "", $"{key} {MainViewModel.PageSearchKeywords(key)}", () => { }) { Key = key });
+        var entries = Pages.Select(key => new SearchEntry(SearchKind.Page, Localizer.T(key), "", "", $"{key} {SearchWords.Page(key)}", () => { }) { Key = key });
         return SearchRanking.Rank(entries, query, 40).Select(e => e.Key).ToList();
     }
 
@@ -45,6 +45,24 @@ public class SearchWordsTests
         finally { Localizer.SetLanguage(before); }
     }
 
+    [Theory]
+    [InlineData("传文件", "nav.ftp")]
+    [InlineData("传文件", "nav.devices")]
+    [InlineData("换电脑", "nav.backup")]
+    [InlineData("C盘满了", "nav.diskClean")]
+    [InlineData("卡死", "nav.processes")]
+    public void WhatSomeoneWantsToDo_FindsThePage(string words, string page) => Assert.Contains(page, Search(words));
+
+    [Theory]
+    [InlineData("剪视频", "jianying")]
+    [InlineData("录屏", "obs")]
+    [InlineData("edit video", "capcut")]
+    public void WhatSomeoneWantsToDo_FindsTheProgram(string words, string id)
+    {
+        Assert.Contains(words, SearchWords.Purpose(id));
+        Assert.Contains($"\"id\": \"{id}\"", File.ReadAllText(Path.Combine(SourceTree.App, "..", "..", "catalog", "catalog.json")));
+    }
+
     [Fact]
     public void EveryPage_IsFoundByItsGermanName()
     {
@@ -63,5 +81,5 @@ public class SearchWordsTests
     [InlineData("tools", "7zip", "entpacken")]
     [InlineData("office", "any", "Tabellen")]
     public void GermanWords_FindSoftware(string category, string id, string word)
-        => Assert.True(CultureInfo.InvariantCulture.CompareInfo.IndexOf(MainViewModel.AppSearchKeywords(category, id), word, CompareOptions.IgnoreCase) >= 0);
+        => Assert.True(CultureInfo.InvariantCulture.CompareInfo.IndexOf(SearchWords.App(category, id), word, CompareOptions.IgnoreCase) >= 0);
 }

@@ -51,7 +51,7 @@
                 <TextBlock Text="&#xE74E;" FontFamily="{DynamicResource IconFont}" FontSize="26" Foreground="{DynamicResource Accent}" />
                 <TextBlock Text="{DynamicResource S.backup.home.backup}" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,0" />
                 <TextBlock Text="{DynamicResource S.backup.home.backupHint}" Style="{StaticResource Muted}" Margin="0,6,0,16" />
-                <Button Content="{DynamicResource S.backup.home.backupStart}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding BackupCommand}" />
+                <Button b:TourSpot.Key="usage.tour.config" Content="{DynamicResource S.backup.home.backupStart}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding BackupCommand}" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="20">

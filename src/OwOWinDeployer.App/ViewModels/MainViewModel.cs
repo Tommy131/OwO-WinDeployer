@@ -154,7 +154,7 @@ public sealed class MainViewModel : LocalizedObject
         };
         Status = new StatusBarViewModel(Progress, Ftp, Cloudflare, ClipSync, SystemOverview, NavigateTo, Devices, GoToDevices);
         Search = new GlobalSearchViewModel(CollectSearchEntries);
-        Tour = new TourViewModel(NavigateTo);
+        Tour = new TourViewModel(NavigateTo, Install);
         LookTrial = new LookTrialViewModel(Settings, Tour);
         ShowHiddenCommand = new RelayCommand(_ => ChooseLevel());
         Load();
@@ -221,7 +221,7 @@ public sealed class MainViewModel : LocalizedObject
     /// basic level and a choice is followed by the tour.</summary>
     public void ChooseLevel(bool firstRun = false)
     {
-        var dialog = new UsageLevelDialog(Application.Current.MainWindow, LevelCards(), _level, firstRun);
+        var dialog = new UsageLevelDialog(Application.Current.MainWindow, Enum.GetValues<UsageLevel>().Select(level => new UsageCard(level)).ToList(), _level, firstRun);
         var chosen = ModalWindow.Show(dialog) == true;
         if (!chosen && !firstRun) return;
         SetLevel(chosen ? dialog.Level : UsageLevel.Basic);
@@ -242,20 +242,12 @@ public sealed class MainViewModel : LocalizedObject
         RebuildNav();
     }
 
-    /// <summary>What each level adds, taken from the nav and the catalog so the dialog cannot drift from them.</summary>
-    private IReadOnlyList<UsageCard> LevelCards() => Enum.GetValues<UsageLevel>().Select(level => new UsageCard(
-        level,
-        AllNavItems.Where(n => n.Level == level && OsInfo.AtLeastBuild(n.MinBuild)).Select(n => n.Label).ToList(),
-        Install.Groups.Where(g => UsageLevels.OfCategory(g.Key) == level).Select(g => g.Title).ToList())).ToList();
-
     private void StartTour() => Tour.Start(new (object Page, string BodyKey, UsageLevel Level)[]
     {
         (Install, "usage.tour.install", UsageLevel.Basic),
-        (Progress, "usage.tour.progress", UsageLevel.Basic),
         (SystemOverview, "usage.tour.overview", UsageLevel.Basic),
         (Backup, "usage.tour.config", UsageLevel.Basic),
         (Maintenance, "usage.tour.maintenance", UsageLevel.Standard),
-        (Processes, "usage.tour.processes", UsageLevel.Standard),
         (Tweaks, "usage.tour.tweaks", UsageLevel.Standard),
         (ServiceConfig, "usage.tour.services", UsageLevel.Full),
         (AdvancedTools, "usage.tour.advanced", UsageLevel.Full),
@@ -451,7 +443,7 @@ public sealed class MainViewModel : LocalizedObject
         foreach (var group in NavGroups)
             foreach (var n in group.Items.Where(n => n.IsVisible))
                 yield return new(SearchKind.Page, n.Label, group.Title, n.Glyph,
-                    $"{n.PageKey} {PageSearchKeywords(n.PageKey)}", () => NavigateTo(n.Page))
+                    $"{n.PageKey} {SearchWords.Page(n.PageKey)}", () => NavigateTo(n.Page))
                 { Key = n.PageKey ?? "", ShortTitle = ReferenceEquals(n.Page, Install) ? Localizer.T("panel.install") : null };
 
         SearchEntry Inside(object page, string glyph, string title, string keywords, RelayCommand select)
@@ -503,57 +495,16 @@ public sealed class MainViewModel : LocalizedObject
         // Actions, not pages: an empty query lists only what is shown.
         foreach (var n in AllNavItems.Where(n => !n.IsVisible && OsInfo.AtLeastBuild(n.MinBuild)))
             yield return new(SearchKind.Action, n.Label, Localizer.Format("usage.search.needs", Localizer.T($"usage.{UsageLevels.Key(n.Level)}.name")),
-                n.Glyph, n.PageKey ?? "", () => OpenHidden(n));
+                n.Glyph, $"{n.PageKey} {SearchWords.Page(n.PageKey)}", () => OpenHidden(n));
 
         foreach (var group in Install.Groups)
             foreach (var app in group.Items)
                 yield return new(SearchKind.App, app.Name, app.Summary, app.HasIcon ? "" : "\uE74C",
-                    $"{app.Id} {AppSearchKeywords(group.Key, app.Id)}", () => OnDetailRequested(app), app.IconImage)
+                    $"{app.Id} {SearchWords.App(group.Key, app.Id)}", () => OnDetailRequested(app), app.IconImage)
                     {
                         Key = PanelShortcuts.AppPrefix + app.Id, Installed = app.Installed, Shortcut = () => _ = LaunchFromPanelAsync(app),
                         HiddenAt = app.Hidden ? UsageLevels.OfCategory(group.Key) : null,
                     };
-    }
-
-    internal static string PageSearchKeywords(string? pageKey) => pageKey switch
-    {
-        "nav.devices" => "pair pairing device PC PowerToys Mouse Without Borders koppeln Ger\u00e4te Maus ohne Grenzen \u914d\u5bf9 \u8bbe\u5907 \u65e0\u754c\u9f20\u6807",
-        "nav.clip" => "clipboard sync Zwischenablage synchronisieren \u526a\u8d34\u677f \u540c\u6b65",
-        "nav.installCenter" => "安装 卸载 软件 应用 商店 浏览器 install uninstall apps software installieren deinstallieren Programme Software entfernen",
-        "nav.gnomeRemoteDesktop" => "远程桌面 远程连接 rdp vnc mstsc ubuntu gnome windows linux xrdp kde macos remote desktop Remotedesktop Fernzugriff",
-        "nav.startup" => "开机启动 自启动 启动项 startup autostart boot Autostart Systemstart hochfahren Windows-Start",
-        "nav.diskClean" => "清理 垃圾 缓存 空间 cleanup clean cache disk space aufräumen löschen Speicherplatz Festplatte voll Müll Zwischenspeicher",
-        "nav.processes" => "进程 任务管理器 结束进程 process task manager kill Prozess Aufgabenmanager Task-Manager beenden abschießen",
-        "nav.settings" => "设置 选项 主题 夜间模式 语言 外观 settings theme dark mode language Einstellungen Optionen Sprache Design Darstellung Dunkelmodus",
-        "nav.systemOverview" => "系统 概览 硬件 温度 功耗 硬盘 内存 system hardware overview temp Rechner Übersicht Hardware Temperatur Arbeitsspeicher Festplatte Verbrauch",
-        "nav.envVars" => "环境变量 path env variables Umgebungsvariable Pfad",
-        "nav.maintenance" => "系统维护 修复 sfc dism 蓝屏 事件 日志 maintenance repair Wartung reparieren Bluescreen Absturz Fehler Ereignisse",
-        "nav.hosts" => "hosts 域名 屏蔽 映射 Domain sperren blockieren Zuordnung",
-        "nav.backup" => "备份 还原 导出 配置 sync backup restore Sicherung sichern wiederherstellen exportieren Konfiguration",
-        "nav.pets" => "桌宠 宠物 喂食 日记 打字 pet feed diary Haustier Maskottchen füttern Tagebuch Tippen",
-        _ => "",
-    };
-
-    internal static string AppSearchKeywords(string category, string id)
-    {
-        var catKw = category.ToLowerInvariant() switch
-        {
-            "office" => "办公软件 office 文档 表格 Büro Dokumente Tabellen Textverarbeitung",
-            "browser" => "浏览器 上网 browser web Internet surfen Webbrowser",
-            "media" => "影音 视频 音乐 播放器 media player video audio Musik Film Wiedergabe Abspielen",
-            "games" => "游戏 娱乐 game Spiele Unterhaltung",
-            "tools" => "工具 实用 tools utility Werkzeuge Hilfsprogramme",
-            "dev" => "开发 编程 dev code Entwicklung Programmieren",
-            _ => "",
-        };
-        var appKw = id.ToLowerInvariant() switch
-        {
-            "wechat" or "qq" or "telegram" or "discord" or "slack" or "teams" => "聊天 社交 通讯 chat messaging Nachrichten Messenger",
-            "7zip" or "bandizip" or "winrar" or "nanazip" => "压缩 解压 zip archive entpacken packen Archiv",
-            "snipaste" or "flameshot" or "sharex" or "pixpin" => "截图 截屏 screenshot Bildschirmfoto Bildschirmaufnahme",
-            _ => "",
-        };
-        return catKw + " " + appKw;
     }
 
     /// <summary>The installed Web servers (nginx / Apache / Tomcat / PHP) that support process control, for the
@@ -759,6 +710,7 @@ public sealed class MainViewModel : LocalizedObject
             // Leaving 网络工具 → stop any running ping/perf/port-scan so sockets and the ping process are released.
             if (_current is NetworkToolsViewModel net && !ReferenceEquals(net, value)) net.Deactivate();
             if (!Set(ref _current, value)) return;
+            Tour?.Follow(value);
             OnPropertyChanged(nameof(PageRefresh));
             UpdateInstallWatch();
             if (value != null) _history.Visit(value is DetailViewModel detail ? detail.Item : value);

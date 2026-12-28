@@ -22,7 +22,7 @@
   "shell.search.buttonTip": "Search pages, software and actions (Ctrl+K)",
   "shell.search.placeholder": "Search pages, software or actions",
   "shell.search.results": "Search results",
-  "shell.search.none": "No matches found",
+  "shell.search.none": "Nothing found. Try other words, such as “send files” or “screenshot”.",
   "shell.search.keys": "↑↓ select    Enter open    Esc close",
   "shell.search.page": "Page",
   "shell.search.action": "Action",
