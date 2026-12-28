@@ -167,7 +167,7 @@ public sealed class LinkTests : IDisposable
     [Theory]
     [InlineData("null")]
     [InlineData("{\"Fingerprint\":\"invalid\",\"Name\":\"peer\",\"Allowed\":0}")]
-    [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":8}")]
+    [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":1073741824}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\"}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":\"0\"}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":0,\"Allowed\":0}")]

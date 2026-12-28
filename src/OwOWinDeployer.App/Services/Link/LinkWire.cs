@@ -13,11 +13,11 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, Files,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
-    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null, bool Credits = false);
+    ClipRound1? Round1 = null, ClipRound2? Round2 = null, byte[]? Proof = null, bool Credits = false, int Port = 0);
 
 internal sealed class LinkWire : IDisposable
 {
@@ -33,6 +33,15 @@ internal sealed class LinkWire : IDisposable
     public string PeerFingerprint { get; }
     public bool Outbound { get; }
     public IPAddress RemoteAddress { get; }
+    internal Stream FileStream
+    {
+        get
+        {
+            _client.SendBufferSize = 1024 * 1024;
+            _client.ReceiveBufferSize = 1024 * 1024;
+            return _tls;
+        }
+    }
 
     private LinkWire(TcpClient client, SslStream tls, bool outbound)
     {
@@ -131,7 +140,7 @@ internal sealed class LinkWire : IDisposable
         if (length is < 1 or > ChunkBytes + 5) throw new IOException("Invalid device frame size");
         var packet = new byte[length];
         await _tls.ReadExactlyAsync(packet, limit.Token);
-        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 64 : HeaderBytes + 4))
+        if (packet[0] != (byte)LinkKind.Chunk && length > (packet[0] == (byte)LinkKind.Permissions ? 256 : HeaderBytes + 4))
             throw new IOException("Invalid device header size");
         return packet;
     }

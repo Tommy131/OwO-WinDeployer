@@ -28,6 +28,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
+        FileTransfers = new(devices);
         Features = LinkFeatures.Names.Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
@@ -80,10 +81,12 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public bool CanRetry => Enabled && !Running;
     public bool CanPair => Running && !HasPeer;
     public bool HasPeer => _peer != null;
+    public bool ShowFileTransfers => HasPeer || Hub?.FileTransfers?.Jobs.Any(j => j.Finished != null) == true;
     public string PeerName => _peer?.Name is { Length: > 0 } name ? name : Localizer.T("devices.unnamed");
     public string PeerStatus => Localizer.T(_peer?.Online == true ? "devices.online" : "devices.offline");
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
+    public Files.FileTransfersViewModel FileTransfers { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
     public bool HasCandidates => Candidates.Count > 0;
     public LinkPeer? Selected { get => _selected; set => Set(ref _selected, value); }

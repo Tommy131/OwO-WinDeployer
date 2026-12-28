@@ -14,7 +14,7 @@ public static class ToastService
     /// back to a legacy balloon. Best-effort — never throws.</summary>
     /// <param name="picture">Instead of the icon of the app: a file.</param>
     /// <param name="clicked">Called on some thread, as long as the app runs.</param>
-    public static bool TryShow(string title, string body, string? picture = null, Action? clicked = null)
+    public static bool TryShow(string title, string body, string? picture = null, Action? clicked = null, string? action = null)
     {
         try
         {
@@ -22,6 +22,8 @@ public static class ToastService
             var logoElement = logo != null && File.Exists(logo)
                 ? $"<image placement=\"appLogoOverride\" src=\"{SecurityElement.Escape(logo)}\"/>"
                 : "";
+            var actions = action == null ? "" :
+                $"<actions><action content=\"{SecurityElement.Escape(action)}\" arguments=\"openFolder\" /></actions>";
 
             var xml = new XmlDocument();
             xml.LoadXml($"""
@@ -33,6 +35,7 @@ public static class ToastService
                       <text>{SecurityElement.Escape(body)}</text>
                     </binding>
                   </visual>
+                  {actions}
                 </toast>
                 """);
 
