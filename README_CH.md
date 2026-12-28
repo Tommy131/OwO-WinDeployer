@@ -11,7 +11,7 @@
 
 支持中文 / English / Deutsch 运行时切换。使用手册见 [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki)，设计文档见 [`docs/DESIGN.md`](docs/DESIGN.md)，版本变化见 [`docs/CHANGELOG.md`](docs/CHANGELOG.md)。
 
-> **当前版本：v1.12.0** &nbsp;|&nbsp; 🌐 [English README](README.md)
+> **当前版本：v2.0.0** &nbsp;|&nbsp; 🌐 [English README](README.md)
 
 ## 目录
 
@@ -196,7 +196,7 @@
 
 - **全局搜索**：按 `Ctrl+K` 打开任意页面、工具或软件
 - **可收起侧栏与状态栏**：给页面留出更多空间，在任何页面都能看到运行中的任务
-- **桌面宠物**：猫头鹰、两只虎皮鹦鹉、仓鼠和小橘猫，跟着你打字、随音乐跳舞，可以拎起来、喂零食和抚摸，并显示 Caps / Num / Scroll 锁定状态；不保存按键和声音。它们有 20 级亲密度，会做梦、出门、写日记，认得自己喜欢的歌，每天有小任务，还能提醒你早点睡。也可以[自己做一只](docs/wiki/Desktop-Pet-zh.md)分享给大家
+- **桌面宠物**：猫头鹰、两只虎皮鹦鹉、仓鼠和小橘猫，跟着你打字、随音乐跳舞，可以拎起来、喂零食和抚摸，并显示 Caps / Num / Scroll 锁定状态；不保存按键和声音。它们有 20 级亲密度，会做梦、出门、写日记，认得自己喜欢的歌，每天有小任务，还能提醒你早点睡。每只都有自己的家，装饰会慢慢多起来。也可以[自己做一只](docs/wiki/Desktop-Pet-zh.md)分享给大家
 - **打字测速**：中文、英文、德文的速度与正确率测试
 - **AI 额度**：查看 Claude Code、Codex、Antigravity、DeepSeek、Kimi、OpenRouter 账号的剩余额度，按剩余百分比显示绿 / 黄 / 红；可以让桌宠盯着，快不够时告诉你哪个账号、还剩多少、多久重置
 - **快速启动**：自定义应用、文件、网站和命令清单，一键打开，另有桌面小组件

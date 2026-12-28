@@ -11,7 +11,7 @@ Replicate your Windows development environment, applications, and personal setti
 
 Supports **Chinese (zh) / English (en) / Deutsch (de)** with live in-app language switching.
 
-> **Current version: v1.12.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
+> **Current version: v2.0.0** &nbsp;|&nbsp; 🌐 [中文说明](README_CH.md)
 
 User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: [`docs/DESIGN.md`](docs/DESIGN.md) · release notes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
 
@@ -198,7 +198,7 @@ All milestones are complete:
 
 - **Global search**: press `Ctrl+K` to open any page, tool or software
 - **Collapsible sidebar and status bar**: more room for the page, and running tasks visible everywhere
-- **Desktop pets**: an owl, two budgies, a hamster and a cat that type along, dance to your music, hug the pointer when you pick them up, can be fed and petted, and show Caps/Num/Scroll Lock; keys and sound are never stored. They grow through 20 levels, dream, go on trips, keep a diary, know their favourite songs, have small daily tasks and can remind you to go to bed. [Make your own](docs/wiki/Desktop-Pet.md) and share it
+- **Desktop pets**: an owl, two budgies, a hamster and a cat that type along, dance to your music, hug the pointer when you pick them up, can be fed and petted, and show Caps/Num/Scroll Lock; keys and sound are never stored. They grow through 20 levels, dream, go on trips, keep a diary, know their favourite songs, have small daily tasks and can remind you to go to bed. Each lives in a home of its own that slowly fills with decorations. [Make your own](docs/wiki/Desktop-Pet.md) and share it
 - **Typing test**: speed and accuracy in Chinese, English and German
 - **AI quotas**: what is left of Claude Code, Codex, Antigravity, DeepSeek, Kimi and OpenRouter accounts, in green / yellow / red by remaining share; the desktop pet can watch them and tell you which one runs low and when it resets
 - **Quick launch**: your own list of apps, files, sites and commands, with a desktop widget
