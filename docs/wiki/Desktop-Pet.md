@@ -105,6 +105,8 @@ A white outline of 3 around the body keeps the pet visible on dark wallpapers.
 |---|---|
 | `id` | 3 to 32 lowercase letters, digits and hyphens; the file is called `<id>.pet.json` |
 | `flies` | `true` for a pet that flies out and home; otherwise it jumps down, runs and leaps back |
+| `crosses` | How it goes to the other computer: `fly`, `dig` (a tunnel), `climb` or `run`. Without it, a pet that flies uses `fly` and any other `run`. Needs v2.0.0 |
+| `callHomeItems` | What it brings when called back, one for each `callHome` line: `button`, `leaf`, `crumb`, or `null` for nothing. Needs v2.0.0 |
 | `farewell` | How it leaves when the app closes: `wave` (default), `nightcap` (puts it on and flies off), `loop` (a somersault), `drift` (like a feather), `hoard` (sneaks off with its food), `aloof` (struts away, then looks back). `nightcap`, `loop` and `drift` suit a pet that flies |
 | `about` | The character in one line per language, up to 60 characters |
 | `temper` | How it behaves, see below |
@@ -152,6 +154,8 @@ Without `menu` it gets cookies, strawberries, greens, corn and peanuts. Without 
 
 `hello`, `giggle` (tickled), `annoyed`, `dizzy`, `wake`, `busy` (typing), `forgive`, `night`, `bedtime` (sending you to bed; `{time}` becomes the current time), `caps` (Caps Lock), `spin` (pointer circling), `bored`, `dream`, `leave`, `trip`, `found`, `back`, `music`, `musichappy`, `musicwild` (intense), `musiccalm`, `musictender` (sentimental), `musicsad`, `musicover`, `lifted` (picked up), `landed`, `meal`, `treat` (its favourite), `yuck` (dislikes it), `full`, `drink`, `stroked`, `hungry`, `thirsty`, `glum`, `whee` (enjoying a whirl), `fast` (you type fast; `{speed}` becomes the speed), `faint` (you type so fast that it keels over; `{speed}` works here too), `song` (one of its favourite songs plays), `bye` (the app closes), `quotalow` (an AI quota runs low), `quotagone` (it is used up), `quotaback` (it is back; the app adds the account, the numbers and the reset time), `gotobed` (flies about to send you to bed; `{time}` works here too), `woken` (shaken awake at bedtime). Those from `lifted` on need a version after 1.6.3; earlier ones refuse a file that contains them; `faint` needs v1.12.0.
 
+Between two computers (v2.0.0 or later): `carryLift` (picked up to be moved), `carryEdge` (squeezing through the edge of the screen), `carryThrough` (out on the other side), `carryDrop` (put down there), `sendGo` (sent to the other computer), `sendArrive`, `callHurry` (hears you calling), `callHome` (back again), `carryAgain` (moved back and forth in a short time), `wayClosed` (the other computer is offline).
+
 Two more placeholders work in every line and diary text: `{user}` is what the pet calls the user, `{me}` its own name. If the user has not set a name, an address such as `Hello, {user}!` is simply left out. They need v1.12.0; earlier versions show them as they are.
 
 ### Diary
@@ -163,6 +167,7 @@ Two more placeholders work in every line and diary text: `{user}` is what the pe
 - Everyday things, at most once a day: `petted`, `greeted` (you clicked it), `carried` (moved to another place), `drank`, `musing` (whatever goes through its head), `incident` (a small event of the day), `song` (a favourite song played; `{0}` becomes its name). Several texts for `musing` and `incident` are worth the effort: they come up to four times a day. These and `fainted` need v1.12.0.
 - While it is asleep or out: `dream` (a dream of the night, written in the morning), `outing` (what happened on a trip). `{0}` becomes the dream or the event, told in the common words.
 - What it thinks right now: `thoughtHungry`, `thoughtThirsty`, `thoughtGlum`, `thoughtHappy`, `thoughtFine`, `thoughtResting` (another pet is out).
+- Between two computers (v2.0.0 or later): `crossCarried` (dragged across), `crossSent`, `crossCalled` (called back), `crossFirst` (the first visit), `crossMany` (many moves in one day). `{0}` becomes the name of that computer, and at most two are written a day. Its thoughts are `thoughtCarried` (just moved), `thoughtLeaving`, `thoughtNewDesk` (just arrived) and `thoughtMissing` (misses the other computer).
 
 ## Share it
 

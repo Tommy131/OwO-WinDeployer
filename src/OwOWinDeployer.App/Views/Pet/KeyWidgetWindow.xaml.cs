@@ -53,6 +53,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _keyboard.Released += Buddy.Release;
         _keyboard.LocksChanged += OnLocks;
         Buddy.MayLeave = () => SettingsStore.Load().KeyWidgetTrips && UserPresence.MayDisturb;
+        Buddy.MayCarryAcross = () => _care.Following is { MovePeerName: not null, MoveProblem: null };
         Buddy.Music = now => ListenTogether.Hear(now, _ear.LocalAt(now), _ear.Player, _ear.IsSounding);
         Buddy.Hears = () => _ear.IsOn || ListenTogether.CanHearRemote;
         Buddy.NewSong = _ear.NewSong;
@@ -204,6 +205,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
     private void Cross(PetCrossing direction)
     {
         var settings = SettingsStore.Load();
+        if (direction == PetCrossing.Depart && _care.CrossingMove?.Explicit == true) _care.CrossingThought("thoughtLeaving");
         var from = direction == PetCrossing.Depart ? _departingFrom : null;
         _departingFrom = null;
         if (!_care.AnimateFollow() || !AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)) return;
@@ -219,6 +221,8 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             area, Buddy.Lines, clickThrough: settings.KeyWidgetClickThrough)
         {
             Crossing = direction,
+            Move = _care.CrossingMove,
+            Narrate = settings.KeyWidgetTripNarration,
             CrossingSide = _care.CrossingSide,
             CrossingMonitor = monitor?.Bounds ?? area,
             WakeForDeparture = direction == PetCrossing.Depart && _departureState is PetTravelState.Dozing or PetTravelState.Asleep,
@@ -573,6 +577,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
             // Held by its body, it hangs from the pointer. By the keyboard, everything just moves.
             if (_onPet && Buddy.Lift())
             {
+                if (Buddy.MayCarryAcross()) _care.CrossingThought("thoughtCarried", 30);
                 _beforeLift = window.TopLeft;
                 _carryWarning = null;
                 Tools.Visibility = Visibility.Collapsed;
@@ -602,26 +607,31 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
 
     internal void FollowCarryLeft()
     {
+        var feet = Buddy.FeetOnScreen;
+        var settings = SettingsStore.Load();
         _carryingAway = true;
         _pressedAt = null;
         Buddy.PutDown();
         ReleaseMouseCapture();
         DesktopWindow.Settle(this, _beforeLift);
-        ShowHome(SettingsStore.Load());
+        ShowHome(settings);
+        ShowCarryScene(feet, leaving: true, settings);
     }
 
     internal void FollowCarryReturned()
     {
         _carryingAway = false;
+        StopCrossing();
         ShowHome(SettingsStore.Load());
-        Dispatcher.BeginInvoke(() => Buddy.TellOnCrossing(Localizer.T("pets.follow.carryReturned")));
+        Dispatcher.BeginInvoke(() => Buddy.TellOnCrossing(Buddy.Lines.Travel("wayClosed").Text));
     }
 
     internal void FollowCarryRefused(string reason)
     {
         if (_carryWarning == reason) return;
         _carryWarning = reason;
-        Buddy.TellOnCrossing(PetFollowText.MoveTip(reason, _care.Following?.MovePeerName));
+        Buddy.TellOnCrossing(reason == "pets.follow.moveOffline" ? Buddy.Lines.Travel("wayClosed").Text :
+            PetFollowText.MoveTip(reason, _care.Following?.MovePeerName));
     }
 
     private void UsePendingDrop()
@@ -656,7 +666,28 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         settings.KeyWidgetSpot = DesktopWindow.Spot(this);
         settings.KeyWidgetPendingDrop = null;
         SettingsStore.Save(settings);
-        if (animate) Buddy.PutDownFromPeer(at, swing);
+        if (animate)
+        {
+            Buddy.PutDownFromPeer(at, swing);
+            ShowCarryScene(Buddy.FeetOnScreen, leaving: false, settings);
+            if (_care.CarriedDizzy) Buddy.DizzyFromCrossing();
+        }
+    }
+
+    private void ShowCarryScene(Point feet, bool leaving, AppSettings settings)
+    {
+        if (!_care.AnimateFollow() || !AnimateCrossing(SystemParameters.ClientAreaAnimation, IsVisible, settings.KeyWidgetShowPet, _paused)) return;
+        StopCrossing();
+        var area = DesktopWindow.WorkArea(this);
+        var trip = _crossing = new PetTripWindow(Buddy.Design, Trip.Walk, Math.Clamp(settings.KeyWidgetScale, 0.5, 2),
+            DesktopWindow.ScaleOf(this), () => feet, area, Buddy.Lines, clickThrough: true)
+        {
+            CarryScene = leaving, CrossingSide = _care.Following?.CarryExitSide ?? PetSide.Right, Narrate = settings.KeyWidgetTripNarration,
+            CarryDizzy = !leaving && _care.CarriedDizzy,
+        };
+        trip.Closed += (_, _) => { _crossing = null; ShowHome(SettingsStore.Load()); };
+        ShowHome(settings);
+        trip.Show();
     }
 
     private void SetPinned(bool pinned)

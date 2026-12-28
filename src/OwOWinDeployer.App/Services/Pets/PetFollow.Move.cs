@@ -22,6 +22,7 @@ public sealed partial class PetFollow
     internal Func<bool>? KeyboardConsent { get; set; }
     internal Func<Point, bool> OnScreen { get; set; } = _ => true;
     internal Func<bool> IsLifted { get; set; } = () => false;
+    internal PetSide CarryExitSide => _outgoing?.Move.Side ?? PetSide.Right;
     internal Action? CarryLeft { get; set; }
     internal Action? CarryReturned { get; set; }
     internal Action<string>? CarryRefused { get; set; }
@@ -100,7 +101,7 @@ public sealed partial class PetFollow
     {
         if (_peer is not { } peer || _home is not { } home || CheckMove(peer) != null) return false;
         var side = direction ?? PeerSide();
-        var move = new PetMove(reason, Enum.IsDefined(side) ? side : PetSide.Right, quick);
+        var move = new PetMove(reason, Enum.IsDefined(side) ? side : PetSide.Right, quick, reason == PetMoveReason.Asked && fromPeer);
         if (IsAway)
         {
             if (fromPeer || move.Carried) return false;

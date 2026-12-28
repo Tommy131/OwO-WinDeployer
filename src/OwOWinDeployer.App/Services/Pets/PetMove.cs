@@ -18,7 +18,7 @@ internal interface IPetCarry
     event Action? CarryCancelled;
 }
 
-internal readonly record struct PetMove(PetMoveReason Reason, PetSide Side, bool Quick = false)
+internal readonly record struct PetMove(PetMoveReason Reason, PetSide Side, bool Quick = false, bool Called = false)
 {
     internal bool Explicit => Reason != PetMoveReason.Typed;
     internal bool Carried => Reason == PetMoveReason.Carried;
@@ -30,12 +30,13 @@ internal readonly record struct PetMove(PetMoveReason Reason, PetSide Side, bool
         PetSide.Up => PetSide.Down, _ => PetSide.Up,
     };
 
-    internal byte[] Encode() => [(byte)Reason, (byte)Side, Quick ? (byte)1 : (byte)0];
+    internal byte[] Encode() => [(byte)Reason, (byte)Side, (byte)(Called ? 2 : Quick ? 1 : 0)];
 
     internal static PetMove? Read(ReadOnlySpan<byte> bytes) =>
         bytes.Length == 3 && bytes[0] <= (byte)PetMoveReason.Carried && bytes[1] <= (byte)PetSide.Down
-        && (bytes[2] == 0 || bytes[2] == 1 && bytes[0] == (byte)PetMoveReason.Typed)
-            ? new((PetMoveReason)bytes[0], (PetSide)bytes[1], bytes[2] == 1) : null;
+        && (bytes[2] == 0 || bytes[2] == 1 && bytes[0] == (byte)PetMoveReason.Typed
+            || bytes[2] == 2 && bytes[0] == (byte)PetMoveReason.Asked)
+            ? new((PetMoveReason)bytes[0], (PetSide)bytes[1], bytes[2] == 1, bytes[2] == 2) : null;
 }
 
 internal sealed class PetTyping(TimeProvider clock)

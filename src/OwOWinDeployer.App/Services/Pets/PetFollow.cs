@@ -788,7 +788,7 @@ public sealed partial class PetFollow
         _failures = 0;
         _lastFailure = null;
         ErrorKey = plan.Partial ? "pets.follow.partial" : null;
-        if (!plan.Seed && !plan.Move.Carried) _care.Crossed(PetCrossing.Depart, plan.Move.Side);
+        if (!plan.Seed && !plan.Move.Carried) _care.Crossed(PetCrossing.Depart, plan.Move.Side, plan.Move);
         Refresh();
         Report();
     }
@@ -893,10 +893,12 @@ public sealed partial class PetFollow
         {
             var (files, selected) = PetBundle.Decode(bytes);
             var (household, active) = Validate(files, selected);
+            var dizzy = crossing is { } move && household.Pets.TryGetValue(household.Current ?? selected, out var record)
+                && PetCrossingDiary.Arrive(record, active ?? PetLibrary.FindBuiltIn(selected), move, next.PartnerName, _clock.GetUtcNow().UtcDateTime);
             files[PetBundle.Care] = JsonSerializer.SerializeToUtf8Bytes(household, PetCare.BundleJson);
             beforeWrite?.Invoke();
             PetBundleStorage.Replace(file, files, local, selected, prior, null, next, keep);
-            return (household, active, selected);
+            return (household, active, selected, dizzy);
         }, saved =>
         {
             EndWrite();
@@ -907,7 +909,8 @@ public sealed partial class PetFollow
             if (keep) _care.InvalidateKeptPets();
             _care.PublishBundle(saved.household, saved.active);
             _select(saved.selected);
-            if (arrive && (crossing == null || _peer != null)) _care.Crossed(PetCrossing.Arrive, crossing?.Entry ?? PetSide.Left);
+            _care.ReceivedCrossing(saved.dizzy);
+            if (arrive && (crossing == null || _peer != null)) _care.Crossed(PetCrossing.Arrive, crossing?.Entry ?? PetSide.Left, crossing);
             Refresh();
             completed?.Invoke();
         }, _ =>

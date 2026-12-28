@@ -232,6 +232,9 @@ public sealed class PetStatus : ObservableObject
         var todayThought = new DiaryNote(Named(Design.Diary("thought" + thoughtKey)), thoughtKey switch { "Hungry" => Design.Menu[0], "Thirsty" => Snack.Water, _ => null },
             thoughtKey switch { "Resting" => "☾", "Glum" => "☁", "Happy" => "♥", "Fine" => "☀", _ => "" });
 
+        var now = DateTime.UtcNow;
+        if (_care.TravelThought(record, now) is { } crossingThought)
+            todayThought = new(Named(Design.Diary(crossingThought, variant: (int)(now.Ticks / TimeSpan.TicksPerHour))), Symbol: "↗");
         var allEntries = _care.AllDiary(Design.Id);
         var pastDays = allEntries.Where(d => d.Day < today).GroupBy(d => d.Day).OrderBy(g => g.Key)
             .Select(g => (Day: g.Key, Thought: (DiaryNote?)null, Notes: (IReadOnlyList<DiaryNote>)g.Select(Note).ToList()))
@@ -328,6 +331,8 @@ public sealed class PetStatus : ObservableObject
             case DiaryKind.Carried: return new(Design.Diary("carried", "", entry.Variant), Symbol: "♪");
             case DiaryKind.Drank: return new(Design.Diary("drank", "", entry.Variant), Snack.Water);
             case DiaryKind.Musing: return new(Design.Diary("musing", "", entry.Variant), Symbol: "☁");
+            case DiaryKind.CrossCarried or DiaryKind.CrossSent or DiaryKind.CrossCalled or DiaryKind.CrossFirst or DiaryKind.CrossMany:
+                return new(Design.Diary(PetCrossingDiary.Topic(entry.Kind), PetCrossingDiary.Clean(entry.Detail), entry.Variant), Symbol: "↗");
             case DiaryKind.Song: return new(Design.Diary("song", entry.Detail, entry.Variant), Symbol: "♫");
             case DiaryKind.Incident: return new(Design.Diary("incident", "", entry.Variant), Symbol: "✿");
             case DiaryKind.Fainted: return new(Design.Diary("fainted", double.TryParse(entry.Detail, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed) ? Speed(speed) : "", entry.Variant), Symbol: "★");
