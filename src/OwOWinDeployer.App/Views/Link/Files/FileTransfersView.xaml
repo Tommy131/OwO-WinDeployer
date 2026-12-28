@@ -3,6 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
+  <UserControl.Resources>
+    <!-- A line without text takes no room. -->
+    <Style x:Key="DetailLine" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
   <Border Padding="16" Focusable="True" AllowDrop="True" MouseLeftButtonDown="TakeFocus"
           AutomationProperties.Name="{DynamicResource S.deviceFiles.title}"
           AutomationProperties.HelpText="{Binding Hint}"
@@ -76,9 +86,9 @@
                     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
                   </DockPanel>
                   <ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="5" Margin="0,4,0,0" AutomationProperties.Name="{Binding Name}" />
-                  <TextBlock Text="{Binding Rate}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
-                  <TextBlock Text="{Binding Skipped}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
-                  <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="{Binding Rate}" Style="{StaticResource DetailLine}" />
+                  <TextBlock Text="{Binding Skipped}" Style="{StaticResource DetailLine}" />
+                  <TextBlock Text="{Binding Details}" Style="{StaticResource DetailLine}" />
                 </StackPanel>
               </DockPanel>
             </Border>

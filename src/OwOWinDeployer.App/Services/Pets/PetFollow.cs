@@ -300,7 +300,7 @@ public sealed partial class PetFollow
             return;
         }
         if (KeysGoToPeer()) p = p with { Idle = TimeSpan.MaxValue };
-        if (_surveyEnabled && !_peerSurvey && Since(_openedAt) >= Retry && Since(_lastSend) >= Retry) Refresh();
+        if (_surveyEnabled && !_peerSurvey && _heardAt != null && Since(_heardAt) >= Retry && Since(_lastSend) >= Retry) Refresh();
         if (!p.CanReceive || p.Idle > Recent || Since(_lastPoll) > Recent) _activeSince = null;
         if (p.CanReceive && p.Idle <= Recent) _activeSince ??= Now;
         _lastPoll = Now;
@@ -675,6 +675,8 @@ public sealed partial class PetFollow
         _peerUninitialized = true;
         if (first)
         {
+            // An older peer never offers the full choice; the wait for it starts with its first greeting, not with the connection.
+            _heardAt = Now;
             _repairOwner = null;
             _resetAwaitingPeer = null;
             Refresh();
@@ -1015,7 +1017,6 @@ public sealed partial class PetFollow
         if (_peer is not { } peer || _outgoing != null) return;
         _lastSend = Now;
         ProbeSync(peer);
-        ReportSurvey(peer);
         if (NeedsChoice(peer) || _home is not { } home)
         {
             if (!_previewSampled)
@@ -1026,6 +1027,8 @@ public sealed partial class PetFollow
             if (_helloPreview != null) Send(peer, Kind.Hello, bundle: _helloPreview);
             // Older peers only understand an empty hello.
             Send(peer, Kind.Hello);
+            // After the greeting, because a peer with a shared pet learns only from it that a choice is due.
+            ReportSurvey(peer);
         }
         else
         {

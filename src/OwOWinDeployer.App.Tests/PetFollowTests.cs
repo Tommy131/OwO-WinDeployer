@@ -1090,6 +1090,40 @@ public sealed partial class PetFollowTests : IDisposable
         Assert.False(pair.B.Care.HasKeptPets);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACurrentPeerAlwaysGetsTheFullChoiceHoweverLateItStarts(bool lostItsPlace)
+    {
+        var pair = MultiplePair(connect: false);
+        pair.Link.SyncA = pair.Link.SyncB = true;
+        if (lostItsPlace)
+        {
+            // B keeps its save but forgets the shared pet, so A learns only from the greeting that a choice is due.
+            pair.Connect();
+            pair.Tick(9);
+            pair.A.Follow.Choose(keepHere: false);
+            pair.Link.Drain();
+            Assert.True(pair.B.Follow.Owns);
+            pair.Link.Disconnect();
+            File.Delete(Path.Combine(pair.B.Root, "pet-home.json"));
+            pair.B.Restart();
+            pair.B.Follow.EnableSurvey();
+        }
+        pair.Link.Connected = true;
+        pair.A.Link.Open(pair.B.Link.Peer);
+        pair.Advance(TimeSpan.FromSeconds(20));
+        pair.A.Follow.Poll();
+        var early = false;
+        pair.A.Care.HomeChanged += () => early |= pair.A.Follow.CanChoose && !pair.A.Follow.CanChooseTogether;
+        pair.B.Link.Open(pair.A.Link.Peer);
+        pair.Link.Drain();
+        pair.Tick(6);
+        Assert.False(early);
+        Assert.True(pair.A.Follow.CanChoose);
+        Assert.True(pair.A.Follow.CanChooseTogether);
+    }
+
     private Pair MultiplePair(bool connect)
     {
         var pair = NewPair();

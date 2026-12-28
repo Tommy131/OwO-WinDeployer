@@ -8,7 +8,7 @@ public sealed partial class PetFollow
     private byte[]? _choiceThereBytes;
     private bool _surveyEnabled, _peerSurvey;
     private Guid _surveyTicket;
-    private long? _openedAt, _lastSurvey, _lastSurveyReply;
+    private long? _openedAt, _heardAt, _lastSurvey, _lastSurveyReply;
     internal (PetChoiceSave Here, PetChoiceSave There)? MultipleChoice =>
         _choiceHere is { } here && _choiceThere is { } there && PetChoiceSave.NeedsMultipleChoice(here, there) ? (here, there) : null;
     internal bool CanChooseTogether => _syncPeer && _choiceHere != null && _choiceThere != null;
@@ -27,11 +27,12 @@ public sealed partial class PetFollow
     }
 
     private bool SurveyReady => !_surveyEnabled || _merge != null || _choiceThere != null
-        || !_peerSurvey && Since(_openedAt) >= Retry;
+        || !_peerSurvey && _heardAt != null && Since(_heardAt) >= Retry;
 
     private void ResetSurvey()
     {
         _openedAt = Now;
+        _heardAt = null;
         _peerSurvey = false;
         _surveyTicket = Guid.Empty;
         _lastSurvey = _lastSurveyReply = null;
