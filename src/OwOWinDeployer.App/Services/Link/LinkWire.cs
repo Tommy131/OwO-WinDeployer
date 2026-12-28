@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, UrgentInput,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd, UrgentInput,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -32,6 +32,7 @@ internal sealed class LinkWire : IDisposable
 
     public string PeerFingerprint { get; }
     public bool Outbound { get; }
+    internal SslProtocols Protocol => _tls.SslProtocol;
     public IPAddress RemoteAddress { get; }
 
     private LinkWire(TcpClient client, SslStream tls, bool outbound)
@@ -135,6 +136,14 @@ internal sealed class LinkWire : IDisposable
             && length > (packet[0] == (byte)LinkKind.Permissions ? 128 : HeaderBytes + 4))
             throw new IOException("Invalid device header size");
         return packet;
+    }
+
+    public Task WriteTypingEndAsync(Guid run, CancellationToken ct)
+    {
+        var packet = new byte[17];
+        packet[0] = (byte)LinkKind.TypingEnd;
+        run.TryWriteBytes(packet.AsSpan(1));
+        return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
     }
 
     public Task WriteControlAsync(LinkKind kind, int value, CancellationToken ct)

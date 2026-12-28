@@ -12,6 +12,7 @@ public sealed class TrayMenuItem
     public string? Text { get; init; }
     public Action? OnClick { get; init; }
     public bool Enabled { get; init; } = true;
+    public string? ToolTip { get; init; }
     public IReadOnlyList<TrayMenuItem>? Children { get; init; }
 
     public static TrayMenuItem Sep { get; } = new();
@@ -40,7 +41,7 @@ public sealed class TrayIcon : IDisposable
         _onExit = onExit;
         _buildDynamic = buildDynamic;
 
-        var menu = new WF.ContextMenuStrip();
+        var menu = new WF.ContextMenuStrip { ShowItemToolTips = true };
         menu.Opening += (_, _) => Rebuild(menu);
         Rebuild(menu);   // initial fill (before the first Opening)
 
@@ -80,6 +81,12 @@ public sealed class TrayIcon : IDisposable
     {
         if (m.Text == null) return new WF.ToolStripSeparator();
         var item = new WF.ToolStripMenuItem(m.Text) { Enabled = m.Enabled };
+        if (m.ToolTip is { } tip)
+        {
+            item.ToolTipText = tip;
+            item.AccessibleDescription = tip;
+            item.AccessibleName = $"{m.Text} — {tip}";
+        }
         if (m.Children != null)
             foreach (var c in m.Children) item.DropDownItems.Add(Convert(c));
         if (m.OnClick != null)

@@ -41,7 +41,6 @@ public partial class UsageLevelDialog : Window
     public UsageLevelDialog(Window owner, IReadOnlyList<UsageCard> cards, UsageLevel current, bool firstRun)
     {
         InitializeComponent();
-        Owner = owner;
         Level = current;
         foreach (var card in cards) card.IsSelected = card.Level == current;
         Cards.ItemsSource = cards;

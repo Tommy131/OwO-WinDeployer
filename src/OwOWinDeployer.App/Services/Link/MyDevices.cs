@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
+using Microsoft.Win32;
 using System.Text.Json;
 using System.Text;
 using OwOWinDeployer.Core.Util;
@@ -13,22 +15,30 @@ namespace OwOWinDeployer.App.Services.Link;
 public sealed class MyDevices : IDisposable
 {
     private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot,
-        onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }, windowsInput: true));
+        onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }, windowsInput: true, watchNetwork: true));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;
     private readonly Action<DeviceHub>? _onCreate;
     private readonly bool _windowsInput;
     private InputBadge? _inputBadge;
+    private readonly bool _watchNetwork;
     public static MyDevices Shared => Instance.Value;
     public DeviceHub? Hub { get; private set; }
     internal InputController? Input { get; private set; }
     internal event Action<DeviceHub>? HubCreated;
     internal event Action? Stopped;
+    internal Action? CopyTyping { get; set; }
+    internal Func<bool>? CanCopyTyping { get; set; }
+    internal Action? ToggleTypingPause { get; set; }
+    internal Func<bool>? TypingPaused { get; set; }
+    internal event Action? TypingPauseChanged;
+    internal void NotifyTypingPause() => TypingPauseChanged?.Invoke();
 
-    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false)
+    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false, bool watchNetwork = false)
     {
         _root = root;
+        _watchNetwork = watchNetwork;
         _discovery = discovery;
         _onCreate = onCreate;
         _windowsInput = windowsInput;
@@ -93,16 +103,41 @@ public sealed class MyDevices : IDisposable
     // The default stays off, even if a trust list from a previous run exists.
     public void Apply(bool enabled, int port = LinkEdition.TcpPort)
     {
-        if (enabled) (Hub ?? CreateHub()).Start(port);
+        if (enabled)
+        {
+            if (Running) return;
+            (Hub ?? CreateHub()).Start(port);
+            if (_watchNetwork)
+            {
+                NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+                SystemEvents.PowerModeChanged += OnPowerChanged;
+            }
+        }
         else if (Hub is { } hub)
         {
+            StopWatchingNetwork();
             hub.Stop();
             Stopped?.Invoke();
         }
     }
 
+    private void OnNetworkChanged(object? sender, EventArgs e) => Hub?.ReconnectNow(checkConnection: true);
+
+    private void OnPowerChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume) Hub?.ReconnectNow(checkConnection: true);
+    }
+
+    private void StopWatchingNetwork()
+    {
+        if (!_watchNetwork) return;
+        NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        SystemEvents.PowerModeChanged -= OnPowerChanged;
+    }
+
     public void Dispose()
     {
+        StopWatchingNetwork();
         if (Input is { } input)
         {
             if (_inputBadge is { } badge) input.StatusChanged -= badge.Update;

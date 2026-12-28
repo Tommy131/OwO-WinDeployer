@@ -1,20 +1,30 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using OwOWinDeployer.App.Services.Link;
 using OwOWinDeployer.App.Views.Pet;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
 public sealed partial class PetFollow
 {
     private static DeviceHub? _hub;
+    private static Action<Func<PetSide>?, Func<bool>?, IPetCarry?>? _configureInput;
 
     /// <summary>Call on the UI thread. An already open pet channel is picked up immediately.</summary>
     public static void Attach(DeviceHub hub)
+        => Attach(hub, null, null, null);
+
+    internal static void Attach(DeviceHub hub, Func<PetSide>? peerSide, Func<bool>? keysGoToPeer, IPetCarry? carry)
     {
-        if (ReferenceEquals(_hub, hub)) return;
+        if (ReferenceEquals(_hub, hub))
+        {
+            Application.Current.Dispatcher.VerifyAccess();
+            _configureInput?.Invoke(peerSide, keysGoToPeer, carry);
+            return;
+        }
         var app = Application.Current;
         app.Dispatcher.VerifyAccess();
         if (_hub != null) throw new InvalidOperationException("Pet follow already has a device hub.");
@@ -25,7 +35,10 @@ public sealed partial class PetFollow
         SessionSwitchEventHandler sessionSwitch = (_, e) =>
         {
             if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)
+            {
                 Volatile.Write(ref locked, e.Reason == SessionSwitchReason.SessionLock);
+                app.Dispatcher.BeginInvoke(() => { if (locked) care.StopCrossing(); });
+            }
         };
         SystemEvents.SessionSwitch += sessionSwitch;
         var follow = new PetFollow(new HubLink(hub, app.Dispatcher), care, () => settings.KeyWidgetPet, selected =>
@@ -35,12 +48,44 @@ public sealed partial class PetFollow
                 care.AcknowledgeKeyWidgetPet(selected);
         }, ReadPresence, post: action => app.Dispatcher.BeginInvoke(action, DispatcherPriority.Background),
             choicePreview: () => PetChoicePreview.For(care, PetLibrary.Get(settings.KeyWidgetPet), DateOnly.FromDateTime(DateTime.Now)));
+        KeyWidgetWindow? Widget() => app.Windows.OfType<KeyWidgetWindow>().FirstOrDefault(w => w.IsVisible);
+        _configureInput = (side, routed, input) =>
+        {
+            if (side != null) follow.PeerSide = side;
+            if (routed != null) follow.KeysGoToPeer = routed;
+            if (input != null && !ReferenceEquals(follow._carry, input))
+                BindCarry(follow, settings, input, Widget);
+        };
+        _configureInput(peerSide, keysGoToPeer, carry);
+        follow.EnableSurvey();
+        follow.UseHabits(settings, () => SettingsStore.Save(settings));
         PetPresence ReadPresence()
         {
-            var widget = app.Windows.OfType<KeyWidgetWindow>().FirstOrDefault();
+            var widget = Widget();
             return new(UserPresence.MayDisturb, UserPresence.Idle, Volatile.Read(ref locked), Bedtime.IsNow,
                 widget?.CanReceivePet == true, widget?.TravelState ?? PetTravelState.Awake);
         }
+        var keyboard = KeyboardMonitor.Widget;
+        bool Consent() => settings.KeyWidgetNoticeAccepted && settings.KeyWidgetListenKeys;
+        follow.KeyboardConsent = Consent;
+        follow.KeySensing = () => Consent() && !Volatile.Read(ref locked) && keyboard.IsRunning && Widget()?.IsPaused != true;
+        void Sense()
+        {
+            var widget = Widget();
+            if (widget == null)
+            {
+                keyboard.IncludeLabels = false;
+                if (Consent() && !Volatile.Read(ref locked) && follow._peer != null) keyboard.Start();
+                else keyboard.Stop();
+            }
+            follow.ListenForTyping(follow.KeySensing());
+        }
+        void Pressed(bool text)
+        {
+            follow.ListenForTyping(follow.KeySensing());
+            follow.CountKey(text);
+        }
+        keyboard.KeyDown += Pressed;
         care.AnimateFollow = () => ReadPresence().Animate;
         void Prompt() => app.Dispatcher.BeginInvoke(() =>
         {
@@ -64,12 +109,29 @@ public sealed partial class PetFollow
             if (observed != null) observed.Activated += Activated;
             Prompt();
         }
+        const string noticeTag = "pet-offline";
+        var toastVisible = false;
+        void ShowOfflineNotice()
+        {
+            var canUseWidget = ReadPresence().Visible && !settings.KeyWidgetClickThrough;
+            if (toastVisible && (!follow.OfflineNotice || canUseWidget))
+            {
+                ToastService.Dismiss(noticeTag);
+                toastVisible = false;
+            }
+            if (canUseWidget || !follow.ClaimOfflineNotice()) return;
+            toastVisible = ToastService.TryShow(Localizer.T("pets.title"), PetFollowText.Status(follow),
+                clicked: () => app.Dispatcher.BeginInvoke(() => PetFollowText.Recover(follow)),
+                action: Localizer.T("pets.follow.recover"), tag: noticeTag);
+        }
         _hub = hub;
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
         {
             ObserveWindow();
+            Sense();
             follow.Poll();
+            ShowOfflineNotice();
             // Some dialogs return focus without another activation event.
             if (follow.ChoicePromptPending && app.MainWindow is { IsActive: true }) Prompt();
         };
@@ -78,6 +140,11 @@ public sealed partial class PetFollow
         app.Exit += (_, _) =>
         {
             timer.Stop();
+            _configureInput = null;
+            follow.StopMoves();
+            keyboard.KeyDown -= Pressed;
+            keyboard.Stop();
+            if (toastVisible) ToastService.Dismiss(noticeTag);
             if (observed != null) observed.Activated -= Activated;
             app.Activated -= Activated;
             care.HomeChanged -= Prompt;
@@ -104,7 +171,16 @@ public sealed partial class PetFollow
         public string Id => _hub.Fingerprint;
         public string? NameOf(string id) => Device(id)?.Name;
         public bool IsPaired(string id) => Device(id) != null;
+        public bool IsOffline(string id) => _hub.Port > 0 && Device(id) is { Online: false } device && device.Allowed.Contains(Feature);
         public bool IsOpen(string id) => Device(id)?.Active.Contains(Feature) == true;
+        public PetPeer? PairedPeer => _hub.Devices.FirstOrDefault() is { } peer ? Peer(peer) : null;
+        public PetPeerAccess Access(string id)
+        {
+            if (Device(id) is not { Online: true } peer) return PetPeerAccess.Offline;
+            if (!peer.Allowed.Contains(Feature)) return PetPeerAccess.LocalDisabled;
+            if (!peer.RemoteAllowed.Contains(Feature)) return PetPeerAccess.RemoteDisabled;
+            return peer.Active.Contains(Feature) ? PetPeerAccess.Open : PetPeerAccess.Offline;
+        }
         public PetPeer? OpenPeer => _hub.Devices.FirstOrDefault(d => d.Active.Contains(Feature)) is { } peer ? Peer(peer) : null;
         public event Action<PetPeer>? Opened;
         public event Action<PetPeer>? Closed;

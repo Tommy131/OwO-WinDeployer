@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -63,7 +64,14 @@ public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 /// Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
 {
+    internal static KeyboardMonitor Widget { get; } = new();
+    /// <summary>A key went down, repeats left out; true if it writes text.</summary>
+    internal event Action<bool>? KeyDown;
     public event Action<KeyTap>? Tapped;
+    /// <summary>What kind of key went down, repeats included. Never which one.</summary>
+    internal event Action<TypingKey>? Pressed;
+    private static readonly HashSet<KeyboardMonitor> Listeners = [];
+    private static KeyboardMonitor? _receiver;
     public event Action<LockKeys>? LocksChanged;
 
     /// <summary>A key went up; the number is the <see cref="KeyTap.Press"/> of its press.</summary>
@@ -75,6 +83,7 @@ public sealed class KeyboardMonitor : IDisposable
     private readonly KeySpots _spots = new();
     private HwndSource? _sink;
     private int _presses;
+    private bool _altGr;
 
     public KeyboardMonitor()
     {
@@ -88,17 +97,25 @@ public sealed class KeyboardMonitor : IDisposable
 
     public bool IncludeLabels { get; set; }
     public LockKeys Locks { get; private set; }
-    public bool IsRunning => _sink != null;
+    public bool IsRunning => Listeners.Contains(this);
 
     /// <summary>Returns false when Windows refuses the registration.</summary>
     public bool Start()
     {
-        if (_sink != null) return true;
+        if (IsRunning) return true;
+        if (_receiver is { } receiver)
+        {
+            Listeners.Add(this);
+            Locks = receiver.Locks;
+            return true;
+        }
         var sink = new HwndSource(new HwndSourceParameters("OwOKeyboardMonitor") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });   // HWND_MESSAGE
         if (!Register(RidevInputSink, sink.Handle)) { sink.Dispose(); return false; }
         sink.AddHook(OnMessage);
         _sink = sink;
         InputShare.PeerKey += OnPeerKey;
+        _receiver = this;
+        Listeners.Add(this);
         _lockPoll.Start();
         ReadLocks();
         return true;
@@ -106,10 +123,16 @@ public sealed class KeyboardMonitor : IDisposable
 
     public void Stop()
     {
-        if (_sink == null) return;
+        if (!Listeners.Remove(this) || Listeners.Count != 0 || _receiver is not { } receiver) return;
+        _receiver = null;
+        receiver.CloseReceiver();
+    }
+
+    private void CloseReceiver()
+    {
         Register(RidevRemove, IntPtr.Zero);
         InputShare.PeerKey -= OnPeerKey;
-        _sink.Dispose();
+        _sink?.Dispose();
         _sink = null;
         _lockPoll.Stop();
         _releaseCheck.Stop();
@@ -142,20 +165,55 @@ public sealed class KeyboardMonitor : IDisposable
         if (released) { Release(key); return; }
 
         var now = Environment.TickCount64;
+        var rightAlt = Held(KeyLayout.RightAlt, KeyLayout.RightAlt);
+        var ctrlHeld = Held(KeyLayout.LeftCtrl, 0x11D) || rightAlt && _altGr;
+        var winHeld = Held(0x15B, 0x15C);
+        var shiftHeld = Held(0x2A, 0x36);
+        var altHeld = Held(0x38, KeyLayout.RightAlt);
+        var activity = ClassifyTypingKey(vk, ctrlHeld, altHeld, shiftHeld, winHeld, rightAlt);
+        if (activity is { } signal)
+            foreach (var listener in Listeners.ToArray()) listener.Pressed?.Invoke(signal);
         if (!_held.TryAdd(key, (now, _presses + 1))) return;   // auto-repeat
         _presses++;
         _releaseCheck.Start();
         // AltGr arrives as left Ctrl immediately followed by right Alt; the Ctrl was never pressed.
-        if (key == KeyLayout.RightAlt && _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20) Release(KeyLayout.LeftCtrl);
+        if (key == KeyLayout.RightAlt)
+        {
+            _altGr = _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20;
+            if (_altGr) Release(KeyLayout.LeftCtrl);
+        }
 
-        var label = IncludeLabels
-            ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
-            : null;
         var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
-        Tapped?.Invoke(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), _spots.Use(key, now), KeyLayout.PlaceOf(key)));
+        var text = !shortcut && KeyLayout.WritesText(vk);
+        var spot = _spots.Use(key, now);
+        foreach (var listener in Listeners.ToArray())
+        {
+            listener.KeyDown?.Invoke(text);
+            if (listener.Tapped is not { } tapped) continue;
+            var label = listener.IncludeLabels
+                ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
+                : null;
+            tapped(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, text, spot, KeyLayout.PlaceOf(key)));
+        }
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
+    }
+
+    internal static TypingKey? ClassifyTypingKey(int vk, bool ctrl, bool alt, bool shift, bool win, bool rightAlt)
+    {
+        // Ignore modifiers alone, including the synthetic Ctrl before AltGr.
+        if (vk is 0x10 or 0x11 or 0x12 or 0x5B or 0x5C or >= 0xA0 and <= 0xA5) return null;
+        var altGr = ctrl && alt && rightAlt;
+        if (win || (ctrl || alt) && !altGr || vk == 0x2D && shift) return TypingKey.Shortcut;
+        return vk switch
+        {
+            0x0D => TypingKey.Enter,
+            0x08 or 0x2E => TypingKey.Delete,
+            0xE5 or 0xE7 => TypingKey.Text,
+            _ when KeyLayout.WritesText(vk) => TypingKey.Text,
+            _ => TypingKey.Navigation,
+        };
     }
 
     private bool Held(int left, int right) => _held.ContainsKey(left) || _held.ContainsKey(right);
@@ -165,7 +223,7 @@ public sealed class KeyboardMonitor : IDisposable
         if (!_held.Remove(key, out var held)) return;
         if (_held.Count == 0) _releaseCheck.Stop();
         _spots.Use(key, Environment.TickCount64);   // counts from the release, however long it was held
-        Released?.Invoke(held.Press);
+        foreach (var listener in Listeners.ToArray()) listener.Released?.Invoke(held.Press);
     }
 
     private void DropReleased()
@@ -181,7 +239,11 @@ public sealed class KeyboardMonitor : IDisposable
         var now = new LockKeys(On(VkCaps), On(VkNum), On(VkScroll));
         if (now == Locks) return;
         Locks = now;
-        LocksChanged?.Invoke(now);
+        foreach (var listener in Listeners.ToArray())
+        {
+            listener.Locks = now;
+            listener.LocksChanged?.Invoke(now);
+        }
     }
 
     // ── Win32 ────────────────────────────────────────────────────────────────
@@ -243,7 +305,7 @@ public static class KeyLayout
     public static int VirtualKeyOf(int key) => key == 0x21D ? 0x13 : (int)MapVirtualKey((uint)(key & 0xFF | ((key & 0x100) != 0 ? 0xE000 : 0)), 3);
 
     /// <summary>Letters, digits, punctuation and the space bar.</summary>
-    public static bool WritesText(int vk) => vk is 0x20 or (>= 0x30 and <= 0x5A) or (>= 0x60 and <= 0x6F) or (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2;
+    public static bool WritesText(int vk) => vk is 0x20 or (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or (>= 0x60 and <= 0x6F) or (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2;
 
     /// <summary>The area the key is in. Scan codes name positions, so this holds for QWERTZ and AZERTY too.</summary>
     public static KeyZone ZoneOf(int key) => key switch

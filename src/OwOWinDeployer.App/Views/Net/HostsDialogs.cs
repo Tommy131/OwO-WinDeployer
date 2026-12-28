@@ -16,8 +16,8 @@ public static class HostsEntryDialog
 {
     public static HostsEntryDraft? Ask(HostsEntry? existing, IReadOnlyList<HostsGroup> groups, string groupId)
     {
-        var dlg = new HostsEntryWindow(existing, groups, groupId) { Owner = Application.Current?.MainWindow };
-        return dlg.ShowDialog() == true ? dlg.Draft : null;
+        var dlg = new HostsEntryWindow(existing, groups, groupId);
+        return ModalWindow.Show(dlg) == true ? dlg.Draft : null;
     }
 }
 
@@ -168,8 +168,8 @@ public static class HostsGroupDialog
 {
     public static string? Ask(string? current)
     {
-        var dlg = new HostsGroupWindow(current) { Owner = Application.Current?.MainWindow };
-        return dlg.ShowDialog() == true ? dlg.GroupName : null;
+        var dlg = new HostsGroupWindow(current);
+        return ModalWindow.Show(dlg) == true ? dlg.GroupName : null;
     }
 }
 
@@ -250,8 +250,8 @@ public static class HostsBackupDialog
 {
     public static string? Ask(string backupDir)
     {
-        var dlg = new HostsBackupWindow(backupDir) { Owner = Application.Current?.MainWindow };
-        return dlg.ShowDialog() == true ? dlg.Chosen : null;
+        var dlg = new HostsBackupWindow(backupDir);
+        return ModalWindow.Show(dlg) == true ? dlg.Chosen : null;
     }
 }
 

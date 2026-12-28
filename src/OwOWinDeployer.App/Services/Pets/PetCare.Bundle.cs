@@ -35,9 +35,16 @@ public sealed partial class PetCare
     internal event Action? HomeChanged;
     internal event Action? BundleReplaced;
     internal event Action<PetCrossing>? Crossing;
+    internal event Action? CrossingStopped;
     internal event Action? PreparingDeparture;
     internal Func<bool> AnimateFollow { get; set; } = () => true;
-    internal void Crossed(PetCrossing direction) => Crossing?.Invoke(direction);
+    internal PetSide CrossingSide { get; private set; } = PetSide.Left;
+    internal void Crossed(PetCrossing direction, PetSide side = PetSide.Left)
+    {
+        CrossingSide = side;
+        Crossing?.Invoke(direction);
+    }
+    internal void StopCrossing() => CrossingStopped?.Invoke();
     internal void PrepareDeparture() => PreparingDeparture?.Invoke();
     private bool _followWrite;
     internal void FollowWrite(bool writing) => _followWrite = writing;

@@ -50,9 +50,7 @@ public static class Dialogs
             return disp.Invoke(() => Choose(body, title, icon, choices));
 
         var dlg = new MessageDialogWindow(body, title, icon, choices);
-        if (Application.Current?.MainWindow is { } mw && !ReferenceEquals(mw, dlg) && mw.IsLoaded)
-            dlg.Owner = mw;
-        dlg.ShowDialog();
+        ModalWindow.Show(dlg);
         return dlg.Picked;
     }
 

@@ -7,6 +7,9 @@ namespace OwOWinDeployer.App.Services.Link;
 public sealed record LinkDevice(string Fingerprint, string Name, bool Online,
     IReadOnlyList<string> Allowed, IReadOnlyList<string> RemoteAllowed, IReadOnlyList<string> Active)
 {
+    internal Guid PairingInstance { get; init; }
+    internal bool TypingConsent { get; init; }
+    internal bool TypingPaused { get; init; }
     internal Guid ClipboardGrant { get; init; }
     internal CancellationToken InputPermission { get; init; }
 }
@@ -31,7 +34,7 @@ public sealed partial class DeviceHub : IDisposable
 
     private sealed class Retry
     {
-        public bool Dialing;
+        public bool Dialing, RetryNow;
         public int Failures;
         public long Last;
     }
@@ -41,6 +44,7 @@ public sealed partial class DeviceHub : IDisposable
     private readonly string _name, _stateFile;
     private readonly ILinkDiscovery _discovery;
     private readonly TimeProvider _clock;
+    private readonly DeviceConnection _connection;
     private readonly Dictionary<string, LinkTrust> _trust;
     private readonly Dictionary<string, LinkSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<LinkPeer, long> _seen = new();
@@ -60,6 +64,7 @@ public sealed partial class DeviceHub : IDisposable
         _name = LinkState.CleanName(name ?? Environment.MachineName);
         _discovery = discovery ?? new LanLinkDiscovery();
         _clock = clock;
+        _connection = new(clock);
     }
 
     public event Action? Changed;
@@ -74,6 +79,11 @@ public sealed partial class DeviceHub : IDisposable
         get { lock (_gate) return _seen.OrderByDescending(p => p.Value).Select(p => p.Key).DistinctBy(p => p.Fingerprint).ToArray(); }
     }
     public IReadOnlyList<LinkDevice> Devices { get { lock (_gate) return _trust.Values.Select(Snapshot).ToArray(); } }
+    internal DeviceConnectionStatus Connection { get { lock (_gate) return _connection.Status; } }
+    internal DeviceConnectionNotice? TakeNotice(bool enabled, bool mayDisturb)
+    {
+        lock (_gate) return _connection.TakeNotice(enabled, mayDisturb);
+    }
 
     private LinkDevice Snapshot(LinkTrust peer)
     {
@@ -82,6 +92,9 @@ public sealed partial class DeviceHub : IDisposable
             LinkFeatures.List(link?.RemoteAllowed ?? 0), LinkFeatures.List(link?.Open ?? 0))
         {
             ClipboardGrant = peer.ClipboardGrant,
+            PairingInstance = peer.PairingInstance,
+            TypingConsent = peer.TypingConsent,
+            TypingPaused = peer.TypingPaused,
             InputPermission = link?.PermissionIfOpen(InputIndex) ?? default,
         };
     }
@@ -253,21 +266,46 @@ public sealed partial class DeviceHub : IDisposable
                     var expired = _seen.Where(p => _clock.GetElapsedTime(p.Value) > TimeSpan.FromSeconds(10)).Select(p => p.Key).ToArray();
                     foreach (var peer in expired) _seen.Remove(peer);
                     if (expired.Length > 0 || _discoveryChanged) NotifyChanged(discovery: true);
-                    foreach (var trust in _trust.Values)
-                    {
-                        if (!ShouldDial(trust.Fingerprint)) continue;
-                        if (!run.Retries.TryGetValue(trust.Fingerprint, out var retry))
-                            run.Retries[trust.Fingerprint] = retry = new();
-                        if (retry.Dialing || retry.Failures > 0 && _clock.GetElapsedTime(retry.Last) < RetryDelay(retry.Failures)) continue;
-                        var candidates = Candidates(trust.Fingerprint);
-                        if (candidates.Length == 0) continue;
-                        retry.Dialing = true;
-                        _ = Task.Run(() => DialAsync(run, trust, candidates, retry));
-                    }
+                    DialReady(run);
                 }
             }
         }
         catch (OperationCanceledException) { }
+    }
+
+    internal void ReconnectNow(bool checkConnection = false)
+    {
+        lock (_gate)
+        {
+            if (_run is not { } run) return;
+            foreach (var retry in run.Retries.Values)
+            {
+                retry.Failures = 0;
+                retry.RetryNow = retry.Dialing;
+            }
+            if (checkConnection)
+                foreach (var session in _sessions.Values.Where(s => s.Ready && !s.CheckingNetwork))
+                {
+                    session.CheckingNetwork = true;
+                    _ = Task.Run(() => CheckConnectionAsync(run, session, networkCheck: true));
+                }
+            DialReady(run);
+        }
+    }
+
+    private void DialReady(Run run)
+    {
+        foreach (var trust in _trust.Values)
+        {
+            if (!ShouldDial(trust.Fingerprint)) continue;
+            if (!run.Retries.TryGetValue(trust.Fingerprint, out var retry))
+                run.Retries[trust.Fingerprint] = retry = new();
+            if (retry.Dialing || retry.Failures > 0 && _clock.GetElapsedTime(retry.Last) < RetryDelay(retry.Failures)) continue;
+            var candidates = Candidates(trust.Fingerprint);
+            if (candidates.Length == 0) continue;
+            retry.Dialing = true;
+            _ = Task.Run(() => DialAsync(run, trust, candidates, retry));
+        }
     }
 
     internal static TimeSpan RetryDelay(int failures)
@@ -317,7 +355,8 @@ public sealed partial class DeviceHub : IDisposable
             lock (_gate)
             {
                 retry.Dialing = false;
-                if (session == null && ShouldDial(trust.Fingerprint)) BackOff(retry);
+                if (!retry.RetryNow && session == null && ShouldDial(trust.Fingerprint)) BackOff(retry);
+                retry.RetryNow = false;
             }
         }
         if (session != null) await RunSessionAsync(run, session);
@@ -326,6 +365,7 @@ public sealed partial class DeviceHub : IDisposable
     private void MarkConnected(Run run, LinkSession session, LinkPeer? address)
     {
         if (_run != run || !Current(session)) return;
+        session.Ready = true;
         if (address != null) _lastWorking[session.Trust.Fingerprint] = address;
         if (run.Retries.TryGetValue(session.Trust.Fingerprint, out var retry)) retry.Failures = 0;
         NotifyChanged();

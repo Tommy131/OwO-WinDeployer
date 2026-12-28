@@ -98,7 +98,7 @@ public sealed class BackupViewModel : LocalizedObject
         StartRestoreCommand = new RelayCommand(async _ => await RunRestoreAsync(), _ => !IsBusy && Items.Any(i => i.IsChecked));
         UndoCommand = new RelayCommand(async _ => await UndoAsync(), _ => !IsBusy && CanUndo);
         RestartCommand = new RelayCommand(_ => (Application.Current.MainWindow as MainWindow)?.RestartToApply(), Idle);
-        InstructionsCommand = new RelayCommand(_ => new AgentInstructionsWindow { Owner = Application.Current.MainWindow }.ShowDialog());
+        InstructionsCommand = new RelayCommand(_ => ModalWindow.Show(new AgentInstructionsWindow()));
         LegacyCommand = new RelayCommand(async _ => await ApplyLegacyAsync(), Idle);
         _ = LoadScheduleStateAsync();
     }
@@ -341,8 +341,8 @@ public sealed class BackupViewModel : LocalizedObject
     private async Task RenameAsync(BackupPickRow row)
     {
         var entry = row.Found.Custom!;
-        var dialog = new InputDialog(Localizer.T("backup.rename"), Localizer.T("backup.rename.prompt"), initial: entry.Name) { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() != true) return;
+        var dialog = new InputDialog(Localizer.T("backup.rename"), Localizer.T("backup.rename.prompt"), initial: entry.Name);
+        if (ModalWindow.Show(dialog) != true) return;
         entry.Name = dialog.Value;
         await ReplaceAsync(row, entry);
     }
@@ -350,9 +350,8 @@ public sealed class BackupViewModel : LocalizedObject
     private async Task ExcludeAsync(BackupPickRow row)
     {
         var entry = row.Found.Custom!;
-        var dialog = new InputDialog(Localizer.T("backup.exclude"), Localizer.T("backup.exclude.prompt"), initial: string.Join(", ", entry.Exclude), allowEmpty: true)
-        { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() != true) return;
+        var dialog = new InputDialog(Localizer.T("backup.exclude"), Localizer.T("backup.exclude.prompt"), initial: string.Join(", ", entry.Exclude), allowEmpty: true);
+        if (ModalWindow.Show(dialog) != true) return;
         entry.Exclude = dialog.Value.Split(new[] { ',', '，' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         await ReplaceAsync(row, entry);
     }

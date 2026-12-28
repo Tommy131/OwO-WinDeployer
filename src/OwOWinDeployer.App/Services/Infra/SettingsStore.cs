@@ -25,6 +25,7 @@ public sealed class AppSettings
     /// <summary>界面风格：classic（经典，默认）| clear（清透）。null 视为 classic。</summary>
     public string? UiStyle { get; set; }
     public bool MyDevicesEnabled { get; set; }
+    public bool MyDevicesConnectionNotices { get; set; } = true;
     public bool ClipboardDeviceMigrationSeen { get; set; }
 
     /// <summary>已经邀请过试用“清透”界面（或是新安装，不需要邀请）。只邀请一次。</summary>
@@ -128,6 +129,8 @@ public sealed class AppSettings
     /// <summary>色相随时间缓慢流动（强调色 / 专辑 / 彩虹）。默认关闭。</summary>
     public bool AudioWidgetHueDrift { get; set; }
     /// <summary>鼠标穿透：开启后点击穿过组件落到桌面（组件变为纯装饰、不可交互，需在设置页关闭）。默认关闭。</summary>
+    public bool ShowReceivedTyping { get; set; } = true;
+    public int ReceivedTypingSize { get; set; } = 1;
     public bool AudioWidgetClickThrough { get; set; }
 
     // ── 键盘状态桌面组件（锁定键指示 + 打字宠物）───────────────
@@ -141,6 +144,7 @@ public sealed class AppSettings
     /// <summary>桌宠的 id：内置的 owl / budgie / budgie-blue / hamster / cat，或宠物文件夹里的。找不到时用猫头鹰。</summary>
     public string KeyWidgetPet { get; set; } = "owl";
     /// <summary>就寝时间：到点后桌宠睡觉、不回应，只提醒用户休息。按电脑本地时间，从零点起的分钟数，可跨零点。</summary>
+    public PetHabitRevision? PetHabitRevision { get; set; }
     public bool KeyWidgetBedtime { get; set; } = true;
     public int KeyWidgetBedtimeFrom { get; set; } = 23 * 60 + 30;
     public int KeyWidgetBedtimeTo { get; set; } = 6 * 60;
@@ -180,6 +184,7 @@ public sealed class AppSettings
     /// <summary>大小倍率 0.5–2。</summary>
     public double KeyWidgetScale { get; set; } = 0.8;
     public ScreenSpot? KeyWidgetSpot { get; set; }
+    public ScreenSpot? KeyWidgetPendingDrop { get; set; }
     public double? KeyWidgetLeft { get; set; }
     public double? KeyWidgetTop { get; set; }
 

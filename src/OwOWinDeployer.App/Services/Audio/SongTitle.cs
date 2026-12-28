@@ -14,6 +14,12 @@ public static class SongTitle
 
     public static async Task<string?> ReadAsync()
     {
+        var (title, artist) = await ReadPlayerAsync();
+        return title == null ? FromWindow() : string.IsNullOrWhiteSpace(artist) ? title : $"{title} - {artist}";
+    }
+
+    internal static async Task<(string? Title, string? Artist)> ReadPlayerAsync()
+    {
         try
         {
             var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -21,11 +27,11 @@ public static class SongTitle
             {
                 if (session.GetPlaybackInfo()?.PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) continue;
                 var song = await session.TryGetMediaPropertiesAsync();
-                if (!string.IsNullOrWhiteSpace(song?.Title)) return string.IsNullOrWhiteSpace(song.Artist) ? song.Title : $"{song.Title} - {song.Artist}";
+                if (!string.IsNullOrWhiteSpace(song?.Title)) return (song.Title, song.Artist);
             }
         }
         catch { /* not available on this Windows, or the player just closed */ }
-        return FromWindow();
+        return default;
     }
 
     private static string? FromWindow()

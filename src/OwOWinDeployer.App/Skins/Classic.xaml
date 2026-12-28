@@ -553,15 +553,26 @@
   </ControlTemplate>
   <ControlTemplate x:Key="T.NavItem" TargetType="Button">
     <Border x:Name="Bd" CornerRadius="{DynamicResource R.6}" Padding="10,7" Margin="14,0,0,0" Background="Transparent">
-      <DockPanel>
-        <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="14" Width="20"
-                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-        <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Margin="4,0,0,0"
-                   Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
-        <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
+      <Grid>
+        <DockPanel>
+          <TextBlock x:Name="Icon" Text="{Binding Glyph}" FontFamily="{DynamicResource IconFont}" FontSize="14" Width="20"
+                     Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Margin="4,0,0,0"
+                     Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+          <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <Ellipse x:Name="DeviceDot" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center"
+                 Margin="0,0,-5,0" Stroke="{DynamicResource TextSecondary}" Visibility="Collapsed" IsHitTestVisible="False" />
+      </Grid>
     </Border>
     <ControlTemplate.Triggers>
+      <DataTrigger Binding="{Binding DeviceConnection.HasPair}" Value="True">
+        <Setter TargetName="DeviceDot" Property="Visibility" Value="Visible" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding DeviceConnection.IsConnected}" Value="True">
+        <Setter TargetName="DeviceDot" Property="Stroke" Value="{DynamicResource OkFg}" />
+        <Setter TargetName="DeviceDot" Property="Fill" Value="{DynamicResource OkFg}" />
+      </DataTrigger>
       <Trigger Property="IsMouseOver" Value="True">
         <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PageBg}" />
       </Trigger>
@@ -578,6 +589,7 @@
         <Setter TargetName="Icon" Property="TextAlignment" Value="Center" />
         <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
         <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
+        <Setter TargetName="DeviceDot" Property="Margin" Value="0,0,1,-17" />
       </DataTrigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>

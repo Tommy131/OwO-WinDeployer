@@ -154,11 +154,11 @@ public partial class DeskPet : UserControl
     public Point FeetOnScreen => Scene.PointToScreen(new Point(PetFigure.CenterX, PetFigure.FeetY));
 
     // ── typing ───────────────────────────────────────────────────────────────
-    public void Tap(KeyTap tap)
+    public void Tap(KeyTap tap, bool remote = false)
     {
         _now = DateTime.UtcNow;
-        _pace.Tap(_now);
-        _nextThought = default;   // notice at once that the user is back
+        if (!remote) _pace.Tap(_now);
+        if (!remote) _nextThought = default;   // notice at once that the user is back
         var target = Board.Press(tap.Zone, tap.Press, tap.Spot, tap.Place) + new Vector(Canvas.GetLeft(Board), Canvas.GetTop(Board));
         if (_night) return;
         if (IsAway) { if (_sentOutUntil == null) Recalled?.Invoke(Recall.Typing); return; }
@@ -264,6 +264,12 @@ public partial class DeskPet : UserControl
             else Play(PetActs.Relief, Lines.Pick("landed"), 2.0);
             Felt?.Invoke(BondCause.Carry);
         }
+    }
+
+    internal void PutDownFromPeer(Point at, Dangle? swing)
+    {
+        (_dangle, _carriedTo, _liftedFor) = (swing ?? new Dangle(), at, 0);
+        PutDown();
     }
 
     /// <summary>Everything turns. Some want to go again, others are cross.</summary>
@@ -469,6 +475,7 @@ public partial class DeskPet : UserControl
 
     /// <summary>Something it says by itself, on its own terms.</summary>
     public void Tell(string words) { if (CanEat && MayTalk()) Say(words); }
+    internal void TellOnCrossing(string words) { if (IsVisible && MayTalk()) Say(words); }
 
     private readonly Queue<string> _report = new();   // the rest of a message in several bubbles
     /// <summary>In the middle of a message.</summary>

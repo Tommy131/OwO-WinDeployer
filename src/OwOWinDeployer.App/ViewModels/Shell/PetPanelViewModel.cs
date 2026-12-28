@@ -131,6 +131,7 @@ public sealed class PetPanelViewModel : ObservableObject
         DoneCommand = new RelayCommand(_ => IsEditing = false);
         ChooseHomeCommand = new RelayCommand(_ => { Closed?.Invoke(); PetFollowText.Choose(Care?.Following, pet == null ? null : Care?.DisplayName(pet)); });
         RecoverPetCommand = new RelayCommand(_ => { Closed?.Invoke(); PetFollowText.Recover(Care?.Following); });
+        MovePetCommand = new RelayCommand(_ => { if (Care?.Following?.RequestMove(PetMoveReason.Asked) == true) Closed?.Invoke(); });
         ShowTiles();
         Search.Open();
     }
@@ -143,12 +144,21 @@ public sealed class PetPanelViewModel : ObservableObject
     public bool CanRecoverPet => Care?.Following?.CanRecover == true;
     public RelayCommand ChooseHomeCommand { get; }
     public RelayCommand RecoverPetCommand { get; }
+    public RelayCommand MovePetCommand { get; }
+    public bool HasPetMove => Care?.Following?.MovePeerName != null;
+    public bool CanMovePet => HasPetMove && Care?.Following?.MoveProblem == null;
+    public string MovePetText => PetFollowText.Move(Care?.Following);
+    public string? MovePetTip => PetFollowText.MoveTip(Care?.Following);
 
     internal void UpdateHome()
     {
         OnPropertyChanged(nameof(FollowStatus));
         OnPropertyChanged(nameof(CanChooseHome));
         OnPropertyChanged(nameof(CanRecoverPet));
+        OnPropertyChanged(nameof(HasPetMove));
+        OnPropertyChanged(nameof(CanMovePet));
+        OnPropertyChanged(nameof(MovePetText));
+        OnPropertyChanged(nameof(MovePetTip));
     }
 
     public GlobalSearchViewModel Search { get; }
@@ -163,6 +173,7 @@ public sealed class PetPanelViewModel : ObservableObject
     public QuotaViewModel Quota { get; }
     /// <summary>What the pet hears, and what it could be instead. Empty without music.</summary>
     public string MoodText { get; }
+    public bool HasMoodText => MoodText.Length > 0;
     public IReadOnlyList<PanelTile> Moods { get; }
     public bool HasMoods => Moods.Count > 0;
     public IReadOnlyList<PanelResult> Results { get; private set; } = Array.Empty<PanelResult>();

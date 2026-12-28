@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Link.Typing;
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -20,6 +21,9 @@ public sealed class MyDevicesViewModel : LocalizedObject
     private bool _visible, _networkReading, _networkRefreshPending, _needsFirewall;
     private long _lastNetworkRead;
     private LinkDevice? _peer;
+    private DeviceConnectionStatus _connection;
+    private DateTime _statusDay = DateTime.Today;
+    private bool? _connectionNotices;
     private bool _busy, _firewallBusy, _manual, _powerToysInstalled;
     private string? _code, _messageKey, _firewallKey, _startKey;
     private string _input = "", _address = "", _port = LinkEdition.TcpPort.ToString();
@@ -28,7 +32,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
-        Features = LinkFeatures.Names.Where(feature => feature != "input").Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Typing = new(devices, () => _peer, AllowTyping);
+        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f != "input").Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         InputSharing = new(this, devices);
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
@@ -39,6 +44,14 @@ public sealed class MyDevicesViewModel : LocalizedObject
             if (TimeProvider.System.GetElapsedTime(_lastNetworkRead) >= TimeSpan.FromSeconds(5))
                 _ = RefreshNetworkAsync();
         };
+        var connectionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        connectionTimer.Tick += (_, _) => RefreshConnection(checkNotices: true);
+        if (Application.Current is { } app)
+        {
+            connectionTimer.Start();
+            app.Exit += (_, _) => connectionTimer.Stop();
+        }
+        TryNowCommand = new RelayCommand(_ => Hub?.ReconnectNow(), _ => Running && HasPair && !IsConnected);
         ShowCodeCommand = new RelayCommand(_ => ShowCode(), _ => CanPair && !_busy && !HasCode);
         CloseCodeCommand = new RelayCommand(_ => Hub?.ClosePairing());
         PairCommand = new RelayCommand(async _ => await PairAsync(), _ => CanPair && !_busy);
@@ -52,6 +65,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     }
 
     private DeviceHub? Hub => _devices.Hub;
+    internal event Action<string>? ConnectionNotice;
+    public RelayCommand TryNowCommand { get; }
     public RelayCommand ShowCodeCommand { get; }
     public RelayCommand CloseCodeCommand { get; }
     public RelayCommand PairCommand { get; }
@@ -84,8 +99,71 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public bool CanPair => Running && !HasPeer;
     public bool HasPeer => _peer != null;
     public string PeerName => _peer?.Name is { Length: > 0 } name ? name : Localizer.T("devices.unnamed");
-    public string PeerStatus => Localizer.T(_peer?.Online == true ? "devices.online" : "devices.offline");
+    public bool HasPair => _connection.State != DeviceConnectionState.NotPaired;
+    public bool IsConnected => _connection.State == DeviceConnectionState.Connected;
+    public bool IsOffline => _connection.State == DeviceConnectionState.Offline;
+    public string ConnectionGlyph => _connection.State switch
+    {
+        DeviceConnectionState.Connected => "\uE73E",
+        DeviceConnectionState.Reconnecting => "\uE777",
+        DeviceConnectionState.Offline => "\uE711",
+        _ => "\uE772",
+    };
+    public string ConnectionName => string.IsNullOrWhiteSpace(_connection.Name) ? Localizer.T("devices.unnamed") : _connection.Name;
+    public string ConnectionStateText => Localizer.T(_connection.State switch
+    {
+        DeviceConnectionState.Connected => "devices.online",
+        DeviceConnectionState.Reconnecting => "devices.reconnecting",
+        DeviceConnectionState.Offline => "devices.offline",
+        _ => "devices.notPaired",
+    });
+    public string ConnectionText => _connection.State switch
+    {
+        DeviceConnectionState.Reconnecting => Localizer.Format("devices.reconnectSeconds", _connection.Seconds),
+        DeviceConnectionState.Offline when _connection.LastSeen is { } seen => seen.Date == _statusDay
+            ? Localizer.Format("devices.lastSeenToday", seen)
+            : Localizer.Format("devices.lastSeenDate", seen),
+        _ => ConnectionStateText,
+    };
+    public string ConnectionSummary => HasPair ? Localizer.Format("devices.connectionSummary", ConnectionName, ConnectionText) : "";
+
+    public bool ConnectionNotices
+    {
+        get => _connectionNotices ??= SettingsStore.Load().MyDevicesConnectionNotices;
+        set
+        {
+            if (ConnectionNotices == value) return;
+            var settings = SettingsStore.Load();
+            settings.MyDevicesConnectionNotices = value;
+            SettingsStore.Save(settings);
+            _connectionNotices = value;
+            if (!value) Hub?.TakeNotice(false, false);
+            OnPropertyChanged(nameof(ConnectionNotices));
+        }
+    }
+
+    private void RefreshConnection(bool checkNotices = false)
+    {
+        var next = Hub?.Connection ?? default;
+        var today = DateTime.Today;
+        if (next != _connection || next.LastSeen != null && today != _statusDay)
+        {
+            (_connection, _statusDay) = (next, today);
+            OnPropertyChanged(nameof(ConnectionSummary));
+            OnPropertyChanged(nameof(HasPair));
+            OnPropertyChanged(nameof(IsConnected));
+            OnPropertyChanged(nameof(IsOffline));
+            OnPropertyChanged(nameof(ConnectionName));
+            OnPropertyChanged(nameof(ConnectionStateText));
+            OnPropertyChanged(nameof(ConnectionGlyph));
+            OnPropertyChanged(nameof(ConnectionText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+        if (checkNotices && Hub?.TakeNotice(ConnectionNotices, UserPresence.MayDisturb) is { } notice)
+            ConnectionNotice?.Invoke(Localizer.Format(notice == DeviceConnectionNotice.Lost ? "devices.noticeLost" : "devices.noticeReturned", ConnectionName));
+    }
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
+    public TypingCardViewModel Typing { get; }
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
     public bool HasCandidates => Candidates.Count > 0;
@@ -189,6 +267,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public void Refresh()
     {
         _peer = Hub?.Devices.FirstOrDefault();
+        RefreshConnection();
         UpdateFirewallVisibility();
         var next = Hub?.Discovered ?? [];
         var selected = Selected?.Fingerprint;
@@ -198,6 +277,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
             foreach (var peer in next) Candidates.Add(peer);
             Selected = Candidates.FirstOrDefault(p => p.Fingerprint == selected) ?? Candidates.FirstOrDefault();
         }
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
         RefreshCode();
         RaiseAllPropertiesChanged();
@@ -317,6 +397,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
 
     private void OnDanceAvailabilityChanged()
     {
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
     }
 
@@ -340,6 +421,17 @@ public sealed class MyDevicesViewModel : LocalizedObject
             ChangeTrust(() => Hub?.Allow(peer.Fingerprint, feature, allowed) == true);
             Refresh();
         }
+    }
+
+    private void AllowTyping(bool allowed)
+    {
+        if (_peer is not { } peer) return;
+        var confirmed = allowed && !peer.TypingConsent;
+        if (confirmed && Dialogs.Choose(Localizer.Format("typingShare.consent", PeerName), Localizer.T("typingShare.title"),
+                MessageBoxImage.Warning, new DialogChoice(Localizer.T("typingShare.allow")),
+                new DialogChoice(Localizer.T("common.cancel"), IsDefault: true, IsCancel: true)) != 0) return;
+        ChangeTrust(() => Hub?.AllowTyping(peer.Fingerprint, allowed, confirmed, peer.PairingInstance) == true);
+        Refresh();
     }
 
     private void ChangeTrust(Func<bool> change)
@@ -367,12 +459,14 @@ public sealed class MyDevicesViewModel : LocalizedObject
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
+        Typing.RaiseAllPropertiesChanged();
         foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
     }
 }
 
 public sealed class DeviceFeatureViewModel(MyDevicesViewModel owner, string feature) : ObservableObject
 {
+    public bool IsMusic => feature == "music";
     public string Label => Localizer.T($"devices.feature.{feature}");
     public bool Allowed { get => owner.IsAllowed(feature); set => owner.Allow(feature, value); }
     public string RemoteConsent => owner.RemoteConsent(feature);

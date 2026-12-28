@@ -22,6 +22,27 @@ public class SkinTests
         static IEnumerable<string> Colours(UiStyle style) => Skin.Brushes(style, dark: false).Select(b => b.Key).Distinct().Order();
     }
 
+    [Theory]
+    [InlineData(UiStyle.Classic)]
+    [InlineData(UiStyle.Clear)]
+    public void DeviceStatusUsesThemedMarksAndAccessibleText(UiStyle style)
+    {
+        var skin = Source(style);
+        Assert.Contains("x:Name=\"DeviceDot\"", skin);
+        Assert.Contains("DeviceConnection.HasPair", skin);
+        Assert.Contains("DeviceConnection.IsConnected", skin);
+        Assert.Contains("Property=\"Fill\" Value=\"{DynamicResource OkFg}\"", skin);
+
+        var shell = File.ReadAllText(Path.Combine(AppDir, "MainWindow.xaml"));
+        Assert.Contains("Property=\"ToolTip\" Value=\"{Binding DeviceConnection.ConnectionSummary}\"", shell);
+        Assert.Contains("AutomationProperties.HelpText=\"{Binding DeviceConnection.ConnectionSummary", shell);
+
+        var page = File.ReadAllText(Path.Combine(AppDir, "Views", "Link", "MyDevicesView.xaml"));
+        Assert.Contains("Text=\"{Binding ConnectionText}\"", page);
+        Assert.Contains("Command=\"{Binding TryNowCommand}\"", page);
+        Assert.Contains("IsChecked=\"{Binding ConnectionNotices}\"", page);
+    }
+
     [Fact]
     public void EveryResourceOfALook_IsDefined()
     {

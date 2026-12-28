@@ -164,8 +164,8 @@ public sealed class EnvVarsViewModel : LocalizedObject
 
     private static void EditList(EnvVarRow row)
     {
-        var dlg = new PathListDialog(row.TrimmedName, row.Value) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() == true) row.Value = dlg.Value;
+        var dlg = new PathListDialog(row.TrimmedName, row.Value);
+        if (ModalWindow.Show(dlg) == true) row.Value = dlg.Value;
     }
 
     /// <summary>Why the rows cannot be saved; null when they can.</summary>

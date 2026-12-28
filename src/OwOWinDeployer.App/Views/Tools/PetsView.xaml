@@ -31,6 +31,16 @@
     <Grid MaxWidth="1200" HorizontalAlignment="Stretch">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,8">
+      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Content="&#x22EF;" b:MenuButton.IsOn="True"
+              AutomationProperties.Name="{DynamicResource S.pets.follow.more}" Margin="8,0,0,0" VerticalAlignment="Center"
+              Visibility="{Binding HasPetsToBringBack, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanCare}">
+        <Button.ContextMenu>
+          <ContextMenu Style="{StaticResource ThemedContextMenu}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.pets.follow.bringBack}"
+                      Command="{Binding BringBackPetsCommand}" b:MenuKey.Letter="R" />
+          </ContextMenu>
+        </Button.ContextMenu>
+      </Button>
       <Border DockPanel.Dock="Right" Background="{DynamicResource AccentBg}" b:Capsule.UpTo="14" Padding="12,5" VerticalAlignment="Center" Margin="12,0,0,0">
         <TextBlock Text="{Binding TogetherText}" FontSize="12.5" Foreground="{DynamicResource Accent}" />
       </Border>

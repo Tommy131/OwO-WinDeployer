@@ -6,10 +6,20 @@ namespace OwOWinDeployer.App.Views.Pet;
 internal static class PetFollowText
 {
     private static bool _choosing;
+    internal static string Move(PetFollow? follow) => follow?.MovePeerName is not { } peer ? ""
+        : follow.IsAway ? Localizer.T("pets.follow.callBack") : Localizer.Format("pets.follow.goTo", peer);
+
+    internal static string? MoveTip(PetFollow? follow) => follow?.MoveProblem is { } key ? MoveTip(key, follow.MovePeerName) : null;
+
+    internal static string MoveTip(string key, string? peer) => key == "pets.follow.moveRemoteOff"
+            ? Localizer.Format(key, peer ?? Localizer.T("pets.follow.other"))
+            : Localizer.T(key);
+
     internal static string Status(PetFollow? follow)
     {
         if (follow == null) return "";
         var peer = follow.PeerName ?? Localizer.T("pets.follow.other");
+        if (follow.OfflineNotice) return Localizer.Format("pets.follow.offline", peer);
         if (follow.IsAway) return Localizer.Format("pets.follow.away", peer);
         if (follow.CanChoose) return Localizer.T("pets.follow.setup");
         if (follow.ChoiceOnPeer) return Localizer.Format("pets.follow.chooseThere", peer);
@@ -22,6 +32,15 @@ internal static class PetFollowText
         _choosing = true;
         try
         {
+            if (follow.MultipleChoice is { } saves)
+            {
+                var entries = saves.Here.Entries.Keys.Select(id => new PetChoiceWindow.Option(saves.Here, id, Localizer.T("pets.follow.thisPc")))
+                    .Concat(saves.There.Entries.Keys.Select(id => new PetChoiceWindow.Option(saves.There, id, follow.PeerName ?? Localizer.T("pets.follow.other"))));
+                var window = new PetChoiceWindow(entries, saves.Here.Selected);
+                if (ModalWindow.Show(window) == true && window.Selected is { } selected)
+                    follow.ChooseMultiple(saves.There, window.Picked.ToDictionary(p => p.Id, p => p.Save == saves.Here), selected);
+                return;
+            }
             var local = follow.LocalChoicePreview;
             var remote = follow.PeerChoicePreview;
             var peer = follow.PeerName ?? Localizer.T("pets.follow.other");
@@ -55,6 +74,26 @@ internal static class PetFollowText
         if (follow?.CanRecover != true) return;
         var action = Localizer.T("pets.follow.recover");
         if (Dialogs.ConfirmDanger(Localizer.T("pets.follow.recoverAsk"), action, action)) follow.Recover();
+    }
+
+    internal static void BringBack(PetCare care, string selected, Action<string> select)
+    {
+        if (care.BringBackChoices() is not { Count: > 0 } options) return;
+        var title = Localizer.T("pets.follow.bringBack");
+        var window = new PetChoiceWindow(options.Select(p => new PetChoiceWindow.Option(p.Save, p.Id, "")), first: null, restore: true);
+        if (ModalWindow.Show(window) != true) return;
+        try
+        {
+            if (care.BringBack(selected, window.Picked.Select(p => (p.Save, p.Id)).ToArray()) is { } restored)
+            {
+                select(restored);
+                care.AcknowledgeKeyWidgetPet(restored);
+            }
+        }
+        catch (Exception e) when (PetCare.KeptSaveError(e))
+        {
+            Dialogs.Show(Localizer.T((e as PetBundleException)?.MessageKey ?? "pets.follow.failed"), title, icon: MessageBoxImage.Error);
+        }
     }
 
     internal static void Reset(PetFollow? follow)
