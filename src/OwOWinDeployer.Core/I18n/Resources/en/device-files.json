@@ -22,6 +22,7 @@
   "deviceFiles.confirmCancel": "Cancel this transfer and discard the unfinished file?",
   "deviceFiles.openFolder": "Open folder",
   "deviceFiles.remove": "Remove from list",
+  "deviceFiles.items": "{0} items",
   "deviceFiles.incoming": "Incoming",
   "deviceFiles.outgoing": "Outgoing",
   "deviceFiles.running": "Transferring",

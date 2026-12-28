@@ -26,6 +26,9 @@ public sealed class FileTransfersViewModel : LocalizedObject
     private DeviceFiles? Service => _devices.Hub?.FileTransfers;
     public ObservableCollection<FileTransferRow> Rows { get; } = [];
     public RelayCommand ChangeFolderCommand { get; }
+    /// <summary>The permission for files, set by the page that owns this list.</summary>
+    public DeviceFeatureViewModel? Switch { get; internal set; }
+    public bool HasPeer => _peer != null;
     public bool Empty => Rows.Count == 0;
     public bool CanSend => _peer?.Active.Contains(DeviceFiles.Feature) == true && Service != null;
     public string Folder => _folder ?? "";
@@ -142,7 +145,8 @@ public sealed class FileTransferRow : ObservableObject
     }
 
     public string Name => _job.Name;
-    public string Direction => Localizer.T(_job.Incoming ? "deviceFiles.incoming" : "deviceFiles.outgoing");
+    public string Direction => Localizer.T(_job.Incoming ? "deviceFiles.incoming" : "deviceFiles.outgoing")
+        + (_job.FileCount > 1 ? " · " + Localizer.Format("deviceFiles.items", _job.FileCount) : "");
     public bool CanPause => _job.State is TransferState.Running or TransferState.Waiting;
     public bool CanCancel => _job.Finished == null;
     public bool CanRetry => _job.State is TransferState.Paused or TransferState.Failed
@@ -165,8 +169,11 @@ public sealed class FileTransferRow : ObservableObject
             : _job.ChangedFiles > 1 ? Localizer.Format("deviceFiles.changedFiles", _job.ChangedFiles) : "",
         _job.Unmarked ? Localizer.T("deviceFiles.unmarked") : "",
     }.Where(text => text.Length > 0));
-    public string Rate => _job.Speed > 0 ? Localizer.Format("deviceFiles.rate", _job.Speed / 1_000_000,
-        Math.Min(359999, Math.Ceiling(Math.Max(0, _job.Total - _job.Bytes) / _job.Speed))) : "";
+    public string Rate => RateText(_job.Speed, _job.Total - _job.Bytes);
+    /// <summary>Nothing until the speed has settled: the first measurements would promise days.</summary>
+    internal static string RateText(double speed, long left)
+        => speed >= 50_000 && Math.Ceiling(Math.Max(0, left) / speed) is var seconds and < 360_000
+            ? Localizer.Format("deviceFiles.rate", speed / 1_000_000, seconds) : "";
     public RelayCommand PauseCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand RetryCommand { get; }

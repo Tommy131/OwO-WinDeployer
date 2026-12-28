@@ -26,7 +26,8 @@ internal sealed class TypingStrip : IDisposable
         var indicator = new StackPanel();
         indicator.Children.Add(_status);
         indicator.Children.Add(_notice);
-        var indicatorCard = new Border { Child = indicator };
+        // Windows makes no window lower than its limit, so the card must not grow with it.
+        var indicatorCard = new Border { Child = indicator, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right };
         indicatorCard.SetResourceReference(FrameworkElement.StyleProperty, "Card");
         _indicator = Make(indicatorCard, false);
         _scroll = new ScrollViewer { Content = _text, Focusable = false, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
@@ -78,7 +79,7 @@ internal sealed class TypingStrip : IDisposable
     public void Render(string? status, string? notice, string title, string? text, int size, double opacity,
         KeyWidgetWindow? pet, IReadOnlyList<DesktopMonitor> monitors)
     {
-        var withPet = pet?.ShowsTypingPet == true;
+        var withPet = pet?.IsVisible == true;
         var anchor = withPet ? DesktopWindow.Bounds(pet!) : Rect.Empty;
         var monitor = monitors.FirstOrDefault(m => withPet && m.Bounds.Contains(anchor.TopLeft))
             ?? monitors.FirstOrDefault(m => m.IsMain) ?? monitors.FirstOrDefault();

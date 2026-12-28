@@ -22,6 +22,7 @@
   "deviceFiles.confirmCancel": "Übertragung abbrechen und die unvollständige Datei verwerfen?",
   "deviceFiles.openFolder": "Ordner öffnen",
   "deviceFiles.remove": "Aus Liste entfernen",
+  "deviceFiles.items": "{0} Elemente",
   "deviceFiles.incoming": "Empfang",
   "deviceFiles.outgoing": "Versand",
   "deviceFiles.running": "Wird übertragen",

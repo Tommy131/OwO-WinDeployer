@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Focusable="False">
   <Border Style="{StaticResource Card}" Padding="16">
     <StackPanel>
+      <TextBlock Text="{DynamicResource S.typingShare.card}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
       <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.typingShare.title}"
                 IsChecked="{Binding Allowed}" AutomationProperties.Name="{DynamicResource S.typingShare.title}" />
       <TextBlock Text="{DynamicResource S.typingShare.waiting}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"

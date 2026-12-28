@@ -131,10 +131,11 @@ public sealed partial class PetTripWindow
     private void PrepareCaption(PetMove move)
     {
         if (PetCrossingWords.NarrationGroup(move, _figure.Design.Crosses, Narrate, _random.Next(2) == 0) is not { } group) return;
-        var text = new TextBlock { Text = _lines.Travel(group, caption: true).Text, MaxWidth = StageWidth - 68, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        var text = new TextBlock { Text = _lines.Travel(group, caption: true).Text, MaxWidth = StageWidth - 68, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FontSize = 11 };
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-        _caption = new() { Child = text, Padding = new Thickness(6, 3, 6, 3), CornerRadius = Skin.Radius(6), IsHitTestVisible = false };
+        _caption = new() { Child = text, Padding = new Thickness(8, 4, 8, 4), CornerRadius = Skin.Radius(8), BorderThickness = new Thickness(1), IsHitTestVisible = false };
         _caption.SetResourceReference(Border.BackgroundProperty, "CardBg");
+        _caption.SetResourceReference(Border.BorderBrushProperty, "BorderSoft");
         Canvas.SetLeft(_caption, 34);
         _stage.Children.Add(_caption);
         PlaceCaption();

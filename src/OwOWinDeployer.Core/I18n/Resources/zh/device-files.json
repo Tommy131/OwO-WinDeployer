@@ -22,6 +22,7 @@
   "deviceFiles.confirmCancel": "取消这次传输并丢弃尚未接收完的文件？",
   "deviceFiles.openFolder": "打开文件夹",
   "deviceFiles.remove": "从列表移除",
+  "deviceFiles.items": "{0} 项",
   "deviceFiles.incoming": "接收",
   "deviceFiles.outgoing": "发送",
   "deviceFiles.running": "正在传输",

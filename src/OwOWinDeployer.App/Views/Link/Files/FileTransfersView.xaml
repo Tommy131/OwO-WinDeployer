@@ -3,10 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
-  <Border Padding="16" Focusable="True" AllowDrop="True"
+  <Border Padding="16" Focusable="True" AllowDrop="True" MouseLeftButtonDown="TakeFocus"
           AutomationProperties.Name="{DynamicResource S.deviceFiles.title}"
           AutomationProperties.HelpText="{Binding Hint}"
-          PreviewKeyDown="Paste" DragOver="DragFiles" Drop="DropFiles">
+          DragOver="DragFiles" Drop="DropFiles">
     <Border.Style>
       <Style TargetType="Border" BasedOn="{StaticResource Card}">
         <Style.Triggers>
@@ -28,11 +28,17 @@
             </ContextMenu>
           </Button.ContextMenu>
         </Button>
-        <TextBlock Text="{DynamicResource S.deviceFiles.title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{DynamicResource S.deviceFiles.title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
       </DockPanel>
+      <StackPanel DataContext="{Binding Switch}" Margin="0,4,0,0" Visibility="{Binding DataContext.HasPeer, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
+                  AutomationProperties.HelpText="{Binding RemoteConsent}" />
+        <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+      </StackPanel>
       <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,8,0,0" />
       <b:PathTextBlock Path="{Binding Folder}" Foreground="{DynamicResource TextSecondary}"
-                       AutomationProperties.Name="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,4,0,0" />
+                       AutomationProperties.Name="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,2,0,0" />
       <WrapPanel IsEnabled="{Binding CanSend}" Margin="0,8,0,0">
         <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.deviceFiles.chooseFiles}" Click="ChooseFiles" Margin="0,0,6,4" />
         <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.deviceFiles.chooseFolder}" Click="ChooseFolder" Margin="0,0,0,4" />

@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Microsoft.Win32;
 using OwOWinDeployer.App.ViewModels.Link.Files;
@@ -14,9 +15,25 @@ public partial class FileTransfersView : UserControl
     {
         InitializeComponent();
         IsVisibleChanged += (_, _) => UpdateTimer();
-        Loaded += (_, _) => UpdateTimer();
-        Unloaded += (_, _) => Model?.Hide();
+        Loaded += (_, _) =>
+        {
+            UpdateTimer();
+            // Files can be pasted wherever the focus is on the page, so nobody has to find the right place first.
+            if (_window != null) return;
+            _window = Window.GetWindow(this);
+            if (_window != null) _window.PreviewKeyDown += Paste;
+        };
+        Unloaded += (_, _) =>
+        {
+            Model?.Hide();
+            if (_window != null) _window.PreviewKeyDown -= Paste;
+            _window = null;
+        };
     }
+
+    private Window? _window;
+
+    private void TakeFocus(object sender, MouseButtonEventArgs e) => ((UIElement)sender).Focus();
 
     private FileTransfersViewModel? Model => DataContext as FileTransfersViewModel;
 
@@ -67,7 +84,8 @@ public partial class FileTransfersView : UserControl
 
     private async void Paste(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.V || Keyboard.Modifiers != ModifierKeys.Control || Model is not { CanSend: true } model) return;
+        if (e.Key != Key.V || Keyboard.Modifiers != ModifierKeys.Control || Model is not { CanSend: true } model
+            || !IsVisible || Keyboard.FocusedElement is TextBoxBase or PasswordBox) return;
         try
         {
             if (!Clipboard.ContainsFileDropList()) return;

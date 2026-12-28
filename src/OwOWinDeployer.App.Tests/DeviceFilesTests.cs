@@ -82,6 +82,14 @@ public sealed class DeviceFilesTests(ITestOutputHelper output) : IAsyncLifetime
             && B.Jobs.Count(j => j.Incoming && j.State == TransferState.Done) == received);
     }
 
+    [Theory]
+    [InlineData(0, 400_000_000, false)]
+    [InlineData(900, 400_000_000, false)]             // the first moments: would say "359999 s left"
+    [InlineData(50_000, 40_000_000_000, false)]
+    [InlineData(20_000_000, 400_000_000, true)]
+    public void RemainingTimeWaitsForAUsefulSpeed(double speed, long left, bool shown)
+        => Assert.Equal(shown, ViewModels.Link.Files.FileTransferRow.RateText(speed, left).Length > 0);
+
     [Fact]
     public async Task BothPermissionsAreRequiredAndRevocationStopsTheBulkSocket()
     {

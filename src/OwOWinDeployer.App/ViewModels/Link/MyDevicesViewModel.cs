@@ -34,7 +34,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _devices = devices;
         FileTransfers = new(devices);
         Typing = new(devices, () => _peer, AllowTyping);
-        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f != "input").Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f is not ("input" or "files")).Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        FileTransfers.Switch = new(this, "files");
         InputSharing = new(this, devices);
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
@@ -281,7 +282,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
             Selected = Candidates.FirstOrDefault(p => p.Fingerprint == selected) ?? Candidates.FirstOrDefault();
         }
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
         RefreshCode();
         RaiseAllPropertiesChanged();
         CommandManager.InvalidateRequerySuggested();
@@ -401,7 +402,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     private void OnDanceAvailabilityChanged()
     {
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
     }
 
     internal bool ShowDanceHint(string feature)
@@ -463,7 +464,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
     }
 }
 
