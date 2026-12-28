@@ -59,7 +59,7 @@ public enum Taste { Fine, Loved, Disliked }
 public enum Serving { Eaten, Loved, Pushed, Full, Pestered, None }
 
 /// <summary>What is written into the diary. The names are also the topics of <see cref="PetDesign.DiaryTopics"/>.</summary>
-public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken, Petted, Greeted, Carried, Drank, Fainted, Musing, Incident, Song }
+public enum DiaryKind { Met, FirstLift, FirstStroke, FirstDrink, Loves, Dislikes, FirstTry, MealGood, BoredOfFood, MissedFav, Bond, Days, Hungry, Thirsty, Glum, Annoyed, Stuffed, Dizzy, Ride, Typing, LevelUp, Dream, Outing, Woken, Petted, Greeted, Carried, Drank, Fainted, Musing, Incident, Song, CrossCarried, CrossSent, CrossCalled, CrossFirst, CrossMany }
 
 /// <param name="Detail">The snack, the stage, the level, the number of days the keys per minute or the song, depending on the kind.</param>
 /// <param name="At">Local time.</param>
@@ -121,6 +121,10 @@ public sealed class PetRecord
     public List<string> Songs { get; set; } = new();
     /// <summary>What has happened for the first time. Kept apart from the diary, whose old months move to the archive.</summary>
     public List<DiaryKind> Firsts { get; set; } = new();
+    public DateOnly CrossingDay { get; set; }
+    public int CrossingsToday { get; set; }
+    public long LastCrossingUtc { get; set; }
+    public long[] RecentCarries { get; set; } = [];
     /// <summary>The last night it slept on the desktop.</summary>
     public PetDreamNight? Dreams { get; set; }
     /// <summary>What a later version wrote. It goes back into the file as it was.</summary>
@@ -766,7 +770,7 @@ public sealed partial class PetCare
         for (var i = 0; i < drops; i++)
         {
             var count = _random.Next(1, 4);
-            var period = from.Ticks / SupplyInterval.Ticks + i + 1;
+            var period = utc.Ticks / SupplyInterval.Ticks - i;
             var key = $"supply:{period:D8}";
             if (Facts.Rewards.ContainsKey(key)) continue;
             for (var j = 0; j < count; j++)

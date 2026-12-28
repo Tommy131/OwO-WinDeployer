@@ -1,4 +1,5 @@
 {
+  "typingShare.card": "Live typing",
   "typingShare.title": "Show my typing on the other computer",
   "typingShare.consent": "Text you type on this computer is sent to {0} and shown there. The connection is encrypted using the certificates from pairing, so others on the network cannot read it. This app never saves or logs your typing or sends it anywhere else. Pasted text is normally left out. Password fields are left out when programs identify them. Some programs don’t, so pause sharing before typing anything private.",
   "typingShare.allow": "Allow typing sharing",

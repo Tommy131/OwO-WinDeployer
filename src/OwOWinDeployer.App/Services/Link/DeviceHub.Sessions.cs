@@ -2,6 +2,7 @@ using OwOWinDeployer.App.Services.Link.Typing;
 using System.Buffers.Binary;
 using System.IO;
 using System.Text;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Link;
 
@@ -21,7 +22,7 @@ public sealed partial class DeviceHub
     {
         var lane = _featureEvents[index];
         // Reserve room for Closed even when the consumer has stopped taking data.
-        if (!closing && (lane.Pending.Count >= 8 || bytes > LinkEdition.MaxMessage - lane.Bytes)) return false;
+        if (!closing && (lane.Pending.Count >= (index == InputIndex ? 256 : 8) || bytes > LinkEdition.MaxMessage - lane.Bytes)) return false;
         lane.Pending.Enqueue((action, bytes, done));
         lane.Bytes += bytes;
         if (lane.Running) return true;
@@ -83,7 +84,7 @@ public sealed partial class DeviceHub
 
     private bool Current(LinkSession session) => _sessions.GetValueOrDefault(session.Trust.Fingerprint) == session;
 
-    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, bool credits, CancellationToken ct)
+    private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, LinkHello hello, CancellationToken ct)
     {
         var preferred = wire.Outbound == PreferOutbound(trust.Fingerprint);
         LinkSession? stale = null;
@@ -103,7 +104,10 @@ public sealed partial class DeviceHub
                         Detach(old, retry: false);
                         old.Close();
                     }
-                    var session = new LinkSession(wire, trust, preferred, credits);
+                    var session = new LinkSession(wire, trust, preferred, hello.Credits)
+                    {
+                        RemotePort = hello.Port is > 0 and <= 65535 ? hello.Port : 0,
+                    };
                     if ((trust.Allowed & ClipboardBit) != 0 && trust.ClipboardOffer == Guid.Empty)
                         SavePermissions(trust, trust.Allowed, Guid.NewGuid(), default);
                     session.Permissions(trust.Allowed, trust.ClipboardOffer);
@@ -136,13 +140,13 @@ public sealed partial class DeviceHub
         if ((changed & session.Open & LinkFeatures.Bit(TypingMessage.Feature)) != 0 && Current(session)) session.EndTyping();
         session.Open = open;
         if (changed == 0) return;
-        var peer = Snapshot(session.Trust);
         for (var i = 0; i < LinkFeatures.Names.Length; i++)
         {
             var bit = 1 << i;
             if ((changed & bit) == 0) continue;
             session.Epochs[i]++;
             session.SetPermission(i, (open & bit) != 0);
+            var peer = Snapshot(session.Trust);
             var feature = LinkFeatures.Names[i];
             if ((open & bit) == 0) NotifyFeature(i, () => Closed?.Invoke(peer, feature), closing: true);
             else if (!NotifyFeature(i, () => Opened?.Invoke(peer, feature)))
@@ -206,6 +210,41 @@ public sealed partial class DeviceHub
     }
 
     private static readonly int ClipboardBit = LinkFeatures.Bit("clipboard");
+    private static readonly int InputIndex = Array.IndexOf(LinkFeatures.Names, InputShare.Feature);
+    private static readonly int InputBit = LinkFeatures.Bit(InputShare.Feature);
+
+    internal bool TrySendInput(string fingerprint, byte[] bytes, CancellationToken? expected = null)
+    {
+        if (bytes.Length is < 1 or > InputPacket.MaxBytes) return false;
+        lock (_gate)
+        {
+            if (!_sessions.TryGetValue(fingerprint, out var session) || (session.Open & InputBit) == 0) return false;
+            var permission = session.Permission(InputIndex);
+            if (expected is { } token && token != permission) return false;
+            if (session.TryInput(bytes, permission)) return true;
+            session.Close();
+            return false;
+        }
+    }
+
+    private void ReceiveInput(LinkSession session, byte[] header)
+    {
+        if (header.Length is <= 1 or > InputPacket.MaxBytes + 1
+            || !InputPacket.TryDecode(header.AsSpan(1), out _, out _)) return;
+        lock (_gate)
+        {
+            if (!Current(session) || (session.Open & InputBit) == 0) return;
+            if (!session.TakeInputBudget(_clock)) { session.Close(); return; }
+            var epoch = session.Epochs[InputIndex];
+            var peer = Snapshot(session.Trust);
+            if (!NotifyFeature(InputIndex, () =>
+            {
+                lock (_gate)
+                    if (!Current(session) || session.Epochs[InputIndex] != epoch) return;
+                Received?.Invoke(peer, InputShare.Feature, header[1..]);
+            }, header.Length)) session.Close();
+        }
+    }
 
     private void SavePermissions(LinkTrust peer, int allowed, Guid offer, Guid remoteOffer, bool? typingConsent = null)
     {
@@ -248,6 +287,7 @@ public sealed partial class DeviceHub
         if (!_trust.ContainsKey(fingerprint)) return false;
         LinkState.Save(_stateFile, Fingerprint, _trust.Values.Where(p => p.Fingerprint != fingerprint));
         _trust.Remove(fingerprint);
+        FileTransfers?.RevokePeer(fingerprint);
         _lastWorking.Remove(fingerprint);
         _run?.Retries.Remove(fingerprint);
         return true;
@@ -277,8 +317,10 @@ public sealed partial class DeviceHub
 
     internal async Task<bool> SendAsync(string fingerprint, string feature, ReadOnlyMemory<byte> bytes, Guid? clipboardGrant, CancellationToken cancellation = default)
     {
+        if (feature == InputShare.Feature) return false;
         if (bytes.Length > LinkEdition.MaxMessage) throw new ArgumentOutOfRangeException(nameof(bytes));
         var bit = LinkFeatures.Bit(feature);
+        if (feature == Files.DeviceFiles.Feature) return false;
         LinkSession? session;
         CancellationToken permission;
         var index = Array.IndexOf(LinkFeatures.Names, feature);
@@ -341,6 +383,9 @@ public sealed partial class DeviceHub
                 if (header == null) break;
                 switch ((LinkKind)header[0])
                 {
+                    case LinkKind.UrgentInput:
+                        ReceiveInput(session, header);
+                        break;
                     case LinkKind.Permissions:
                         lock (_gate)
                         {
@@ -488,7 +533,8 @@ public sealed partial class DeviceHub
             throw new IOException("Invalid device stream");
         var epoch = -1;
         lock (_gate)
-            if (index >= 0 && Current(session) && (session.Open & (1 << index)) != 0
+            if (index >= 0 && index != InputIndex && LinkFeatures.Names[index] != Files.DeviceFiles.Feature
+                && Current(session) && (session.Open & (1 << index)) != 0
                 && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize))
                 epoch = session.Epochs[index];
 

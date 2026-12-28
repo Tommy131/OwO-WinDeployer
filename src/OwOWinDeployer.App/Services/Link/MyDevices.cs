@@ -6,19 +6,30 @@ using Microsoft.Win32;
 using System.Text.Json;
 using System.Text;
 using OwOWinDeployer.Core.Util;
+using OwOWinDeployer.App.Services.Link.Input;
+using OwOWinDeployer.App.Views.Link;
+using System.Windows;
 
 namespace OwOWinDeployer.App.Services.Link;
 
 public sealed class MyDevices : IDisposable
 {
-    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot, onCreate: hub => { PetFollow.Attach(hub); ListenTogether.Attach(hub); }, watchNetwork: true));
+    private static readonly Lazy<MyDevices> Instance = new(() => new MyDevices(AppPaths.DataRoot, onCreate: hub =>
+    {
+        ListenTogether.Attach(hub);
+        var files = hub.EnableFileTransfers(Files.FilePaths.DefaultFolder());
+        files.Received += Files.FileTransferActions.NotifyReceipt;
+    }, windowsInput: true, watchNetwork: true));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;
     private readonly Action<DeviceHub>? _onCreate;
+    private readonly bool _windowsInput;
+    private InputBadge? _inputBadge;
     private readonly bool _watchNetwork;
     public static MyDevices Shared => Instance.Value;
     public DeviceHub? Hub { get; private set; }
+    internal InputController? Input { get; private set; }
     internal event Action<DeviceHub>? HubCreated;
     internal event Action? Stopped;
     internal Action? CopyTyping { get; set; }
@@ -28,12 +39,13 @@ public sealed class MyDevices : IDisposable
     internal event Action? TypingPauseChanged;
     internal void NotifyTypingPause() => TypingPauseChanged?.Invoke();
 
-    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool watchNetwork = false)
+    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false, bool watchNetwork = false)
     {
         _root = root;
         _watchNetwork = watchNetwork;
         _discovery = discovery;
         _onCreate = onCreate;
+        _windowsInput = windowsInput;
         _addressFile = Path.Combine(root, "devices-address.json");
     }
 
@@ -48,7 +60,23 @@ public sealed class MyDevices : IDisposable
                 hub.RememberTrustedAddress(saved.Fingerprint, address, saved.Port);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
-        try { _onCreate?.Invoke(hub); }
+        try
+        {
+            _onCreate?.Invoke(hub);
+            if (_windowsInput && Application.Current?.Dispatcher is { } dispatcher)
+            {
+                var platform = new WindowsInput(shared: true);
+                var input = new InputController(hub, platform, TimeProvider.System, _root,
+                    action => dispatcher.BeginInvoke(action), InputShare.Carry, shared: true);
+                Input = input;
+                platform.ObserveSession(input);
+                var carry = new PetCarryAdapter(InputShare.Carry, action => dispatcher.BeginInvoke(action), input.CancelCarry);
+                PetFollow.Attach(hub, () => PetCarryAdapter.Side(input.ActiveEdge), () => InputShare.KeysGoToPeer, carry);
+                _inputBadge = new();
+                Input.StatusChanged += InputShare.Publish;
+                Input.StatusChanged += _inputBadge.Update;
+            }
+        }
         catch { hub.Dispose(); throw; }
         Hub = hub;
         HubCreated?.Invoke(hub);
@@ -118,6 +146,14 @@ public sealed class MyDevices : IDisposable
     public void Dispose()
     {
         StopWatchingNetwork();
+        if (Input is { } input)
+        {
+            if (_inputBadge is { } badge) input.StatusChanged -= badge.Update;
+            input.Dispose();
+            Input = null;
+        }
+        _inputBadge?.Dispose();
+        _inputBadge = null;
         Hub?.Dispose();
     }
 

@@ -2,6 +2,7 @@ using OwOWinDeployer.App.Services.Link.Typing;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Sys;
 
@@ -56,7 +57,8 @@ public sealed class KeySpots
 public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 
 /// <summary>Notices key presses in every program, for the keyboard widget. It uses Raw Input rather than a
-/// keyboard hook: it cannot delay, change or block what the user types.
+/// keyboard hook: it cannot delay, change or block what the user types. Only while keyboard and mouse sharing runs do
+/// the keys come from its hook, see <see cref="InputShare.KeyHookRunning"/>.
 ///
 /// Privacy: a press is turned into a rough <see cref="KeyPlace"/> (exact only for keys that write nothing) and forgotten three seconds after its release at
 /// the latest (<see cref="KeySpots"/>). Which key it was leaves this class only while <see cref="IncludeLabels"/> is on, and is never stored, logged or sent anywhere.
@@ -82,7 +84,7 @@ public sealed class KeyboardMonitor : IDisposable
     private readonly KeySpots _spots = new();
     private HwndSource? _sink;
     private int _presses;
-    private bool _altGr;
+    private bool _altGr, _fromHook;
 
     public KeyboardMonitor()
     {
@@ -109,9 +111,12 @@ public sealed class KeyboardMonitor : IDisposable
             return true;
         }
         var sink = new HwndSource(new HwndSourceParameters("OwOKeyboardMonitor") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });   // HWND_MESSAGE
-        if (!Register(RidevInputSink, sink.Handle)) { sink.Dispose(); return false; }
-        sink.AddHook(OnMessage);
         _sink = sink;
+        if (!ChooseSource()) { _sink = null; sink.Dispose(); return false; }
+        sink.AddHook(OnMessage);
+        InputShare.KeyHookChanged += OnKeyHookChanged;
+        InputShare.HookKey += OnHookKey;
+        InputShare.PeerKey += OnPeerKey;
         _receiver = this;
         Listeners.Add(this);
         _lockPoll.Start();
@@ -126,9 +131,32 @@ public sealed class KeyboardMonitor : IDisposable
         receiver.CloseReceiver();
     }
 
+    private bool ChooseSource()
+    {
+        if (_sink == null) return true;
+        _fromHook = InputShare.KeyHookRunning;
+        if (!_fromHook) return Register(RidevInputSink, _sink.Handle);
+        Register(RidevRemove, IntPtr.Zero);
+        return true;
+    }
+
+    private void OnKeyHookChanged() => _lockPoll.Dispatcher.BeginInvoke(ChooseSource);
+
+    private void OnHookKey(int vk, int scan, bool released) => _lockPoll.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+    {
+        if (_sink == null || !_fromHook) return;
+        OnKey(PlainModifier(vk), scan == InputPacket.PauseScan ? 0x21D : scan == 0x21D ? KeyLayout.LeftCtrl : scan, released);
+    });
+
+    /// <summary>The hook tells left and right modifiers apart, raw input does not.</summary>
+    internal static int PlainModifier(int vk) => vk switch { 0xA0 or 0xA1 => 0x10, 0xA2 or 0xA3 => 0x11, 0xA4 or 0xA5 => 0x12, _ => vk };
+
     private void CloseReceiver()
     {
+        InputShare.KeyHookChanged -= OnKeyHookChanged;
+        InputShare.HookKey -= OnHookKey;
         Register(RidevRemove, IntPtr.Zero);
+        InputShare.PeerKey -= OnPeerKey;
         _sink?.Dispose();
         _sink = null;
         _lockPoll.Stop();
@@ -141,15 +169,22 @@ public sealed class KeyboardMonitor : IDisposable
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg != WmInput) return IntPtr.Zero;
+        if (msg != WmInput || _fromHook) return IntPtr.Zero;
         var size = (uint)Marshal.SizeOf<RawKeyboardInput>();
         if (GetRawInputData(lParam, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
-            || input.Header.Type != RimTypeKeyboard) return IntPtr.Zero;
+            || input.Header.Type != RimTypeKeyboard || input.ExtraInformation == InputShare.Marker
+            || InputShare.KeysGoToPeer || InputShare.ControlledByPeer && input.Header.Device == IntPtr.Zero) return IntPtr.Zero;
         OnKey(input.VirtualKey, KeyLayout.IdOf(input.ScanCode, (input.Flags & RiKeyE0) != 0, (input.Flags & RiKeyE1) != 0), (input.Flags & RiKeyBreak) != 0);
         return IntPtr.Zero;   // DefWindowProc must still see WM_INPUT to clean up
     }
 
-    private void OnKey(int vk, int key, bool released)
+    private void OnPeerKey(int scan, bool down)
+    {
+        var key = scan == InputPacket.PauseScan ? 0x21D : scan;
+        OnKey(KeyLayout.VirtualKeyOf(key), key, !down, fromPeer: true);
+    }
+
+    private void OnKey(int vk, int key, bool released, bool fromPeer = false)
     {
         if (vk is <= 0 or >= 255) return;   // 255: part of an escape sequence, not a key
         if (released) { Release(key); return; }
@@ -161,7 +196,7 @@ public sealed class KeyboardMonitor : IDisposable
         var shiftHeld = Held(0x2A, 0x36);
         var altHeld = Held(0x38, KeyLayout.RightAlt);
         var activity = ClassifyTypingKey(vk, ctrlHeld, altHeld, shiftHeld, winHeld, rightAlt);
-        if (activity is { } signal)
+        if (!fromPeer && activity is { } signal)
             foreach (var listener in Listeners.ToArray()) listener.Pressed?.Invoke(signal);
         if (!_held.TryAdd(key, (now, _presses + 1))) return;   // auto-repeat
         _presses++;
@@ -169,11 +204,12 @@ public sealed class KeyboardMonitor : IDisposable
         // AltGr arrives as left Ctrl immediately followed by right Alt; the Ctrl was never pressed.
         if (key == KeyLayout.RightAlt)
         {
-            _altGr = _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20;
-            if (_altGr) Release(KeyLayout.LeftCtrl);
+            var syntheticCtrl = _held.TryGetValue(KeyLayout.LeftCtrl, out var ctrl) && now - ctrl.Since < 20;
+            _altGr = syntheticCtrl || fromPeer && LayoutUsesAltGr();
+            if (syntheticCtrl) Release(KeyLayout.LeftCtrl);
         }
 
-        var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
+        var shortcut = winHeld || ctrlHeld != altHeld;
         var text = !shortcut && KeyLayout.WritesText(vk);
         var spot = _spots.Use(key, now);
         foreach (var listener in Listeners.ToArray())
@@ -189,6 +225,20 @@ public sealed class KeyboardMonitor : IDisposable
         if (vk is VkCaps or VkNum or VkScroll)
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, async () => { await Task.Delay(40); ReadLocks(); });
     }
+
+    private static bool LayoutUsesAltGr()
+    {
+        var layout = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero));
+        foreach (var character in "@€[]{}\\|")
+        {
+            var mapped = VkKeyScanEx(character, layout);
+            if (mapped != -1 && (mapped & 0x600) == 0x600) return true;
+        }
+        return false;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "VkKeyScanExW", CharSet = CharSet.Unicode)]
+    private static extern short VkKeyScanEx(char character, IntPtr layout);
 
     internal static TypingKey? ClassifyTypingKey(int vk, bool ctrl, bool alt, bool shift, bool win, bool rightAlt)
     {

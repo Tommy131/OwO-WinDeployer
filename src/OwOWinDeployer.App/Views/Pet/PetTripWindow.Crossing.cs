@@ -12,6 +12,11 @@ public sealed partial class PetTripWindow
     internal Rect CrossingMonitor { get; init; }
     internal Point? CarriedPointer { get; set; }
     internal Dangle CarrySwing { get; init; } = new();
+    internal PetMove? Move { get; init; }
+    internal bool Narrate { get; init; }
+    internal bool? CarryScene { get; init; } // True on the leaving edge, false for the landing.
+    internal bool CarryPop { get; init; }
+    internal bool CarryDizzy { get; init; }
     private PetCrossingScene? _scene;
     private Canvas? _bodyLayer;
     private CrossingEarth? _earth;
@@ -37,6 +42,12 @@ public sealed partial class PetTripWindow
     private async Task CrossAsync()
     {
         var scene = _scene!;
+        if (Move is { Explicit: true } move)
+        {
+            PrepareCaption(move);
+            await AskedAsync(scene, move);
+            return;
+        }
         var clock = Stopwatch.StartNew();
         var waking = WakeForDeparture ? 0.3 : 0;
         var chirped = false;
@@ -77,14 +88,21 @@ public sealed partial class PetTripWindow
     private async Task DangleAsync()
     {
         var last = CarriedPointer!.Value;
+        if (CarryPop)
+        {
+            PrepareCaption(new(PetMoveReason.Carried, PetSide.Right));
+            TravelSay("carryThrough");
+        }
         while (true)
         {
             var ms = await FrameAsync();
+            if (!SystemParameters.ClientAreaAnimation) return;
             var at = CarriedPointer ?? last;
             CarrySwing.Move((at - last) / _pixels, ms);
             last = at;
             _feet = at + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight) * _pixels);
             MoveWindow();
+            if (CarryPop) Props(TravelProp.Stars, Math.Clamp(1 - _seconds / 0.52, 0, 1));
             Draw(PetActs.Dangling(_seconds, 0.3, CarrySwing.Speed, _flies) with { Swing = CarrySwing.Angle }, ms);
         }
     }

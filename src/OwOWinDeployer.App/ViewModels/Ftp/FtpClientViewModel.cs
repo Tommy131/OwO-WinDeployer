@@ -87,7 +87,7 @@ public sealed class FtpClientViewModel : LocalizedObject
     public string Note { get => _note ?? Localizer.T("ftp.client.note"); set { _note = value; NoteFailed = false; OnPropertyChanged(); } }
     private bool _noteFailed;
     public bool NoteFailed { get => _noteFailed; private set => Set(ref _noteFailed, value); }
-    private void Show(string text, bool failed) { Note = text; NoteFailed = failed; }
+    internal void Show(string text, bool failed) { Note = text; NoteFailed = failed; }
 
     private string _logText = "";
     public string LogText { get => _logText; private set => Set(ref _logText, value); }

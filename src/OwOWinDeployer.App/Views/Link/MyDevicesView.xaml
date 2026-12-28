@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:link="clr-namespace:OwOWinDeployer.App.Views.Link"
              xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common"
-             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors">
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
+             xmlns:files="clr-namespace:OwOWinDeployer.App.Views.Link.Files">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,18,24,18">
       <TextBlock Text="{DynamicResource S.devices.title}" FontSize="{DynamicResource TitleSize}" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" />
@@ -57,7 +58,7 @@
 
       <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
         <StackPanel>
-          <ItemsControl ItemsSource="{Binding Features}" Margin="0,8,0,0">
+          <ItemsControl ItemsSource="{Binding Features}" Margin="0,-8,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <StackPanel Margin="0,8,0,0">
@@ -73,23 +74,14 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Button Content="{DynamicResource S.clip.page.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenClipboardCommand}"
+                  HorizontalAlignment="Left" Margin="0,12,0,0" />
           <TextBlock Margin="0,12,0,0" Text="{Binding Capacity}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
-      <WrapPanel Margin="0,12,0,0">
-        <Button Content="{DynamicResource S.clip.page.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenClipboardCommand}" />
-      </WrapPanel>
-
-      <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
-        <StackPanel>
-          <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.devices.enable}"
-                    IsChecked="{Binding Enabled}" AutomationProperties.HelpText="{DynamicResource S.devices.settingHint}" />
-          <TextBlock Text="{DynamicResource S.devices.settingHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
-          <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" Margin="0,8,0,0" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
-          <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
-                  Margin="0,8,0,0" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
-        </StackPanel>
+      <Border Margin="0,12,0,0" Visibility="{Binding ShowFileTransfers, Converter={StaticResource BoolToVis}}">
+        <files:FileTransfersView DataContext="{Binding FileTransfers}" />
       </Border>
 
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16" Visibility="{Binding HasPeer, Converter={StaticResource InverseBoolToVis}}">
@@ -98,6 +90,10 @@
 
       <ContentControl Focusable="False" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
         <link:TypingCard DataContext="{Binding Typing}" />
+      </ContentControl>
+
+      <ContentControl Focusable="False" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
+        <link:InputShareView DataContext="{Binding InputSharing}" />
       </ContentControl>
 
       <common:FillGrid MinTile="290" Gap="12" Margin="0,12,0,0" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
@@ -174,16 +170,14 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16">
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
         <StackPanel>
-          <TextBlock Text="{DynamicResource S.devices.powerToys}" FontSize="14" FontWeight="SemiBold" />
-          <TextBlock Text="{DynamicResource S.devices.powerToysHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
-                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
-          <Button Content="{DynamicResource S.devices.installPowerToys}" Margin="0,8,0,0" Style="{StaticResource MiniButton}"
-                  Command="{Binding InstallPowerToysCommand}" HorizontalAlignment="Left"
-                  Visibility="{Binding PowerToysInstalled, Converter={StaticResource InverseBoolToVis}}" />
-          <TextBlock Text="{DynamicResource S.devices.powerToysSetup}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"
-                     Visibility="{Binding PowerToysInstalled, Converter={StaticResource BoolToVis}}" />
+          <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.devices.enable}"
+                    IsChecked="{Binding Enabled}" AutomationProperties.HelpText="{DynamicResource S.devices.settingHint}" />
+          <TextBlock Text="{DynamicResource S.devices.settingHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+          <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" Margin="0,8,0,0" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
+          <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
+                  Margin="0,8,0,0" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Border>
     </StackPanel>

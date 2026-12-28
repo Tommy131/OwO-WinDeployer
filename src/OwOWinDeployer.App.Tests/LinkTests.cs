@@ -167,7 +167,7 @@ public sealed partial class LinkTests : IDisposable
     [Theory]
     [InlineData("null")]
     [InlineData("{\"Fingerprint\":\"invalid\",\"Name\":\"peer\",\"Allowed\":0}")]
-    [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":8}")]
+    [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":1073741824}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\"}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":\"0\"}")]
     [InlineData("{\"Fingerprint\":\"__PEER__\",\"Name\":\"peer\",\"Allowed\":0,\"Allowed\":0}")]
@@ -638,6 +638,8 @@ public sealed partial class LinkTests : IDisposable
     {
         var a = Hub("a");
         var b = Hub("b");
+        // The side with the lower fingerprint keeps its connection; otherwise a second one replaces it during the test.
+        if (StringComparer.Ordinal.Compare(a.Fingerprint, b.Fingerprint) > 0) (a, b) = (b, a);
         await Pair(a, b);
         Assert.True(a.Allow(b.Fingerprint, "clipboard", true));
         Assert.False(await a.SendAsync(b.Fingerprint, "clipboard", new byte[1]));

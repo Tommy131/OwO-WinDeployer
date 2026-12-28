@@ -123,7 +123,7 @@ internal static class LinkState
 
 internal static class LinkFeatures
 {
-    public static readonly string[] Names = ["clipboard", "pets", "music", Typing.TypingMessage.Feature];
+    public static readonly string[] Names = ["clipboard", "pets", "music", Files.DeviceFiles.Feature, Input.InputShare.Feature, Typing.TypingMessage.Feature];
     public static int All => (1 << Names.Length) - 1;
     public static int Bit(string feature)
     {

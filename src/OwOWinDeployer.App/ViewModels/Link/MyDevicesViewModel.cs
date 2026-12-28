@@ -32,8 +32,11 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
+        FileTransfers = new(devices);
         Typing = new(devices, () => _peer, AllowTyping);
-        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature).Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f is not ("input" or "files")).Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        FileTransfers.Switch = new(this, "files");
+        InputSharing = new(this, devices);
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdown.Tick += (_, _) => RefreshCode();
         _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -75,6 +78,8 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public RelayCommand NetworkSettingsCommand { get; }
     public RelayCommand? OpenClipboardCommand { get; set; }
     public RelayCommand? InstallPowerToysCommand { get; set; }
+    public InputShareViewModel InputSharing { get; }
+    internal LinkDevice? PairedPeer => _peer;
     public bool PowerToysInstalled { get => _powerToysInstalled; set => Set(ref _powerToysInstalled, value); }
 
     public bool Enabled
@@ -95,6 +100,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public bool CanRetry => Enabled && !Running;
     public bool CanPair => Running && !HasPeer;
     public bool HasPeer => _peer != null;
+    public bool ShowFileTransfers => HasPeer || Hub?.FileTransfers?.Jobs.Any(j => j.Finished != null) == true;
     public string PeerName => _peer?.Name is { Length: > 0 } name ? name : Localizer.T("devices.unnamed");
     public bool HasPair => _connection.State != DeviceConnectionState.NotPaired;
     public bool IsConnected => _connection.State == DeviceConnectionState.Connected;
@@ -162,6 +168,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     public string Capacity => Localizer.Format("devices.capacity", LinkEdition.MaxDevices);
     public TypingCardViewModel Typing { get; }
     public IReadOnlyList<DeviceFeatureViewModel> Features { get; }
+    public Files.FileTransfersViewModel FileTransfers { get; }
     public ObservableCollection<LinkPeer> Candidates { get; } = new();
     public bool HasCandidates => Candidates.Count > 0;
     public LinkPeer? Selected { get => _selected; set => Set(ref _selected, value); }
@@ -182,6 +189,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _visible = true;
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
         _networkTimer.Start();
+        InputSharing.ShowPage();
         Refresh();
         _ = RefreshNetworkAsync();
     }
@@ -192,6 +200,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
         _visible = false;
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkTimer.Stop();
+        InputSharing.HidePage();
     }
 
     private void OnNetworkChanged(object? sender, EventArgs e)
@@ -273,7 +282,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
             Selected = Candidates.FirstOrDefault(p => p.Fingerprint == selected) ?? Candidates.FirstOrDefault();
         }
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
         RefreshCode();
         RaiseAllPropertiesChanged();
         CommandManager.InvalidateRequerySuggested();
@@ -393,7 +402,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     private void OnDanceAvailabilityChanged()
     {
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
     }
 
     internal bool ShowDanceHint(string feature)
@@ -455,7 +464,7 @@ public sealed class MyDevicesViewModel : LocalizedObject
     {
         base.OnCultureChanged();
         Typing.RaiseAllPropertiesChanged();
-        foreach (var feature in Features) feature.RaiseAllPropertiesChanged();
+        foreach (var feature in Features.Append(FileTransfers.Switch!)) feature.RaiseAllPropertiesChanged();
     }
 }
 

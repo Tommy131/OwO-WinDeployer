@@ -1,4 +1,5 @@
 {
+  "typingShare.card": "Mitschreiben",
   "typingShare.title": "Meine Eingaben auf dem anderen Computer zeigen",
   "typingShare.consent": "Was du auf diesem Computer tippst, wird an {0} gesendet und dort angezeigt. Die Verbindung ist mit den Zertifikaten aus der Kopplung verschlüsselt, damit andere im Netzwerk nicht mitlesen können. Die App speichert oder protokolliert deine Eingaben nicht und sendet sie nirgendwo sonst hin. Eingefügter Text wird normalerweise ausgelassen. Passwortfelder werden ausgelassen, wenn Programme sie als solche kennzeichnen. Manche Programme tun das nicht. Pausiere die Freigabe, bevor du etwas Vertrauliches eingibst.",
   "typingShare.allow": "Eingaben freigeben",

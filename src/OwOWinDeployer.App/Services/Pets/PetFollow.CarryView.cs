@@ -1,4 +1,5 @@
 using System.Windows;
+using OwOWinDeployer.App.Services.Link.Input;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
@@ -10,11 +11,21 @@ public sealed partial class PetFollow
         follow.CarryLeft = () => widget()?.FollowCarryLeft();
         follow.CarryReturned = () => widget()?.FollowCarryReturned();
         follow.CarryRefused = reason => widget()?.FollowCarryRefused(reason);
-        follow.AttachCarry(carry);
+        follow.AttachCarry(carry, carry is PetCarryAdapter input ? () => input.Returning : null);
+        if (carry is PetCarryAdapter adapter)
+        {
+            adapter.IsCarryingPet = () => follow.IsLifted() && !follow.IsAway && follow.MoveProblem == null;
+            adapter.Refused = () => follow.CarryRefused?.Invoke(follow.MoveProblem ?? "pets.follow.moveBusy");
+            follow.CarryRefused = reason => { adapter.Refuse(); widget()?.FollowCarryRefused(reason); };
+            KeyWidgetWindow.CarryLiftChanged += adapter.SetLifted;
+            Application.Current.Exit += (_, _) => KeyWidgetWindow.CarryLiftChanged -= adapter.SetLifted;
+            adapter.SetLifted(follow.IsLifted());
+        }
         PetTripWindow? picture = null;
         DesktopMonitor? screen = null;
         PetDesign? shown = null;
         Dangle? swing = null, landingSwing = null;
+        var lines = new PetLines(new Random());
         follow.OnScreen = at => screen?.Bounds.Contains(at) == true || DesktopWindow.Monitors().Any(m => m.Bounds.Contains(at));
         follow.CarryPicture = (at, design) =>
         {
@@ -41,10 +52,14 @@ public sealed partial class PetFollow
             shown = design;
             var size = Math.Clamp(settings.KeyWidgetScale, 0.5, 2);
             var feet = pointer + new Vector(0, (PetFigure.FeetY - PetFigure.GripY + PetActs.LiftHeight) * size * monitor.Scale);
-            picture = new(design, Trip.Walk, size, monitor.Scale, () => feet, monitor.Work, new PetLines(new Random()) { Design = design }, clickThrough: true)
+            lines.Design = design;
+            lines.Names = () => (follow._care.Household.UserName, follow._care.DisplayName(design));
+            picture = new(design, Trip.Walk, size, monitor.Scale, () => feet, monitor.Work, lines, clickThrough: true)
             {
                 CarriedPointer = pointer,
                 CarrySwing = swing ?? new(),
+                CarryPop = swing == null,
+                Narrate = settings.KeyWidgetTripNarration,
             };
             swing = picture.CarrySwing;
             picture.Show();

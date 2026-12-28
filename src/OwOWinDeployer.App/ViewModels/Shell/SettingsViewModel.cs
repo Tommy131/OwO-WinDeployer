@@ -573,6 +573,7 @@ public sealed class SettingsViewModel : LocalizedObject
     public RelayCommand? ChoosePetCommand { get; set; }
     public bool KeyWidgetShowSpeed { get => _s.KeyWidgetShowSpeed; set => SetKeyWidget(() => _s.KeyWidgetShowSpeed = value); }
     public bool KeyWidgetTrips { get => _s.KeyWidgetTrips; set => SetKeyWidget(() => _s.KeyWidgetTrips = value); }
+    public bool KeyWidgetTripNarration { get => _s.KeyWidgetTripNarration; set => SetKeyWidget(() => _s.KeyWidgetTripNarration = value); }
     public bool KeyWidgetClickThrough { get => _s.KeyWidgetClickThrough; set => SetKeyWidget(() => _s.KeyWidgetClickThrough = value); }
 
     public bool KeyWidgetShowKeys
@@ -608,7 +609,7 @@ public sealed class SettingsViewModel : LocalizedObject
     {
         foreach (var name in new[] { nameof(KeyWidgetBedtime), nameof(BedtimeFromIndex), nameof(BedtimeToIndex),
             nameof(KeyWidgetBedtimeWake), nameof(KeyWidgetFarewell), nameof(KeyWidgetReminders), nameof(ReminderEveryIndex),
-            nameof(KeyWidgetTrips) }) OnPropertyChanged(name);
+            nameof(KeyWidgetTrips), nameof(KeyWidgetTripNarration) }) OnPropertyChanged(name);
         KeyWidgetChanged?.Invoke();
     }
 

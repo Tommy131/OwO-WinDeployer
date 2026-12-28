@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
-internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool Farewell, bool Reminders, int Every, bool Trips)
+internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool Farewell, bool Reminders, int Every, bool Trips, bool Narration = false)
 {
     internal static readonly int[] Intervals = [30, 60, 120, 240];
     internal static event Action? Applied;
@@ -21,7 +21,9 @@ internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool
             var changed = new[] { nameof(AppSettings.KeyWidgetBedtime), nameof(AppSettings.KeyWidgetBedtimeFrom),
                 nameof(AppSettings.KeyWidgetBedtimeTo), nameof(AppSettings.KeyWidgetBedtimeWake), nameof(AppSettings.KeyWidgetFarewell),
                 nameof(AppSettings.KeyWidgetReminders), nameof(AppSettings.KeyWidgetReminderMinutes), nameof(AppSettings.KeyWidgetTrips) }
-                .Any(name => !JsonNode.DeepEquals(old?[name], incoming[name]));
+                .Any(name => !JsonNode.DeepEquals(old?[name], incoming[name]))
+                || !JsonNode.DeepEquals(old?[nameof(AppSettings.KeyWidgetTripNarration)] ?? JsonValue.Create(false),
+                    incoming[nameof(AppSettings.KeyWidgetTripNarration)] ?? JsonValue.Create(false));
             incoming[key] = JsonSerializer.SerializeToNode(changed ? revision.Edit() : revision);
         }
         else if (restored == null) incoming.Remove(key);
@@ -41,12 +43,12 @@ internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool
     internal static void NotifyApplied() => Applied?.Invoke();
 
     internal static PetHabits Read(AppSettings s) => new(s.KeyWidgetBedtime, s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo,
-        s.KeyWidgetBedtimeWake, s.KeyWidgetFarewell, s.KeyWidgetReminders, s.KeyWidgetReminderMinutes, s.KeyWidgetTrips);
+        s.KeyWidgetBedtimeWake, s.KeyWidgetFarewell, s.KeyWidgetReminders, s.KeyWidgetReminderMinutes, s.KeyWidgetTrips, s.KeyWidgetTripNarration);
 
     internal void Apply(AppSettings s) =>
         (s.KeyWidgetBedtime, s.KeyWidgetBedtimeFrom, s.KeyWidgetBedtimeTo, s.KeyWidgetBedtimeWake,
-            s.KeyWidgetFarewell, s.KeyWidgetReminders, s.KeyWidgetReminderMinutes, s.KeyWidgetTrips) =
-        (Bedtime, From, To, Wake, Farewell, Reminders, Every, Trips);
+            s.KeyWidgetFarewell, s.KeyWidgetReminders, s.KeyWidgetReminderMinutes, s.KeyWidgetTrips, s.KeyWidgetTripNarration) =
+        (Bedtime, From, To, Wake, Farewell, Reminders, Every, Trips, Narration);
 
     internal PetHabits ForWire() => this with
     {
@@ -59,7 +61,7 @@ internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool
     {
         var bytes = new byte[7];
         bytes[0] = (byte)((Bedtime ? 1 : 0) | (Wake ? 2 : 0) | (Farewell ? 4 : 0)
-            | (Reminders ? 8 : 0) | (Trips ? 16 : 0) | (writtenBySender ? 32 : 0));
+            | (Reminders ? 8 : 0) | (Trips ? 16 : 0) | (writtenBySender ? 32 : 0) | (Narration ? 64 : 0));
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(1), (ushort)From);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(3), (ushort)To);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(5), (ushort)Every);
@@ -68,14 +70,14 @@ internal sealed record PetHabits(bool Bedtime, int From, int To, bool Wake, bool
 
     internal static PetHabits? Decode(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length != 7 || bytes[0] >= 64) return null;
+        if (bytes.Length != 7 || bytes[0] >= 128) return null;
         var from = BinaryPrimitives.ReadUInt16LittleEndian(bytes[1..]);
         var to = BinaryPrimitives.ReadUInt16LittleEndian(bytes[3..]);
         var every = BinaryPrimitives.ReadUInt16LittleEndian(bytes[5..]);
         if (from >= 1440 || to >= 1440 || !Intervals.Contains(every)) return null;
         var flags = bytes[0];
         return new((flags & 1) != 0, from, to, (flags & 2) != 0, (flags & 4) != 0,
-            (flags & 8) != 0, every, (flags & 16) != 0);
+            (flags & 8) != 0, every, (flags & 16) != 0, (flags & 64) != 0);
     }
 }
 

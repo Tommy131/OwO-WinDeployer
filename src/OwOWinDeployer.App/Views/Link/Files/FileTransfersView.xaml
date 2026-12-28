@@ -1,0 +1,90 @@
+﻿<UserControl x:Class="OwOWinDeployer.App.Views.Link.Files.FileTransfersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:OwOWinDeployer.App.Behaviors"
+             xmlns:common="clr-namespace:OwOWinDeployer.App.Views.Common">
+  <Border Padding="16" Focusable="True" AllowDrop="True" MouseLeftButtonDown="TakeFocus"
+          AutomationProperties.Name="{DynamicResource S.deviceFiles.title}"
+          AutomationProperties.HelpText="{Binding Hint}"
+          DragOver="DragFiles" Drop="DropFiles">
+    <Border.Style>
+      <Style TargetType="Border" BasedOn="{StaticResource Card}">
+        <Style.Triggers>
+          <Trigger Property="IsKeyboardFocused" Value="True">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+    </Border.Style>
+    <StackPanel>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource MiniButton}"
+                AutomationProperties.Name="{DynamicResource S.common.more}" b:MenuButton.IsOn="True">
+          <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+          <Button.ContextMenu>
+            <ContextMenu Style="{StaticResource ThemedContextMenu}">
+              <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.changeFolder}"
+                        b:MenuKey.Letter="F" Command="{Binding ChangeFolderCommand}" />
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+        <TextBlock Text="{DynamicResource S.deviceFiles.title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+      </DockPanel>
+      <StackPanel DataContext="{Binding Switch}" Margin="0,4,0,0" Visibility="{Binding DataContext.HasPeer, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+        <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
+                  AutomationProperties.HelpText="{Binding RemoteConsent}" />
+        <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+      </StackPanel>
+      <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,8,0,0" />
+      <b:PathTextBlock Path="{Binding Folder}" Foreground="{DynamicResource TextSecondary}"
+                       AutomationProperties.Name="{DynamicResource S.deviceFiles.receiveFolder}" Margin="0,2,0,0" />
+      <WrapPanel IsEnabled="{Binding CanSend}" Margin="0,8,0,0">
+        <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.deviceFiles.chooseFiles}" Click="ChooseFiles" Margin="0,0,6,4" />
+        <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.deviceFiles.chooseFolder}" Click="ChooseFolder" Margin="0,0,0,4" />
+      </WrapPanel>
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" AutomationProperties.LiveSetting="Polite" />
+      <common:EmptyState Glyph="&#xE8A5;" Title="{DynamicResource S.deviceFiles.empty}"
+                         Visibility="{Binding Empty, Converter={StaticResource BoolToVis}}" />
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="0,8,0,8">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource MiniButton}"
+                        AutomationProperties.Name="{DynamicResource S.common.more}" b:MenuButton.IsOn="True" Margin="8,0,0,0">
+                  <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+                  <Button.ContextMenu>
+                    <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                      <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.pause}"
+                                b:MenuKey.Letter="P" Command="{Binding PauseCommand}" Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
+                      <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.retry}"
+                                b:MenuKey.Letter="R" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
+                      <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.cancel}"
+                                b:MenuKey.Letter="C" Command="{Binding CancelCommand}" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}" />
+                      <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.openFolder}"
+                                b:MenuKey.Letter="O" Command="{Binding OpenCommand}" Visibility="{Binding CanOpen, Converter={StaticResource BoolToVis}}" />
+                      <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.deviceFiles.remove}"
+                                b:MenuKey.Letter="D" Command="{Binding RemoveCommand}" Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Direction}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                  </DockPanel>
+                  <ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="5" Margin="0,4,0,0" AutomationProperties.Name="{Binding Name}" />
+                  <TextBlock Text="{Binding Rate}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="{Binding Skipped}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
+</UserControl>

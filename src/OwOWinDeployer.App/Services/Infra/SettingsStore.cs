@@ -185,6 +185,7 @@ public sealed class AppSettings
     public double KeyWidgetScale { get; set; } = 0.8;
     public ScreenSpot? KeyWidgetSpot { get; set; }
     public ScreenSpot? KeyWidgetPendingDrop { get; set; }
+    public bool KeyWidgetTripNarration { get; set; }
     public double? KeyWidgetLeft { get; set; }
     public double? KeyWidgetTop { get; set; }
 

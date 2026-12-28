@@ -39,11 +39,26 @@ public sealed partial class PetCare
     internal event Action? PreparingDeparture;
     internal Func<bool> AnimateFollow { get; set; } = () => true;
     internal PetSide CrossingSide { get; private set; } = PetSide.Left;
-    internal void Crossed(PetCrossing direction, PetSide side = PetSide.Left)
+    internal PetMove? CrossingMove { get; private set; }
+    internal bool CarriedDizzy { get; private set; }
+    private (string Topic, DateTime Until)? _crossingThought;
+    internal void CrossingThought(string topic, int seconds = 12) => _crossingThought = (topic, DateTime.UtcNow.AddSeconds(seconds));
+
+    internal string? TravelThought(PetRecord pet, DateTime utc)
+    {
+        if (_crossingThought is { } thought && utc < thought.Until
+            && ReferenceEquals(Household.Pets.GetValueOrDefault(Household.Current ?? ""), pet)) return thought.Topic;
+        var age = utc.Ticks - Math.Clamp(pet.LastCrossingUtc, 0, utc.Ticks);
+        if (age < TimeSpan.TicksPerMinute * 3 && pet.LastCrossingUtc != 0) return "thoughtNewDesk";
+        return pet.LastCrossingUtc > 0 && age >= TimeSpan.TicksPerMinute * 15 && utc.Minute % 13 == 0 ? "thoughtMissing" : null;
+    }
+    internal void Crossed(PetCrossing direction, PetSide side = PetSide.Left, PetMove? move = null)
     {
         CrossingSide = side;
+        CrossingMove = move;
         Crossing?.Invoke(direction);
     }
+    internal void ReceivedCrossing(bool dizzy) => (CarriedDizzy, _crossingThought) = (dizzy, null);
     internal void StopCrossing() => CrossingStopped?.Invoke();
     internal void PrepareDeparture() => PreparingDeparture?.Invoke();
     private bool _followWrite;
@@ -207,7 +222,10 @@ public sealed partial class PetCare
         using var sanitized = JsonDocument.Parse(text);
         CheckBundleValues(sanitized.RootElement);
         var raw = JsonSerializer.Deserialize<PetHousehold>(text, BundleJson) ?? throw PetBundle.Invalid();
-        if (raw.Pets.Values.Any(p => p == null) || raw.Kept?.Count > 1000) throw PetBundle.Invalid();
+        if (raw.Pets.Values.Any(p => p == null || p.RecentCarries is not { Length: <= 4 }
+            || p.RecentCarries.Any(t => t < 0 || t > DateTime.MaxValue.Ticks)
+            || p.LastCrossingUtc < 0 || p.LastCrossingUtc > DateTime.MaxValue.Ticks
+            || p.CrossingsToday is < 0 or > PetCrossingDiary.MostCounted) || raw.Kept?.Count > 1000) throw PetBundle.Invalid();
         var household = Parse(text, out var lost);
         household.Trouble = null;
         if (lost != 0 || household.Pets.Keys.Any(id => !PetBundle.IsPetId(id))

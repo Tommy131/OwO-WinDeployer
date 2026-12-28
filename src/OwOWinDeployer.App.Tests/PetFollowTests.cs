@@ -9,6 +9,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests;
 
+[Collection("Language")]
 public sealed partial class PetFollowTests : IDisposable
 {
     [Fact]

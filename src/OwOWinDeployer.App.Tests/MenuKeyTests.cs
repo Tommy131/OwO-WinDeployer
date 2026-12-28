@@ -104,8 +104,8 @@ public class MenuKeyTests
         var xaml = XDocument.Load(Path.Combine(AppDir, "Views", "Ftp", "FtpPaneView.xaml"));
         var items = xaml.Descendants().Where(e => e.Name.LocalName == "MenuItem").ToList();
         static string? Of(XElement e, string name) => e.Attributes().FirstOrDefault(a => a.Name.LocalName == name)?.Value;
-        Assert.Equal(["O", "E", "T", "N", "R", "D"], items.Select(i => Of(i, "MenuKey.Letter")!));
-        Assert.Equal(["{DynamicResource S.common.key.enter}", null, null, null, "F2", "{DynamicResource S.common.key.delete}"],
+        Assert.Equal(["O", "E", "S", "T", "N", "R", "D"], items.Select(i => Of(i, "MenuKey.Letter")!));
+        Assert.Equal(["{DynamicResource S.common.key.enter}", null, null, null, null, "F2", "{DynamicResource S.common.key.delete}"],
             items.Select(i => Of(i, "InputGestureText")));
         var keys = File.ReadAllText(Path.Combine(AppDir, "Views", "Ftp", "FtpPaneView.xaml.cs"));
         foreach (var key in new[] { "Enter", "F2", "Delete" }) Assert.Contains($"case Key.{key} when !control", keys);

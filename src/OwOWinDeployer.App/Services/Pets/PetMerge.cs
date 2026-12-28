@@ -150,8 +150,19 @@ internal static class PetMerge
             var songs = left.Songs.Concat(right.Songs).Order(StringComparer.Ordinal).ToLookup(SongMoods.Fingerprint);
             merged.Songs = MergeSet(old.Songs.Select(SongMoods.Fingerprint), left.Songs.Select(SongMoods.Fingerprint),
                 right.Songs.Select(SongMoods.Fingerprint)).Select(key => songs[key].First()).ToList();
+            MergeCrossings(old, left, right, merged);
             MergeBond(old, left, right, merged);
             return merged;
+        }
+
+        private void MergeCrossings(PetRecord old, PetRecord left, PetRecord right, PetRecord merged)
+        {
+            merged.LastCrossingUtc = Math.Max(left.LastCrossingUtc, right.LastCrossingUtc);
+            merged.CrossingDay = left.CrossingDay >= right.CrossingDay ? left.CrossingDay : right.CrossingDay;
+            merged.CrossingsToday = Delta(On(old), On(left), On(right), PetCrossingDiary.MostCounted);
+            merged.RecentCarries = left.RecentCarries.Union(right.RecentCarries).Order().TakeLast(4).ToArray();
+
+            int On(PetRecord pet) => pet.CrossingDay == merged.CrossingDay ? pet.CrossingsToday : 0;
         }
 
         private void MergeBond(PetRecord old, PetRecord left, PetRecord right, PetRecord merged)
@@ -410,9 +421,11 @@ internal static class PetMerge
     private static T Clone<T>(T value) => JsonSerializer.Deserialize<T>(Bytes(value), Json)!;
     private static DateOnly? EarlierDay(DateOnly? a, DateOnly? b) => a == null || b < a ? b : a;
     private static DateOnly? LatestDay(DateOnly? a, DateOnly? b) => a == null || b > a ? b : a;
-    private static bool OnceEver(DiaryKind kind) => kind is DiaryKind.Met or DiaryKind.FirstDrink or DiaryKind.FirstLift or DiaryKind.FirstStroke;
+    private static bool OnceEver(DiaryKind kind) => kind is DiaryKind.Met or DiaryKind.FirstDrink or DiaryKind.FirstLift or DiaryKind.FirstStroke
+        or DiaryKind.CrossFirst;
     private static bool OnceDaily(DiaryKind kind) => kind is DiaryKind.FirstTry or DiaryKind.MealGood or DiaryKind.BoredOfFood
         or DiaryKind.MissedFav or DiaryKind.Hungry or DiaryKind.Thirsty or DiaryKind.Glum or DiaryKind.Stuffed or DiaryKind.Petted
         or DiaryKind.Greeted or DiaryKind.Carried or DiaryKind.Drank or DiaryKind.Annoyed or DiaryKind.Woken or DiaryKind.Ride
-        or DiaryKind.Dizzy or DiaryKind.Typing or DiaryKind.Fainted or DiaryKind.Song;
+        or DiaryKind.Dizzy or DiaryKind.Typing or DiaryKind.Fainted or DiaryKind.Song
+        or DiaryKind.CrossCarried or DiaryKind.CrossSent or DiaryKind.CrossCalled or DiaryKind.CrossMany;
 }

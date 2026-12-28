@@ -35,6 +35,28 @@ public sealed class PetMergeTests
     }
 
     [Fact]
+    public void CrossingsAddUpForTheLaterDayAndTheFirstOneIsToldOnce()
+    {
+        var (basis, left, right) = Households();
+        (Pet(basis).CrossingDay, Pet(basis).CrossingsToday) = (Day, 1);
+        (Pet(left).CrossingDay, Pet(left).CrossingsToday, Pet(left).LastCrossingUtc, Pet(left).RecentCarries) = (Day, 3, 300, [100, 200, 300]);
+        (Pet(right).CrossingDay, Pet(right).CrossingsToday, Pet(right).LastCrossingUtc, Pet(right).RecentCarries) = (Day, 2, 400, [100, 250, 400]);
+        Pet(left).Diary = [new(Day, DiaryKind.CrossFirst, "One", new(9, 0)), new(Day, DiaryKind.CrossSent, "One", new(10, 0))];
+        Pet(right).Diary = [new(Day.AddDays(1), DiaryKind.CrossFirst, "Two", new(9, 0)), new(Day, DiaryKind.CrossSent, "Two", new(11, 0))];
+        var pet = Pet(Read(basis, left, right).Household);
+        Assert.Equal((Day, 4, 400L), (pet.CrossingDay, pet.CrossingsToday, pet.LastCrossingUtc));
+        Assert.Equal(new long[] { 200, 250, 300, 400 }, pet.RecentCarries);
+        Assert.Equal(new[] { "One", "One" }, pet.Diary.Select(d => d.Detail));
+
+        Pet(left).CrossingsToday = Pet(right).CrossingsToday = 6;
+        Assert.Equal(6, Pet(Read(basis, left, right).Household).CrossingsToday);
+        Pet(right).CrossingDay = Day.AddDays(1);
+        Pet(right).CrossingsToday = 1;
+        pet = Pet(Read(basis, left, right).Household);
+        Assert.Equal((Day.AddDays(1), 1), (pet.CrossingDay, pet.CrossingsToday));
+    }
+
+    [Fact]
     public void BondCombinesBothDeltasWithoutUndoingAReachedStage()
     {
         var (basis, left, right) = Households();
