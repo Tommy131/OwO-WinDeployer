@@ -8,10 +8,11 @@ namespace OwOWinDeployer.App.Views.Pet;
 
 internal sealed class PetChoiceWindow : Window
 {
-    internal sealed record Option(PetChoiceSave Save, string Id, string Source)
+    internal sealed record Option(PetChoiceSave Save, string Id, string Source, bool Together = false)
     {
         internal PetChoiceEntry Entry => Save.Entries[Id];
-        public string Description => Source.Length == 0 ? Details : $"{Source} · {Details}";
+        public string Description => Together ? $"{Entry.Name} · {Localizer.T("pets.follow.together")}"
+            : Source.Length == 0 ? Details : $"{Source} · {Details}";
         private string Details => Localizer.Format("pets.follow.petDetails", Entry.Name, Entry.Level, Entry.DiaryDays);
     }
 
@@ -28,7 +29,7 @@ internal sealed class PetChoiceWindow : Window
     internal string? Selected => (_first.SelectedItem as First)?.Id;
     internal Option[] Picked => _rows.Where(r => r.Pick.IsChecked == true).Select(r => r.Selected).ToArray();
 
-    internal PetChoiceWindow(IEnumerable<Option> options, string? first, bool restore = false)
+    internal PetChoiceWindow(IEnumerable<Option> options, string? first, bool restore = false, bool together = false)
     {
         _restore = restore;
         Title = Localizer.T(restore ? "pets.follow.bringBack" : "pets.follow.choosePets");
@@ -41,11 +42,14 @@ internal sealed class PetChoiceWindow : Window
         var root = new StackPanel { Margin = new Thickness(20) };
         var groups = options.GroupBy(p => p.Id, StringComparer.Ordinal).ToArray();
         if (!restore && groups.Any(g => g.Count() > 1))
-            root.Children.Add(new TextBlock { Text = Localizer.T("pets.follow.samePet"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            root.Children.Add(new TextBlock { Text = Localizer.T(together ? "pets.follow.keepDiaries" : "pets.follow.samePet"),
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         var list = new StackPanel();
         foreach (var group in groups)
         {
             var variants = group.OrderByDescending(option => option.Entry.Progress).ToArray();
+            if (together && variants.Length > 1)
+                variants = variants.Prepend((variants.FirstOrDefault(p => p.Entry.HasDesign) ?? variants[0]) with { Together = true }).ToArray();
             var pick = new CheckBox { Content = Label(variants[0]), IsChecked = true, VerticalContentAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(pick, variants[0].Description);
             var row = new StackPanel { Margin = new Thickness(0, 0, 12, 12) };

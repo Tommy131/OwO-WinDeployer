@@ -15,6 +15,9 @@ public sealed record PetHome
     public Guid Ticket { get; init; }
     public bool Recovered { get; init; }
     public bool CopyMissing { get; init; }
+    public bool MergeApplied { get; init; }
+    public long CopyRevision { get; init; }
+    public string? InstalledCopyHash { get; init; }
 
     public PetHome(string owner) : this(owner, 0) { }
 
@@ -43,7 +46,10 @@ public sealed record PetHome
         {
             using var stream = File.OpenRead(Path.Combine(root, FileName));
             if (stream.Length > 2048) throw new InvalidDataException("Invalid pet home.");
-            return JsonSerializer.Deserialize<PetHome>(stream, PetCare.BundleJson) ?? throw new InvalidDataException("Invalid pet home.");
+            var home = JsonSerializer.Deserialize<PetHome>(stream, PetCare.BundleJson);
+            if (home == null || home.CopyRevision < 0 || home.InstalledCopyHash is { } hash && (hash.Length != 64 || !hash.All(Uri.IsHexDigit)))
+                throw new InvalidDataException("Invalid pet home.");
+            return home;
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return null; }
     }

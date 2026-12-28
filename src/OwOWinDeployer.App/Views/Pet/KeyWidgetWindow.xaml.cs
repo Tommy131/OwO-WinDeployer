@@ -108,6 +108,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         PetLibrary.Watch();
         Localizer.CultureChanged += OnCultureChanged;
         _care.BundleReplaced += ReloadPet;
+        _care.SyncCopyChanged += RefreshSyncedPet;
         _care.HomeChanged += FollowChanged;
         _care.Crossing += Cross;
         _care.CrossingStopped += StopCrossing;
@@ -115,7 +116,7 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         Closed += (_, _) =>
         {
             _care.Bonded -= Buddy.Show; _care.LeveledUp -= Buddy.LevelUp;
-            _care.BundleReplaced -= ReloadPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
+            _care.BundleReplaced -= ReloadPet; _care.SyncCopyChanged -= RefreshSyncedPet; _care.HomeChanged -= FollowChanged; _care.Crossing -= Cross;
             _care.PreparingDeparture -= FinishOutingForDeparture;
             _care.CrossingStopped -= StopCrossing;
             Localizer.CultureChanged -= OnCultureChanged; PetLibrary.Changed -= ApplySettings;
@@ -173,6 +174,13 @@ public partial class KeyWidgetWindow : Window, ITreatTaker
         _crossing?.Close();
         _here = _heard = _enjoyed = null;
         Buddy.Rekindle(PetLibrary.Get(_care.PendingKeyWidgetPet ?? SettingsStore.Load().KeyWidgetPet));
+    }
+
+    private void RefreshSyncedPet()
+    {
+        var settings = SettingsStore.Load();
+        if (!ReferenceEquals(PetLibrary.Get(_care.PendingKeyWidgetPet ?? settings.KeyWidgetPet), Buddy.Design)) ApplySettings();
+        else FollowChanged();
     }
 
     private void FollowChanged()

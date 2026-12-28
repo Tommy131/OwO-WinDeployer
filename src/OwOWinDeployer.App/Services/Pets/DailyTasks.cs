@@ -84,6 +84,10 @@ public sealed class DailyTasks : IDisposable
 
     private DailyTaskState State => _care.Household.Tasks ??= new();
 
+    internal static IReadOnlyList<(DailyTask Task, bool IsDone)> SavedToday(DailyTaskState? state) =>
+        state == null ? [] : state.Offered.Select(name => DailyTask.All.FirstOrDefault(t => t.Event.ToString() == name))
+            .OfType<DailyTask>().Select(task => (task, state.Done.Contains(task.Event.ToString()))).ToList();
+
     private void Complete(AppEvent what)
     {
         if (_pet() is not { } pet || _care.IsWaiting || !_care.CanCare) return;
@@ -94,7 +98,7 @@ public sealed class DailyTasks : IDisposable
         if (!state.Offered.Contains(name) || state.Done.Contains(name)) return;
         state.Done.Add(name);
         Arrange(state);
-        var snack = _care.Earn(pet, _now().ToUniversalTime());
+        var snack = _care.EarnTask(pet, _now().ToUniversalTime(), state.Day, name);
         Cheered?.Invoke(snack == null ? "pets.task.rewardFull" : "pets.task.reward");
     }
 

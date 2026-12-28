@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text;
 using System.Windows;
+using System.Windows.Input;
 using OwOWinDeployer.App.Services.Pets;
 using OwOWinDeployer.Core.I18n;
 
@@ -55,12 +57,13 @@ public sealed class PetsViewModel : LocalizedObject
         BondCommand = new RelayCommand(_ => { if (_picked?.Status is { } status) ModalWindow.Show(new PetBondDialog(new PetBondViewModel(status, _care, DateOnly.FromDateTime(DateTime.Now)))); });
         TryReminderCommand = new RelayCommand(_ => { if (CanCare) TryReminder?.Invoke(PetLibrary.Get(_settings?.KeyWidgetPet)); });
         FeedCommand = new RelayCommand(p => { if (p is PantryShelf shelf) Feed(shelf); });
-        RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); });
-        ExchangeCommand = new RelayCommand(_ => OpenExchange());
+        RenameCommand = new RelayCommand(p => { if (p is PetCard card) RenamePet(card); }, _ => CanEditPets);
+        ExchangeCommand = new RelayCommand(_ => OpenExchange(), _ => CanEditPets);
         ShowCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetShowPet = true; s.ShowKeyWidget = true; } });
-        ResetNightsCommand = new RelayCommand(_ => { if (Dialogs.ConfirmDanger(Localizer.T("pets.nights.resetAsk"), Localizer.T("pets.nights.reset"), Localizer.T("pets.nights.reset"))) _care.ResetNights(DateTime.UtcNow); });
+        ResetNightsCommand = new RelayCommand(_ => { if (Dialogs.ConfirmDanger(Localizer.T("pets.nights.resetAsk"), Localizer.T("pets.nights.reset"), Localizer.T("pets.nights.reset"))) _care.ResetNights(DateTime.UtcNow); }, _ => CanCare);
         _care.Changed += UpdateCare;
         _care.BundleReplaced += () => { _statuses.Clear(); Refresh(); OnPropertyChanged(nameof(HasPetsToBringBack)); };
+        _care.SyncCopyChanged += () => { Refresh(); UpdateTasks(); OnPropertyChanged(nameof(FollowStatus)); };
         _care.HomeChanged += FollowChanged;
         ChooseHomeCommand = new RelayCommand(_ => PetFollowText.Choose(_care.Following, Current?.Name));
         BringBackPetsCommand = new RelayCommand(_ => PetFollowText.BringBack(_care, _settings?.KeyWidgetPet ?? "owl", id => { if (_settings is { } settings) settings.KeyWidgetPet = id; }));
@@ -68,18 +71,18 @@ public sealed class PetsViewModel : LocalizedObject
         ResetPetHomeCommand = new RelayCommand(_ => PetFollowText.Reset(_care.Following));
         ShowDamagedCommand = new RelayCommand(_ => { if (_care.Household.Trouble?.File is { } file) Try(() => ShellOps.RevealInExplorer(file)); });
         DismissTroubleCommand = new RelayCommand(_ => _care.DismissTrouble());
-        UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); });
-        InstallCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => Install(c.Design)); });
-        RemoveCommand = new RelayCommand(p => { if (p is PetCard { Entry: { } entry } c) Remove(entry, c.Name); });
-        CopyCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { ShellOps.RevealInExplorer(PetLibrary.SaveAsTemplate(c.Design)); Note = Localizer.T("pets.copied"); }); });
-        ImportCommand = new RelayCommand(_ => Import());
+        UseCommand = new RelayCommand(p => { if (p is PetCard c) Use(c.Design.Id); }, _ => CanEditPets);
+        InstallCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => Install(c.Design)); }, _ => CanEditPets);
+        RemoveCommand = new RelayCommand(p => { if (p is PetCard { Entry: { } entry } c) Remove(entry, c.Name); }, _ => CanEditPets);
+        CopyCommand = new RelayCommand(p => { if (p is PetCard c) Try(() => { ShellOps.RevealInExplorer(PetLibrary.SaveAsTemplate(c.Design)); Note = Localizer.T("pets.copied"); }); }, _ => CanCare);
+        ImportCommand = new RelayCommand(_ => Import(), _ => CanEditPets);
         FolderCommand = new RelayCommand(_ => Try(() => { Directory.CreateDirectory(PetLibrary.Folder); PetLibrary.Watch(); Open(PetLibrary.Folder); }));
         GuideCommand = new RelayCommand(_ => Try(() => Open(PetCommunity.GuideUrl + (Localizer.Current == "zh" ? "Desktop-Pet-zh" : "Desktop-Pet"))));
-        TeachCommand = new RelayCommand(p => { if (CanCare && MusicEar.Shared.Now != null && p is MoodChoice c) { MusicEar.Shared.Teach(c.Mood); Listen(); } });
-        LoveSongCommand = new RelayCommand(_ => { if (MusicEar.Shared.Now != null && _picked is { } card && MusicEar.Shared.Song is { } song) { _care.LoveSong(card.Design.Id, song, true, DateTime.UtcNow); Listen(); } });
-        ForgetSongCommand = new RelayCommand(p => { if (_picked is { } card && p is string song) { _care.LoveSong(card.Design.Id, song, false, DateTime.UtcNow); Listen(); } });
+        TeachCommand = new RelayCommand(p => { if (p is MoodChoice c) Teach(c.Mood); }, _ => CanEditPets);
+        LoveSongCommand = new RelayCommand(_ => { if (MusicEar.Shared.Now != null && MusicEar.Shared.Song is { } song) Favourite(song, true); }, _ => CanEditPets);
+        ForgetSongCommand = new RelayCommand(p => { if (p is string song) Favourite(song, false); }, _ => CanEditPets);
         HearMusicCommand = new RelayCommand(_ => { if (_settings is { } s) { s.KeyWidgetMusic = true; Listen(); } });
-        ForgetMoodCommand = new RelayCommand(_ => { if (CanCare && MusicEar.Shared.Now != null) { MusicEar.Shared.Teach(null); Listen(); } });
+        ForgetMoodCommand = new RelayCommand(_ => Teach(null), _ => CanEditPets);
         BrowseCommand = new RelayCommand(_ => _ = BrowseAsync(), _ => !IsBusy);
         PetLibrary.Changed += Refresh;
     }
@@ -104,6 +107,8 @@ public sealed class PetsViewModel : LocalizedObject
     private SettingsViewModel? _settings;
 
     public bool CanCare => _care.CanCare;
+    public bool CanEditPets => CanCare || _care.Following?.CanAskOwner == true;
+    public string SyncNotice => _care.Following?.SyncNoticeKey is { } key ? Localizer.T(key) : "";
     public bool HasPetsToBringBack => _care.HasKeptPets;
     public RelayCommand BringBackPetsCommand { get; }
     public bool HabitsShared => _care.Following?.HabitsShared == true;
@@ -120,8 +125,10 @@ public sealed class PetsViewModel : LocalizedObject
     private void FollowChanged()
     {
         UpdateTasks();
+        CommandManager.InvalidateRequerySuggested();
         foreach (var name in new[] { nameof(CanCare), nameof(HasPetsToBringBack), nameof(HabitsShared), nameof(FollowStatus), nameof(FollowError), nameof(HasFollowStatus),
-            nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanResetPetHome), nameof(CanFeed) }) OnPropertyChanged(name);
+            nameof(CanChooseHome), nameof(CanRecoverPet), nameof(CanResetPetHome), nameof(CanFeed), nameof(CanEditPets),
+            nameof(CanShow), nameof(IsHere), nameof(SyncNotice) }) OnPropertyChanged(name);
     }
 
     // ── the parts of the page ──
@@ -183,17 +190,17 @@ public sealed class PetsViewModel : LocalizedObject
     public string PlaceText => Localizer.Format("pets.stage.place", PickedIndex + 1, Mine.Count);
     public bool CanPick => _picked is { IsCurrent: false };
     /// <summary>It is the chosen one, but cannot be seen.</summary>
-    public bool CanShow => _picked is { IsCurrent: true } && IsHidden;
-    public bool IsHere => _picked is { IsCurrent: true } && !IsHidden;
+    public bool CanShow => CanCare && _picked is { IsCurrent: true } && IsHidden;
+    public bool IsHere => CanCare && _picked is { IsCurrent: true } && !IsHidden;
 
     private void ShowPicked()
     {
         if (_picked is { Status: { } status } card)
         {
-            _lines.Design = card.Design;
-            Says = _lines.Pick(status.Occasion);
             if (_shelvesOf != card.Design)
             {
+                _lines.Design = card.Design;
+                Says = _lines.Pick(status.Occasion);
                 _shelvesOf = card.Design;
                 Shelves = card.Design.Menu.Append(Snack.Water).Select(s => new PantryShelf(s, card.Design, _care)).ToList();
                 OnPropertyChanged(nameof(Shelves));
@@ -252,22 +259,54 @@ public sealed class PetsViewModel : LocalizedObject
 
     private void RenamePet(PetCard card)
     {
-        if (!CanCare) return;
-        var oldSave = _care.Household;
-        var dlg = new PetRenameDialog(card.Name, card.Design.Name, _care.Household.UserName ?? "");
+        if (!CanEditPets) return;
+        var generation = _care.SaveGeneration;
+        var user = _care.Household.UserName ?? "";
+        var dlg = new PetRenameDialog(card.Name, card.Design.Name, user);
         if (ModalWindow.Show(dlg) != true) return;
-        if (!CanCare || !ReferenceEquals(oldSave, _care.Household)) return;
-        _care.Rename(card.Design.Id, dlg.ResultName, DateTime.UtcNow);
-        _care.CallUser(dlg.UserName, DateTime.UtcNow);
+        if (_care.SaveGeneration != generation || !Mine.Any(p => p.Design.Id == card.Design.Id)) return;
+        var name = dlg.ResultName == card.Name ? null : dlg.ResultName;
+        var newUser = dlg.UserName == user ? null : dlg.UserName;
+        if (name == null && newUser == null) return;
+        if (!CanCare) { _care.Following?.AskOwner(new(PetAction.Rename, card.Design.Id, Text: name, User: newUser)); return; }
+        if (name != null) _care.Rename(card.Design.Id, name, DateTime.UtcNow);
+        if (newUser != null) _care.CallUser(newUser, DateTime.UtcNow);
         Refresh();
     }
 
     private void OpenExchange()
     {
+        if (!CanEditPets) return;
         var pets = Mine.Select(c => c.Design).ToList();
         if (pets.Count == 0) return;
         var dlg = new PetExchangeDialog(_care, pets, _picked?.Design.Id);
         ModalWindow.Show(dlg);
+    }
+
+    private void Favourite(string song, bool love)
+    {
+        if (_picked is not { } card) return;
+        if (!CanCare)
+        {
+            song = song.Trim();
+            if (song.Length > PetCare.MostSongLetters) song = song[..PetCare.MostSongLetters];
+            _care.Following?.AskOwner(new(PetAction.Favourite, card.Design.Id, Text: song, Flag: love));
+            return;
+        }
+        _care.LoveSong(card.Design.Id, song, love, DateTime.UtcNow);
+        Listen();
+    }
+
+    private void Teach(MusicMood? mood)
+    {
+        if (MusicEar.Shared.Now == null) return;
+        if (!CanCare)
+        {
+            if (MusicEar.Shared.Song is { } song) _care.Following?.AskOwner(new(PetAction.Mood, Text: SongMoods.Fingerprint(song), Mood: mood));
+            return;
+        }
+        MusicEar.Shared.Teach(mood);
+        Listen();
     }
 
     /// <summary>In place, so that nothing on the page is built again while somebody looks at it.</summary>
@@ -328,12 +367,13 @@ public sealed class PetsViewModel : LocalizedObject
     private RelayCommand? _openTask;
     public RelayCommand OpenTaskCommand => _openTask ??= new(p => { if (p is TaskRow row) OpenPage?.Invoke(row.Task.PageKey); });
     public IReadOnlyList<TaskRow> TaskRows { get; private set; } = Array.Empty<TaskRow>();
-    public bool ShowTasks => Tasks?.IsActive == true;
+    public bool ShowTasks => Tasks?.IsActive == true || !CanCare && TaskRows.Count > 0;
     public bool HasNoTasks => TaskRows.Count == 0;
 
     private void UpdateTasks()
     {
-        var rows = Tasks?.Today().Select(t => new TaskRow(t.Task, t.IsDone, Localizer.T(t.Task.TextKey))).ToList() ?? new();
+        var today = CanCare ? Tasks?.Today() : DailyTasks.SavedToday(_care.Household.Tasks);
+        var rows = today?.Select(t => new TaskRow(t.Task, t.IsDone, Localizer.T(t.Task.TextKey))).ToList() ?? new();
         // Only when something differs, so that the keyboard focus stays where it is.
         if (!rows.SequenceEqual(TaskRows)) { TaskRows = rows; OnPropertyChanged(nameof(TaskRows)); }
         OnPropertyChanged(nameof(ShowTasks));
@@ -392,14 +432,23 @@ public sealed class PetsViewModel : LocalizedObject
 
     private void Refresh()
     {
-        var current = PetLibrary.Get(_care.PendingKeyWidgetPet ?? _settings?.KeyWidgetPet).Id;
-        Mine = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design), _care.DisplayName(p.Design))).ToList();
+        var selected = _care.PendingKeyWidgetPet ?? _care.Following?.SelectedPetId ?? _settings?.KeyWidgetPet;
+        var current = PetLibrary.Get(selected).Id;
+        var picked = _picked?.Design.Id;
+        var cards = PetLibrary.Pets.Select(p => new PetCard(p.Design, p.IsBuiltIn ? Localizer.T("pets.builtIn") : By(p.Design), p.Design.Id == current, p.Design.Id != current, false, !p.IsBuiltIn, p, StatusOf(p.Design), _care.DisplayName(p.Design))).ToList();
+        if (!Mine.SequenceEqual(cards))
+        {
+            Mine = cards;
+            OnPropertyChanged(nameof(Mine));
+            OnPropertyChanged(nameof(Current));
+            Picked = Mine.FirstOrDefault(c => c.Design.Id == picked) ?? Mine.First(c => c.IsCurrent);
+        }
         var have = PetLibrary.Pets.ToDictionary(p => p.Design.Id, p => p.Design.Source);
-        Offered = (_offered ?? Array.Empty<PetDesign>()).Select(d => new PetCard(d, By(d), false, false, have.GetValueOrDefault(d.Id) != d.Source, false, null)).ToList();
+        var offered = (_offered ?? Array.Empty<PetDesign>()).Select(d => new PetCard(d, By(d), false, false, have.GetValueOrDefault(d.Id) != d.Source, false, null)).ToList();
+        if (!Offered.SequenceEqual(offered)) { Offered = offered; OnPropertyChanged(nameof(Offered)); }
         BrokenFiles = PetLibrary.BrokenFiles;
         Problems = string.Join("\n", PetLibrary.Problems);
-        foreach (var name in new[] { nameof(Mine), nameof(Offered), nameof(BrokenFiles), nameof(Problems), nameof(HasProblems), nameof(FeedText), nameof(Current) }) OnPropertyChanged(name);
-        Picked = Mine.FirstOrDefault(c => c.Design.Id == _picked?.Design.Id) ?? Mine.First(c => c.IsCurrent);
+        foreach (var name in new[] { nameof(BrokenFiles), nameof(Problems), nameof(HasProblems), nameof(FeedText) }) OnPropertyChanged(name);
         UpdateCare();
     }
 
@@ -414,13 +463,17 @@ public sealed class PetsViewModel : LocalizedObject
         foreach (var shelf in Shelves) shelf.RaiseAllPropertiesChanged();
         foreach (var status in _statuses.Values) { status.Update(); status.RaiseAllPropertiesChanged(); }
         ShowPicked();
+        if (_picked?.Status is { } current) Says = _lines.Pick(current.Occasion);
         base.OnCultureChanged();
     }
 
     private void Use(string id)
     {
-        if (!CanCare || _settings == null) return;
+        if (!CanCare) { _care.Following?.AskOwner(new(PetAction.Select, id)); return; }
+        if (_settings == null) return;
+        _care.RememberEdit("selection");
         _settings.KeyWidgetPet = id;
+        _care.Keep(DateTime.UtcNow);
         Note = Error = "";
         Refresh();
         Picked = Current;
@@ -441,30 +494,39 @@ public sealed class PetsViewModel : LocalizedObject
     /// <param name="ask">0 keeps both, 1 replaces the old one, anything else does nothing.</param>
     internal void Install(PetDesign design, Func<int> ask)
     {
-        if (!CanCare) return;
-        var oldSave = _care.Household;
+        if (!CanEditPets) return;
+        var generation = _care.SaveGeneration;
+        var beside = false;
         if (!PetLibrary.IsBuiltInId(design.Id) && PetLibrary.Clashes(design))
         {
             var decision = ask();
-            if (!CanCare || !ReferenceEquals(oldSave, _care.Household)) return;
-            switch (decision)
-            {
-                case 0: design = PetLibrary.InstallBeside(design); break;
-                case 1: PetLibrary.Install(design); break;
-                default: return;
-            }
+            if (_care.SaveGeneration != generation || decision is not (0 or 1)) return;
+            beside = decision == 0;
         }
+        if (!CanCare) { _care.Following?.AskOwner(new(PetAction.Install, Flag: beside, Design: Encoding.UTF8.GetBytes(design.Source))); return; }
+        if (beside) design = PetLibrary.InstallBeside(design);
         else PetLibrary.Install(design);
+        _care.RememberEdit("design:" + design.Id);
         Use(design.Id);
         Note = Localizer.Format("pets.installed", design.Name);
     }
 
     private void Remove(PetEntry entry, string name)
     {
-        var oldSave = _care.Household;
+        var generation = _care.SaveGeneration;
         if (!Dialogs.ConfirmDanger(Localizer.Format("pets.removeAsk", name), Localizer.T("pets.remove"), Localizer.T("pets.remove"))) return;
-        if (!CanCare || !ReferenceEquals(oldSave, _care.Household)) return;
-        Try(() => { PetLibrary.Remove(entry); Note = ""; });
+        if (_care.SaveGeneration != generation) return;
+        if (!CanCare) { _care.Following?.AskOwner(new(PetAction.Remove, entry.Design.Id)); return; }
+        if (PetLibrary.Pets.FirstOrDefault(p => p.Design.Id == entry.Design.Id && !p.IsBuiltIn) is not { } current) return;
+        Try(() =>
+        {
+            PetLibrary.Remove(current);
+            _care.RememberEdit("design:" + entry.Design.Id);
+            _care.SyncDesignRemoved(entry.Design.Id);
+            if (_settings?.KeyWidgetPet == entry.Design.Id) Use(PetLibrary.DefaultId);
+            else _care.Keep(DateTime.UtcNow);
+            Note = "";
+        });
     }
 
     private async Task BrowseAsync()

@@ -86,6 +86,8 @@ internal sealed class PetChoiceSave
             foreach (var (path, body) in save._diary[id]) files.Add(path, body);
         }
         if (!selectedHasDesign) throw PetBundle.Invalid();
+        foreach (var (path, body) in householdSource.Files.Where(f => f.Key.StartsWith("pets\\replaced\\", StringComparison.OrdinalIgnoreCase)))
+            files.TryAdd(path, body);
         var moods = new Dictionary<string, string>(StringComparer.Ordinal);
         AddMoods(other);
         AddMoods(householdSource);

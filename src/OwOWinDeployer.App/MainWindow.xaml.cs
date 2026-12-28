@@ -47,6 +47,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { if (SettingsStore.Load().ShowAudioWidget) ShowAudioWidget(); };
         vm.Settings.ShowKeyWidgetChanged += SetKeyWidget;
         vm.Settings.KeyWidgetChanged += () => _keyWidget?.ApplySettings();
+        PetCare.Shared.SyncCopyChanged += () => _tray?.RefreshLiveText();
+        PetCare.Shared.HomeChanged += () => _tray?.RefreshLiveText();
         Loaded += (_, _) => { if (SettingsStore.Load().ShowKeyWidget) SetKeyWidget(true); };
         Loaded += (_, _) => _typingSharing ??= new(MyDevices.Shared, () => _keyWidget, new AutomationTypingSource());
         vm.TypingTest.Finished += speed => { PetCare.Shared.Earn(PetLibrary.Get(vm.Settings.KeyWidgetPet), DateTime.UtcNow); _keyWidget?.Cheer(Localizer.Format("pet.cheer", speed)); };
@@ -547,6 +549,8 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm) return items;
         if (PetCare.Shared.Following is { MovePeerName: not null } follow)
         {
+            string PetStatus() => follow.IsAway ? PetFollowText.Status(follow) : follow.SelectedPetName;
+            items.Add(new() { Text = PetStatus(), CurrentText = PetStatus, Enabled = false });
             items.Add(new() { Text = PetFollowText.Move(follow), Enabled = follow.MoveProblem == null,
                 ToolTip = PetFollowText.MoveTip(follow), OnClick = () => follow.RequestMove(PetMoveReason.Asked) });
             if (follow.CanRecover) items.Add(TrayMenuItem.Item(Localizer.T("pets.follow.recover"), () => PetFollowText.Recover(follow)));

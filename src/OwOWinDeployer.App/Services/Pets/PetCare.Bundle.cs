@@ -121,6 +121,7 @@ public sealed partial class PetCare
 
         _archiveCache.Clear();
         RefreshBundleServices();
+        SaveGeneration++;
         BundleReplaced?.Invoke();
         Changed?.Invoke();
         return true;
@@ -178,6 +179,7 @@ public sealed partial class PetCare
         _archiveCache.Clear();
         _refusals.Clear();
         RefreshBundleServices();
+        SaveGeneration++;
         BundleReplaced?.Invoke();
         Changed?.Invoke();
     }
@@ -216,7 +218,7 @@ public sealed partial class PetCare
     internal static void ValidateBundleMonth(string text, string month)
     {
         var entries = JsonSerializer.Deserialize<List<DiaryEntry>>(text, BundleJson);
-        if (entries == null || entries.Any(d => d?.Detail == null
+        if (entries == null || entries.Count > 16000 || entries.Any(d => d?.Detail == null || d.Detail.Length > 16384
             || d.Day.ToString("yyyy-MM", CultureInfo.InvariantCulture) != month)) throw PetBundle.Invalid();
     }
 

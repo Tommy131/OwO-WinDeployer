@@ -26,7 +26,7 @@ public sealed record BondDay(string Label, string Sum, bool IsGain, IReadOnlyLis
 /// <summary>Where the friendship with a pet comes from: day by day, with a month calendar.</summary>
 public sealed class PetBondViewModel : ObservableObject
 {
-    private readonly PetRecord _record;
+    private PetRecord _record = new();
     private readonly DateOnly _today;
     private DateOnly _selectedDay;
 
@@ -34,12 +34,6 @@ public sealed class PetBondViewModel : ObservableObject
     {
         Care = care;
         (Status, _today) = (status, today);
-        _record = care.Household.Pets.GetValueOrDefault(status.Design.Id) ?? new PetRecord();
-        var isToday = _record.BondDay == today;
-        var (gained, lost) = isToday ? (_record.BondToday, _record.LostToday) : (0, 0);
-        (Gained, Lost, Room) = (PetStatus.Signed(gained), PetStatus.Signed(-lost), Number(PetCare.ToNextLevel(_record.Bond)));
-        if (gained == 0) Gained = "0";
-        if (lost == 0) Lost = "0";
 
         PrevDayCommand = new RelayCommand(_ => StepDay(-1), _ => DayIndex > 0);
         NextDayCommand = new RelayCommand(_ => StepDay(1), _ => DayIndex >= 0 && DayIndex < ActiveDays.Count - 1);
@@ -53,16 +47,23 @@ public sealed class PetBondViewModel : ObservableObject
         });
 
         _selectedDay = today;
-        Fill();
+        RefreshCopy();
     }
 
     public PetStatus Status { get; }
     internal PetCare Care { get; }
     public string Title => Localizer.Format("pets.bond.title", Status.Name);
     public string TotalText => Localizer.Format("pets.bond.total", Number(_record.Bond));
-    public string Gained { get; }
-    public string Lost { get; }
-    public string Room { get; }
+    public string Gained => _record.BondDay == _today && _record.BondToday != 0 ? PetStatus.Signed(_record.BondToday) : "0";
+    public string Lost => _record.BondDay == _today && _record.LostToday != 0 ? PetStatus.Signed(-_record.LostToday) : "0";
+    public string Room => Number(PetCare.ToNextLevel(_record.Bond));
+
+    internal void RefreshCopy()
+    {
+        _record = Care.Household.Pets.GetValueOrDefault(Status.Design.Id) ?? new PetRecord();
+        Fill();
+        foreach (var name in new[] { nameof(Title), nameof(TotalText), nameof(Gained), nameof(Lost), nameof(Room) }) OnPropertyChanged(name);
+    }
 
     public RelayCommand PrevDayCommand { get; }
     public RelayCommand NextDayCommand { get; }

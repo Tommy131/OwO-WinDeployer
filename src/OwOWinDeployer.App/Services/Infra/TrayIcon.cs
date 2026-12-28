@@ -10,6 +10,7 @@ namespace OwOWinDeployer.App.Services.Infra;
 public sealed class TrayMenuItem
 {
     public string? Text { get; init; }
+    public Func<string>? CurrentText { get; init; }
     public Action? OnClick { get; init; }
     public bool Enabled { get; init; } = true;
     public string? ToolTip { get; init; }
@@ -81,6 +82,7 @@ public sealed class TrayIcon : IDisposable
     {
         if (m.Text == null) return new WF.ToolStripSeparator();
         var item = new WF.ToolStripMenuItem(m.Text) { Enabled = m.Enabled };
+        if (m.CurrentText is { } current) item.Tag = current;
         if (m.ToolTip is { } tip)
         {
             item.ToolTipText = tip;
@@ -95,6 +97,13 @@ public sealed class TrayIcon : IDisposable
             item.Click += (_, _) => onClick();
         }
         return item;
+    }
+
+    internal void RefreshLiveText()
+    {
+        if (_icon.ContextMenuStrip is not { Visible: true } menu) return;
+        foreach (WF.ToolStripItem item in menu.Items)
+            if (item.Tag is Func<string> current) item.Text = item.AccessibleName = current();
     }
 
     private static Icon LoadIcon()
