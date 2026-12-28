@@ -25,6 +25,7 @@ public sealed class AppSettings
     /// <summary>界面风格：classic（经典，默认）| clear（清透）。null 视为 classic。</summary>
     public string? UiStyle { get; set; }
     public bool MyDevicesEnabled { get; set; }
+    public bool MyDevicesConnectionNotices { get; set; } = true;
     public bool ClipboardDeviceMigrationSeen { get; set; }
 
     /// <summary>已经邀请过试用“清透”界面（或是新安装，不需要邀请）。只邀请一次。</summary>
@@ -141,6 +142,7 @@ public sealed class AppSettings
     /// <summary>桌宠的 id：内置的 owl / budgie / budgie-blue / hamster / cat，或宠物文件夹里的。找不到时用猫头鹰。</summary>
     public string KeyWidgetPet { get; set; } = "owl";
     /// <summary>就寝时间：到点后桌宠睡觉、不回应，只提醒用户休息。按电脑本地时间，从零点起的分钟数，可跨零点。</summary>
+    public PetHabitRevision? PetHabitRevision { get; set; }
     public bool KeyWidgetBedtime { get; set; } = true;
     public int KeyWidgetBedtimeFrom { get; set; } = 23 * 60 + 30;
     public int KeyWidgetBedtimeTo { get; set; } = 6 * 60;

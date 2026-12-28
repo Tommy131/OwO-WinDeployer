@@ -50,6 +50,12 @@ public sealed partial class DeviceHub
 
     private void NotifyChanged(bool discovery = false)
     {
+        if (!discovery)
+        {
+            var peer = _trust.Values.FirstOrDefault();
+            _connection.Observe(_run != null, peer?.Fingerprint, peer?.Name,
+                peer != null && _sessions.GetValueOrDefault(peer.Fingerprint)?.Ready == true);
+        }
         if (discovery)
         {
             _discoveryChanged = true;
@@ -274,6 +280,8 @@ public sealed partial class DeviceHub
     private async Task RunSessionAsync(Run run, LinkSession session)
     {
         var writer = session.WriteAsync(run.Token);
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+        var keepAlive = KeepAliveAsync(run, session, lifetime.Token);
         var streams = new Dictionary<int, IncomingStream>();
         try
         {
@@ -350,10 +358,54 @@ public sealed partial class DeviceHub
         catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
         finally
         {
-            lock (_gate) Detach(session, retry: true);
+            lifetime.Cancel();
+            lock (_gate)
+            {
+                var immediate = session.CheckingNetwork && Current(session) && _run == run;
+                Detach(session, retry: !immediate);
+                if (immediate) DialReady(run);
+            }
             session.Close();
             await writer;
+            await keepAlive;
         }
+    }
+
+    private async Task KeepAliveAsync(Run run, LinkSession session, CancellationToken ct)
+    {
+        try
+        {
+            // Leave time for the two-second reply deadline even if traffic went silent just after the last probe.
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(7), ct);
+                if (!await CheckConnectionAsync(run, session, networkCheck: false, ct)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task<bool> CheckConnectionAsync(Run run, LinkSession session, bool networkCheck, CancellationToken ct = default)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(run.Token, ct);
+        try
+        {
+            if (await session.IsAliveAsync(limit.Token)) return true;
+            lock (_gate)
+            {
+                if (_run != run || !Current(session) || limit.IsCancellationRequested) return false;
+                var immediate = session.CheckingNetwork;
+                Detach(session, retry: !immediate);
+                session.Close();
+                if (immediate) DialReady(run);
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            if (networkCheck) lock (_gate) session.CheckingNetwork = false;
+        }
+        return false;
     }
 
     private sealed class IncomingStream(int length, int index, int epoch, long progress)
@@ -376,7 +428,8 @@ public sealed partial class DeviceHub
             throw new IOException("Invalid device stream");
         var epoch = -1;
         lock (_gate)
-            if (index >= 0 && Current(session) && (session.Open & (1 << index)) != 0)
+            if (index >= 0 && Current(session) && (session.Open & (1 << index)) != 0
+                && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize))
                 epoch = session.Epochs[index];
 
         var stream = new IncomingStream(length, index, epoch, _clock.GetTimestamp());

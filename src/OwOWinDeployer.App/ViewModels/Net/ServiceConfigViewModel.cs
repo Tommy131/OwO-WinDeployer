@@ -187,7 +187,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
         ReloadCommand = new RelayCommand(_ => Act(SvcAction.Reload));
         RestartCommand = new RelayCommand(_ => Act(SvcAction.Restart));
 
-        ShowLogCommand = new RelayCommand(p => { if (p is LogFile l) new LogViewerDialog(Info.Name, l.Path) { Owner = App() }.ShowDialog(); RefreshLogs(); });
+        ShowLogCommand = new RelayCommand(p => { if (p is LogFile l) ModalWindow.Show(new LogViewerDialog(Info.Name, l.Path)); RefreshLogs(); });
         ClearLogCommand = new RelayCommand(p => { if (p is LogFile l) { var (_, m) = ServerManager.ClearLog(l.Path); Note = Localizer.Format("common.labelled", l.Name, m); RefreshLogs(); } });
         CollectLogsCommand = new RelayCommand(_ => CollectLogs());
         OpenLogDirCommand = new RelayCommand(_ => OpenPath(Info.LogDir));
@@ -412,7 +412,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
             FileName = $"{Info.Id}-logs-{Environment.MachineName}.txt",
             Filter = Localizer.T("svc.logs.collect.filter"),
         };
-        if (dlg.ShowDialog() != true) return;
+        if (ModalWindow.Show(dlg) != true) return;
         try
         {
             using var w = new StreamWriter(dlg.FileName, false, new System.Text.UTF8Encoding(false));
@@ -438,8 +438,8 @@ public sealed class ServerDetailViewModel : LocalizedObject
 
     private void CreateCert()
     {
-        var dlg = new InputDialog(Localizer.T("svc.cert.create.title"), Localizer.T("svc.cert.create.prompt"), "example.local") { Owner = App() };
-        if (dlg.ShowDialog() != true) return;
+        var dlg = new InputDialog(Localizer.T("svc.cert.create.title"), Localizer.T("svc.cert.create.prompt"), "example.local");
+        if (ModalWindow.Show(dlg) != true) return;
         var (ok, msg) = ServerManager.CreateSelfSigned(Info, dlg.Value);
         Note = msg;
         if (!ok) Dialogs.Show(msg, Localizer.T("svc.cert.createDialogTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -454,7 +454,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
             Filter = Localizer.T("svc.cert.import.filter"),
             Multiselect = true,
         };
-        if (dlg.ShowDialog() != true) return;
+        if (ModalWindow.Show(dlg) != true) return;
         var n = 0;
         foreach (var f in dlg.FileNames) { var (ok, _) = ServerManager.ImportCert(Info, f); if (ok) n++; }
         Note = Localizer.Format("svc.cert.imported", n);
@@ -478,8 +478,8 @@ public sealed class ServerDetailViewModel : LocalizedObject
 
     private void CreateVhost()
     {
-        var dlg = new VhostDialog(Info) { Owner = App() };
-        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+        var dlg = new VhostDialog(Info);
+        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         var (ok, msg) = ServerManager.CreateVhost(Info, dlg.Result);
         Note = msg;
         if (!ok) Dialogs.Show(msg, Localizer.T("svc.vhost.create.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -495,7 +495,6 @@ public sealed class ServerDetailViewModel : LocalizedObject
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
-    private static Window? App() => Application.Current.MainWindow;
 
     private void OpenPath(string path)
     {

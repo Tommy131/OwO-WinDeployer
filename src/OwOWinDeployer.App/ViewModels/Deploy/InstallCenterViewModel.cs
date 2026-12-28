@@ -179,9 +179,8 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         if (ids.Count == 0) { PathNote = Localizer.T("install.noneSelected"); return; }
 
         var dlg = new InputDialog(Localizer.T("install.saveProfile.title"),
-            Localizer.T("install.saveProfile.prompt"), Localizer.T("install.saveProfile.placeholder"))
-        { Owner = System.Windows.Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+            Localizer.T("install.saveProfile.prompt"), Localizer.T("install.saveProfile.placeholder"));
+        if (ModalWindow.Show(dlg) != true) return;
 
         var name = SanitizeProfileName(dlg.Value);
         if (name.Length == 0) { PathNote = Localizer.T("install.saveProfile.badName"); return; }

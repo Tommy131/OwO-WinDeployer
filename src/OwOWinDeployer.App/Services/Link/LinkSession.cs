@@ -23,6 +23,8 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public LinkTrust Trust { get; } = trust;
     public bool Preferred { get; } = preferred;
     public bool Credits { get; } = credits;
+    public bool Ready { get; set; }
+    public bool CheckingNetwork { get; set; }
     public int RemoteAllowed { get; set; }
     public int Open { get; set; }
     public Guid RemoteOffer { get; set; }

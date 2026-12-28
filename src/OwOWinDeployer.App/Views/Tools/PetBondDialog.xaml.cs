@@ -26,8 +26,8 @@ public partial class PetBondDialog : Window
     private void OnPickDate(object sender, RoutedEventArgs e)
     {
         if (DataContext is not PetBondViewModel vm || vm.CalendarMarks.Count == 0) return;
-        var dlg = new PetCalendarDialog(vm.CalendarMarks, vm.SelectedDay) { Owner = this };
-        if (dlg.ShowDialog() == true && dlg.PickedDay is { } day)
+        var dlg = new PetCalendarDialog(vm.CalendarMarks, vm.SelectedDay);
+        if (ModalWindow.Show(dlg) == true && dlg.PickedDay is { } day)
             vm.SelectDayCommand.Execute(day);
     }
 }

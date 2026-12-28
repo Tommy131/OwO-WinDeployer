@@ -636,9 +636,18 @@
           <TextBlock x:Name="Tag" DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
           <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
+        <Ellipse x:Name="DeviceDot" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center"
+                 Margin="0,0,-5,0" Stroke="{DynamicResource TextSecondary}" Visibility="Collapsed" IsHitTestVisible="False" />
       </Grid>
     </Border>
     <ControlTemplate.Triggers>
+      <DataTrigger Binding="{Binding DeviceConnection.HasPair}" Value="True">
+        <Setter TargetName="DeviceDot" Property="Visibility" Value="Visible" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding DeviceConnection.IsConnected}" Value="True">
+        <Setter TargetName="DeviceDot" Property="Stroke" Value="{DynamicResource OkFg}" />
+        <Setter TargetName="DeviceDot" Property="Fill" Value="{DynamicResource OkFg}" />
+      </DataTrigger>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource MiniBg}" /></Trigger>
       <DataTrigger Binding="{Binding IsSelected}" Value="True">
         <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBg}" />
@@ -657,6 +666,7 @@
         <Setter TargetName="Icon" Property="TextAlignment" Value="Center" />
         <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
         <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
+        <Setter TargetName="DeviceDot" Property="Margin" Value="0,0,1,-17" />
       </DataTrigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>

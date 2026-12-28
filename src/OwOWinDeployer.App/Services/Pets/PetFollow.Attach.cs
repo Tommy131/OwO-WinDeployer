@@ -1,9 +1,10 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using OwOWinDeployer.App.Services.Link;
 using OwOWinDeployer.App.Views.Pet;
+using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Pets;
 
@@ -56,6 +57,8 @@ public sealed partial class PetFollow
                 BindCarry(follow, settings, input, Widget);
         };
         _configureInput(peerSide, keysGoToPeer, carry);
+        follow.EnableSurvey();
+        follow.UseHabits(settings, () => SettingsStore.Save(settings));
         PetPresence ReadPresence()
         {
             var widget = Widget();
@@ -106,6 +109,21 @@ public sealed partial class PetFollow
             if (observed != null) observed.Activated += Activated;
             Prompt();
         }
+        const string noticeTag = "pet-offline";
+        var toastVisible = false;
+        void ShowOfflineNotice()
+        {
+            var canUseWidget = ReadPresence().Visible && !settings.KeyWidgetClickThrough;
+            if (toastVisible && (!follow.OfflineNotice || canUseWidget))
+            {
+                ToastService.Dismiss(noticeTag);
+                toastVisible = false;
+            }
+            if (canUseWidget || !follow.ClaimOfflineNotice()) return;
+            toastVisible = ToastService.TryShow(Localizer.T("pets.title"), PetFollowText.Status(follow),
+                clicked: () => app.Dispatcher.BeginInvoke(() => PetFollowText.Recover(follow)),
+                action: Localizer.T("pets.follow.recover"), tag: noticeTag);
+        }
         _hub = hub;
         var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
@@ -113,6 +131,7 @@ public sealed partial class PetFollow
             ObserveWindow();
             Sense();
             follow.Poll();
+            ShowOfflineNotice();
             // Some dialogs return focus without another activation event.
             if (follow.ChoicePromptPending && app.MainWindow is { IsActive: true }) Prompt();
         };
@@ -125,6 +144,7 @@ public sealed partial class PetFollow
             follow.StopMoves();
             keyboard.Pressed -= Pressed;
             keyboard.Stop();
+            if (toastVisible) ToastService.Dismiss(noticeTag);
             if (observed != null) observed.Activated -= Activated;
             app.Activated -= Activated;
             care.HomeChanged -= Prompt;
@@ -151,6 +171,7 @@ public sealed partial class PetFollow
         public string Id => _hub.Fingerprint;
         public string? NameOf(string id) => Device(id)?.Name;
         public bool IsPaired(string id) => Device(id) != null;
+        public bool IsOffline(string id) => _hub.Port > 0 && Device(id) is { Online: false } device && device.Allowed.Contains(Feature);
         public bool IsOpen(string id) => Device(id)?.Active.Contains(Feature) == true;
         public PetPeer? PairedPeer => _hub.Devices.FirstOrDefault() is { } peer ? Peer(peer) : null;
         public PetPeerAccess Access(string id)

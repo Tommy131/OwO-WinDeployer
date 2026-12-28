@@ -260,8 +260,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private void AddUser()
     {
         var names = _cfg.Users.Select(u => u.Name).ToList();
-        var dlg = new FtpUserDialog(null, GroupNames(), names) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+        var dlg = new FtpUserDialog(null, GroupNames(), names);
+        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         _cfg.Users.Add(dlg.Result);
         Users.Add(new FtpUserRow(dlg.Result));
         OnPropertyChanged(nameof(NoUsers));
@@ -271,8 +271,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private void EditUser(FtpUserRow row)
     {
         var otherNames = _cfg.Users.Where(u => u != row.Model).Select(u => u.Name).ToList();
-        var dlg = new FtpUserDialog(row.Model, GroupNames(), otherNames) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+        var dlg = new FtpUserDialog(row.Model, GroupNames(), otherNames);
+        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         var idx = _cfg.Users.IndexOf(row.Model);
         if (idx >= 0) _cfg.Users[idx] = dlg.Result;
         var rIdx = Users.IndexOf(row);
@@ -293,8 +293,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     private void AddGroup()
     {
         var names = _cfg.Groups.Select(g => g.Name).ToList();
-        var dlg = new FtpGroupDialog(null, names) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+        var dlg = new FtpGroupDialog(null, names);
+        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         _cfg.Groups.Add(dlg.Result);
         Groups.Add(new FtpGroupRow(dlg.Result));
         OnPropertyChanged(nameof(NoGroups));
@@ -305,8 +305,8 @@ public sealed class FtpConfigViewModel : LocalizedObject
     {
         var old = row.Model.Name;
         var otherNames = _cfg.Groups.Where(g => g != row.Model).Select(g => g.Name).ToList();
-        var dlg = new FtpGroupDialog(row.Model, otherNames) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+        var dlg = new FtpGroupDialog(row.Model, otherNames);
+        if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         var idx = _cfg.Groups.IndexOf(row.Model);
         if (idx >= 0) _cfg.Groups[idx] = dlg.Result;
         var rIdx = Groups.IndexOf(row);

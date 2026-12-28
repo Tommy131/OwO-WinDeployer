@@ -111,8 +111,8 @@ public sealed class FtpSideViewModel : LocalizedObject
 
     private static string? Ask(string title, string prompt, string initial)
     {
-        var dialog = new InputDialog(Localizer.T(title), prompt, initial, initial) { Owner = Application.Current.MainWindow };
-        return dialog.ShowDialog() == true && dialog.Value.Length > 0 ? dialog.Value : null;
+        var dialog = new InputDialog(Localizer.T(title), prompt, initial, initial);
+        return ModalWindow.Show(dialog) == true && dialog.Value.Length > 0 ? dialog.Value : null;
     }
 
     private void Delete()
