@@ -61,13 +61,14 @@
           </StackPanel>
         </Border>
 
+        <StackPanel Visibility="{Binding IsSetUp, Converter={StaticResource BoolToVis}}">
         <!-- keeping the records on the address of this computer -->
         <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,12,0,0">
           <StackPanel>
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.monitor.stop}" Style="{StaticResource DangerButton}" Height="32" Padding="14,0" Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding StopMonitorCommand}"
                       Visibility="{Binding MonitorRunning, Converter={StaticResource BoolToVis}}" />
-              <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.monitor.start}" Style="{StaticResource InfoButton}" Height="32" Padding="14,0" Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding StartMonitorCommand}"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.monitor.start}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding StartMonitorCommand}"
                       Visibility="{Binding MonitorRunning, Converter={StaticResource InverseBoolToVis}}" />
               <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.monitor.checkNow}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,0,0" VerticalAlignment="Top" Command="{Binding RunOnceCommand}" />
               <StackPanel>
@@ -124,7 +125,7 @@
                 </Button.ContextMenu>
                 <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
               </Button>
-              <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.records.newRecord}" Style="{StaticResource InfoButton}" Height="32" Padding="14,0" Margin="10,0,0,0" Command="{Binding NewRecordCommand}" />
+              <Button DockPanel.Dock="Right" Content="{DynamicResource S.cloud.records.newRecord}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="10,0,0,0" Command="{Binding NewRecordCommand}" />
               <TextBlock Text="{DynamicResource S.cloud.record.section}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
               <ComboBox Height="32" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.Name="{DynamicResource S.cloud.zones.domainLabel}" />
             </DockPanel>
@@ -151,9 +152,9 @@
                             <TextBlock Text="{Binding Type}" FontSize="{DynamicResource Fs.10h}" Foreground="{DynamicResource Accent}" />
                           </Border>
                           <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                          <Border CornerRadius="{DynamicResource R.4}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource WarnBg}" VerticalAlignment="Center"
+                          <Border CornerRadius="{DynamicResource R.4}" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource PageBg}" VerticalAlignment="Center"
                                   Visibility="{Binding Proxied, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{DynamicResource S.cloud.record.proxied}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource WarnFg}" />
+                            <TextBlock Text="{DynamicResource S.cloud.record.proxied}" FontSize="{DynamicResource Fs.10}" Foreground="{DynamicResource TextSecondary}" ToolTip="{DynamicResource S.cloud.record.proxied.help}" />
                           </Border>
                           <Border CornerRadius="{DynamicResource R.4}" Padding="6,1" Margin="6,0,0,0" Background="{DynamicResource OkBg}" VerticalAlignment="Center"
                                   Visibility="{Binding IsBound, Converter={StaticResource BoolToVis}}">
@@ -165,7 +166,7 @@
                         </TextBlock>
                       </StackPanel>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="{DynamicResource S.cloud.record.setToCurrentIp}" Style="{StaticResource OkButton}"
+                        <Button Content="{DynamicResource S.cloud.record.setToCurrentIp}" Style="{StaticResource MiniButton}"
                                 Visibility="{Binding IsDdnsEligible, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.UpdateToCurrentIpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />
@@ -227,6 +228,7 @@
           </StackPanel>
         </Border>
 
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

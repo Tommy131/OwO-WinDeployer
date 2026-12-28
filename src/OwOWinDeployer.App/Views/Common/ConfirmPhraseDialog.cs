@@ -87,11 +87,11 @@ public sealed class ConfirmPhraseDialog : Window
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 84, IsCancel = true };
         if (Application.Current.TryFindResource("MiniButton") is Style cs) cancel.Style = cs;
         cancel.Click += (_, _) => DialogResult = false;
-        _ok = new Button { Content = Localizer.T("settings.reset.confirm.ok"), MinWidth = 120, Margin = new Thickness(10, 0, 0, 0), IsDefault = true, IsEnabled = false };
+        _ok = new Button { Content = Localizer.T("settings.reset.confirm.ok"), MinWidth = 120, Margin = new Thickness(0, 0, 8, 0), IsDefault = true, IsEnabled = false };
         if (Application.Current.TryFindResource("DangerButton") is Style ds) _ok.Style = ds;
         _ok.Click += (_, _) => { if (Matches()) DialogResult = true; };
-        buttons.Children.Add(cancel);
         buttons.Children.Add(_ok);
+        buttons.Children.Add(cancel);
         root.Children.Add(buttons);
 
         _box.TextChanged += (_, _) => _ok.IsEnabled = Matches();   // wired after _ok exists

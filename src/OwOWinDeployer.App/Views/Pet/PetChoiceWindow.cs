@@ -24,7 +24,7 @@ internal sealed class PetChoiceWindow : Window
 
     private readonly List<Row> _rows = [];
     private readonly ComboBox _first = new() { MinWidth = 160, DisplayMemberPath = nameof(First.Name) };
-    private readonly Button _confirm = new() { IsDefault = true, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Button _confirm = new() { IsDefault = true, MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
     private readonly bool _restore;
     internal string? Selected => (_first.SelectedItem as First)?.Id;
     internal Option[] Picked => _rows.Where(r => r.Pick.IsChecked == true).Select(r => r.Selected).ToArray();
@@ -92,8 +92,8 @@ internal sealed class PetChoiceWindow : Window
         _confirm.Content = Localizer.T(restore ? "pets.follow.bringBack" : "common.ok");
         _confirm.SetResourceReference(StyleProperty, "PrimaryButton");
         _confirm.Click += (_, _) => DialogResult = true;
-        buttons.Children.Add(cancel);
         buttons.Children.Add(_confirm);
+        buttons.Children.Add(cancel);
         root.Children.Add(buttons);
         Content = root;
         Loaded += (_, _) => _rows.FirstOrDefault()?.Pick.Focus();

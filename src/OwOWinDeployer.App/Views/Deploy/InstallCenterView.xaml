@@ -193,7 +193,8 @@
           </StackPanel>
         </Button>
         <Button Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True" Height="32" Padding="10,0" Margin="0,0,8,6"
-                Content="&#xE712;" FontFamily="{DynamicResource IconFont}" ToolTip="{DynamicResource S.install.categoryActions}" AutomationProperties.Name="{DynamicResource S.install.categoryActions}">
+                ToolTip="{DynamicResource S.install.categoryActions}" AutomationProperties.Name="{DynamicResource S.install.categoryActions}">
+          <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
           <Button.ContextMenu>
             <ContextMenu Style="{StaticResource ThemedContextMenu}">
               <MenuItem Style="{StaticResource ThemedMenuItem}" Header="{DynamicResource S.install.collapseCategories}" Command="{Binding CollapseCategoriesCommand}" />

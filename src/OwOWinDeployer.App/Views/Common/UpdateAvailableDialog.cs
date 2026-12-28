@@ -132,8 +132,8 @@ public sealed class UpdateAvailableDialog : Window
         bar.Children.Add(pageLink);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ignore = new Button { Content = Localizer.T("update.btn.ignore"), MinWidth = 96, Margin = new Thickness(0, 0, 8, 0) };
-        var later = new Button { Content = Localizer.T("update.btn.later"), MinWidth = 72, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var ignore = new Button { Content = Localizer.T("update.btn.ignore"), MinWidth = 96, Margin = new Thickness(8, 0, 0, 0) };
+        var later = new Button { Content = Localizer.T("update.btn.later"), MinWidth = 72, Margin = new Thickness(8, 0, 0, 0), IsCancel = true };
         var update = new Button { Content = Localizer.T("update.btn.updateNow"), MinWidth = 110, IsDefault = true };
         if (Application.Current.TryFindResource("MiniButton") is Style m1) ignore.Style = m1;
         if (Application.Current.TryFindResource("MiniButton") is Style m2) later.Style = m2;
@@ -141,9 +141,9 @@ public sealed class UpdateAvailableDialog : Window
         ignore.Click += (_, _) => { Choice = UpdateChoice.Ignore; DialogResult = true; };
         later.Click += (_, _) => { Choice = UpdateChoice.Later; DialogResult = false; };
         update.Click += (_, _) => { Choice = UpdateChoice.UpdateNow; DialogResult = true; };
+        right.Children.Add(update);
         right.Children.Add(ignore);
         right.Children.Add(later);
-        right.Children.Add(update);
         Grid.SetColumn(right, 1);
         bar.Children.Add(right);
 

@@ -97,7 +97,7 @@ public abstract class NetToolViewModel : LocalizedObject
 
     private string _status = "";
     /// <summary>What the tool is doing or found, or why it did not start.</summary>
-    public string Status { get => _status.Length > 0 ? _status : Hint; protected set => Set(ref _status, value); }
+    public string Status { get => _status.Length > 0 ? _status : Hint; protected set { if (Set(ref _status, value)) CommandManager.InvalidateRequerySuggested(); } }
     protected virtual string Hint => "";
 
     private bool _isError;
@@ -111,8 +111,8 @@ public abstract class NetToolViewModel : LocalizedObject
 
     protected NetToolViewModel()
     {
-        CopyCommand = new RelayCommand(_ => Copy());
-        ClearCommand = new RelayCommand(_ => ClearOutput(), _ => IsIdle);
+        CopyCommand = new RelayCommand(_ => Copy(), _ => CopyText.Length > 0);
+        ClearCommand = new RelayCommand(_ => ClearOutput(), _ => IsIdle && (CopyText.Length > 0 || HasMetrics || _status.Length > 0));
         RunCommand = new RelayCommand(_ => OnRun());
     }
 

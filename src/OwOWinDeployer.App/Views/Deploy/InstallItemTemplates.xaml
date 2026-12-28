@@ -108,7 +108,7 @@
                    Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"
                    RenderOptions.BitmapScalingMode="HighQuality" />
           </Grid>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="28">
             <Button Style="{StaticResource CardIconButton}" Width="28" Height="28" Content="▶" Margin="0,0,10,0" IsTabStop="False"
                     Visibility="{Binding ShowLaunch, Converter={StaticResource BoolToVis}}"
                     Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

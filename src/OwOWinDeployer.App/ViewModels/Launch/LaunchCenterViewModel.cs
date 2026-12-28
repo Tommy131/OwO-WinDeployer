@@ -76,7 +76,7 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         LaunchCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) Open(r); });
         MoveUpCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) Move(r, -1); });
         MoveDownCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) Move(r, +1); });
-        ClearDoneCommand = new RelayCommand(_ => ClearDone());
+        ClearDoneCommand = new RelayCommand(_ => ClearDone(), _ => Items.Any(r => r.Done));
         ToggleDoneCommand = new RelayCommand(p => { if (p is LaunchItemViewModel r) r.Done = !r.Done; });
         OpenWidgetCommand = new RelayCommand(_ => OpenWidgetRequested?.Invoke(), _ => !_isWidgetOpen);
     }

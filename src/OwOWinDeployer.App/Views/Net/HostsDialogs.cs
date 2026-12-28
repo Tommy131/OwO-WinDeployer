@@ -48,7 +48,7 @@ internal sealed class HostsEntryWindow : Window
         var root = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
 
         root.Children.Add(Label("hosts.dlg.field.group"));
-        _group = new ComboBox { Margin = new Thickness(0, 4, 0, 12), Height = 32 };
+        _group = new ComboBox { Margin = new Thickness(0, 4, 0, 0), Height = 32 };
         System.Windows.Automation.AutomationProperties.SetName(_group, Localizer.T("hosts.dlg.field.group"));
         foreach (var g in _groups) _group.Items.Add(new ComboBoxItem { Content = g.Name, Tag = g.Id });
         SelectGroup(groupId);
@@ -127,7 +127,7 @@ internal sealed class HostsEntryWindow : Window
 
     private static TextBlock Label(string key) => new()
     {
-        Text = Localizer.T(key), FontSize = 12, Foreground = Brush("TextSecondary"),
+        Text = Localizer.T(key), FontSize = 12, Foreground = Brush("TextSecondary"), Margin = new Thickness(0, 12, 0, 0),
     };
 
     private static TextBox Box(string text) => new()
@@ -138,7 +138,7 @@ internal sealed class HostsEntryWindow : Window
 
     private static TextBlock ErrorLine() => new()
     {
-        FontSize = 11.5, Foreground = Brush("FailFg"), Margin = new Thickness(2, 3, 0, 8),
+        FontSize = 11.5, Foreground = Brush("FailFg"), Margin = new Thickness(2, 3, 0, 0),
         Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap,
     };
 

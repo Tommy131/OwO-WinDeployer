@@ -209,6 +209,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
         RefreshLogs();
         if (Info.SupportsSsl) RefreshCerts();
         if (Info.SupportsVhost) RefreshVhosts();
+        if (Configs.FirstOrDefault() is { } main) LoadFile(main.Path);
     }
 
     protected override void OnCultureChanged()
@@ -438,7 +439,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
 
     private void CreateCert()
     {
-        var dlg = new InputDialog(Localizer.T("svc.cert.create.title"), Localizer.T("svc.cert.create.prompt"), "example.local");
+        var dlg = new InputDialog(Localizer.T("svc.cert.create.title"), Localizer.T("svc.cert.create.prompt"), "example.local", okKey: "ftp.vhost.create");
         if (ModalWindow.Show(dlg) != true) return;
         var (ok, msg) = ServerManager.CreateSelfSigned(Info, dlg.Value);
         Note = msg;

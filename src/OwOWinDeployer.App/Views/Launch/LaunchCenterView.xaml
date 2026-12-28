@@ -17,14 +17,15 @@
     </StackPanel>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <Button Content="{DynamicResource S.launcher.add}" Style="{StaticResource PrimaryButton}" Command="{Binding AddCommand}" />
-      <Button Content="{DynamicResource S.launcher.clearDone}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding ClearDoneCommand}" />
-      <Button Content="{Binding OpenWidgetLabel}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Command="{Binding OpenWidgetCommand}" />
+      <Button Content="{DynamicResource S.launcher.add}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding AddCommand}"
+              Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVis}}" />
+      <Button Content="{Binding OpenWidgetLabel}" Style="{StaticResource MiniButton}" Margin="0,0,8,0" Command="{Binding OpenWidgetCommand}" />
+      <Button Content="{DynamicResource S.launcher.clearDone}" Style="{StaticResource ResultButton}" Command="{Binding ClearDoneCommand}" />
     </StackPanel>
 
     <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
       <common:EmptyState Glyph="&#xE7C4;" Title="{DynamicResource S.launcher.empty.title}" Hint="{DynamicResource S.launcher.empty}">
-        <Button Style="{StaticResource InfoButton}" Height="32" Padding="18,0" Content="{DynamicResource S.launcher.add}" Command="{Binding AddCommand}" />
+        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" Content="{DynamicResource S.launcher.add}" Command="{Binding AddCommand}" />
       </common:EmptyState>
     </Border>
 
@@ -87,29 +88,44 @@
 
                   <!-- Actions -->
                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource S.launcher.open}" Style="{StaticResource InfoButton}" MinWidth="56"
+                    <Button Content="{DynamicResource S.launcher.open}" Style="{StaticResource MiniButton}" MinWidth="64"
                             Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" />
-                    <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.done.tip}"
-                            Command="{Binding DataContext.ToggleDoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding DoneLabel}">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                        <TextBlock Text="{Binding DoneLabel}" VerticalAlignment="Center" />
-                      </StackPanel>
+                    <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" b:MenuButton.IsOn="True"
+                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}">
+                      <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+                      <Button.ContextMenu>
+                        <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                          <MenuItem Header="{DynamicResource S.launcher.edit}" b:MenuKey.Letter="E" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding PlacementTarget.Tag.EditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{DynamicResource S.launcher.moveUp}" b:MenuKey.Letter="U" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding PlacementTarget.Tag.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.Icon><TextBlock Text="&#xE74A;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{DynamicResource S.launcher.moveDown}" b:MenuKey.Letter="D" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding PlacementTarget.Tag.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.Icon><TextBlock Text="&#xE74B;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{Binding PlacementTarget.DataContext.DoneLabel, RelativeSource={RelativeSource AncestorType=ContextMenu}}" b:MenuKey.Letter="M" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding PlacementTarget.Tag.ToggleDoneCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.Icon><TextBlock Text="&#xE73E;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                          <Separator Style="{StaticResource ThemedSeparator}" />
+                          <MenuItem Header="{DynamicResource S.launcher.delete}" b:MenuKey.Letter="L" Style="{StaticResource ThemedMenuItem}"
+                                    Command="{Binding PlacementTarget.Tag.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
+                          </MenuItem>
+                        </ContextMenu>
+                      </Button.ContextMenu>
                     </Button>
-                    <Button AutomationProperties.Name="{DynamicResource S.launcher.moveUp}" Content="▲" Style="{StaticResource MiniButton}" Margin="6,0,0,0" ToolTip="{DynamicResource S.launcher.moveUp}"
-                            Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
-                    <Button AutomationProperties.Name="{DynamicResource S.launcher.moveDown}" Content="▼" Style="{StaticResource MiniButton}" Margin="4,0,0,0" ToolTip="{DynamicResource S.launcher.moveDown}"
-                            Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.launcher.edit}" Style="{StaticResource MiniButton}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
-                    <Button Content="{DynamicResource S.launcher.delete}" Style="{StaticResource MiniButton}" Margin="4,0,0,0"
-                            Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
                   </StackPanel>
                 </Grid>
               </Border>

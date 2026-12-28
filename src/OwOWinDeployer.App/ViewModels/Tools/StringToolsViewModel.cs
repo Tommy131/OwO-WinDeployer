@@ -101,8 +101,8 @@ public abstract class StrToolViewModel : LocalizedObject
 
     protected StrToolViewModel()
     {
-        ClearCommand = new RelayCommand(_ => Clear());
-        CopyCommand = new RelayCommand(_ => CopyText(OutputText));
+        ClearCommand = new RelayCommand(_ => Clear(), _ => InputText.Length > 0 || HasOutput || IsError);
+        CopyCommand = new RelayCommand(_ => CopyText(OutputText), _ => HasOutput);
     }
 
     protected virtual void Clear() { InputText = ""; Show(""); }
@@ -117,6 +117,7 @@ public abstract class StrToolViewModel : LocalizedObject
         OnPropertyChanged(nameof(HasOutput));
         OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(EmptyHint));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     protected void Run(Func<string> op)
@@ -255,9 +256,9 @@ public sealed class UuidToolViewModel : LocalizedObject
     {
         GenerateV4Command = new RelayCommand(_ => Add(Guid.NewGuid().ToString()));
         GenerateV1Command = new RelayCommand(_ => Add(NewUuidV1()));
-        ClearCommand = new RelayCommand(_ => Uuids.Clear());
+        ClearCommand = new RelayCommand(_ => Uuids.Clear(), _ => HasOutput);
         CopyItemCommand = new RelayCommand(p => StrToolViewModel.CopyText(p as string));
-        CopyAllCommand = new RelayCommand(_ => StrToolViewModel.CopyText(string.Join(Environment.NewLine, Uuids)));
+        CopyAllCommand = new RelayCommand(_ => StrToolViewModel.CopyText(string.Join(Environment.NewLine, Uuids)), _ => HasOutput);
         Uuids.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(Status)); OnPropertyChanged(nameof(HasOutput)); };
     }
 

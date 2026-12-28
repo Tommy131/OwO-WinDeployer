@@ -26,6 +26,7 @@ public partial class ServerDetailView : UserControl
         if (_vm != null)
         {
             _vm.FileOpened += OnFileOpened;
+            if (_vm.HasOpenFile) OnFileOpened(_vm.Editor, _vm.CurrentPath);   // opened before there was a view
             if (IsLoaded) _vm.StartLive();
         }
     }

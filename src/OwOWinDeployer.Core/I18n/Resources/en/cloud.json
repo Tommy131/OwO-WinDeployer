@@ -76,7 +76,7 @@
   "cloud.record.proxied": "Proxied",
   "cloud.record.proxyCheckbox": "Proxy through Cloudflare (orange cloud; hides origin IP)",
   "cloud.record.section": "DNS records",
-  "cloud.record.setToCurrentIp": "Use this machine's IP",
+  "cloud.record.setToCurrentIp": "Set to this IP",
   "cloud.record.ttlLabel": "TTL (forced to \"Auto\" when Cloudflare proxy is on)",
   "cloud.record.typeLabel": "Record type",
   "cloud.record.updateFailed": "Failed to edit record",
@@ -123,5 +123,6 @@
   "cloud.zones.needSelect": "Please select a domain first",
   "cloud.zones.needVerify": "Please enter and verify a credential first",
   "cloud.zones.recordsFetchFailed": "Failed to fetch records: {0}",
-  "cloud.zones.recordsFetching": "Fetching DNS records for {0} …"
+  "cloud.zones.recordsFetching": "Fetching DNS records for {0} …",
+  "cloud.record.proxied.help": "Traffic goes through Cloudflare first, so the real IP stays hidden."
 }

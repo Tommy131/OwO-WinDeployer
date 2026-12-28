@@ -122,6 +122,11 @@
           <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="{DynamicResource Disabled.Mini}" /></Trigger>
         </Style.Triggers>
       </Style>
+      <Style x:Key="ResultButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">
+        <Style.Triggers>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+        </Style.Triggers>
+      </Style>
 
       <!-- Reads the page again. PageRefresh is the one of the whole page, which the clear look has in the bar above it. The same everywhere; pages set ToolTip when they have more to say. -->
       <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource MiniButton}">

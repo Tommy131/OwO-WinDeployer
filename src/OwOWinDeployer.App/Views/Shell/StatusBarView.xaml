@@ -30,6 +30,11 @@
                       </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsQuiet}" Value="True">
+                        <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="Icon" Property="Margin" Value="0" />
+                        <Setter TargetName="Icon" Property="FontSize" Value="14" />
+                      </DataTrigger>
                       <DataTrigger Binding="{Binding Tone}" Value="Ok">
                         <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource OkFg}" />
                       </DataTrigger>

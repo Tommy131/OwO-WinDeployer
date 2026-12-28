@@ -137,9 +137,9 @@
     </ScrollViewer>
 
     <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0">
-      <Button DockPanel.Dock="Right" x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" MinWidth="88" Margin="8,0,0,0" IsDefault="True"
+      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" MinWidth="72" Margin="8,0,0,0" IsCancel="True" Content="{DynamicResource S.common.cancel}" />
+      <Button DockPanel.Dock="Right" x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" MinWidth="88" IsDefault="True"
               Content="{DynamicResource S.ftp.client.connect}" IsEnabled="{Binding CanEdit}" Click="OnConnect" />
-      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" MinWidth="72" IsCancel="True" Content="{DynamicResource S.common.cancel}" />
       <TextBlock Text="{Binding FormNote}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" MaxHeight="64"
                  TextTrimming="CharacterEllipsis" ToolTip="{Binding FormNote}" AutomationProperties.LiveSetting="Polite">
         <TextBlock.Style>

@@ -128,7 +128,7 @@ public sealed class LaunchEditDialog : Window
 
         // Buttons
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        var ok = new Button { Content = Localizer.T("common.ok"), MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var ok = new Button { Content = Localizer.T(existing == null ? "common.add" : "common.save"), MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, IsCancel = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style okS) ok.Style = okS;
         if (Application.Current.TryFindResource("MiniButton") is Style caS) cancel.Style = caS;

@@ -127,8 +127,8 @@
             <DockPanel DockPanel.Dock="Top" Margin="14,10">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
             
-            <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.copy}" Command="{Binding CopyCommand}" />
-            <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.clear}" Command="{Binding ClearCommand}" />
+            <Button Style="{StaticResource ResultButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.copy}" Command="{Binding CopyCommand}" />
+            <Button Style="{StaticResource ResultButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.clear}" Command="{Binding ClearCommand}" />
           </StackPanel>
           <TextBlock Style="{StaticResource ToolStatus}" Text="{Binding Status}" />
         </DockPanel>

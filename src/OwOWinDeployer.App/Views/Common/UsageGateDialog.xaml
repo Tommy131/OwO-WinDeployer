@@ -12,10 +12,9 @@
                Foreground="{DynamicResource WarnFg}" />
     <TextBlock x:Name="Risk" FontSize="13" TextWrapping="Wrap" />
     <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
-      <Button Style="{StaticResource MiniButton}" MinWidth="72" IsCancel="True" Content="{DynamicResource S.common.cancel}" />
-      <Button x:Name="SwitchButton" Style="{StaticResource MiniButton}" Margin="10,0,0,0" Click="OnSwitch" />
-      <Button Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" IsDefault="True" Click="OnPeek"
-              Content="{DynamicResource S.usage.gate.peek}" />
+      <Button Style="{StaticResource PrimaryButton}" IsDefault="True" Click="OnPeek" Content="{DynamicResource S.usage.gate.peek}" />
+      <Button x:Name="SwitchButton" Style="{StaticResource MiniButton}" Margin="8,0,0,0" Click="OnSwitch" />
+      <Button Style="{StaticResource MiniButton}" Margin="8,0,0,0" MinWidth="72" IsCancel="True" Content="{DynamicResource S.common.cancel}" />
     </WrapPanel>
   </StackPanel>
 </Window>

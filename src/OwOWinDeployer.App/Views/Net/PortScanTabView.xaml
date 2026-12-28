@@ -51,8 +51,8 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
             <CheckBox Content="{DynamicResource S.nettools.scan.showAll}" IsChecked="{Binding ShowAll}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" />
             <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.export}" Command="{Binding ExportCommand}" />
-            <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.copy}" Command="{Binding CopyCommand}" />
-            <Button Style="{StaticResource MiniButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.clear}" Command="{Binding ClearCommand}" />
+            <Button Style="{StaticResource ResultButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.copy}" Command="{Binding CopyCommand}" />
+            <Button Style="{StaticResource ResultButton}" Margin="6,0,0,0" Content="{DynamicResource S.nettools.act.clear}" Command="{Binding ClearCommand}" />
           </StackPanel>
           <TextBlock Style="{StaticResource ToolStatus}" Text="{Binding Status}" />
         </DockPanel>

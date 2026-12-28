@@ -11,7 +11,7 @@ public sealed class InputDialog : Window
     private readonly TextBox _box;
     public string Value => _box.Text.Trim();
 
-    public InputDialog(string title, string prompt, string placeholder = "", string initial = "", bool allowEmpty = false)
+    public InputDialog(string title, string prompt, string placeholder = "", string initial = "", bool allowEmpty = false, string okKey = "common.save")
     {
         Title = title;
         Width = 460;
@@ -34,7 +34,7 @@ public sealed class InputDialog : Window
         root.Children.Add(_box);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        var ok = new Button { Content = Localizer.T("common.ok"), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var ok = new Button { Content = Localizer.T(okKey), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, IsCancel = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style okS) ok.Style = okS;
         if (Application.Current.TryFindResource("MiniButton") is Style caS) cancel.Style = caS;

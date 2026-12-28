@@ -88,6 +88,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     {
         _cfg = CloudflareConfigStore.Load();
         _token = CloudflareConfigStore.LoadToken();
+        _wasSetUp = _token.Length > 0;
         _email = _cfg.Email ?? "";
         _useGlobalKey = !string.IsNullOrWhiteSpace(_cfg.Email);   // a saved email means the last credential was a Global API Key
         _intervalText = _cfg.IntervalSeconds.ToString();
@@ -173,7 +174,10 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     public string TokenStatus { get => _tokenStatus; set => Set(ref _tokenStatus, value); }
 
     private bool _tokenOk;
-    public bool TokenOk { get => _tokenOk; set => Set(ref _tokenOk, value); }
+    public bool TokenOk { get => _tokenOk; set { if (Set(ref _tokenOk, value)) OnPropertyChanged(nameof(IsSetUp)); } }
+    /// <summary>Whether there is an account to show anything of. What was bound before stays in reach without one.</summary>
+    public bool IsSetUp => _tokenOk || _wasSetUp || HasBindings;
+    private readonly bool _wasSetUp;
 
     /// <summary>A client for the current credential. Email (Global API Key auth) is passed ONLY in Global-Key
     /// mode; in API-Token mode it's omitted so the token always goes out as a Bearer header.</summary>
@@ -406,6 +410,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
             Bindings.Add(item);
         }
         OnPropertyChanged(nameof(HasBindings));
+        OnPropertyChanged(nameof(IsSetUp));
         OnPropertyChanged(nameof(NoBindings));
     }
 

@@ -77,12 +77,12 @@ public sealed class TerminalCloseConfirmDialog : Window
         if (Application.Current.TryFindResource("MiniButton") is Style cancelStyle) cancel.Style = cancelStyle;
         cancel.Click += (_, _) => DialogResult = false;
 
-        var confirm = new Button { Content = Localizer.T("termdlg.close.confirmBtn"), MinWidth = 96, Margin = new Thickness(10, 0, 0, 0), IsDefault = true };
+        var confirm = new Button { Content = Localizer.T("termdlg.close.confirmBtn"), MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         if (Application.Current.TryFindResource("DangerButton") is Style confirmStyle) confirm.Style = confirmStyle;
         confirm.Click += (_, _) => DialogResult = true;
 
-        buttons.Children.Add(cancel);
         buttons.Children.Add(confirm);
+        buttons.Children.Add(cancel);
         root.Children.Add(buttons);
 
         Content = root;

@@ -60,7 +60,7 @@ public sealed class TerminalSessionEditDialog : Window
         var ok = new Button { Content = Localizer.T("common.save"), MinWidth = 88, IsDefault = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style okStyle) ok.Style = okStyle;
         ok.Click += (_, _) => DialogResult = true;
-        var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, Margin = new Thickness(10, 0, 0, 0), IsCancel = true };
+        var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, Margin = new Thickness(8, 0, 0, 0), IsCancel = true };
         if (Application.Current.TryFindResource("MiniButton") is Style cancelStyle) cancel.Style = cancelStyle;
         cancel.Click += (_, _) => DialogResult = false;
         buttons.Children.Add(ok);

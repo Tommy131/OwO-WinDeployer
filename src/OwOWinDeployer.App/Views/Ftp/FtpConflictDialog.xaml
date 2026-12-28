@@ -35,9 +35,9 @@
       <Button Content="{DynamicResource S.ftp.conflict.keepBoth}" Tag="KeepBoth" Click="OnAll" Margin="4,3,0,3" />
     </WrapPanel>
     <WrapPanel x:Name="Actions" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button Content="{DynamicResource S.common.cancel}" IsCancel="True" MinWidth="84" />
       <!-- every row starts as "keep both", so Enter never destroys a file -->
-      <Button Content="{DynamicResource S.ftp.conflict.continue}" IsDefault="True" Click="OnContinue" MinWidth="84" Margin="8,0,0,0" />
+      <Button Content="{DynamicResource S.ftp.conflict.continue}" IsDefault="True" Click="OnContinue" MinWidth="84" />
+      <Button Content="{DynamicResource S.common.cancel}" IsCancel="True" MinWidth="84" Margin="8,0,0,0" />
     </WrapPanel>
   </StackPanel>
 </Window>

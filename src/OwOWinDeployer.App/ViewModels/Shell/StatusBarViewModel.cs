@@ -14,6 +14,8 @@ public enum StatusTone { Active, Ok, Warn, Neutral }
 public sealed record StatusItem(string Glyph, string Text, StatusTone Tone, RelayCommand Open, string? Details = null)
 {
     public string Tip => Details ?? Text;
+    /// <summary>Nothing to do and nothing moving, so an icon is enough.</summary>
+    public bool IsQuiet => Tone is StatusTone.Ok or StatusTone.Neutral;
 }
 
 /// <summary>Bottom bar of the main window: work that keeps running while another page is open, plus the
@@ -130,7 +132,7 @@ public sealed class StatusBarViewModel : LocalizedObject
             yield return new("\uE968", Localizer.T("shell.status.ftpServer"), StatusTone.Ok, _openServer);
         if (_clip.IsRunning)
             yield return new("\uE8C8", Localizer.T(_clip.IsConnected ? "devices.clipActive" : "devices.clipWaiting"),
-                _clip.IsConnected ? StatusTone.Ok : StatusTone.Active, _openClip);
+                _clip.IsConnected ? StatusTone.Ok : StatusTone.Neutral, _openClip);
         if (_ddns.MonitorRunning)
             yield return new("\uE753", Localizer.T("shell.status.ddns"), StatusTone.Ok, _openDdns);
         if (_devices.HasPair)

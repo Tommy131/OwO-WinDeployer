@@ -46,8 +46,8 @@
     <DockPanel Margin="0,9,0,0"><TextBlock Text="&#xE7A7;" Style="{StaticResource PointIcon}" /><TextBlock Text="{DynamicResource S.look.invite.point3}" Style="{StaticResource Point}" /></DockPanel>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
-      <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.look.invite.later}" MinWidth="96" Height="34" IsCancel="True" />
-      <Button x:Name="TryButton" Style="{StaticResource PrimaryButton}" Content="{DynamicResource S.look.invite.try}" MinWidth="136" Height="34" Padding="18,0" Margin="10,0,0,0" IsDefault="True" Click="Try_Click" />
+      <Button x:Name="TryButton" Style="{StaticResource PrimaryButton}" Content="{DynamicResource S.look.invite.try}" MinWidth="136" Height="34" Padding="18,0" IsDefault="True" Click="Try_Click" />
+      <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.look.invite.later}" MinWidth="96" Height="34" Margin="8,0,0,0" IsCancel="True" />
     </StackPanel>
   </StackPanel>
 </Window>

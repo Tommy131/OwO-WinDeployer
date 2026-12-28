@@ -115,7 +115,7 @@ public sealed class PetExchangeDialog : Window
 
         _confirm.Content = Localizer.T("pets.exchange.confirm");
         _confirm.IsDefault = true;
-        _confirm.Margin = new Thickness(8, 0, 0, 0);
+        _confirm.Margin = new Thickness(0, 0, 8, 0);
         if (Application.Current.TryFindResource("PrimaryButton") is Style primary) _confirm.Style = primary;
         AutomationProperties.SetName(_confirm, Localizer.T("pets.exchange.confirm"));
         _confirm.Click += (_, _) =>
@@ -132,8 +132,8 @@ public sealed class PetExchangeDialog : Window
             else Recount();
         };
 
-        btns.Children.Add(cancel);
         btns.Children.Add(_confirm);
+        btns.Children.Add(cancel);
         root.Children.Add(btns);
         Content = root;
         UpdatePreview();
@@ -292,13 +292,13 @@ public sealed class PetRenameDialog : Window
         AutomationProperties.SetName(cancel, Localizer.T("common.cancel"));
         cancel.Click += (_, _) => DialogResult = false;
 
-        var ok = new Button { Content = Localizer.T("common.save"), MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
+        var ok = new Button { Content = Localizer.T("common.save"), MinWidth = 84, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         if (Application.Current.TryFindResource("PrimaryButton") is Style pri) ok.Style = pri;
         AutomationProperties.SetName(ok, Localizer.T("common.save"));
         ok.Click += (_, _) => { (ResultName, UserName) = (box.Text.Trim(), user.Text.Trim()); DialogResult = true; };
 
-        btns.Children.Add(cancel);
         btns.Children.Add(ok);
+        btns.Children.Add(cancel);
         root.Children.Add(btns);
         Content = root;
         Loaded += (_, _) => { box.SelectAll(); box.Focus(); };
