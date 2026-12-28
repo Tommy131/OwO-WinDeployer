@@ -8,6 +8,7 @@
                 IsChecked="{Binding Allowed}" AutomationProperties.Name="{DynamicResource S.typingShare.title}" />
       <TextBlock Text="{DynamicResource S.typingShare.waiting}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
                  Margin="0,3,0,0" Visibility="{Binding Waiting, Converter={StaticResource BoolToVis}}" />
+      <StackPanel Visibility="{Binding Allowed, Converter={StaticResource BoolToVis}}">
       <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.typingShare.showHere}"
                 IsChecked="{Binding ShowHere}" Margin="0,10,0,0" AutomationProperties.Name="{DynamicResource S.typingShare.showHere}" />
       <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource S.typingShare.size}" Margin="0,8,0,0" />
@@ -32,6 +33,7 @@
         <Button Style="{StaticResource MiniButton}" Command="{Binding Copy}"
                 Content="{DynamicResource S.typingShare.copy}" />
       </WrapPanel>
+      </StackPanel>
     </StackPanel>
   </Border>
 </UserControl>
