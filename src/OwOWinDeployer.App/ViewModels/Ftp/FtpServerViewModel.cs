@@ -62,6 +62,7 @@ public sealed class FtpServerViewModel : LocalizedObject
     public RelayCommand ClearLogCommand { get; }
 
     public bool Running => _server.Running;
+    internal FtpServerConfig? ActiveConfig => Running ? _server.Config : null;
 
     // ── tray / external control (start / stop / restart from the system-tray menu) ──────────────
     public void StartServer() => Start();

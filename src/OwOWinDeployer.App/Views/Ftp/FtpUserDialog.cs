@@ -25,7 +25,8 @@ public sealed class FtpUserDialog : Window
 
     public FtpUser? Result { get; private set; }
 
-    public FtpUserDialog(FtpUser? existing, IReadOnlyList<string> groups, IReadOnlyList<string>? otherNames = null)
+    public FtpUserDialog(FtpUser? existing, IReadOnlyList<FtpGroup> groups, IReadOnlyList<string>? otherNames = null,
+        Func<List<FtpMount>, bool>? persistMounts = null)
     {
         _existing = existing;
         _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
@@ -38,13 +39,16 @@ public sealed class FtpUserDialog : Window
 
         _name = Tb(existing?.Name ?? "");
         _home = Tb(existing?.Home ?? "");
-        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text);
+        _mounts = new FtpMountsEditor(existing?.Mounts, () => _home.Text, persistMounts);
         _maxConn = Tb((existing?.MaxConnections ?? 0).ToString());
         InputFilter.SetMode(_maxConn, "digits");   // per-user connection cap: digits only
 
-        _group.Items.Add(Localizer.T("ftp.user.groupNone"));
-        foreach (var g in groups) _group.Items.Add(g);
-        _group.SelectedItem = string.IsNullOrEmpty(existing?.Group) ? Localizer.T("ftp.user.groupNone") : existing!.Group;
+        var none = new ComboBoxItem();
+        none.SetResourceReference(ContentControl.ContentProperty, "S.ftp.user.groupNone");
+        _group.Items.Add(none);
+        foreach (var group in groups) _group.Items.Add(new ComboBoxItem { Content = group.Name, Tag = group });
+        _group.SelectedItem = _group.Items.Cast<ComboBoxItem>().FirstOrDefault(item =>
+            item.Tag is FtpGroup group && group.Name == existing?.Group) ?? none;
         StyleCombo(_group);
 
         var root = new StackPanel { Margin = new Thickness(20) };
@@ -68,12 +72,11 @@ public sealed class FtpUserDialog : Window
 
         root.Children.Add(_useGroup);
         _useGroup.IsChecked = existing?.UseGroupPermissions ?? true;
-        root.Children.Add(_perms.Build());
+        root.Children.Add(_perms.Build(segmented: true));
         _perms.Set(existing?.Permissions ?? FtpPerm.ReadOnly);
         _useGroup.Checked += (_, _) => UpdatePermEnabled();
         _useGroup.Unchecked += (_, _) => UpdatePermEnabled();
         _group.SelectionChanged += (_, _) => UpdatePermEnabled();
-        UpdatePermEnabled();
 
         var capRow = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
         var capLabel = new TextBlock { Text = Localizer.T("ftp.user.capLabel"), FontSize = 12, Foreground = Brush("TextTertiary"), VerticalAlignment = VerticalAlignment.Center };
@@ -87,34 +90,43 @@ public sealed class FtpUserDialog : Window
         root.Children.Add(_enabled);
         root.Children.Add(_mounts.Build());
 
-        root.Children.Add(Buttons(existing == null ? Localizer.T("common.add") : Localizer.T("common.save")));
+        UpdatePermEnabled();
         System.Windows.Automation.AutomationProperties.SetName(_name, Localizer.T("ftp.user.nameLabel"));
         System.Windows.Automation.AutomationProperties.SetName(_pw, Localizer.T("ftp.user.passwordLabel"));
         System.Windows.Automation.AutomationProperties.SetName(_group, Localizer.T("ftp.user.groupLabel"));
         System.Windows.Automation.AutomationProperties.SetName(_home, Localizer.T("ftp.user.homeLabel"));
         System.Windows.Automation.AutomationProperties.SetName(_maxConn, Localizer.T("ftp.user.capLabel"));
-        Content = root;
-        SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
+        Content = ScrollLayout(root, Buttons("common.save"));
+        SourceInitialized += (_, _) =>
+        {
+            ThemeManager.ApplyTitleBar(this);
+            MaxHeight = DesktopWindow.WorkAreaSize(Owner ?? this).Height;
+        };
     }
 
     private void UpdatePermEnabled()
     {
-        var inherit = _useGroup.IsChecked == true && (_group.SelectedItem as string) is { } sel && sel != Localizer.T("ftp.user.groupNone");
-        _perms.SetEnabled(!inherit);
+        var group = SelectedGroup;
+        _useGroup.Visibility = group == null ? Visibility.Collapsed : Visibility.Visible;
+        _perms.SetEnabled(group == null || _useGroup.IsChecked != true);
+        _mounts.ShowInherited(group?.Mounts ?? []);
     }
+
+    private FtpGroup? SelectedGroup => (_group.SelectedItem as ComboBoxItem)?.Tag as FtpGroup;
 
     private void OnOk()
     {
         var name = _name.Text.Trim();
         if (name.Length == 0) { Warn(Localizer.T("ftp.user.nameRequired")); return; }
         if (_otherNames.Contains(name)) { Warn(Localizer.T("ftp.user.addDuplicate")); _name.Focus(); _name.SelectAll(); return; }
-        var grp = _group.SelectedItem as string;
-        grp = grp == Localizer.T("ftp.user.groupNone") ? null : grp;
+        var grp = SelectedGroup?.Name;
         var home = _home.Text.Trim();
         if (home.Length == 0 && grp == null) { Warn(Localizer.T("ftp.user.homeRequired")); return; }
         var pw = _pw.Password;
         if (_existing == null && pw.Length == 0) { Warn(Localizer.T("ftp.user.passwordRequired")); return; }
         int.TryParse(_maxConn.Text.Trim(), out var maxConn);
+
+        if (!_mounts.Finish()) return;
 
         var u = new FtpUser
         {
@@ -135,12 +147,24 @@ public sealed class FtpUserDialog : Window
     }
 
     // ── shared UI helpers ────────────────────────────────────────────────────
-    private StackPanel Buttons(string okText)
+    internal static DockPanel ScrollLayout(StackPanel body, StackPanel buttons)
+    {
+        var layout = new DockPanel { Margin = body.Margin };
+        body.Margin = new Thickness(0);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        layout.Children.Add(buttons);
+        layout.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        return layout;
+    }
+
+    private StackPanel Buttons(string okKey)
     {
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
-        var ok = new Button { Content = okText, MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var ok = Button(okKey, "PrimaryButton");
+        ok.MinWidth = 88;
+        ok.Margin = new Thickness(0, 0, 8, 0);
+        ok.IsDefault = true;
         var cancel = new Button { Content = Localizer.T("common.cancel"), MinWidth = 72, IsCancel = true };
-        if (Application.Current.TryFindResource("PrimaryButton") is Style okS) ok.Style = okS;
         if (Application.Current.TryFindResource("MiniButton") is Style caS) cancel.Style = caS;
         ok.Click += (_, _) => OnOk();
         cancel.Click += (_, _) => DialogResult = false;
@@ -151,6 +175,14 @@ public sealed class FtpUserDialog : Window
 
     private void Warn(string m) => Dialogs.Show(m, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
 
+    internal static Button Button(string key, string style)
+    {
+        var button = new Button();
+        button.SetResourceReference(FrameworkElement.StyleProperty, style);
+        button.SetResourceReference(ContentControl.ContentProperty, $"S.{key}");
+        return button;
+    }
+
     private static Button MiniBtn(string text)
     {
         var b = new Button { Content = text, MinWidth = 64 };
@@ -158,11 +190,14 @@ public sealed class FtpUserDialog : Window
         return b;
     }
 
-    internal static TextBox Tb(string text) => new()
+    internal static TextBox Tb(string text)
     {
-        Text = text, FontSize = 13.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2),
-        Background = Brush("CardBg"), Foreground = Brush("TextPrimary"), BorderBrush = Brush("FieldEdge"),
-    };
+        var box = new TextBox { Text = text, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 2) };
+        box.SetResourceReference(Control.BackgroundProperty, "CardBg");
+        box.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+        box.SetResourceReference(Control.BorderBrushProperty, "FieldEdge");
+        return box;
+    }
 
     private static void StylePw(PasswordBox p)
     {
@@ -172,10 +207,12 @@ public sealed class FtpUserDialog : Window
 
     private static void StyleCombo(ComboBox c) { c.FontSize = 13; c.Margin = new Thickness(0, 0, 0, 2); }
 
-    internal static TextBlock Label(string text) => new()
+    internal static TextBlock Label(string text)
     {
-        Text = text, FontSize = 12, Foreground = Brush("TextTertiary"), Margin = new Thickness(0, 10, 0, 4), TextWrapping = TextWrapping.Wrap,
-    };
+        var label = new TextBlock { Text = text, Margin = new Thickness(0, 10, 0, 4), TextWrapping = TextWrapping.Wrap };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiary");
+        return label;
+    }
 
     internal static Brush Brush(string key) => Application.Current.TryFindResource(key) as Brush ?? Brushes.Gray;
 }

@@ -80,6 +80,7 @@ public class AccessibleNameTests
     private static readonly string[] NamedElsewhere =
     {
         "Views/Launch/LaunchEditDialog.cs: box",       // returned by a helper, named by its caller
+        "Views/Ftp/FtpUserDialog.cs: box",             // returned by Tb(), named by its callers
         "Views/Tools/PetExchangeDialog.cs: _fromPet",  // StyleCombo names it
     };
 }
