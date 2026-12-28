@@ -29,8 +29,8 @@ The app asks what you will use it for and gives a short tour that points at the 
 | Level | Pages added | Software categories added |
 |---|---|---|
 | Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
-| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
-| Development & operations | Terminal, Remote Desktop, Service Config, FTP, My devices, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
+| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, My devices, Clipboard Sync, SSH and remote deploy, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
+| Development & operations | Terminal, Remote Desktop, Service Config, FTP, Batch deploy, Cloudflare DDNS, WSL, Advanced Tools | Everything else |
 
 A level only controls what is shown, not what your account may do. Pages above your level can still be found with `Ctrl+K`. The search also knows everyday words such as “edit video”, “disk full” or “send files”.
 

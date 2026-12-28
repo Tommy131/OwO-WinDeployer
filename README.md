@@ -124,7 +124,7 @@ All milestones are complete:
 - **FTPS trust-on-first-use (TOFU)**: records the certificate SHA-256 on first connect (`ftp_trust.json`); a changed cert is refused as a potential MITM
 - 15-second connect/TLS timeout; persistent config (port / TLS / encoding / rate limit etc.)
 
-### My Devices (M6 · Development & operations)
+### My Devices (M6)
 
 - Pair two PCs on the LAN with a six-digit code. Pick the other PC from discovery or enter its IP address manually. Paired PCs reconnect automatically over TLS. Each feature needs both PCs to enable it.
 - **Clipboard Sync** shares text and images on a two-way board. Preview or copy an entry, add text manually, and delete individual shared entries on both PCs. Clearing the view affects only your PC. Automatic mirroring to the Windows clipboard and saving history to disk are off by default.
@@ -981,8 +981,8 @@ On first launch the app asks what you will use it for, then gives a short tour. 
 | Level | Pages added | Software categories added |
 |---|---|---|
 | Everyday use (default) | Install Center, Backup & Restore, Progress, System Overview, Quick Launch, Pet House, Typing Test, AI Quotas, Logs, About, Settings | System dependencies, office, media, games |
-| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
-| Development & operations | Terminal, Remote Desktop, Service Config, FTP, My Devices, Clipboard Sync, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
+| System maintenance | Power, Maintenance, Disk Cleanup, Processes, Startup items, Environment variables, System Tweaks, My Devices, Clipboard Sync, SSH and remote deploy, Hosts, Network and string tools | Utilities, hardware monitoring, browsers |
+| Development & operations | Terminal, Remote Desktop, Service Config, FTP, Batch Deploy, Cloudflare DDNS, WSL, Advanced Tools | All other categories |
 
 Pages above your level can still be found with `Ctrl+K`: the app explains what the page does and what can go wrong, then lets you open it once or switch levels. A level only controls what is shown; it does not change what your account may do. Upgrading keeps what you saw before (Developer Mode on becomes Development & operations).
 
