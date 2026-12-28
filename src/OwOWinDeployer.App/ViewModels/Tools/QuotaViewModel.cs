@@ -225,7 +225,7 @@ public sealed class QuotaViewModel : LocalizedObject
             Title = Localizer.T("quota.folderPick"), ShowHiddenItems = true,
             InitialDirectory = Directory.Exists(now) ? now : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         };
-        if (dialog.ShowDialog(Application.Current.MainWindow) == true) (NewConfigDir, Error) = (dialog.FolderName, "");
+        if (ModalWindow.Show(dialog) == true) (NewConfigDir, Error) = (dialog.FolderName, "");
     }
 
     private void Add()
@@ -259,8 +259,8 @@ public sealed class QuotaViewModel : LocalizedObject
     private void SetTotal(QuotaAccountViewModel account)
     {
         var current = account.Account.OwnTotal?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
-        var dialog = new InputDialog(Localizer.T("quota.setTotal"), Localizer.Format("quota.setTotalBody", account.Name), initial: current, allowEmpty: true) { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() != true) return;
+        var dialog = new InputDialog(Localizer.T("quota.setTotal"), Localizer.Format("quota.setTotalBody", account.Name), initial: current, allowEmpty: true);
+        if (ModalWindow.Show(dialog) != true) return;
         var text = dialog.Value.Trim().Replace(',', '.');
         if (text.Length == 0) account.SetTotal(null);
         else if (decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var total) && total > 0) account.SetTotal(total);

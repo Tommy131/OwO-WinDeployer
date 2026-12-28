@@ -11,6 +11,7 @@
   "tastes": {"loves": ["moth"], "dislikes": ["fish"]},
   "habit": {"zh": "夜行猛禽，只吃肉：昆虫、鲜肉，偶尔来条小鱼。种子和果蔬它消化不了。", "en": "A night hunter that eats only meat: insects, fresh cuts, now and then a fish. It cannot digest seeds or plants.", "de": "Ein nächtlicher Jäger, der nur Fleisch frisst: Insekten, frische Stücke, ab und zu Fisch. Samen und Pflanzen verdaut sie nicht."},
   "farewell": "nightcap",
+  "crosses": "fly",
   "flies": true,
   "eyes": {"left": [85, 68], "size": 48, "look": 9, "lid": "#0F4BAE", "dark": "#0B3F97", "line": "#FFFFFF"},
   "arm": {"fill": "#0B3F97", "stroke": "#FFFFFF", "width": 19, "bulge": 1},

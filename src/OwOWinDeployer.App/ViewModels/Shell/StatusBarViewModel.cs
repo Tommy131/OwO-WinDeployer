@@ -7,7 +7,7 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.ViewModels.Shell;
 
-public enum StatusTone { Active, Ok, Warn }
+public enum StatusTone { Active, Ok, Warn, Neutral }
 
 /// <summary>One background activity in the status bar; clicking it opens the page that owns it.</summary>
 /// <param name="Details">Shown on hover; without it the text itself, which may be cut off.</param>
@@ -27,11 +27,20 @@ public sealed class StatusBarViewModel : LocalizedObject
     private readonly RelayCommand _openProgress, _openTransfers, _openServer, _openClip, _openDdns, _openTemperature;
     private readonly Dictionary<string, OverheatInfo> _hot = new();
     private bool _refreshQueued;
+    private readonly ViewModels.Link.MyDevicesViewModel _devices;
+    private readonly RelayCommand _openDevices;
 
     public StatusBarViewModel(ProgressViewModel progress, FtpViewModel ftp, CloudflareDdnsViewModel ddns,
-        ClipSyncViewModel clip, object temperaturePage, Action<object> navigate)
+        ClipSyncViewModel clip, object temperaturePage, Action<object> navigate,
+        ViewModels.Link.MyDevicesViewModel devices, Action openDevices)
     {
         (_progress, _ftp, _ddns, _clip) = (progress, ftp, ddns, clip);
+        _devices = devices;
+        _openDevices = new RelayCommand(_ => openDevices());
+        devices.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is null or "" or nameof(devices.ConnectionStateText)) OnSourceChanged(devices, e);
+        };
         _openClip = new RelayCommand(_ => { clip.ShowBoardCommand.Execute(null); navigate(clip); });
         _openProgress = new RelayCommand(_ => navigate(progress));
         _openTransfers = new RelayCommand(_ => { ftp.ShowClientCommand.Execute(null); navigate(ftp); });
@@ -124,5 +133,9 @@ public sealed class StatusBarViewModel : LocalizedObject
                 _clip.IsConnected ? StatusTone.Ok : StatusTone.Active, _openClip);
         if (_ddns.MonitorRunning)
             yield return new("\uE753", Localizer.T("shell.status.ddns"), StatusTone.Ok, _openDdns);
+        if (_devices.HasPair)
+            yield return new(_devices.ConnectionGlyph,
+                Localizer.Format("devices.connectionSummary", _devices.ConnectionName, _devices.ConnectionStateText),
+                _devices.IsConnected ? StatusTone.Ok : StatusTone.Neutral, _openDevices);
     }
 }

@@ -63,7 +63,11 @@ public readonly record struct LockKeys(bool Caps, bool Num, bool Scroll);
 /// Keep it that way.</summary>
 public sealed class KeyboardMonitor : IDisposable
 {
+    internal static KeyboardMonitor Widget { get; } = new();
+    /// <summary>A key went down, repeats left out; true if it writes text.</summary>
+    internal event Action<bool>? KeyDown;
     public event Action<KeyTap>? Tapped;
+    /// <summary>What kind of key went down, repeats included. Never which one.</summary>
     internal event Action<TypingKey>? Pressed;
     private static readonly HashSet<KeyboardMonitor> Listeners = [];
     private static KeyboardMonitor? _receiver;
@@ -170,14 +174,16 @@ public sealed class KeyboardMonitor : IDisposable
         }
 
         var shortcut = Held(0x15B, 0x15C) || Held(KeyLayout.LeftCtrl, 0x11D) != Held(0x38, KeyLayout.RightAlt);   // both together: AltGr
+        var text = !shortcut && KeyLayout.WritesText(vk);
         var spot = _spots.Use(key, now);
         foreach (var listener in Listeners.ToArray())
         {
+            listener.KeyDown?.Invoke(text);
             if (listener.Tapped is not { } tapped) continue;
             var label = listener.IncludeLabels
                 ? KeyLayout.Label(vk, Held(KeyLayout.LeftCtrl, 0x11D), Held(0x38, KeyLayout.RightAlt), Held(0x2A, 0x36), Held(0x15B, 0x15C), GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)))
                 : null;
-            tapped(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, !shortcut && KeyLayout.WritesText(vk), spot, KeyLayout.PlaceOf(key)));
+            tapped(new KeyTap(KeyLayout.ZoneOf(key), _presses, label, text, spot, KeyLayout.PlaceOf(key)));
         }
         // The new lock state is visible only after the key message itself has been processed.
         if (vk is VkCaps or VkNum or VkScroll)

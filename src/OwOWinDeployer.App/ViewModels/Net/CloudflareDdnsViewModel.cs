@@ -294,8 +294,8 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     {
         var z = SelectedZone;
         if (z == null) { Note = Localizer.T("cloud.zones.needSelect"); return; }
-        var dlg = new CloudflareRecordDialog(z.Name, prefillIp: _monitor.CurrentIpv4) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+        var dlg = new CloudflareRecordDialog(z.Name, prefillIp: _monitor.CurrentIpv4);
+        if (ModalWindow.Show(dlg) != true) return;
 
         SetBusy(true);
         try
@@ -313,8 +313,8 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     {
         var z = SelectedZone;
         if (z == null) return;
-        var dlg = new CloudflareRecordDialog(z.Name, item.R) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true) return;
+        var dlg = new CloudflareRecordDialog(z.Name, item.R);
+        if (ModalWindow.Show(dlg) != true) return;
 
         SetBusy(true);
         try
@@ -516,7 +516,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
 
     /// <summary>Open the themed "required permissions" help dialog.</summary>
     private static void ShowPerms()
-        => new CloudflarePermsDialog { Owner = Application.Current.MainWindow }.ShowDialog();
+        => ModalWindow.Show(new CloudflarePermsDialog());
 
     private static void Open(string url)
     {

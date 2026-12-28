@@ -8,6 +8,75 @@
     <StackPanel Margin="24,18,24,18">
       <TextBlock Text="{DynamicResource S.devices.title}" FontSize="{DynamicResource TitleSize}" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" />
       <TextBlock Text="{DynamicResource S.devices.subtitle}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
+                    Tag="{Binding}" AutomationProperties.Name="{DynamicResource S.common.more}"
+                    ToolTip="{DynamicResource S.common.more}" Margin="8,0,0,0">
+              <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
+              <Button.ContextMenu>
+                <ContextMenu Style="{StaticResource ThemedContextMenu}">
+                  <MenuItem Header="{DynamicResource S.devices.unpair}" b:MenuKey.Letter="U" Style="{StaticResource ThemedMenuItem}"
+                            Command="{Binding PlacementTarget.Tag.UnpairCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+            <Grid DockPanel.Dock="Left" Width="42" Height="42" Margin="0,0,12,0" VerticalAlignment="Top" IsHitTestVisible="False">
+              <Ellipse Fill="{DynamicResource MiniBg}" Stroke="{DynamicResource BorderSoft}" />
+              <TextBlock Text="{Binding ConnectionGlyph}" FontFamily="{DynamicResource IconFont}" FontSize="20"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding ConnectionStateText}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+            <StackPanel>
+              <TextBlock Text="{Binding ConnectionName}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
+                         Visibility="{Binding HasPair, Converter={StaticResource BoolToVis}}" />
+              <TextBlock Text="{Binding ConnectionText}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{DynamicResource S.devices.offlineHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+            <Button Content="{DynamicResource S.devices.tryNow}" Style="{StaticResource MiniButton}" Command="{Binding TryNowCommand}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0" />
+          </StackPanel>
+          <CheckBox Style="{DynamicResource SettingSwitch}" Content="{DynamicResource S.devices.connectionNotices}"
+                    IsChecked="{Binding ConnectionNotices}" Margin="0,12,0,0"
+                    Visibility="{Binding HasPair, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Features}" Margin="0,8,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,8,0,0">
+                  <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
+                            AutomationProperties.HelpText="{Binding RemoteConsent}" />
+                  <TextBlock Text="{DynamicResource S.devices.musicSharesTitle}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
+                             Margin="0,3,0,0" Visibility="{Binding IsMusic, Converter={StaticResource BoolToVis}}" />
+                  <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                  <TextBlock Text="{DynamicResource S.devices.musicPetUnavailable}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
+                             Visibility="{Binding ShowDanceHint, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Margin="0,12,0,0" Text="{Binding Capacity}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
       <WrapPanel Margin="0,12,0,0">
         <Button Content="{DynamicResource S.clip.page.title}" Style="{StaticResource MiniButton}" Command="{Binding OpenClipboardCommand}" />
       </WrapPanel>
@@ -20,43 +89,6 @@
           <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" Margin="0,8,0,0" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
           <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
                   Margin="0,8,0,0" Command="{Binding RetryCommand}" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
-        </StackPanel>
-      </Border>
-
-      <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0" Visibility="{Binding HasPeer, Converter={StaticResource BoolToVis}}">
-        <StackPanel>
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
-                    Tag="{Binding}" AutomationProperties.Name="{DynamicResource S.common.more}"
-                    ToolTip="{DynamicResource S.common.more}" Margin="8,0,0,0">
-              <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" />
-              <Button.ContextMenu>
-                <ContextMenu Style="{StaticResource ThemedContextMenu}">
-                  <MenuItem Header="{DynamicResource S.devices.unpair}" b:MenuKey.Letter="U" Style="{StaticResource ThemedMenuItem}"
-                            Command="{Binding PlacementTarget.Tag.UnpairCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                </ContextMenu>
-              </Button.ContextMenu>
-            </Button>
-            <StackPanel>
-              <TextBlock Text="{Binding PeerName}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding PeerStatus}" Foreground="{DynamicResource TextSecondary}" />
-            </StackPanel>
-          </DockPanel>
-          <ItemsControl ItemsSource="{Binding Features}" Margin="0,8,0,0">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Margin="0,8,0,0">
-                  <CheckBox Style="{DynamicResource SettingSwitch}" Content="{Binding Label}" IsChecked="{Binding Allowed}"
-                            AutomationProperties.HelpText="{Binding RemoteConsent}" />
-                  <TextBlock Text="{Binding RemoteConsent}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
-                  <TextBlock Text="{DynamicResource S.devices.musicPetUnavailable}" TextWrapping="Wrap"
-                             Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"
-                             Visibility="{Binding ShowDanceHint, Converter={StaticResource BoolToVis}}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Margin="0,12,0,0" Text="{Binding Capacity}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
