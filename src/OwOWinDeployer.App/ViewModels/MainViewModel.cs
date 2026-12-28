@@ -215,7 +215,7 @@ public sealed class MainViewModel : LocalizedObject
     public void ChooseLevel(bool firstRun = false)
     {
         var dialog = new UsageLevelDialog(Application.Current.MainWindow, LevelCards(), _level, firstRun);
-        var chosen = dialog.ShowDialog() == true;
+        var chosen = ModalWindow.Show(dialog) == true;
         if (!chosen && !firstRun) return;
         SetLevel(chosen ? dialog.Level : UsageLevel.Basic);
         if (chosen && firstRun) StartTour();
@@ -261,8 +261,8 @@ public sealed class MainViewModel : LocalizedObject
     /// <summary>A page above the level, picked in search: say what it is for and what can go wrong first.</summary>
     private void OpenHidden(NavItemViewModel item)
     {
-        var dialog = new UsageGateDialog(item.Label, item.PageKey!["nav.".Length..], item.Level) { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() != true) return;
+        var dialog = new UsageGateDialog(item.Label, item.PageKey!["nav.".Length..], item.Level);
+        if (ModalWindow.Show(dialog) != true) return;
         if (dialog.SwitchLevel) SetLevel(item.Level);
         else
         {
@@ -903,7 +903,7 @@ public sealed class MainViewModel : LocalizedObject
     {
         var items = Install.Groups.SelectMany(g => g.Items).ToList();
         Settings.IconNote = Localizer.T("ops.icon.fetching");
-        var n = await BusyDialog.RunAsync(Application.Current.MainWindow, Localizer.T("ops.icon.busyTitle"),
+        var n = await BusyDialog.RunAsync(Localizer.T("ops.icon.busyTitle"),
             Localizer.T("ops.icon.busyBody"), () => FetchIconCacheAsync(items, force: true));
         Settings.IconNote = n > 0 ? Localizer.Format("ops.icon.doneN", n) : Localizer.T("ops.icon.none");
     }
@@ -1046,8 +1046,8 @@ public sealed class MainViewModel : LocalizedObject
         var labels = PhpVersions.Select(v => v.Label + (IsPhpVersionInstalled(v.Version) ? Localizer.T("ops.status.installed") : "")).ToList();
         var dlg = new ChoiceDialog(Localizer.T("ops.php.pickTitle"),
             Localizer.T("ops.php.pickBody"),
-            labels, 0) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.SelectedIndex < 0) return;
+            labels, 0);
+        if (ModalWindow.Show(dlg) != true || dlg.SelectedIndex < 0) return;
         var v = PhpVersions[dlg.SelectedIndex];
 
         item.Install.Method = "portable";
@@ -1189,8 +1189,8 @@ public sealed class MainViewModel : LocalizedObject
         var arch = Environment.Is64BitOperatingSystem ? Localizer.T("ops.arch.x64") : Localizer.T("ops.arch.x86");
         var dlg = new ChoiceDialog(Localizer.Format("ops.toolchain.pickTitle", title),
             Localizer.Format("ops.toolchain.pickBody", arch),
-            labels, rec) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.SelectedIndex < 0) return;
+            labels, rec);
+        if (ModalWindow.Show(dlg) != true || dlg.SelectedIndex < 0) return;
 
         item.Install.Method = "portable";
         item.Install.Url = variants[dlg.SelectedIndex].Url;
@@ -1228,8 +1228,8 @@ public sealed class MainViewModel : LocalizedObject
             (string.IsNullOrWhiteSpace(r.Name) || r.Name == r.Tag ? "" : "  · " + r.Name)).ToList();
         var dlgTag = new ChoiceDialog(Localizer.Format("ops.gh.pickTagTitle", item.Name),
             Localizer.Format("ops.gh.pickTagBody", repo, releases.Count),
-            tagLabels, 0) { Owner = Application.Current.MainWindow };
-        if (dlgTag.ShowDialog() != true || dlgTag.SelectedIndex < 0) return;
+            tagLabels, 0);
+        if (ModalWindow.Show(dlgTag) != true || dlgTag.SelectedIndex < 0) return;
         var rel = releases[dlgTag.SelectedIndex];
 
         if (rel.Assets.Count == 0)
@@ -1247,8 +1247,8 @@ public sealed class MainViewModel : LocalizedObject
         var assetLabels = assets.Select(a => Localizer.Format("ops.assetLabel", a.Name, Mb(a.Size))).ToList();
         var dlgAsset = new ChoiceDialog(Localizer.Format("ops.gh.pickAssetTitle", rel.Tag),
             Localizer.T("ops.gh.pickAssetBody"),
-            assetLabels, 0) { Owner = Application.Current.MainWindow };
-        if (dlgAsset.ShowDialog() != true || dlgAsset.SelectedIndex < 0) return;
+            assetLabels, 0);
+        if (ModalWindow.Show(dlgAsset) != true || dlgAsset.SelectedIndex < 0) return;
         var asset = assets[dlgAsset.SelectedIndex];
 
         var name = asset.Name.ToLowerInvariant();
@@ -1437,8 +1437,8 @@ public sealed class MainViewModel : LocalizedObject
     {
         var junk = LeftoverScanner.Scan(candidates);
         if (junk.Count == 0) return;
-        var dlg = new LeftoversDialog(item.Name, junk) { Owner = Application.Current.MainWindow };
-        if (dlg.ShowDialog() != true || dlg.Chosen.Count == 0) return;
+        var dlg = new LeftoversDialog(item.Name, junk);
+        if (ModalWindow.Show(dlg) != true || dlg.Chosen.Count == 0) return;
         var (count, freed) = LeftoverScanner.Delete(dlg.Chosen);
         AuditLog.Action($"清理残留 {item.Name}：移到回收站 {count} / {dlg.Chosen.Count} 处，共 {Mb(freed)}");
         Dialogs.Show(Localizer.Format("ops.leftover.done", count, Mb(freed)), Localizer.T("ops.leftover.title"),
@@ -1699,7 +1699,7 @@ public sealed class MainViewModel : LocalizedObject
     /// (it needs admin + System Restore enabled). Returns true to continue with the install.</summary>
     private async Task<bool> TryCreateRestorePointAsync()
     {
-        var (ok, msg) = await BusyDialog.RunAsync(Application.Current.MainWindow,
+        var (ok, msg) = await BusyDialog.RunAsync(
             Localizer.T("settings.restorePoint"), Localizer.T("ops.restore.creating"),
             () => RestorePoint.CreateAsync($"OwO! Win Deployer · {DateTime.Now:yyyy-MM-dd HH:mm}"));
         if (ok) { AuditLog.Action($"已创建系统还原点：{msg}"); return true; }

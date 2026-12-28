@@ -41,8 +41,8 @@ public partial class FtpConflictDialog : Window
     /// <summary>One answer per conflict, in their order; null when the whole transfer is canceled.</summary>
     public static IReadOnlyList<FtpConflictChoice>? Ask(IReadOnlyList<FtpConflict> conflicts)
     {
-        var dialog = new FtpConflictDialog(conflicts) { Owner = Application.Current?.MainWindow };
-        return dialog.ShowDialog() == true ? dialog.Answers : null;
+        var dialog = new FtpConflictDialog(conflicts);
+        return ModalWindow.Show(dialog) == true ? dialog.Answers : null;
     }
 
     internal FtpConflictDialog(IReadOnlyList<FtpConflict> conflicts)

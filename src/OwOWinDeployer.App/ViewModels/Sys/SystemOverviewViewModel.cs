@@ -110,7 +110,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
         ShowSmartCommand = new RelayCommand(p =>
         {
             if (p is PhysDiskRowViewModel r)
-                new SmartDialog(r.Name, r.DeviceId) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+                ModalWindow.Show(new SmartDialog(r.Name, r.DeviceId));
         });
         EjectCommand = new RelayCommand(p => { if (p is PhysDiskRowViewModel r) _ = EjectAsync(r); });
         RelaunchAdminCommand = new RelayCommand(_ => RelaunchAsAdmin());
@@ -148,9 +148,8 @@ public sealed class SystemOverviewViewModel : LocalizedObject
                 AuditLog.App($"弹出设备失败：{row.Name} — {result.Reason}");
                 // Busy means something holds the device open — offer to force-dismount and retry.
                 var allowForce = result.Status == DeviceEject.EjectStatus.Busy;
-                var dlg = new EjectResultDialog(false, row.Name, result.Reason ?? Localizer.T("sysov.eject.busyFallback"), allowForce)
-                { Owner = System.Windows.Application.Current.MainWindow };
-                dlg.ShowDialog();
+                var dlg = new EjectResultDialog(false, row.Name, result.Reason ?? Localizer.T("sysov.eject.busyFallback"), allowForce);
+                ModalWindow.Show(dlg);
                 if (dlg.ForceRequested) await ForceEjectAsync(row, idx, letters);
                 break;
         }
@@ -188,7 +187,7 @@ public sealed class SystemOverviewViewModel : LocalizedObject
     }
 
     private static void ShowEjectResult(bool success, string name, string message)
-        => new EjectResultDialog(success, name, message) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        => ModalWindow.Show(new EjectResultDialog(success, name, message));
 
     /// <summary>True when NOT elevated — surfaces the "以管理员身份运行" button (CPU 温度/功耗 需管理员).</summary>
     public bool ShowAdminHint => !Elevated;

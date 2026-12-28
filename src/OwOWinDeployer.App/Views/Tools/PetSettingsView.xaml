@@ -25,6 +25,7 @@
     <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
       <StackPanel>
         <TextBlock Text="{DynamicResource S.pets.options.habits}" Style="{StaticResource Heading}" />
+        <TextBlock Text="{DynamicResource S.pets.follow.habits}" Style="{StaticResource Explain}" Visibility="{Binding HabitsShared, Converter={StaticResource BoolToVis}}" />
         <CheckBox Style="{StaticResource Switch}" Content="{DynamicResource S.pet.bedtime}" IsChecked="{Binding Settings.KeyWidgetBedtime}" IsEnabled="{Binding Settings.KeyWidgetShowPet}" Margin="0,8,0,0" />
         <TextBlock Text="{DynamicResource S.pet.bedtimeDesc}" Style="{StaticResource Explain}" Margin="0,0,72,0" />
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding Settings.KeyWidgetBedtime}">

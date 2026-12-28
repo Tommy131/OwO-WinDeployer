@@ -12,11 +12,9 @@ public static class SelfUpdateFlow
 {
     public static async Task OfferAsync(UpdateCheck check)
     {
-        var owner = Application.Current.MainWindow;
-
         // Rich dialog: rendered release notes + pre-release warning + update / ignore / later.
-        var updateDlg = new Views.Common.UpdateAvailableDialog(check) { Owner = owner };
-        updateDlg.ShowDialog();
+        var updateDlg = new Views.Common.UpdateAvailableDialog(check);
+        ModalWindow.Show(updateDlg);
         switch (updateDlg.Choice)
         {
             case Views.Common.UpdateChoice.Ignore:
@@ -65,17 +63,17 @@ public static class SelfUpdateFlow
                 return;
             }
             var labels = zips.Select(a => $"{a.Name}  ({Mb(a.Size)})").ToList();
-            var dlg = new Views.Common.ChoiceDialog(Localizer.T("update.pick.title"), Localizer.T("update.pick.body"), labels, 0)
-                { Owner = owner };
-            if (dlg.ShowDialog() != true) return;
+            var dlg = new Views.Common.ChoiceDialog(Localizer.T("update.pick.title"), Localizer.T("update.pick.body"), labels, 0);
+            if (ModalWindow.Show(dlg) != true) return;
             asset = zips[dlg.SelectedIndex];
         }
 
         var cts = new CancellationTokenSource();
-        var progressDlg = new Views.Common.UpdateProgressDialog(Localizer.T("update.progress.title"), cts) { Owner = owner };
+        var progressDlg = new Views.Common.UpdateProgressDialog(Localizer.T("update.progress.title"), cts);
         var downloadTask = SelfUpdateInstaller.DownloadAndExtractAsync(asset, rel.Tag,
             new Progress<(long, long)>(p => progressDlg.Report(p.Item1, p.Item2)), cts.Token);
 
+        ModalWindow.Prepare(progressDlg);
         progressDlg.Show();
         string staged;
         try { staged = await downloadTask; }

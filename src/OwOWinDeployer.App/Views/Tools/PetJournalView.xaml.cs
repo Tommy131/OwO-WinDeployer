@@ -92,8 +92,7 @@ public partial class PetJournalView : UserControl
         var marks = _journal.AvailableDays.ToDictionary(d => d, d => new CalendarDayMark(null, d.ToString("M", culture)));
         var journal = _journal;
         var dlg = _calendar = new PetCalendarDialog(marks, current);
-        if (Window.GetWindow(this) is { } owner) dlg.Owner = owner;
-        if (dlg.ShowDialog() == true && dlg.PickedDay is { } picked && ReferenceEquals(journal, _journal))
+        if (ModalWindow.Show(dlg) == true && dlg.PickedDay is { } picked && ReferenceEquals(journal, _journal))
             journal.JumpToDay(picked);
         _calendar = null;
     }
