@@ -23,7 +23,7 @@
           <StackPanel>
             <TextBlock Text="{DynamicResource S.cfgsync.remote.title}" FontSize="15" FontWeight="SemiBold" />
             <TextBlock Text="{DynamicResource S.cfgsync.remote.subtitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
-            <Button Content="{DynamicResource S.cfgsync.remote.open}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding RemoteDeployCommand}" />
+            <Button Content="{DynamicResource S.cfgsync.remote.open}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left" Command="{Binding RemoteDeployCommand}" />
           </StackPanel>
         </Border>
         <ItemsControl ItemsSource="{Binding Results}" Margin="4,12,0,0">

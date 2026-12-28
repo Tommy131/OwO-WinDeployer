@@ -622,6 +622,13 @@
     </Grid>
   </ControlTemplate>
 
+  <!-- Without this a bar takes the green of the system. The template stays: it shows work of unknown length by a moving piece. -->
+  <Style TargetType="ProgressBar">
+    <Setter Property="Background" Value="{DynamicResource BorderSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
   <ControlTemplate x:Key="T.ContextMenu" TargetType="ContextMenu">
     <!-- No DropShadowEffect: on a non-transparent popup it renders as a black halo in light mode. -->
     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
