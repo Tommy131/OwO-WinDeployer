@@ -39,6 +39,7 @@
   "deviceFiles.write": "无法保存文件或传输记录，请检查文件夹权限后重试。",
   "deviceFiles.limit": "最多选择 100,000 项，路径过长时请先缩短。",
   "deviceFiles.missing": "找不到原来的选择，请重新选择文件。",
+  "deviceFiles.unreachable": "连不上另一台电脑，正在重试。请确认两台都是最新版本，并检查 VPN 和防火墙。",
   "deviceFiles.busy": "待处理的传输太多，请完成或取消一些再试。",
   "deviceFiles.otherPaused": "另一台电脑暂停了传输，请在那台电脑上继续。",
   "deviceFiles.changed": "源文件有变化，正在等待发送最新版。",

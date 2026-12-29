@@ -469,6 +469,9 @@ public sealed partial class DeviceHub
                             })) session.Close();
                         }
                         break;
+                    case LinkKind.FileCallback when header.Length == 17:
+                        _ = Task.Run(() => ConnectBackAsync(session, new Guid(header.AsSpan(1))));
+                        break;
                     case LinkKind.Unpair when header.Length == 1:
                         lock (_gate)
                             if (Current(session) && Forget(session.Trust.Fingerprint)) Detach(session, retry: false);

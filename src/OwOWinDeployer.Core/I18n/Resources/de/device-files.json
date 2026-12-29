@@ -39,6 +39,7 @@
   "deviceFiles.write": "Dateien oder Übertragungen konnten nicht gespeichert werden. Prüfe den Ordnerzugriff und versuch es erneut.",
   "deviceFiles.limit": "Wähle höchstens 100.000 Einträge und kürze zu lange Pfade.",
   "deviceFiles.missing": "Die ursprüngliche Auswahl fehlt. Wähle die Dateien erneut aus.",
+  "deviceFiles.unreachable": "Der andere PC ist nicht erreichbar, neuer Versuch folgt. Prüfe, ob beide aktuell sind, dann VPN und Firewall.",
   "deviceFiles.busy": "Zu viele Übertragungen warten. Warte auf ihren Abschluss oder brich einige ab.",
   "deviceFiles.otherPaused": "Die Übertragung wurde am anderen Computer pausiert. Setze sie dort fort.",
   "deviceFiles.changed": "Die Quelldatei wurde geändert. Die aktuelle Version wird gleich gesendet.",

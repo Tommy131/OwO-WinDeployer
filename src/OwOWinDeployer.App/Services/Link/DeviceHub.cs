@@ -184,7 +184,9 @@ public sealed partial class DeviceHub : IDisposable
             else if (hello.Kind == LinkKind.Files)
             {
                 lock (_gate) run.Incoming.RemoveAll(p => p.Client == client);
-                await AcceptFilesAsync(wire);
+                // With a token it is the connection this side asked for, to send over; without, the peer sends.
+                if (hello.Proof is { } token) await TakeCallbackAsync(wire, token);
+                else await AcceptFilesAsync(wire);
             }
             else if (hello.Kind == LinkKind.Connect && Trusted(run, wire.PeerFingerprint) is { } trusted)
             {

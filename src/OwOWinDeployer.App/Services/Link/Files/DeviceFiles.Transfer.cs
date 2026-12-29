@@ -63,7 +63,8 @@ internal sealed partial class DeviceFiles
             remoteFailure = ex.FromPeer;
             state = reason switch
             {
-                FileResult.Paused or FileResult.Busy or FileResult.Changed or FileResult.StateWrite => TransferState.Waiting,
+                FileResult.Paused or FileResult.Busy or FileResult.Changed or FileResult.StateWrite
+                    or FileResult.Unreachable => TransferState.Waiting,
                 FileResult.Cancelled => TransferState.Cancelled,
                 _ => TransferState.Failed,
             };

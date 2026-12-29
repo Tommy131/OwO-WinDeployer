@@ -65,6 +65,7 @@ Each switch works only when it is turned on at **both** computers:
 - Drop files or folders on the **Send files** card, paste them, or click **Choose files** or **Choose folder**. In the FTP client you can right-click a local file to send it.
 - Received files go to **OwO Received Files** in Downloads unless you choose another folder. A file with the same name is never overwritten.
 - After a lost connection, the transfer continues where it stopped and is checked at the end.
+- If the sending PC cannot reach the other one directly (a VPN in between, for example), it asks the other PC to connect back. If neither way works, the transfer list says so.
 - Received files are marked as coming from another computer, so Windows may ask once more before it runs a program.
 
 ## Show typing on each other’s screens

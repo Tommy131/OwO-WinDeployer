@@ -82,6 +82,35 @@ public sealed class DeviceFilesTests(ITestOutputHelper output) : IAsyncLifetime
             && B.Jobs.Count(j => j.Incoming && j.State == TransferState.Done) == received);
     }
 
+    private static LinkPeer Dead(LinkPeer peer) => peer with { Port = 1 };
+
+    [Fact]
+    public async Task WhenThePeerCannotBeReached_ItConnectsBack_InEitherDirection()
+    {
+        await AllowAsync();
+        _a.FileRoute = Dead;
+        await A.EnqueueAsync(_b.Fingerprint, [Source("there.txt", "over")]);
+        await WaitDone();
+        Assert.Equal("over", File.ReadAllText(Path.Combine(ReceivedB, "there.txt")));
+
+        _a.FileRoute = peer => peer;
+        _b.FileRoute = Dead;
+        await B.EnqueueAsync(_a.Fingerprint, [Source("back.txt", "back")]);
+        await Until(() => A.Jobs.Any(j => j.Incoming && j.State == TransferState.Done));
+        Assert.Equal("back", File.ReadAllText(Path.Combine(ReceivedA, "back.txt")));
+    }
+
+    [Fact]
+    public async Task WhenNeitherWayConnects_TheJobSaysSo_AndKeepsWaiting()
+    {
+        await AllowAsync();
+        _a.FileRoute = Dead;
+        _b.FileRoute = Dead;          // the connection back fails too
+        _a.CallbackTimeout = TimeSpan.FromSeconds(1);
+        await A.EnqueueAsync(_b.Fingerprint, [Source("stuck.txt", "x")]);
+        await Until(() => A.Jobs.Any(j => j.State == TransferState.Waiting && j.Reason == FileResult.Unreachable));
+    }
+
     [Theory]
     [InlineData(0, 400_000_000, false)]
     [InlineData(900, 400_000_000, false)]             // the first moments: would say "359999 s left"

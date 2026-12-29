@@ -39,6 +39,7 @@
   "deviceFiles.write": "The files or transfer list could not be saved. Check folder access, then retry.",
   "deviceFiles.limit": "Choose up to 100,000 items with shorter paths.",
   "deviceFiles.missing": "The original selection is missing. Choose the files again.",
+  "deviceFiles.unreachable": "Cannot reach the other PC, trying again. Check that both are up to date, then the VPN and firewall.",
   "deviceFiles.busy": "Too many transfers are waiting. Finish or cancel some and try again.",
   "deviceFiles.otherPaused": "The other computer paused this transfer. Resume it there.",
   "deviceFiles.changed": "The source changed. Waiting to send the latest version.",

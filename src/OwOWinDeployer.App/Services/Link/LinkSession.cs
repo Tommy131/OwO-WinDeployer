@@ -59,6 +59,8 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
     public SemaphoreSlim Sending(int index) => _sending[index];
     public bool Permissions(int allowed, Guid offer)
         => _out.Writer.TryWrite(new(LinkKind.Permissions, allowed, null, default, null) { Offer = offer });
+    public bool FileCallback(Guid token)
+        => _out.Writer.TryWrite(new(LinkKind.FileCallback, 0, null, default, null) { Offer = token });
     public bool Pong(int nonce) => _out.Writer.TryWrite(new(LinkKind.Pong, nonce, null, default, null));
     public bool TryInput(ReadOnlyMemory<byte> bytes, CancellationToken permission)
         => _out.Writer.TryWrite(new(LinkKind.UrgentInput, 0, null, bytes, null) { Permission = permission });
@@ -163,6 +165,7 @@ internal sealed class LinkSession(LinkWire wire, LinkTrust trust, bool preferred
                             await Wire.WritePermissionsAsync(entry.Value, timeout.Token, entry.Offer);
                         else if (entry.Kind == LinkKind.UrgentInput)
                             await Wire.WriteInputAsync(entry.Bytes, timeout.Token);
+                        else if (entry.Kind == LinkKind.FileCallback) await Wire.WriteFileCallbackAsync(entry.Offer, timeout.Token);
                         else if (entry.Kind == LinkKind.TypingEnd) await Wire.WriteTypingEndAsync(entry.Offer, timeout.Token);
                         else await Wire.WriteControlAsync(entry.Kind, entry.Value, timeout.Token);
                         sent = true;

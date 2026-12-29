@@ -13,7 +13,7 @@ namespace OwOWinDeployer.App.Services.Link;
 internal enum LinkKind : byte
 {
     Connect = 1, Ready, PairStart, PairReply, PairProof, PairConfirm, PairCommit, PairDone,
-    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd, Files, UrgentInput,
+    Permissions, Data, Unpair, Chunk, Ping, Pong, Credit, Abort, TypingEnd, Files, UrgentInput, FileCallback,
 }
 
 internal sealed record LinkHello(LinkKind Kind, int Version = LinkEdition.Proto, string? Name = null,
@@ -167,6 +167,15 @@ internal sealed class LinkWire : IDisposable
         var packet = new byte[17];
         packet[0] = (byte)LinkKind.TypingEnd;
         run.TryWriteBytes(packet.AsSpan(1));
+        return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
+    }
+
+    /// <summary>Asks the peer to open the file connection, when this side cannot reach it.</summary>
+    public Task WriteFileCallbackAsync(Guid token, CancellationToken ct)
+    {
+        var packet = new byte[17];
+        packet[0] = (byte)LinkKind.FileCallback;
+        token.TryWriteBytes(packet.AsSpan(1));
         return ClipProtocol.WriteFrameAsync(_tls, packet, ct);
     }
 

@@ -113,7 +113,7 @@ public sealed class FileTransfersViewModel : LocalizedObject
     {
         FileResult.Full => "full", FileResult.Unsafe => "unsafe", FileResult.Hash => "hash", FileResult.Read => "read",
         FileResult.Write or FileResult.StateWrite => "write", FileResult.Limit => "limit", FileResult.Missing => "missing", FileResult.Busy => "busy",
-        FileResult.Paused => "otherPaused", FileResult.Changed => "changed", _ => "failed",
+        FileResult.Paused => "otherPaused", FileResult.Changed => "changed", FileResult.Unreachable => "unreachable", _ => "failed",
     });
 
     protected override void OnCultureChanged()

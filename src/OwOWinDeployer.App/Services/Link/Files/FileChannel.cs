@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace OwOWinDeployer.App.Services.Link.Files;
 
-internal enum FileResult { Ok, Complete, Paused, Cancelled, Full, Unsafe, Hash, Read, Write, Limit, Missing, Changed, Busy, StateWrite, KeepAlive }
+internal enum FileResult { Ok, Complete, Paused, Cancelled, Full, Unsafe, Hash, Read, Write, Limit, Missing, Changed, Busy, StateWrite, KeepAlive, Unreachable }
 internal sealed class FileTransferException(FileResult result, bool fromPeer = false) : IOException
 {
     public FileResult Result { get; } = result;
