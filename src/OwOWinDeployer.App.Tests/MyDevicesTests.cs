@@ -182,8 +182,10 @@ public sealed class MyDevicesTests : IDisposable
         Assert.Empty(a.Devices.Single().Allowed);
         Assert.Equal(PairResult.Capacity, await a.PairAddressAsync(IPAddress.Loopback, b.Port, code, _deadline.Token));
         a.Stop();
+        await Until(() => !b.Devices.Single().Online);
         a.Start(0, IPAddress.Loopback);
-        await Until(() => a.Devices.Single().Online);
+        // Both have to hold the new connection: one that only this side has accepted cannot carry the notice (docs/TODO.md).
+        await Until(() => a.Devices.Single().Online && b.Devices.Single().Online);
         Assert.True(a.Unpair(b.Fingerprint));
         await Until(() => b.Devices.Count == 0);
     }
