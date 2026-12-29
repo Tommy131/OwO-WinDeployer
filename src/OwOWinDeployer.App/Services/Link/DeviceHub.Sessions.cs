@@ -82,6 +82,12 @@ public sealed partial class DeviceHub
         });
     }
 
+    /// <summary>Whether the connection is the one that stays. Right after pairing both sides dial, and the first one may be replaced once.</summary>
+    internal bool Settled(string fingerprint)
+    {
+        lock (_gate) return _sessions.GetValueOrDefault(fingerprint) is { Preferred: true, Ready: true };
+    }
+
     private bool Current(LinkSession session) => _sessions.GetValueOrDefault(session.Trust.Fingerprint) == session;
 
     private async Task<LinkSession?> AttachAsync(Run run, LinkWire wire, LinkTrust trust, LinkHello hello, CancellationToken ct)

@@ -638,9 +638,10 @@ public sealed partial class LinkTests : IDisposable
     {
         var a = Hub("a");
         var b = Hub("b");
-        // The side with the lower fingerprint keeps its connection; otherwise a second one replaces it during the test.
+        // The side with the lower fingerprint keeps its connection. The other side's may come first and is then replaced.
         if (StringComparer.Ordinal.Compare(a.Fingerprint, b.Fingerprint) > 0) (a, b) = (b, a);
         await Pair(a, b);
+        await Until(() => a.Settled(b.Fingerprint) && b.Settled(a.Fingerprint));
         Assert.True(a.Allow(b.Fingerprint, "clipboard", true));
         Assert.False(await a.SendAsync(b.Fingerprint, "clipboard", new byte[1]));
         var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
