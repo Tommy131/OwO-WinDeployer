@@ -24,9 +24,9 @@ public class AntigravityQuotaTests
     public void EachGroup_ShowsItsLimits()
     {
         var windows = AgentQuota.ParseAntigravity(Answer).Windows;
-        Assert.Equal(new[] { $"Gemini · {Localizer.T("quota.week")}", $"Gemini · {Localizer.Format("quota.hours", 5)}", $"Claude and GPT · {Localizer.T("quota.week")}", "Claude and GPT · Daily Limit Remaining" }, windows.Select(w => w.Label));
-        Assert.Equal(33, windows[0].UsedPercent!.Value, 3);
-        Assert.Equal(new DateTime(2026, 12, 30, 23, 4, 16, DateTimeKind.Utc).ToLocalTime(), windows[0].ResetsAt);
+        Assert.Equal(new[] { $"Gemini · {Localizer.Format("quota.hours", 5)}", $"Gemini · {Localizer.T("quota.week")}", $"Claude and GPT · {Localizer.T("quota.week")}", "Claude and GPT · Daily Limit Remaining" }, windows.Select(w => w.Label));
+        Assert.Equal(33, windows[1].UsedPercent!.Value, 3);
+        Assert.Equal(new DateTime(2026, 12, 30, 23, 4, 16, DateTimeKind.Utc).ToLocalTime(), windows[1].ResetsAt);
         Assert.Equal(0, windows[2].UsedPercent);
         Assert.Null(windows[2].ResetsAt);          // nothing used yet, so nothing to reset
         Assert.Null(windows[3].UsedPercent);       // not told is not "used up"

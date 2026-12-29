@@ -306,7 +306,8 @@ public static partial class AgentQuota
 
         var windows = new List<QuotaWindow>();
         foreach (var group in groups.EnumerateArray())
-            foreach (var bucket in group.GetProperty("buckets").EnumerateArray())
+            // agy lists the week first; the 5 hours lead here, as with Claude Code and Codex.
+            foreach (var bucket in group.GetProperty("buckets").EnumerateArray().OrderBy(b => Text(b, "window") == "5h" ? 0 : 1))
             {
                 var time = Text(bucket, "window") switch { "5h" => Localizer.Format("quota.hours", 5), "weekly" => Localizer.T("quota.week"), _ => Text(bucket, "name") };
                 var resetsAt = DateTimeOffset.TryParse(Text(bucket, "reset_time"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at.LocalDateTime : (DateTime?)null;
