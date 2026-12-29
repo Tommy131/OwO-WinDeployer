@@ -98,13 +98,41 @@ internal static class LinkState
                     || !peer.TypingConsent && (peer.Allowed & LinkFeatures.Bit(Typing.TypingMessage.Feature)) != 0
                     || !trusted.TryAdd(peer.Fingerprint, peer)) return new();
             }
+            var profile = LinkFeatures.Bit(ProfileSync.Feature);
+            foreach (var fingerprint in LoadProfilePeers(path, self))
+                if (trusted.TryGetValue(fingerprint, out var peer)) trusted[fingerprint] = peer with { Allowed = peer.Allowed | profile };
             return trusted;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return new(); }
     }
 
     public static void Save(string path, string self, IEnumerable<LinkTrust> peers)
-        => Write(path, JsonSerializer.SerializeToUtf8Bytes(new State(self, peers.ToArray())));
+    {
+        // 2.1.0 forgets the whole pairing when it meets a switch it does not know, so newer ones are kept beside the file.
+        var all = peers.ToArray();
+        var profile = LinkFeatures.Bit(ProfileSync.Feature);
+        Write(ProfilePath(path), JsonSerializer.SerializeToUtf8Bytes(
+            new ProfilePeers(self, all.Where(p => (p.Allowed & profile) != 0).Select(p => p.Fingerprint).ToArray())));
+        Write(path, JsonSerializer.SerializeToUtf8Bytes(
+            new State(self, all.Select(p => p with { Allowed = p.Allowed & LinkFeatures.InTrustFile }).ToArray())));
+    }
+
+    private sealed record ProfilePeers(string Owner, string[] Peers);
+
+    private static string ProfilePath(string path) => Path.ChangeExtension(path, ".profile.json");
+
+    private static string[] LoadProfilePeers(string path, string self)
+    {
+        try
+        {
+            using var file = File.OpenRead(ProfilePath(path));
+            if (file.Length > 4 * 1024) return [];
+            var saved = JsonSerializer.Deserialize<ProfilePeers>(file);
+            return saved?.Owner == self ? saved.Peers ?? [] : [];
+        }
+        // Without this file the switch is just off; the pairing stays.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return []; }
+    }
 
     public static string CleanName(string? name)
         => new((name ?? "").Where(c => !char.IsControl(c)).Take(64).ToArray());
@@ -126,6 +154,8 @@ internal static class LinkFeatures
     internal const string ClipboardFiles = "clipboard-files";
     public static readonly string[] Names = ["clipboard", "pets", "music", Files.DeviceFiles.Feature, Input.InputShare.Feature, Typing.TypingMessage.Feature, ClipboardFiles, ProfileSync.Feature];
     public static int All => ((1 << Names.Length) - 1) & ~Bit(ClipboardFiles); // clipboard-files is negotiated at runtime.
+    /// <summary>The switches 2.1.0 knows; only these go into devices.json.</summary>
+    public const int InTrustFile = 0x3f;
     public static int Bit(string feature)
     {
         var index = Array.IndexOf(Names, feature);

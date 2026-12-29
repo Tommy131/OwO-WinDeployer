@@ -544,6 +544,25 @@ public sealed class TypingTests
     }
 
     [Fact]
+    public void SwitchesUnknownTo210StayOutOfTheTrustFile()
+    {
+        var directory = Directory.CreateTempSubdirectory("owo-trust-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "devices.json");
+            var owner = new string('A', 64);
+            var peer = new string('B', 64);
+            LinkState.Save(path, owner, [new(peer, "one", LinkFeatures.All) { TypingConsent = true }]);
+            using (var saved = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path)))
+                Assert.Equal(0x3f, saved.RootElement.GetProperty("Peers")[0].GetProperty("Allowed").GetInt32());
+            Assert.Equal(LinkFeatures.All, LinkState.Load(path, owner)[peer].Allowed);
+            File.Delete(Path.ChangeExtension(path, ".profile.json"));
+            Assert.Equal(0x3f, LinkState.Load(path, owner)[peer].Allowed);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void ConsentAndPauseAreStoredByPeerAndRemovedWithTrust()
     {
         var directory = Directory.CreateTempSubdirectory("owo-typing-");
