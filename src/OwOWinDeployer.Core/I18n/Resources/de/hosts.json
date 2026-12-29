@@ -53,7 +53,6 @@
   "hosts.confirm.deleteEntry": "Die Zuordnung für {0} löschen? Sie verschwindet beim nächsten Schreiben aus der Datei.",
   "hosts.confirm.deleteGroup": "Die Gruppe „{0}“ und ihre {1} Zuordnungen löschen?",
   "hosts.confirm.reload": "Die ungeschriebenen Änderungen verwerfen und die hosts-Datei neu laden?",
-  "hosts.status.written": "hosts-Datei geschrieben und eine Sicherung behalten.",
   "hosts.status.writtenFlushed": "Die Hosts-Datei ist geschrieben (Sicherung angelegt) und der DNS-Cache geleert.",
   "hosts.status.writtenFlushFailed": "Die Hosts-Datei ist geschrieben (Sicherung angelegt), aber der DNS-Cache wurde nicht geleert; starte den Browser oder den PC neu.",
   "hosts.status.unchanged": "Die hosts-Datei ist bereits aktuell.",
@@ -74,5 +73,6 @@
   "hosts.writeTip": "Schreibt in die hosts-Datei des Systems. Braucht Adminrechte.",
   "hosts.groupMenu": "Gruppenaktionen",
   "hosts.banner.outdated": "Notizen aus einer älteren Version können die Einträge stören. Einmal neu schreiben behebt das, die Notizen bleiben in der App.",
-  "hosts.banner.repair": "Jetzt beheben"
+  "hosts.banner.repair": "Jetzt beheben",
+  "hosts.flush.restart": "Starte den Browser oder den PC neu, um den DNS-Cache zu leeren."
 }

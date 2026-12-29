@@ -43,7 +43,7 @@
   "gnomerdp.usb.enable.confirm": "Allen Benutzern dieses Computers erlauben, ausgewählte USB-Geräte an einen Remotedesktop umzuleiten? Dabei wird eine Systemrichtlinie geschrieben und eine Administratorbestätigung benötigt.",
   "gnomerdp.usb.enable.title": "USB-Umleitung zulassen",
   "gnomerdp.usb.enable.working": "USB-Umleitungsrichtlinie wird aktualisiert…",
-  "gnomerdp.usb.enable.ok": "USB-Umleitung ist zugelassen. Sie gilt beim nächsten Öffnen eines Desktops.",
+  "gnomerdp.usb.enable.ok": "USB-Umleitung ist jetzt erlaubt.",
   "gnomerdp.usb.enable.fail": "Die USB-Umleitungsrichtlinie wurde nicht geändert.",
   "gnomerdp.usb.kind.storage": "Speicher",
   "gnomerdp.usb.kind.hid": "Eingabe",
@@ -112,5 +112,7 @@
   "gnomerdp.chosen.none": "Nichts ausgewählt",
   "gnomerdp.usb.input": "Tastatur oder Maus hängt daran; geteilt kann dieser PC sie nicht nutzen.",
   "gnomerdp.usbip.needed": "Braucht usbipd-win",
-  "gnomerdp.usbip.sharing": "{0} geteilt"
+  "gnomerdp.usbip.sharing": "{0} geteilt",
+  "gnomerdp.saveFailed": "Die Remotedesktop-Verbindungen konnten nicht gespeichert werden.",
+  "gnomerdp.usb.enable.next": "Die USB-Umleitung greift bei der nächsten Remotedesktop-Verbindung."
 }

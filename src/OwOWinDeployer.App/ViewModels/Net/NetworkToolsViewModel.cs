@@ -129,8 +129,13 @@ public abstract class NetToolViewModel : LocalizedObject
     {
         var text = CopyText;
         if (text.Length == 0) return;
-        try { Clipboard.SetText(text); } catch { return; }
-        ToastService.TryShow(Localizer.T("nettools.title"), Localizer.T("nettools.copyOk"));
+        try { Clipboard.SetText(text); }
+        catch
+        {
+            Bubble.Failed(Localizer.T("common.copyFailed"), "nettools.copy");
+            return;
+        }
+        Bubble.Done(Localizer.T("nettools.copyOk"), "nettools.copy");
     }
 
     protected override void OnCultureChanged()
@@ -202,11 +207,11 @@ public sealed class PingToolViewModel : NetToolViewModel
         try
         {
             await NetProbe.PingAsync(host, count, Add, cts.Token);
-            Status = Localizer.Format("nettools.ping.done", host);
+            Bubble.Done(Localizer.Format("nettools.ping.done", host), "nettools.ping");
         }
-        catch (OperationCanceledException) { Status = Localizer.Format("nettools.ping.stopped", host); }
-        catch (Exception ex) { Fail(Localizer.Format("nettools.failed", ex.InnerException?.Message ?? ex.Message)); }
-        finally { IsRunning = false; }
+        catch (OperationCanceledException) { Bubble.Done(Localizer.Format("nettools.ping.stopped", host), "nettools.ping"); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("nettools.failed", ex.InnerException?.Message ?? ex.Message), "nettools.ping"); }
+        finally { Status = ""; IsRunning = false; }
     }
 
     private void Add(PingSample sample)
@@ -291,8 +296,13 @@ public sealed class SiteTestViewModel : NetToolViewModel
         {
             _result = await NetProbe.SiteTestAsync(url, CancellationToken.None);
             Show();
+            Bubble.Done(Localizer.T("nettools.site.checked"), "nettools.site");
         }
-        catch (Exception ex) { Fail(Localizer.Format("nettools.failed", ex.InnerException?.Message ?? ex.Message)); }
+        catch (Exception ex)
+        {
+            Status = "";
+            Bubble.Failed(Localizer.Format("nettools.failed", ex.InnerException?.Message ?? ex.Message), "nettools.site");
+        }
         finally { IsRunning = false; }
     }
 

@@ -124,5 +124,7 @@
   "cloud.zones.needVerify": "Please enter and verify a credential first",
   "cloud.zones.recordsFetchFailed": "Failed to fetch records: {0}",
   "cloud.zones.recordsFetching": "Fetching DNS records for {0} …",
-  "cloud.record.proxied.help": "Traffic goes through Cloudflare first, so the real IP stays hidden."
+  "cloud.record.proxied.help": "Traffic goes through Cloudflare first, so the real IP stays hidden.",
+  "cloud.config.saveFailed": "Could not save Cloudflare settings, please try again.",
+  "cloud.token.saved": "Cloudflare credentials saved."
 }

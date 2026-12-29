@@ -113,5 +113,8 @@
   "clip.a11y.preview": "Content of the selected entry",
   "clip.a11y.peerPort": "Port of the other computer",
   "clip.a11y.peerIp": "IP address of the other computer",
-  "clip.goDevices": "Connections and pairing"
+  "clip.goDevices": "Connections and pairing",
+  "clip.board.deleted": "Clipboard entry deleted.",
+  "clip.board.cleared": "Clipboard history cleared.",
+  "clip.board.clearFailed": "Could not clear the clipboard history on disk."
 }

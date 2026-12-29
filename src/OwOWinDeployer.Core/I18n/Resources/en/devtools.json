@@ -41,7 +41,6 @@
   "svc.action.stop": "Stop",
   "svc.cert.create.prompt": "Generate a self-signed certificate and private key (PEM, valid for 5 years) for this domain / host:",
   "svc.cert.create.title": "Generate self-signed certificate",
-  "svc.cert.createDialogTitle": "Generate certificate",
   "svc.cert.delete.confirm": "Delete this certificate file?\n{0}",
   "svc.cert.delete.title": "Delete certificate",
   "svc.cert.import.filter": "Certificates and keys (*.crt;*.cer;*.pem;*.key;*.pfx)|*.crt;*.cer;*.pem;*.key;*.pfx|All files (*.*)|*.*",
@@ -216,5 +215,6 @@
   "advtools.running": "Running “{0}”…",
   "advtools.failed": "Action failed: {0}",
   "advtools.hosts.opened": "Opened {0}",
-  "advtools.migrateImport.confirm": "This copies configuration from “{0}” to “{1}” on this PC. Files with the same name will be overwritten and can’t be recovered through this tool. Install apps separately."
+  "advtools.migrateImport.confirm": "This copies configuration from “{0}” to “{1}” on this PC. Files with the same name will be overwritten and can’t be recovered through this tool. Install apps separately.",
+  "svc.cert.importPartial": "Imported {0} of {1} certificates successfully."
 }

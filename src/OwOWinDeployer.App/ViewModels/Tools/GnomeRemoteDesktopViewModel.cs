@@ -195,6 +195,9 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
     private void RaiseSummaries() { OnPropertyChanged(nameof(DrivesSummary)); OnPropertyChanged(nameof(UsbSummary)); }
     private bool _usbRedirectionReady;
     public bool UsbRedirectionReady { get => _usbRedirectionReady; private set => Set(ref _usbRedirectionReady, value); }
+    private bool _showUsbNextConnection;
+    public bool ShowUsbNextConnection { get => _showUsbNextConnection; private set => Set(ref _showUsbNextConnection, value); }
+
     private UsbRedirectionPolicy.Mode _usbPolicy = UsbRedirectionPolicy.Mode.Disabled;
     public string UsbPolicyNote => _usbPolicy == UsbRedirectionPolicy.Mode.AdminsOnly
         ? Localizer.T("gnomerdp.usb.policy.admins") : Localizer.T("gnomerdp.usb.policy.off");
@@ -375,7 +378,11 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         _errors.Clear();
         _errors.UnionWith(fields);
         RaiseErrors();
-        if (_errors.Count == 0) return false;
+        if (_errors.Count == 0)
+        {
+            Note = "";
+            return false;
+        }
         Note = Localizer.T("gnomerdp.invalid");
         FieldsRejected?.Invoke();
         return true;
@@ -408,10 +415,10 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
             }
             else if (profile.Type == RemoteType.Vnc) ForgetRdpPassword(profile);
             Upsert(profile);
-            Note = Localizer.Format("gnomerdp.note.saved", profile.Name);
+            Bubble.Done(Localizer.Format("gnomerdp.note.saved", profile.Name), "gnomerdp.save");
             return true;
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); return false; }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.save"); return false; }
     }
 
     private void Connect()
@@ -422,23 +429,24 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
             if (profile.Type == RemoteType.Vnc) { ConnectVnc(profile); return; }
             RemovePreviousCredential(profile);
             var path = GnomeRemoteDesktop.Launch(profile, Password, SavePassword);
+            ShowUsbNextConnection = false;
             Upsert(profile);
-            Note = Localizer.Format("gnomerdp.note.launched", path);
+            Bubble.Done(Localizer.Format("gnomerdp.note.launched", path), "gnomerdp.connect");
             var drives = profile.ShareDynamicDrives ? $"{profile.SharedDrives.Count}+" : profile.SharedDrives.Count.ToString();
             AuditLog.Action($"远程桌面连接启动（{profile.Type}）：{profile.Name} · {profile.Host}:{profile.Port} · 共享硬盘 {drives} · USB {profile.SharedUsbDevices.Count}");
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.connect"); }
     }
 
     private void ConnectVnc(GnomeRemoteProfile profile)
     {
         var viewer = _findVnc();
         VncMissing = viewer == null;
-        if (viewer == null) { Note = Localizer.T("gnomerdp.vnc.missing"); return; }
+        if (viewer == null) { Bubble.Failed(Localizer.T("gnomerdp.vnc.missing"), "gnomerdp.connect"); return; }
         ForgetRdpPassword(profile);
         using (System.Diagnostics.Process.Start(VncClient.StartInfo(viewer, profile))) { }
         Upsert(profile);
-        Note = Localizer.Format("gnomerdp.note.vnc", profile.Name);
+        Bubble.Done(Localizer.Format("gnomerdp.note.vnc", profile.Name), "gnomerdp.connect");
         AuditLog.Action($"VNC 连接启动：{profile.Name} · {profile.Host}:{profile.Port}");
     }
 
@@ -454,10 +462,10 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         try
         {
             var result = await GnomeRemoteDesktop.TestAsync(host, port);
-            Note = result.Ok ? Localizer.Format("gnomerdp.note.testOk", host, port)
-                : Localizer.Format("gnomerdp.note.testFail", result.Message);
+            Bubble.Tell(result.Ok, result.Ok ? Localizer.Format("gnomerdp.note.testOk", host, port)
+                : Localizer.Format("gnomerdp.note.testFail", result.Message), "gnomerdp.test");
         }
-        finally { IsBusy = false; }
+        finally { Note = ""; IsBusy = false; }
     }
 
     private void DeleteCurrent()
@@ -467,17 +475,29 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         var rdp = RemoteType.IsRdp(profile.Type);
         if (!Dialogs.ConfirmDanger(Localizer.Format(rdp ? "gnomerdp.delete.confirm" : "gnomerdp.delete.confirm.plain", row.Name),
                 Localizer.T("gnomerdp.delete.title"), Localizer.T("common.delete"))) return;
-        // A VNC connection to the same host must not take the password of an RDP one with it.
-        if (rdp) _credentials.Delete(profile.Host, profile.Port);
-        Profiles.Remove(row);
-        GnomeRemoteDesktopStore.Save(_file, Profiles.Select(x => x.Profile));
-        NewProfile();
-        Note = Localizer.Format("gnomerdp.note.deleted", profile.Name);
+        try
+        {
+            if (!GnomeRemoteDesktopStore.Save(_file, Profiles.Where(x => x != row).Select(x => x.Profile)))
+            {
+                Bubble.Failed(Localizer.T("gnomerdp.saveFailed"), "gnomerdp.delete");
+                return;
+            }
+            Profiles.Remove(row);
+            NewProfile();
+            // A VNC connection to the same host must not take the password of an RDP one with it.
+            if (rdp) _credentials.Delete(profile.Host, profile.Port);
+            Bubble.Done(Localizer.Format("gnomerdp.note.deleted", profile.Name), "gnomerdp.delete");
+        }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.delete"); }
     }
 
     private void Upsert(GnomeRemoteProfile profile)
     {
         var existing = Profiles.FirstOrDefault(x => x.Profile.Id == profile.Id);
+        var updated = existing == null ? Profiles.Select(x => x.Profile).Append(profile)
+            : Profiles.Select(x => x == existing ? profile : x.Profile);
+        if (!GnomeRemoteDesktopStore.Save(_file, updated))
+            throw new System.IO.IOException(Localizer.T("gnomerdp.saveFailed"));
         if (existing == null) AddRow(profile);
         else
         {
@@ -487,7 +507,6 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         _selectedProfile = Profiles.First(x => ReferenceEquals(x.Profile, profile));
         OnPropertyChanged(nameof(SelectedProfile));
         OnPropertyChanged(nameof(IsSaved));
-        GnomeRemoteDesktopStore.Save(_file, Profiles.Select(x => x.Profile));
         _baseline = Snapshot();
         Requery();
     }
@@ -499,7 +518,7 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
             Directory.CreateDirectory(AppPaths.DataRoot);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppPaths.DataRoot) { UseShellExecute = true });
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.openFolder"); }
     }
 
     private void RemovePreviousCredential(GnomeRemoteProfile profile)
@@ -586,14 +605,14 @@ public sealed class GnomeRemoteDesktopViewModel : LocalizedObject
         {
             var code = await Task.Run(UsbRedirectionPolicy.EnableForEveryone);
             RefreshPolicy();
-            Note = code == 0 && UsbRedirectionReady
-                ? Localizer.T("gnomerdp.usb.enable.ok")
-                : Localizer.T("gnomerdp.usb.enable.fail");
+            var ok = code == 0 && UsbRedirectionReady;
+            if (ok) ShowUsbNextConnection = true;
+            Bubble.Tell(ok, Localizer.T(ok ? "gnomerdp.usb.enable.ok" : "gnomerdp.usb.enable.fail"), "gnomerdp.usb.enable");
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        { Note = Localizer.T("gnomerdp.usb.enable.fail"); }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
-        finally { IsBusy = false; }
+        { Bubble.Failed(Localizer.T("gnomerdp.usb.enable.fail"), "gnomerdp.usb.enable"); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.usb.enable"); }
+        finally { Note = ""; IsBusy = false; }
     }
 
     private void RefreshPolicy()

@@ -120,7 +120,7 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
             addresses = await Task.Run(UsbIpShare.ListLocalAddresses);
             if (IsInstalled) devices = await UsbIpShare.ListAsync();
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
+        catch (Exception ex) { if (generation == _generation) Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.usbip.refresh"); }
         if (generation != _generation) return;
 
         Addresses.Clear();
@@ -145,15 +145,14 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
         {
             var code = await UsbIpShare.InstallAsync();
             IsInstalled = UsbIpShare.FindExecutable() != null;
-            Note = code == 0 || IsInstalled
-                ? Localizer.T("gnomerdp.usbip.install.ok")
-                : Localizer.T("gnomerdp.usbip.install.fail");
+            var ok = code == 0 || IsInstalled;
+            Bubble.Tell(ok, Localizer.T(ok ? "gnomerdp.usbip.install.ok" : "gnomerdp.usbip.install.fail"), "gnomerdp.usbip.install");
             if (IsInstalled) AuditLog.Action("USB/IP 已安装 usbipd-win");
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        { Note = Localizer.T("gnomerdp.usbip.install.fail"); }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
-        finally { IsBusy = false; }
+        { Bubble.Failed(Localizer.T("gnomerdp.usbip.install.fail"), "gnomerdp.usbip.install"); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.usbip.install"); }
+        finally { Note = ""; IsBusy = false; }
         if (IsInstalled) await RefreshAsync();
     }
 
@@ -165,22 +164,23 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
         if (Dialogs.Show(Localizer.Format(confirm, device.Name, device.BusId), Localizer.T(title),
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         IsBusy = true;
+        var key = $"gnomerdp.usbip.share.{device.BusId}";
         Note = Localizer.T(bind ? "gnomerdp.usbip.bind.working" : "gnomerdp.usbip.unbind.working");
         try
         {
             var code = bind ? await UsbIpShare.BindAsync(device.BusId) : await UsbIpShare.UnbindAsync(device.BusId);
-            Note = code == 0
+            Bubble.Tell(code == 0, code == 0
                 ? Localizer.Format(bind ? "gnomerdp.usbip.bind.ok" : "gnomerdp.usbip.unbind.ok", device.BusId)
-                : Localizer.T(bind ? "gnomerdp.usbip.bind.fail" : "gnomerdp.usbip.unbind.fail");
+                : Localizer.T(bind ? "gnomerdp.usbip.bind.fail" : "gnomerdp.usbip.unbind.fail"), key);
             if (code == 0)
                 AuditLog.Action(bind
                     ? $"USB/IP 共享：{device.BusId} · {device.Name}"
                     : $"USB/IP 停止共享：{device.BusId} · {device.Name}");
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        { Note = Localizer.T(bind ? "gnomerdp.usbip.bind.fail" : "gnomerdp.usbip.unbind.fail"); }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
-        finally { IsBusy = false; }
+        { Bubble.Failed(Localizer.T(bind ? "gnomerdp.usbip.bind.fail" : "gnomerdp.usbip.unbind.fail"), key); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), key); }
+        finally { Note = ""; IsBusy = false; }
         await RefreshAsync();
     }
 
@@ -189,9 +189,9 @@ public sealed class UsbIpGuideViewModel : LocalizedObject
         try
         {
             Clipboard.SetText(Commands);
-            Note = Localizer.T("gnomerdp.usbip.copied");
+            Bubble.Done(Localizer.T("gnomerdp.usbip.copied"), "gnomerdp.usbip.copy");
         }
-        catch (Exception ex) { Note = Localizer.Format("gnomerdp.error", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("gnomerdp.error", ex.Message), "gnomerdp.usbip.copy"); }
     }
 
     private void RebuildCommands()

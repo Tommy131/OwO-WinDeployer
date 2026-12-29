@@ -149,11 +149,17 @@ public sealed class FtpUserDialog : Window
     // ── shared UI helpers ────────────────────────────────────────────────────
     internal static DockPanel ScrollLayout(StackPanel body, StackPanel buttons)
     {
-        var layout = new DockPanel { Margin = body.Margin };
-        body.Margin = new Thickness(0);
+        var margin = body.Margin;
+        var layout = new DockPanel { Margin = new Thickness(margin.Left - 4, margin.Top - 4, margin.Right - 4, margin.Bottom) };
+        body.Margin = new Thickness(4);
+        buttons.Margin = new Thickness(4, buttons.Margin.Top - 4, 4, buttons.Margin.Bottom);
         DockPanel.SetDock(buttons, Dock.Bottom);
         layout.Children.Add(buttons);
-        layout.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        layout.Children.Add(new ScrollViewer
+        {
+            Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false,
+        });
         return layout;
     }
 

@@ -124,5 +124,7 @@
   "cloud.zones.needVerify": "请先填写并验证凭证",
   "cloud.zones.recordsFetchFailed": "获取解析失败：{0}",
   "cloud.zones.recordsFetching": "正在获取 {0} 的解析记录 …",
-  "cloud.record.proxied.help": "流量先经过 Cloudflare，别人看不到这台电脑的真实 IP。"
+  "cloud.record.proxied.help": "流量先经过 Cloudflare，别人看不到这台电脑的真实 IP。",
+  "cloud.config.saveFailed": "无法保存 Cloudflare 设置，请重试。",
+  "cloud.token.saved": "Cloudflare 凭据已保存。"
 }

@@ -42,17 +42,6 @@
 
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="{Binding Note}" TextWrapping="Wrap">
-        <TextBlock.Style>
-          <Style TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding HasSaveError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FailFg}" /></DataTrigger>
-              <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
-            </Style.Triggers>
-          </Style>
-        </TextBlock.Style>
-      </TextBlock>
-      <TextBlock x:Name="UserSwitchError" Style="{StaticResource InputError}" />
       <DockPanel Margin="0,0,0,8" Visibility="{Binding NeedsRestart, Converter={StaticResource BoolToVis}}">
         <Button Content="{DynamicResource S.ftp.config.restart}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding RestartCommand}" Visibility="{Binding CanRestart, Converter={StaticResource BoolToVis}}" />
         <TextBlock Style="{StaticResource RowHint}" Text="{DynamicResource S.ftp.config.pendingRestart}" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -76,7 +65,7 @@
                 <DataTemplate>
                   <Border Style="{StaticResource Row}">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
+                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True" Height="28" VerticalAlignment="Center"
                               AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                         <Button.ContextMenu>
@@ -86,8 +75,8 @@
                           </ContextMenu>
                         </Button.ContextMenu>
                       </Button>
-                      <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                      <CheckBox DockPanel.Dock="Right" Style="{DynamicResource SettingSwitch}" Margin="8,0"
+                      <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Height="28" VerticalAlignment="Center" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                      <CheckBox DockPanel.Dock="Right" Style="{DynamicResource SettingSwitch}" Margin="8,0" VerticalAlignment="Center"
                                 IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{DynamicResource S.ftp.user.enabled}" Click="UserSwitchClick" />
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Name}" TextWrapping="Wrap" />
@@ -270,7 +259,7 @@
                     <DataTemplate>
                       <Border Style="{StaticResource Row}">
                         <DockPanel>
-                          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True"
+                          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" b:MenuButton.IsOn="True" Height="28" VerticalAlignment="Center"
                                   AutomationProperties.Name="{DynamicResource S.ftp.config.more}" ToolTip="{DynamicResource S.ftp.config.more}" Content="⋯" Margin="8,0,0,0"
                                   Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                             <Button.ContextMenu>
@@ -280,7 +269,7 @@
                               </ContextMenu>
                             </Button.ContextMenu>
                           </Button>
-                          <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                          <Button Content="{DynamicResource S.common.edit}" Style="{StaticResource MiniButton}" DockPanel.Dock="Right" Height="28" VerticalAlignment="Center" Command="{Binding DataContext.EditGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                           <StackPanel VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Name}" TextWrapping="Wrap" />
                             <b:PathTextBlock Path="{Binding Home}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" />

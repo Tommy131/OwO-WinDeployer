@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Infra;
 using System.Windows;
 using OwOWinDeployer.App.Services.Ftp;
 using OwOWinDeployer.App.ViewModels;
@@ -8,7 +9,7 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests.Ftp;
 
-[Collection("Language")]
+[Collection("Operation feedback")]
 public class FtpStatusItemTests
 {
     private static readonly RelayCommand Open = new(_ => { });
@@ -73,26 +74,32 @@ public class FtpStatusItemTests
     }
 
     [Fact]
-    public async Task WhenTheServerIsBack_TheOldFailureIsGoneFromThePage()
+    public async Task WhenTheServerIsBack_TheSuccessReplacesTheFailure()
     {
         using var site = new FtpTestSite();
         var client = new FtpClientViewModel { Mode = "none", Host = "127.0.0.1", Port = site.Port, UserName = "tester", Password = "secret" };
+        var bubbles = new List<BubbleItem>();
+        Bubble.Shown = bubbles.Add;
         try
         {
-            Assert.True(await client.ConnectAsync(), client.Note);
+            Assert.True(await client.ConnectAsync(), client.FormNote);
             var session = client.Sessions.Single();
             var since = session.ConnectedAt;
             var config = site.Server.Config;
             site.Server.Stop();
             await session.RefreshAsync();
-            Assert.Equal((true, true), (session.IsLost, client.NoteFailed));
+            Assert.True(session.IsLost);
+            var failed = Assert.Single(bubbles, b => b.Key == $"ftp.client.connection.{session.Id}");
+            Assert.True(failed.Failed);
             site.Server.Start(config);
             await session.RefreshAsync();
-            Assert.Equal((false, false), (session.IsLost, client.NoteFailed));
-            Assert.Contains(session.Title, client.Note);
+            Assert.False(session.IsLost);
+            var reconnected = bubbles.Last(b => b.Key == failed.Key);
+            Assert.False(reconnected.Failed);
+            Assert.Contains(session.Title, reconnected.Text);
             Assert.True(session.ConnectedAt > since);
         }
-        finally { client.Shutdown(); }
+        finally { Bubble.Shown = null; client.Shutdown(); }
     }
 
     [Fact]

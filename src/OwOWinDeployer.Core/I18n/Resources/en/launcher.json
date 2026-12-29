@@ -12,7 +12,6 @@
   "launcher.kind.app": "App / File",
   "launcher.kind.url": "Website",
   "launcher.kind.command": "Command",
-  "launcher.dup.title": "Duplicate item",
   "launcher.dup.body": "“{0}” is already in the list (same type and target).",
   "launcher.widget.open": "Open desktop widget",
   "launcher.widget.opened": "Desktop widget open",
@@ -52,5 +51,9 @@
   "launcher.edit.pick": "Pick an installed program (optional)",
   "launcher.edit.pick.none": "No file to start {0} was found; choose it with “Browse”.",
   "launcher.edit.target.folder": "Target (folder path)",
-  "launcher.edit.hint.folder": "Opens this folder in Explorer."
+  "launcher.edit.hint.folder": "Opens this folder in Explorer.",
+  "launcher.saved": "Saved “{0}”.",
+  "launcher.deleted": "Deleted “{0}”.",
+  "launcher.cleared": "Cleared {0} completed items.",
+  "launcher.saveFailed": "Could not save the launcher list."
 }

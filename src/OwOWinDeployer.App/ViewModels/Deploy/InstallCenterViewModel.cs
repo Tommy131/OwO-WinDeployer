@@ -234,14 +234,34 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     {
         foreach (var f in CategoryFilters) f.Changed -= OnCategoryFilterChanged;
         CategoryFilters.Clear();
-        foreach (var g in Groups)
-            if (CategoryVisible(g.Key))
+        foreach (var g in Groups.Prepend(_featured))
+            if (g == _featured ? g.Items.Any(i => !i.Hidden) : CategoryVisible(g.Key))
             {
                 var f = new CategoryFilterViewModel(g.Key);
                 f.Changed += OnCategoryFilterChanged;
                 CategoryFilters.Add(f);
             }
         RaiseFilterLabel();
+    }
+
+    internal CategoryGroupViewModel? RevealCategory(CategoryFilterViewModel category)
+    {
+        category.IsChecked = true;
+        var group = VisibleCategories.FirstOrDefault(g => g.Key == category.Key);
+        if (group == null)
+        {
+            SearchText = "";
+            InstallFilter = InstallStateFilter.All;
+            if (category.Key == _featured.Key && !_featured.IsVisible)
+            {
+                var source = Groups.FirstOrDefault(g => g.Items.Any(i => !i.Hidden && i.Model.Featured));
+                var sourceFilter = CategoryFilters.FirstOrDefault(f => f.Key == source?.Key);
+                if (sourceFilter != null) sourceFilter.IsChecked = true;
+            }
+            group = VisibleCategories.FirstOrDefault(g => g.Key == category.Key);
+        }
+        if (group != null) group.IsExpanded = true;
+        return group;
     }
 
     private void OnCategoryFilterChanged() { ApplyFilter(); RaiseFilterLabel(); }
@@ -315,7 +335,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
     public string UpdateToggleLabel => Localizer.T(_hideUpdates ? "install.showUpdates" : "install.ignoreUpdates");
 
     /// <summary>The update menu, with the number of programs that have an update.</summary>
-    public string UpdateMenuLabel => HasUpdates ? Localizer.Format("install.updateMenuN", UpdatableCount) : Localizer.T("install.updateMenu");
+    public string UpdateMenuLabel => Localizer.Format("install.updateMenuN", UpdatableCount);
 
     /// <summary>Label for 更新全部可更新 — every installed item with a known update, regardless of selection.</summary>
     public string UpdateAllLabel => Localizer.Format("install.updateAllUpgradable", UpdatableCount);
@@ -477,7 +497,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         var cleaned = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
         return cleaned.Length == 0 ? "app" : cleaned;
     }
-    public string Subtitle => Localizer.Format("install.subtitle", SelectedCount);
 
     protected override void OnCultureChanged()
     {
@@ -486,7 +505,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OnPropertyChanged(nameof(PeekSearchLabel));
         OnPropertyChanged(nameof(EmptyHint));
         OnPropertyChanged(nameof(UpdateLabel));
-        OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(UpdateToggleLabel));
         OnPropertyChanged(nameof(FilterLabel));
         OnPropertyChanged(nameof(UpdateMenuLabel));
@@ -545,7 +563,6 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
         OnPropertyChanged(nameof(StartHint));
         OnPropertyChanged(nameof(UpdatableSelectedCount));
         OnPropertyChanged(nameof(UpdateLabel));
-        OnPropertyChanged(nameof(Subtitle));
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -616,7 +633,7 @@ public sealed partial class InstallCenterViewModel : LocalizedObject
             g.IsVisible = any;
             g.RaiseCount();
         }
-        _featured.IsVisible = _featured.Items.Any(i => i.IsVisible);
+        _featured.IsVisible = CategoryFilterOn(_featured.Key) && _featured.Items.Any(i => i.IsVisible);
         _featured.RaiseCount();
         HiddenSearchMatchCount = hiddenMatches;
         OnPropertyChanged(nameof(HasHiddenSearchMatches));

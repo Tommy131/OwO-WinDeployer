@@ -270,7 +270,7 @@ public sealed class SftpIntegrationTests
             Assert.False(await workspace.ConnectAsync());
             Assert.Equal((1, "127.0.0.1"), (asked, workspace.Host));   // refused, and the form keeps its values
             accept = true;
-            Assert.True(await workspace.ConnectAsync(), workspace.Note);
+            Assert.True(await workspace.ConnectAsync(), workspace.FormNote);
             Assert.Equal((2, "", ""), (asked, workspace.Host, workspace.Password));
 
             var session = Assert.Single(workspace.Sessions);

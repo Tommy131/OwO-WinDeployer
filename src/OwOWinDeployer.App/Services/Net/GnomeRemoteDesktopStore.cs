@@ -22,11 +22,11 @@ public static class GnomeRemoteDesktopStore
     internal static GnomeRemoteProfileConfig Read(string file)
         => DataFile.Read<GnomeRemoteProfileConfig>(file, Options) ?? new();
 
-    internal static void Save(string file, IEnumerable<GnomeRemoteProfile> profiles)
+    internal static bool Save(string file, IEnumerable<GnomeRemoteProfile> profiles)
     {
         // Read again for what a newer version keeps beside the list.
         var config = Read(file);
         config.Profiles = profiles.ToList();
-        DataFile.Write(file, config, Options);
+        return DataFile.Write(file, config, Options);
     }
 }

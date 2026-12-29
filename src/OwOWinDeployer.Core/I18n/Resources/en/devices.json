@@ -91,5 +91,6 @@
   "devices.clipTooLarge": "This clipboard item is too large to share.",
   "usage.gate.devices.use": "Pair your computers to share selected features.",
   "usage.gate.devices.risk": "Only turn on what you want to share.",
-  "devices.addressNotSaved": "Paired, but the address for next time couldn't be saved. Make sure the app data folder is writable. If the other PC can't be found, unpair and pair again."
+  "devices.addressNotSaved": "Paired, but the address for next time couldn't be saved. Make sure the app data folder is writable. If the other PC can't be found, unpair and pair again.",
+  "devices.openClipboard": "Open clipboard"
 }

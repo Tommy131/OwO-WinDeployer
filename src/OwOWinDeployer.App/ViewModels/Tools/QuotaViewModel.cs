@@ -173,7 +173,6 @@ public sealed class QuotaViewModel : LocalizedObject
         TellNowCommand = new RelayCommand(_ => _ = TellAsync());
         AddCommand = new RelayCommand(_ => Add());
         RemoveCommand = new RelayCommand(p => { if (p is QuotaAccountViewModel a) Remove(a); });
-        ToggleRemindersCommand = new RelayCommand(_ => ShowsReminders = !ShowsReminders);
         ClearSearchCommand = new RelayCommand(_ => SearchText = "");
         Accounts.CollectionChanged += (_, _) => Arrange();
         Arrange();
@@ -223,9 +222,6 @@ public sealed class QuotaViewModel : LocalizedObject
         OnPropertyChanged(nameof(HasNoMatch));
     }
 
-    private bool _showsReminders;
-    public bool ShowsReminders { get => _showsReminders; private set => Set(ref _showsReminders, value); }
-    public RelayCommand ToggleRemindersCommand { get; }
 
     public RelayCommand RefreshCommand { get; }
     public RelayCommand ShowFormCommand { get; }
@@ -234,7 +230,36 @@ public sealed class QuotaViewModel : LocalizedObject
     /// <summary>Picks the configuration folder.</summary>
     public RelayCommand BrowseCommand { get; }
     /// <summary>Set once by the shell: whether the pet keeps an eye on the quotas is an ordinary setting.</summary>
-    public SettingsViewModel? Settings { get; set; }
+    private SettingsViewModel? _settings;
+    public SettingsViewModel? Settings
+    {
+        get => _settings;
+        set
+        {
+            if (ReferenceEquals(_settings, value)) return;
+            if (_settings != null) _settings.PropertyChanged -= OnSettingsChanged;
+            Set(ref _settings, value);
+            if (_settings != null) _settings.PropertyChanged += OnSettingsChanged;
+            OnPropertyChanged(nameof(ReminderLabel));
+        }
+    }
+
+    public string ReminderLabel => Settings is { QuotaWatch: true } settings
+        ? Localizer.Format("quota.reminderOn", QuotaWatch.Lines[settings.QuotaLineIndex])
+        : Localizer.T("quota.reminder");
+
+    private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SettingsViewModel.QuotaWatch) or nameof(SettingsViewModel.QuotaLineIndex))
+            OnPropertyChanged(nameof(ReminderLabel));
+    }
+
+    public override void Dispose()
+    {
+        if (_settings != null) _settings.PropertyChanged -= OnSettingsChanged;
+        base.Dispose();
+    }
+
     public RelayCommand RemoveCommand { get; }
     public RelayCommand SetTotalCommand { get; }
 

@@ -69,22 +69,24 @@ public sealed class CloudflareDdnsMonitor
 
     /// <summary>Run one DDNS pass. Public so the page / tray can trigger an immediate check. Returns a summary
     /// string (also stored in <see cref="LastResult"/>).</summary>
-    public async Task<string> RunOnceAsync(CancellationToken ct = default)
+    public async Task<string> RunOnceAsync(CancellationToken ct = default) => (await CheckAsync(ct, notifyUpdates: true)).Summary;
+
+    internal async Task<(bool Ok, string Summary)> CheckAsync(CancellationToken ct = default, bool notifyUpdates = false)
     {
         await _runGate.WaitAsync(ct);
-        try { return await RunOnceCoreAsync(ct); }
+        try { return await RunOnceCoreAsync(ct, notifyUpdates); }
         finally { _runGate.Release(); }
     }
 
-    private async Task<string> RunOnceCoreAsync(CancellationToken ct)
+    private async Task<(bool Ok, string Summary)> RunOnceCoreAsync(CancellationToken ct, bool notifyUpdates)
     {
         var cfg = CloudflareConfigStore.Load();
         var token = string.IsNullOrEmpty(cfg.TokenProtected) ? "" : Dpapi.Unprotect(cfg.TokenProtected);
         var enabled = cfg.Bindings.Where(b => b.Enabled).ToList();
 
         LastCheck = DateTime.Now;
-        if (token.Length == 0) return Finish(Localizer.T("cloud.monitor.noToken"));
-        if (enabled.Count == 0) return Finish(Localizer.T("cloud.monitor.noEnabledBinding"));
+        if (token.Length == 0) return (false, Finish(Localizer.T("cloud.monitor.noToken")));
+        if (enabled.Count == 0) return (false, Finish(Localizer.T("cloud.monitor.noEnabledBinding")));
 
         if (enabled.Any(b => b.Type == "A"))
         {
@@ -114,7 +116,7 @@ public sealed class CloudflareDdnsMonitor
                 updated++;
                 applied.Add((b.RecordId, ip, DateTime.Now.ToString("s", CultureInfo.InvariantCulture)));
                 AuditLog.Action($"Cloudflare DDNS：{b.RecordName} ({b.Type}) → {ip}");
-                Updated?.Invoke(Localizer.T("cloud.ddns.toastTitle"), $"{b.RecordName} → {ip}");
+                if (notifyUpdates) Updated?.Invoke(Localizer.T("cloud.ddns.toastTitle"), $"{b.RecordName} → {ip}");
             }
             else
             {
@@ -124,7 +126,7 @@ public sealed class CloudflareDdnsMonitor
         }
 
         if (applied.Count > 0) CloudflareConfigStore.ApplyResults(applied);
-        return Finish(Localizer.Format("cloud.monitor.summary", updated, unchanged, failed));
+        return (failed == 0, Finish(Localizer.Format("cloud.monitor.summary", updated, unchanged, failed)));
     }
 
     private string Finish(string summary)

@@ -53,7 +53,6 @@
   "hosts.confirm.deleteEntry": "Delete the mapping for {0}? It leaves the hosts file on the next write.",
   "hosts.confirm.deleteGroup": "Delete the group “{0}” and its {1} mappings?",
   "hosts.confirm.reload": "Discard the unwritten changes and reload the hosts file?",
-  "hosts.status.written": "Wrote the hosts file and kept a backup.",
   "hosts.status.writtenFlushed": "The hosts file is written (a backup was kept) and the DNS cache is flushed.",
   "hosts.status.writtenFlushFailed": "The hosts file is written (a backup was kept), but flushing the DNS cache failed; restart the browser or the computer.",
   "hosts.status.unchanged": "The hosts file is already up to date.",
@@ -74,5 +73,6 @@
   "hosts.writeTip": "Writes to the system hosts file. Needs admin rights.",
   "hosts.groupMenu": "Group actions",
   "hosts.banner.outdated": "Notes saved by an older version can break these entries. Write once more to fix it. Your notes stay in the app.",
-  "hosts.banner.repair": "Repair now"
+  "hosts.banner.repair": "Repair now",
+  "hosts.flush.restart": "Restart your browser or PC to clear the DNS cache."
 }

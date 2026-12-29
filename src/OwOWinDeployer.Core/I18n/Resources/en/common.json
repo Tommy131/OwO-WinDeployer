@@ -55,5 +55,6 @@
   "path.notSet": "The install path was not set to {0}: {1}",
   "common.key.enter": "Enter",
   "common.key.delete": "Del",
-  "common.key.ctrlD": "Ctrl+D"
+  "common.key.ctrlD": "Ctrl+D",
+  "common.copyFailed": "Copy failed, please try again."
 }

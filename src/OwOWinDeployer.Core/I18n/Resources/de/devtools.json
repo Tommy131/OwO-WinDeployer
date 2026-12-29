@@ -41,7 +41,6 @@
   "svc.action.stop": "Stoppen",
   "svc.cert.create.prompt": "Selbstsigniertes Zertifikat und privaten Schlüssel (PEM, 5 Jahre gültig) für diese Domain / diesen Host erzeugen:",
   "svc.cert.create.title": "Selbstsigniertes Zertifikat erzeugen",
-  "svc.cert.createDialogTitle": "Zertifikat erzeugen",
   "svc.cert.delete.confirm": "Diese Zertifikatsdatei löschen?\n{0}",
   "svc.cert.delete.title": "Zertifikat löschen",
   "svc.cert.import.filter": "Zertifikate und Schlüssel (*.crt;*.cer;*.pem;*.key;*.pfx)|*.crt;*.cer;*.pem;*.key;*.pfx|Alle Dateien (*.*)|*.*",
@@ -216,5 +215,6 @@
   "advtools.running": "„{0}“ läuft…",
   "advtools.failed": "Aktion fehlgeschlagen: {0}",
   "advtools.hosts.opened": "{0} geöffnet",
-  "advtools.migrateImport.confirm": "Die Konfiguration wird aus „{0}“ nach „{1}“ auf diesem PC kopiert. Gleichnamige Dateien werden überschrieben. Das lässt sich mit diesem Werkzeug nicht rückgängig machen. Installieren Sie Programme separat."
+  "advtools.migrateImport.confirm": "Die Konfiguration wird aus „{0}“ nach „{1}“ auf diesem PC kopiert. Gleichnamige Dateien werden überschrieben. Das lässt sich mit diesem Werkzeug nicht rückgängig machen. Installieren Sie Programme separat.",
+  "svc.cert.importPartial": "{0} von {1} Zertifikaten erfolgreich importiert."
 }

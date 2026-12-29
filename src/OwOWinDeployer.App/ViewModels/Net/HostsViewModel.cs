@@ -155,7 +155,8 @@ public sealed class HostsViewModel : LocalizedObject
         IsDirty = false;
         PermissionDenied = false;
         RebuildGroups();
-        if (announce) Status = Localizer.T("hosts.status.reloaded");
+        Status = "";
+        if (announce) Bubble.Tell(error == null, LoadError ?? Localizer.T("hosts.status.reloaded"), "hosts.reload");
     }
 
     private void Reload(bool confirm)
@@ -180,6 +181,7 @@ public sealed class HostsViewModel : LocalizedObject
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
         PermissionDenied = false;
+        Status = "";
         IsBusy = true;
         HostsWriteResult result;
         // Off the UI thread: this waits for the UAC prompt. The page is disabled meanwhile, so _doc stays put.
@@ -196,35 +198,38 @@ public sealed class HostsViewModel : LocalizedObject
                 FileMissing = false;
                 ExternalChanged = false;
                 try { _loadedAt = File.GetLastWriteTimeUtc(_path); } catch { /* status still reports the write */ }
-                Status = Localizer.T("hosts.status.written");
                 AuditLog.Action($"写入系统 hosts：生效 {active} 条，分组 {_doc.Groups.Count} 个");
                 _ = FlushAsync(afterWrite: true);
                 break;
             case HostsWriteStatus.Unchanged:
                 IsDirty = false;
-                Status = Localizer.T("hosts.status.unchanged");
+                Bubble.Done(Localizer.T("hosts.status.unchanged"), "hosts.write");
                 break;
             case HostsWriteStatus.NeedsAdmin:
                 Status = "";
                 PermissionDenied = true;
                 break;
             default:
-                Status = Localizer.Format("hosts.status.failed", result.Detail ?? "");
+                Bubble.Failed(Localizer.Format("hosts.status.failed", result.Detail ?? ""), "hosts.write");
                 break;
         }
     }
 
-    /// <summary>After a write the one status line has to report both, or the flush hides that the write worked.</summary>
+    /// <summary>After a write the result includes both the write and the cache flush.</summary>
     internal static string FlushStatusKey(bool ok, bool afterWrite)
         => afterWrite ? ok ? "hosts.status.writtenFlushed" : "hosts.status.writtenFlushFailed"
             : ok ? "hosts.status.flushed" : "hosts.status.flushFailed";
+
+    private bool _dnsRestartAdvised;
+    public bool DnsRestartAdvised { get => _dnsRestartAdvised; private set => Set(ref _dnsRestartAdvised, value); }
 
     private async Task FlushAsync(bool afterWrite = false)
     {
         IsBusy = true;
         var ok = await HostsFile.FlushDnsAsync();
         IsBusy = false;
-        Status = Localizer.T(FlushStatusKey(ok, afterWrite));
+        Bubble.Tell(ok, Localizer.T(FlushStatusKey(ok, afterWrite)), afterWrite ? "hosts.write" : "hosts.flush");
+        DnsRestartAdvised = !ok;
     }
 
     private void AddEntry()
@@ -315,12 +320,13 @@ public sealed class HostsViewModel : LocalizedObject
         var path = HostsBackupDialog.Ask(_backupDir);
         if (path == null) return;
         var (doc, error) = HostsFile.ReadBackup(path, Localizer.T("hosts.group.imported"));
-        if (doc == null) { Status = Localizer.Format("hosts.banner.loadFail", error ?? ""); return; }
+        if (doc == null) { Bubble.Failed(Localizer.Format("hosts.banner.loadFail", error ?? ""), "hosts.restore"); return; }
         _doc = doc;
         _notes.Attach(doc);
         SelectedGroupId = null;
         Touch(rebuildGroups: true);
-        Status = Localizer.T("hosts.status.restored");
+        Status = "";
+        Bubble.Done(Localizer.T("hosts.status.restored"), "hosts.restore");
     }
 
     private void OpenFile()
@@ -328,9 +334,9 @@ public sealed class HostsViewModel : LocalizedObject
         try
         {
             Process.Start(new ProcessStartInfo("notepad.exe", "\"" + _path + "\"") { UseShellExecute = true });
-            Status = Localizer.T("hosts.status.opened");
+            Bubble.Done(Localizer.T("hosts.status.opened"), "hosts.open");
         }
-        catch (Exception ex) { Status = Localizer.Format("hosts.status.openFailed", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("hosts.status.openFailed", ex.Message), "hosts.open"); }
     }
 
     private HostsGroup EnsureGroup(string name)

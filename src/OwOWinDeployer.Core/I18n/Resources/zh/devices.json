@@ -91,5 +91,6 @@
   "devices.clipTooLarge": "这条剪贴板内容太大，无法共享。",
   "usage.gate.devices.use": "配对电脑后，可以共享选定的功能。",
   "usage.gate.devices.risk": "只开启想共享的功能。",
-  "devices.addressNotSaved": "已配对，但对方地址没存下来。确认程序数据文件夹可写；下次找不到对方时，解除配对再配一次。"
+  "devices.addressNotSaved": "已配对，但对方地址没存下来。确认程序数据文件夹可写；下次找不到对方时，解除配对再配一次。",
+  "devices.openClipboard": "打开剪贴板"
 }

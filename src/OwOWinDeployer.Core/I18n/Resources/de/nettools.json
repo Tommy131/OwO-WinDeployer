@@ -90,7 +90,7 @@
   "nettools.metric.received": "Empfangen",
   "nettools.metric.sentPackets": "Pakete gesendet",
   "nettools.metric.receivedPackets": "Pakete empfangen",
-  "nettools.site.done": "Antwort von {0}",
+  "nettools.site.done": "Aufgerufene URL: {0}",
   "nettools.site.security": "Sicherheits-Header",
   "nettools.site.all": "Alle Antwort-Header",
   "nettools.site.missing": "Fehlt",
@@ -101,5 +101,6 @@
   "nettools.empty.title": "Noch keine Ergebnisse",
   "nettools.empty.ping": "Adresse eingeben, um Verbindung und Verzögerung zu prüfen.",
   "nettools.empty.port": "Adresse eingeben, um offene Ports zu finden.",
-  "nettools.empty.site": "Website eingeben, um Zertifikat und Sicherheit zu prüfen."
+  "nettools.empty.site": "Website eingeben, um Zertifikat und Sicherheit zu prüfen.",
+  "nettools.site.checked": "Website-Prüfung abgeschlossen."
 }

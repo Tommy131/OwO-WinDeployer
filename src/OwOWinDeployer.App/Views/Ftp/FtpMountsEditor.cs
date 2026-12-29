@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using OwOWinDeployer.App.Behaviors;
 using OwOWinDeployer.App.Services.Ftp;
 using OwOWinDeployer.Core.I18n;
 
@@ -10,19 +11,33 @@ namespace OwOWinDeployer.App.Views.Ftp;
 internal sealed class FtpMountsEditor(
     IReadOnlyList<FtpMount>? existing, Func<string> getHome, Func<List<FtpMount>, bool>? persist = null)
 {
+    private readonly Grid _heading = Mapping(showArrow: false);
     private readonly StackPanel _list = new();
     private readonly StackPanel _inherited = new();
     private readonly Dictionary<StackPanel, FtpMount> _saved = new();
     private readonly Dictionary<StackPanel, Func<bool>> _pending = new();
     private IReadOnlyList<FtpMount> _groupMounts = [];
+    private int _nextOrder;
 
     public UIElement Build()
     {
         var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         panel.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.mount.title")));
+        Place(_heading, Caption("ftp.mount.aliasColumn"), 0);
+        Place(_heading, Caption("ftp.mount.pathColumn"), 2);
+        panel.Children.Add(_heading);
         panel.Children.Add(_list);
         panel.Children.Add(_inherited);
-        var browse = FtpUserDialog.Button("ftp.config.browse", "MiniButton");
+        var browse = FtpUserDialog.Button("ftp.mount.addFolder", "MiniButton");
+        browse.SetResourceReference(AutomationProperties.NameProperty, "S.ftp.mount.addFolder");
+        var addLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        addLabel.SetResourceReference(TextBlock.TextProperty, "S.ftp.mount.addFolder");
+        var addContent = new StackPanel { Orientation = Orientation.Horizontal };
+        addContent.Children.Add(Glyph("\uE710"));
+        addLabel.Margin = new Thickness(8, 0, 0, 0);
+        addContent.Children.Add(addLabel);
+        browse.Content = addContent;
+        browse.Margin = new Thickness(0, 8, 0, 0);
         browse.HorizontalAlignment = HorizontalAlignment.Left;
         browse.Click += (_, _) =>
         {
@@ -36,6 +51,7 @@ internal sealed class FtpMountsEditor(
         };
         panel.Children.Add(browse);
         foreach (var mount in existing ?? []) AddRow(mount, saved: true);
+        UpdateHeading();
         if (persist != null) panel.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.mount.autoSave")));
         return panel;
     }
@@ -47,45 +63,80 @@ internal sealed class FtpMountsEditor(
         foreach (var mount in mounts.DistinctBy(m => FtpServerConfig.NormalizeMountAlias(m.Alias), StringComparer.OrdinalIgnoreCase)
                      .Where(m => !Taken(m.Alias)))
         {
-            var mode = mount.ReadOnly ? $" · {Localizer.T("ftp.mount.readOnlyShort")}" : "";
-            _inherited.Children.Add(FtpUserDialog.Label($"/{mount.Alias} → {mount.Path}{mode} · {Localizer.T("ftp.mount.fromGroup")}"));
+            var row = new StackPanel { Margin = new Thickness(0, 4, 0, 6) };
+            var map = Mapping();
+            Place(map, PathLabel($"/{mount.Alias}"), 0);
+            Place(map, PathLabel(mount.Path), 2);
+            row.Children.Add(map);
+            var labels = new WrapPanel();
+            labels.Children.Add(Caption("ftp.mount.fromGroup"));
+            if (mount.ReadOnly) labels.Children.Add(Caption("ftp.mount.readOnlyShort"));
+            row.Children.Add(labels);
+            _inherited.Children.Add(row);
         }
+        UpdateHeading();
     }
 
     private void AddRow(FtpMount original, bool saved)
     {
-        var row = new StackPanel { Margin = new Thickness(0, 4, 0, 6) };
-        var controls = new DockPanel();
-        var delete = FtpUserDialog.Button("common.delete", "DangerButton");
-        var retry = FtpUserDialog.Button("ftp.mount.reselect", "MiniButton");
-        var readOnly = new CheckBox { IsChecked = original.ReadOnly, Margin = new Thickness(8, 0, 8, 0) };
-        readOnly.SetResourceReference(FrameworkElement.StyleProperty, "SettingSwitch");
-        readOnly.SetResourceReference(FrameworkElement.ToolTipProperty, "S.ftp.mount.readOnly");
-        readOnly.SetResourceReference(AutomationProperties.NameProperty, "S.ftp.mount.readOnly");
-        foreach (var control in new Control[] { delete, retry, readOnly })
-        {
-            DockPanel.SetDock(control, Dock.Right);
-            controls.Children.Add(control);
-        }
+        var order = _nextOrder++;
+        var key = $"ftp.mount.{order}";
+        var row = new StackPanel { Tag = order, Margin = new Thickness(0, 4, 0, 6) };
+        var map = Mapping();
+        var nameBox = new DockPanel();
+        nameBox.Children.Add(new TextBlock { Text = "/", Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
         var alias = FtpUserDialog.Tb(original.Alias);
-        alias.SetResourceReference(AutomationProperties.NameProperty, "S.ftp.mount.aliasPlaceholder");
-        controls.Children.Add(alias);
-        var folder = FtpUserDialog.Label(original.Path);
+        alias.SetResourceReference(AutomationProperties.NameProperty, "S.ftp.mount.aliasColumn");
+        nameBox.Children.Add(alias);
+        Place(map, nameBox, 0);
+
+        var retry = FtpUserDialog.Button("ftp.mount.reselect", "MiniButton");
+        retry.Content = Glyph("\uE8B7");
+        retry.SetResourceReference(AutomationProperties.NameProperty, "S.ftp.mount.reselect");
+        retry.SetResourceReference(FrameworkElement.ToolTipProperty, "S.ftp.mount.reselect");
+        retry.Height = retry.Width = 28;
+        retry.Padding = new Thickness(0);
+        retry.VerticalAlignment = VerticalAlignment.Center;
+        retry.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(retry, Dock.Right);
+        var folder = PathLabel(original.Path);
+        var pathBox = new DockPanel();
+        pathBox.Children.Add(retry);
+        pathBox.Children.Add(folder);
+        Place(map, pathBox, 2);
+
+        var controls = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 4, 0, 0),
+        };
+        var readOnly = new CheckBox { IsChecked = original.ReadOnly, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        readOnly.SetResourceReference(FrameworkElement.StyleProperty, "SettingSwitch");
+        readOnly.SetResourceReference(ContentControl.ContentProperty, "S.ftp.mount.readOnlyShort");
+        var delete = FtpUserDialog.Button("common.delete", "DangerButton");
+        delete.Height = 28;
+        controls.Children.Add(readOnly);
+        controls.Children.Add(delete);
         var status = FtpUserDialog.Label("");
-        var undo = FtpUserDialog.Button("common.undo", "MiniButton");
-        undo.HorizontalAlignment = HorizontalAlignment.Left;
-        undo.Visibility = Visibility.Collapsed;
-        foreach (var element in new UIElement[] { controls, folder, status, undo }) row.Children.Add(element);
+        status.Margin = new Thickness(0, 4, 0, 0);
+        status.Visibility = Visibility.Collapsed;
+        AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+        row.Children.Add(map);
+        row.Children.Add(status);
+        row.Children.Add(controls);
         _list.Children.Add(row);
+        UpdateHeading();
         if (saved) _saved.Add(row, original);
         var path = original.Path;
 
-        void Report(string? error, bool removed = false)
+        void Report(string? error)
         {
-            if (error != null) status.Text = error;
-            else if (removed) status.SetResourceReference(TextBlock.TextProperty, "S.ftp.mount.removed");
-            else status.SetResourceReference(TextBlock.TextProperty, !saved ? "S.ftp.mount.added" : "S.ftp.mount.saved");
-            status.SetResourceReference(TextBlock.ForegroundProperty, error == null ? "TextSecondary" : "FailFg");
+            var home = getHome().Trim();
+            var name = alias.Text.Trim();
+            status.Text = error ?? (home.Length > 0 && AliasError(name) == null && Directory.Exists(Path.Combine(home, name))
+                ? Localizer.Format("ftp.mount.shadowsDir", name) : "");
+            status.Visibility = status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            status.SetResourceReference(TextBlock.ForegroundProperty, error == null ? "WarnFg" : "FailFg");
         }
 
         bool Apply()
@@ -98,23 +149,21 @@ internal sealed class FtpMountsEditor(
                 var old = _saved.GetValueOrDefault(row);
                 if (old == null || old.Alias != name || old.Path != path || old.ReadOnly != readOnly.IsChecked)
                 {
-                    if (!Save(row, new FtpMount { Alias = name, Path = path, ReadOnly = readOnly.IsChecked == true }))
+                    if (Save(row, new FtpMount { Alias = name, Path = path, ReadOnly = readOnly.IsChecked == true }))
+                        Bubble.Done(Localizer.T(old == null ? "ftp.mount.added" : "ftp.mount.saved"), key);
+                    else
                         error = Localizer.T("ftp.config.errSave");
                 }
             }
+
+            Report(error);
             if (error != null)
             {
                 _pending[row] = Apply;
-                Report(error);
                 return false;
             }
-
             alias.Text = name;
             _pending.Remove(row);
-            Report(null);
-            var home = getHome().Trim();
-            if (home.Length > 0 && Directory.Exists(Path.Combine(home, name)))
-                status.Text += " " + Localizer.Format("ftp.mount.shadowsDir", name);
             return true;
         }
 
@@ -124,46 +173,107 @@ internal sealed class FtpMountsEditor(
         retry.Click += (_, _) =>
         {
             if (Pick(retry) is not { } picked) return;
-            folder.Text = path = picked;
+            folder.Path = path = picked;
             Apply();
         };
 
-        FtpMount? removed = null;
         delete.Click += (_, _) =>
         {
-            removed = _saved.GetValueOrDefault(row);
+            var removed = _saved.GetValueOrDefault(row);
+            var name = removed?.Alias ?? alias.Text.Trim();
             if (removed != null && !Save(row, null)) { Report(Localizer.T("ftp.config.errSave")); return; }
             _pending.Remove(row);
-            if (removed == null) { _list.Children.Remove(row); return; }
-            controls.Visibility = Visibility.Collapsed;
-            undo.Visibility = Visibility.Visible;
-            folder.Text = $"/{removed.Alias} → {removed.Path}";
-            Report(null, removed: true);
-        };
-        undo.Click += (_, _) =>
-        {
-            if (removed == null) return;
-            var error = Taken(removed.Alias) ? Localizer.Format("ftp.mount.dupAlias", removed.Alias)
-                : Save(row, removed) ? null : Localizer.T("ftp.config.errSave");
-            if (error != null) { Report(error); return; }
-            alias.Text = removed.Alias;
-            folder.Text = path = removed.Path;
-            readOnly.IsChecked = removed.ReadOnly;
-            _pending.Remove(row);
-            controls.Visibility = Visibility.Visible;
-            undo.Visibility = Visibility.Collapsed;
-            Report(FolderError(path));
+            _list.Children.Remove(row);
+            UpdateHeading();
+
+            void Undo()
+            {
+                if (removed != null)
+                {
+                    var error = Taken(removed.Alias) ? Localizer.Format("ftp.mount.dupAlias", removed.Alias)
+                        : Save(row, removed) ? null : Localizer.T("ftp.config.errSave");
+                    if (error != null) { Bubble.Failed(error, key, Localizer.T("common.undo"), Undo); return; }
+
+                    alias.Text = removed.Alias;
+                    folder.Path = path = removed.Path;
+                    readOnly.IsChecked = removed.ReadOnly;
+                    _pending.Remove(row);
+                }
+                else
+                {
+                    _pending[row] = Apply;
+                }
+                var index = _list.Children.Cast<StackPanel>().Count(item => RowOrder(item) < order);
+                _list.Children.Insert(index, row);
+                UpdateHeading();
+                Report(AliasError(alias.Text.Trim()) ?? FolderError(path));
+                Bubble.Done(Localizer.Format("ftp.mount.restored", name), key);
+            }
+
+            Bubble.Done(Localizer.Format("ftp.mount.removed", name), key, Localizer.T("common.undo"), Undo);
         };
 
         if (saved) Report(FolderError(path));
         else Apply();
     }
 
+    private static Grid Mapping(bool showArrow = true)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (showArrow)
+        {
+            var arrow = new TextBlock
+            {
+                Text = "\u2192", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            };
+            Place(grid, arrow, 1);
+        }
+        return grid;
+    }
+
+    private void UpdateHeading()
+    {
+        _heading.Visibility = _list.Children.Count + _inherited.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static void Place(Grid grid, UIElement element, int column)
+    {
+        Grid.SetColumn(element, column);
+        grid.Children.Add(element);
+    }
+
+    private static TextBlock Glyph(string glyph)
+    {
+        var block = new TextBlock { Text = glyph, VerticalAlignment = VerticalAlignment.Center };
+        block.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
+        return block;
+    }
+
+    private static TextBlock Caption(string key)
+    {
+        var text = FtpUserDialog.Label("");
+        text.Margin = new Thickness(0, 2, 8, 2);
+        text.SetResourceReference(TextBlock.TextProperty, $"S.{key}");
+        return text;
+    }
+
+    private static PathTextBlock PathLabel(string path)
+    {
+        var label = new PathTextBlock { Path = path, VerticalAlignment = VerticalAlignment.Center };
+        label.SetResourceReference(Control.FontFamilyProperty, "MonoFont");
+        return label;
+    }
+
+    private static int RowOrder(StackPanel row) => (int)row.Tag;
+
     private bool Save(StackPanel row, FtpMount? mount)
     {
-        var updated = _saved.Where(pair => pair.Key != row).Select(pair => pair.Value).ToList();
-        if (mount != null) updated.Add(mount);
-        if (persist?.Invoke(updated) == false) return false;
+        var updated = _saved.Where(pair => pair.Key != row);
+        if (mount != null) updated = updated.Append(new(row, mount));
+        if (persist?.Invoke(updated.OrderBy(pair => RowOrder(pair.Key)).Select(pair => pair.Value).ToList()) == false) return false;
         if (mount == null) _saved.Remove(row);
         else _saved[row] = mount;
         ShowInherited(_groupMounts);
@@ -200,5 +310,5 @@ internal sealed class FtpMountsEditor(
     }
 
     public bool Finish() => _pending.Values.ToArray().All(apply => apply());
-    public List<FtpMount> Get() => _saved.Values.ToList();
+    public List<FtpMount> Get() => _saved.OrderBy(pair => RowOrder(pair.Key)).Select(pair => pair.Value).ToList();
 }

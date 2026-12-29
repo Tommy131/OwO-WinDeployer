@@ -138,8 +138,13 @@ public abstract class StrToolViewModel : LocalizedObject
     internal static void CopyText(string? text)
     {
         if (string.IsNullOrEmpty(text)) return;
-        try { Clipboard.SetText(text); } catch { return; }
-        ToastService.TryShow(Localizer.T("strtools.title"), Localizer.T("strtools.copyOk"));
+        try { Clipboard.SetText(text); }
+        catch
+        {
+            Bubble.Failed(Localizer.T("common.copyFailed"), "strtools.copy");
+            return;
+        }
+        Bubble.Done(Localizer.T("strtools.copyOk"), "strtools.copy");
     }
 }
 

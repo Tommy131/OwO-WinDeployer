@@ -12,7 +12,6 @@
   "launcher.kind.app": "应用/文件",
   "launcher.kind.url": "网站",
   "launcher.kind.command": "命令",
-  "launcher.dup.title": "项目重复",
   "launcher.dup.body": "“{0}”已经在列表里了（类型和目标相同）。",
   "launcher.widget.open": "打开桌面组件",
   "launcher.widget.opened": "桌面组件已打开",
@@ -52,5 +51,9 @@
   "launcher.edit.pick": "从已装软件里选（可选）",
   "launcher.edit.pick.none": "没找到 {0} 的启动文件，请用“浏览”选择。",
   "launcher.edit.target.folder": "目标（文件夹路径）",
-  "launcher.edit.hint.folder": "在资源管理器中打开这个文件夹。"
+  "launcher.edit.hint.folder": "在资源管理器中打开这个文件夹。",
+  "launcher.saved": "已保存“{0}”。",
+  "launcher.deleted": "已删除“{0}”。",
+  "launcher.cleared": "已清除 {0} 个已完成的项目。",
+  "launcher.saveFailed": "无法保存快速启动列表。"
 }

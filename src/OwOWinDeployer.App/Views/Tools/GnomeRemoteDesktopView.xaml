@@ -339,6 +339,8 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <TextBlock Text="{DynamicResource S.gnomerdp.usb.enable.next}" Style="{StaticResource Small}" Margin="0,8,0,0"
+                             Visibility="{Binding ShowUsbNextConnection, Converter={StaticResource BoolToVis}}" />
                   <Border Background="{DynamicResource WarnBg}" CornerRadius="{DynamicResource R.8}" Padding="12" Margin="0,8,0,0"
                           Visibility="{Binding UsbRedirectionReady, Converter={StaticResource InverseBoolToVis}}">
                     <StackPanel>
@@ -387,7 +389,13 @@
                     <Button Margin="0,0,8,6" Content="{DynamicResource S.gnomerdp.usbip.unbind}" Style="{StaticResource MiniButton}" Command="{Binding UsbIp.UnbindCommand}" />
                     <Button Margin="0,0,8,6" Content="{DynamicResource S.gnomerdp.usbip.refresh}" Style="{StaticResource MiniButton}" Command="{Binding UsbIp.RefreshCommand}" />
                   </WrapPanel>
-                  <TextBlock Text="{Binding UsbIp.Note}" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="{Binding UsbIp.Note}" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
+                        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
                   <DockPanel Margin="0,10,0,0">
                     <TextBlock Text="{DynamicResource S.gnomerdp.usbip.address}" Style="{StaticResource Small}" Margin="0,0,12,0" />
                     <ComboBox AutomationProperties.Name="{DynamicResource S.gnomerdp.usbip.address}" ItemsSource="{Binding UsbIp.Addresses}" SelectedItem="{Binding UsbIp.SelectedAddress}"

@@ -69,7 +69,7 @@ public sealed class FtpSitesViewModel : LocalizedObject
     /// <summary>A connection was just created from another one and should be shown for editing.</summary>
     public event Action<FtpClientProfile>? Picked;
     /// <summary>Outcome or error for the user; true means failed.</summary>
-    public event Action<string, bool>? Reported;
+    public event Action<string, bool, string>? Reported;
 
     public RelayCommand CloneCommand { get; }
     public RelayCommand NewGroupCommand { get; }
@@ -121,25 +121,40 @@ public sealed class FtpSitesViewModel : LocalizedObject
         ShowRows();
     }
 
-    private void Store()
+    private bool Store()
     {
-        FtpClientStore.Save(_sites);
+        var saved = FtpClientStore.Save(_sites);
         FtpClientStore.SaveGroups(_groups);
+        RefreshSites();
+        return saved;
+    }
+
+    private void RefreshSites()
+    {
         foreach (var gone in _rows.Keys.Where(x => x is FtpClientProfile p && !_sites.Contains(p) || x is FtpClientGroup g && !_groups.Contains(g)).ToList()) _rows.Remove(gone);
         ShowRows();
         Changed?.Invoke();
     }
 
-    // ── connections ──────────────────────────────────────────────────────────
     /// <summary>Store a connection in place of <paramref name="replaced"/>, or at the end.</summary>
-    public void Save(FtpClientProfile site, FtpClientProfile? replaced)
+    public bool Save(FtpClientProfile site, FtpClientProfile? replaced, FtpClientProfile? duplicate = null)
     {
-        var at = replaced == null ? -1 : _sites.IndexOf(replaced);
-        if (at >= 0) _sites[at] = site; else _sites.Add(site);
-        Store();
+        var updated = _sites.Where(p => !ReferenceEquals(p, duplicate)).ToList();
+        var at = replaced == null ? -1 : updated.IndexOf(replaced);
+        if (at >= 0) updated[at] = site; else updated.Add(site);
+        return SaveSites(updated);
     }
 
-    public void Remove(FtpClientProfile site) { if (_sites.Remove(site)) Store(); }
+    public bool Remove(FtpClientProfile site) => SaveSites(_sites.Where(p => !ReferenceEquals(p, site)).ToList());
+
+    private bool SaveSites(List<FtpClientProfile> updated)
+    {
+        if (!FtpClientStore.Save(updated)) return false;
+        _sites.Clear();
+        _sites.AddRange(updated);
+        RefreshSites();
+        return true;
+    }
 
     /// <summary>Copy a connection with its login, placed behind its earlier copies: "web", "web (2)", "web (3)".</summary>
     public FtpClientProfile Clone(FtpClientProfile site)
@@ -160,9 +175,10 @@ public sealed class FtpSitesViewModel : LocalizedObject
     private FtpClientProfile Insert(FtpClientProfile copy, int at)
     {
         _sites.Insert(at, copy);
-        Store();
-        AuditLog.Action($"FTP 连接克隆：{copy.Name}");
-        Reported?.Invoke(Localizer.Format("ftp.client.cloned", copy.Name), false);
+        var saved = Store();
+        if (saved) AuditLog.Action($"FTP 连接克隆：{copy.Name}");
+        Reported?.Invoke(saved ? Localizer.Format("ftp.client.cloned", copy.Name) : Localizer.T("ftp.config.errSave"),
+            !saved, "ftp.sites.clone");
         return copy;
     }
 
@@ -222,7 +238,7 @@ public sealed class FtpSitesViewModel : LocalizedObject
     private bool IsFree(string name, FtpClientGroup? self)
     {
         if (FindGroup(name) is not { } taken || ReferenceEquals(taken, self)) return true;
-        Reported?.Invoke(Localizer.Format("ftp.group.nameTaken", name), true);
+        Reported?.Invoke(Localizer.Format("ftp.group.nameTaken", name), true, "ftp.sites.group");
         return false;
     }
 

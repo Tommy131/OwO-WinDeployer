@@ -151,13 +151,14 @@ public sealed class ClipBoardViewModel : LocalizedObject
 
     private void CopyToLocal(ClipEntry entry)
     {
-        _manager.CopyToLocal(entry);
-        ToastService.TryShow(Localizer.T("clip.page.title"), Localizer.T("clip.board.copied"));
+        _manager.CopyToLocal(entry, ok => Bubble.Tell(ok,
+            Localizer.T(ok ? "clip.board.copied" : "common.copyFailed"), "clip.board.copy"));
     }
 
     private void Delete(ClipEntry entry)
     {
-        _manager.Delete(entry.Id);
+        if (!_manager.Delete(entry.Id)) return;
+        Bubble.Done(Localizer.T("clip.board.deleted"), "clip.board.delete");
         AuditLog.Action($"剪贴板共享：删除一条并同步（来源 {entry.OriginName}）");
     }
 
@@ -165,6 +166,8 @@ public sealed class ClipBoardViewModel : LocalizedObject
     {
         if (!Dialogs.ConfirmDanger(Localizer.T("clip.board.clearConfirm"), Localizer.T("clip.board.clear"), Localizer.T("log.clear"))) return;
         _manager.ClearLocal();
+        var ok = !_manager.HistoryCleanupFailed;
+        Bubble.Tell(ok, Localizer.T(ok ? "clip.board.cleared" : "clip.board.clearFailed"), "clip.board.clear");
     }
 
     protected override void OnCultureChanged()

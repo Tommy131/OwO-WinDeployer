@@ -95,8 +95,8 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         _autoStart = _cfg.AutoStart;
 
         VerifyTokenCommand = new RelayCommand(_ => _ = VerifyAndLoadAsync(), _ => !_busy);
-        RefreshZonesCommand = new RelayCommand(_ => _ = LoadZonesAsync(), _ => HasToken && !_busy);
-        RefreshRecordsCommand = new RelayCommand(_ => _ = LoadRecordsAsync(), _ => SelectedZone != null && !_busy);
+        RefreshZonesCommand = new RelayCommand(_ => _ = LoadZonesAsync(announce: true), _ => HasToken && !_busy);
+        RefreshRecordsCommand = new RelayCommand(_ => _ = LoadRecordsAsync(announce: true), _ => SelectedZone != null && !_busy);
         NewRecordCommand = new RelayCommand(_ => _ = NewRecordAsync(), _ => SelectedZone != null && !_busy);
         EditRecordCommand = new RelayCommand(p => { if (p is CfRecordItem r) _ = EditRecordAsync(r); }, _ => !_busy);
         UpdateToCurrentIpCommand = new RelayCommand(p => { if (p is CfRecordItem r) _ = UpdateToCurrentIpAsync(r); }, _ => !_busy);
@@ -187,18 +187,22 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     {
         var token = (Token ?? "").Trim();
         var email = _useGlobalKey ? (Email ?? "").Trim() : "";   // token mode → clear any saved email
-        CloudflareConfigStore.SaveCredential(token, email);
-        _cfg = CloudflareConfigStore.Load();
         if (token.Length == 0) { TokenStatus = _useGlobalKey ? Localizer.T("cloud.token.invalidEmptyKey") : Localizer.T("cloud.token.invalidEmpty"); TokenOk = false; return; }
         if (_useGlobalKey && email.Length == 0) { TokenStatus = Localizer.T("cloud.token.needEmail"); TokenOk = false; return; }
 
+        if (!CloudflareConfigStore.SaveCredential(token, email))
+        {
+            Bubble.Failed(Localizer.T("cloud.config.saveFailed"), "cloud.credential");
+            return;
+        }
+        _cfg = CloudflareConfigStore.Load();
         TokenStatus = Localizer.T("cloud.token.verifying");
         var v = await Client().VerifyAsync();
 
         // The real test is whether the credential can do the job — list zones. A correctly-scoped DDNS token
         // (Zone:Read + DNS:Edit, no User scope) is rejected by /user/tokens/verify (#1000) yet reads zones
         // perfectly, so treat a successful zones fetch as valid even when the verify endpoint says otherwise.
-        var zonesOk = await LoadZonesAsync();
+        var zonesOk = await LoadZonesAsync(verifying: true);
 
         if (v.Valid || zonesOk)
         {
@@ -206,6 +210,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
             TokenStatus = v.Valid
                 ? Localizer.T("cloud.token.statusValid")
                 : Localizer.Format("cloud.token.statusUsable", Zones.Count);
+            Bubble.Done(Localizer.T("cloud.token.saved"), "cloud.credential");
             AuditLog.Action("Cloudflare 凭证：" + (v.Valid ? "验证有效" : "verify 未过但可读取域名，按可用处理"));
         }
         else
@@ -252,46 +257,52 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     /// <summary>Fetch the account's zones into the picker. Returns true on success — this doubles as the real
     /// proof a credential works (a correctly-scoped DDNS token can read zones even when /user/tokens/verify
     /// denies it).</summary>
-    private async Task<bool> LoadZonesAsync()
+    private async Task<bool> LoadZonesAsync(bool announce = false, bool verifying = false)
     {
         var token = (Token ?? "").Trim();
         if (token.Length == 0) { Note = Localizer.T("cloud.zones.needVerify"); return false; }
         SetBusy(true);
-        Note = Localizer.T("cloud.zones.fetching");
+        var progress = Note = Localizer.T("cloud.zones.fetching");
         try
         {
             var zones = await Client().ListZonesAsync();
             var keepId = _selectedZone?.Id;
             Zones.Clear();
             foreach (var z in zones) Zones.Add(new CfZoneItem(z));
-            Note = zones.Count == 0 ? Localizer.T("cloud.results.zonesEmpty") : Localizer.Format("cloud.results.zoneCount", zones.Count);
+            if (announce || (!verifying && zones.Count == 0))
+                Bubble.Done(zones.Count == 0 ? Localizer.T("cloud.results.zonesEmpty")
+                    : Localizer.Format("cloud.results.zoneCount", zones.Count), "cloud.zones");
             var restore = Zones.FirstOrDefault(z => z.Id == keepId) ?? Zones.FirstOrDefault();
             if (restore != null) SelectedZone = restore;
             else { Records.Clear(); }
             return true;
         }
-        catch (Exception ex) { Note = Localizer.Format("cloud.zones.fetchFailed", ex.Message); return false; }
-        finally { SetBusy(false); }
+        catch (Exception ex)
+        {
+            if (!verifying) Bubble.Failed(Localizer.Format("cloud.zones.fetchFailed", ex.Message), "cloud.zones");
+            return false;
+        }
+        finally { if (Note == progress) Note = ""; SetBusy(false); }
     }
 
-    private async Task LoadRecordsAsync()
+    private async Task LoadRecordsAsync(bool announce = false)
     {
         var z = SelectedZone;
         var token = (Token ?? "").Trim();
         Records.Clear();
         if (z == null || token.Length == 0) return;
         SetBusy(true);
-        Note = Localizer.Format("cloud.zones.recordsFetching", z.Name);
+        var progress = Note = Localizer.Format("cloud.zones.recordsFetching", z.Name);
         try
         {
             var recs = await Client().ListRecordsAsync(z.Id);
             var boundIds = _cfg.Bindings.Select(b => b.RecordId).ToHashSet();
             Records.Clear();
             foreach (var r in recs) Records.Add(new CfRecordItem(r, boundIds.Contains(r.Id)));
-            Note = Localizer.Format("cloud.results.zoneRecords", z.Name, recs.Count);
+            if (announce) Bubble.Done(Localizer.Format("cloud.results.zoneRecords", z.Name, recs.Count), $"cloud.records.{z.Id}");
         }
-        catch (Exception ex) { Note = Localizer.Format("cloud.zones.recordsFetchFailed", ex.Message); }
-        finally { SetBusy(false); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("cloud.zones.recordsFetchFailed", ex.Message), $"cloud.records.{z.Id}"); }
+        finally { if (Note == progress) Note = ""; SetBusy(false); }
     }
 
     private async Task NewRecordAsync()
@@ -306,9 +317,8 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         {
             var (ok, msg, _) = await Client()
                 .CreateRecordAsync(z.Id, dlg.RecordType, dlg.FullName(), dlg.RecordContent, dlg.Proxied, dlg.Ttl);
-            Note = msg;
+            Bubble.Tell(ok, ok ? msg : Localizer.Format("common.labelled", Localizer.T("cloud.record.createFailed"), msg), "cloud.record.create");
             if (ok) { AuditLog.Action($"Cloudflare 新建解析：{dlg.FullName()} {dlg.RecordType} → {dlg.RecordContent}"); await LoadRecordsAsync(); }
-            else Dialogs.Show(msg, Localizer.T("cloud.record.createFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { SetBusy(false); }
     }
@@ -325,9 +335,8 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         {
             var (ok, msg) = await Client()
                 .UpdateRecordAsync(z.Id, item.R.Id, dlg.RecordType, dlg.FullName(), dlg.RecordContent, dlg.Proxied, dlg.Ttl);
-            Note = msg;
+            Bubble.Tell(ok, ok ? msg : Localizer.Format("common.labelled", Localizer.T("cloud.record.updateFailed"), msg), $"cloud.record.edit.{item.R.Id}");
             if (ok) { AuditLog.Action($"Cloudflare 修改解析：{dlg.FullName()} → {dlg.RecordContent}"); await LoadRecordsAsync(); }
-            else Dialogs.Show(msg, Localizer.T("cloud.record.updateFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { SetBusy(false); }
     }
@@ -338,17 +347,18 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         if (z == null) return;
         if (!item.IsDdnsEligible) { Note = Localizer.T("cloud.ip.eligibleOnly"); return; }
 
+        var key = $"cloud.record.ip.{item.R.Id}";
         SetBusy(true);
+        var v6 = item.R.Type == "AAAA";
+        var progress = Note = Localizer.Format("cloud.ip.fetching", v6 ? "IPv6" : "IPv4");
         try
         {
-            var v6 = item.R.Type == "AAAA";
-            Note = Localizer.Format("cloud.ip.fetching", v6 ? "IPv6" : "IPv4");
             var ip = await PublicIp.GetAsync(v6);
-            if (ip == null) { Note = Localizer.Format("cloud.ip.failed", v6 ? "IPv6" : "IPv4"); return; }
+            if (ip == null) { Bubble.Failed(Localizer.Format("cloud.ip.failed", v6 ? "IPv6" : "IPv4"), key); return; }
 
             var (ok, msg) = await Client()
                 .UpdateRecordAsync(z.Id, item.R.Id, item.R.Type, item.R.Name, ip, item.R.Proxied, item.R.Ttl);
-            Note = ok ? Localizer.Format("cloud.ip.pointed", item.R.Name, ip) : Localizer.Format("cloud.ip.updateFailed", msg);
+            Bubble.Tell(ok, ok ? Localizer.Format("cloud.ip.pointed", item.R.Name, ip) : Localizer.Format("cloud.ip.updateFailed", msg), key);
             if (ok)
             {
                 AuditLog.Action($"Cloudflare 解析指向本机IP：{item.R.Name} → {ip}");
@@ -359,7 +369,7 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
                 await LoadRecordsAsync();
             }
         }
-        finally { SetBusy(false); }
+        finally { if (Note == progress) Note = ""; SetBusy(false); }
     }
 
     // ── DDNS bindings ────────────────────────────────────────────────────────────
@@ -369,34 +379,32 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
         var z = SelectedZone;
         if (z == null) return;
 
-        if (_cfg.Bindings.Any(b => b.RecordId == item.R.Id))
-        {
-            CloudflareConfigStore.RemoveBinding(item.R.Id);
-            item.IsBound = false;
-            Note = Localizer.Format("cloud.ddns.boundRemoved", item.R.Name);
-        }
-        else
-        {
-            CloudflareConfigStore.AddBinding(new DdnsBinding
+        var wasBound = _cfg.Bindings.Any(b => b.RecordId == item.R.Id);
+        var saved = wasBound ? CloudflareConfigStore.RemoveBinding(item.R.Id)
+            : CloudflareConfigStore.AddBinding(new DdnsBinding
             {
                 ZoneId = z.Id, ZoneName = z.Name, RecordId = item.R.Id, RecordName = item.R.Name,
                 Type = item.R.Type, Proxied = item.R.Proxied, Ttl = item.R.Ttl, Enabled = true, LastIp = item.R.Content,
             });
-            item.IsBound = true;
-            Note = Localizer.Format("cloud.ddns.bound", item.R.Name, item.R.Type);
-        }
+        var message = wasBound ? Localizer.Format("cloud.ddns.boundRemoved", item.R.Name)
+            : Localizer.Format("cloud.ddns.bound", item.R.Name, item.R.Type);
+        Bubble.Tell(saved, saved ? message : Localizer.T("cloud.config.saveFailed"), $"cloud.binding.{item.R.Id}");
+        if (!saved) return;
+        item.IsBound = !wasBound;
         _cfg = CloudflareConfigStore.Load();
         LoadBindings();
     }
 
     private void RemoveBinding(DdnsBindingItem item)
     {
-        CloudflareConfigStore.RemoveBinding(item.B.RecordId);
+        var removed = CloudflareConfigStore.RemoveBinding(item.B.RecordId);
+        Bubble.Tell(removed, removed ? Localizer.Format("cloud.ddns.removed", item.B.RecordName)
+            : Localizer.T("cloud.config.saveFailed"), $"cloud.binding.{item.B.RecordId}");
+        if (!removed) return;
         _cfg = CloudflareConfigStore.Load();
         LoadBindings();
         // Reflect on any matching record card currently shown.
         foreach (var r in Records.Where(r => r.R.Id == item.B.RecordId)) r.IsBound = false;
-        Note = Localizer.Format("cloud.ddns.removed", item.B.RecordName);
     }
 
     private void LoadBindings()
@@ -492,8 +500,13 @@ public sealed class CloudflareDdnsViewModel : LocalizedObject
     {
         SetBusy(true);
         Note = Localizer.T("cloud.monitor.checking");
-        try { Note = await _monitor.RunOnceAsync(); }
-        finally { SetBusy(false); }
+        try
+        {
+            var (ok, summary) = await _monitor.CheckAsync();
+            Bubble.Tell(ok, summary, "cloud.monitor.check");
+        }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("cloud.monitor.unexpected", ex.Message), "cloud.monitor.check"); }
+        finally { Note = ""; SetBusy(false); }
     }
 
     /// <summary>Fire-and-forget immediate check from the tray.</summary>

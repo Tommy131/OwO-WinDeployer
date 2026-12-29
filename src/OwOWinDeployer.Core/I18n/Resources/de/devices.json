@@ -91,5 +91,6 @@
   "devices.clipTooLarge": "Dieser Zwischenablageeintrag ist zu groß zum Teilen.",
   "usage.gate.devices.use": "Koppeln Sie Ihre Computer, um ausgewählte Funktionen gemeinsam zu nutzen.",
   "usage.gate.devices.risk": "Nur einschalten, was geteilt werden soll.",
-  "devices.addressNotSaved": "Gekoppelt, aber Adresse nicht gespeichert. Prüfen, ob der App-Datenordner beschreibbar ist. Wird das Gerät nicht gefunden: entkoppeln und neu koppeln."
+  "devices.addressNotSaved": "Gekoppelt, aber Adresse nicht gespeichert. Prüfen, ob der App-Datenordner beschreibbar ist. Wird das Gerät nicht gefunden: entkoppeln und neu koppeln.",
+  "devices.openClipboard": "Zwischenablage öffnen"
 }

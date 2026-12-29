@@ -124,5 +124,7 @@
   "cloud.zones.needVerify": "Bitte geben Sie zuerst Anmeldedaten ein und überprüfen Sie sie",
   "cloud.zones.recordsFetchFailed": "Einträge konnten nicht abgerufen werden: {0}",
   "cloud.zones.recordsFetching": "DNS-Einträge für {0} werden abgerufen …",
-  "cloud.record.proxied.help": "Der Verkehr läuft über Cloudflare, die echte IP bleibt verborgen."
+  "cloud.record.proxied.help": "Der Verkehr läuft über Cloudflare, die echte IP bleibt verborgen.",
+  "cloud.config.saveFailed": "Cloudflare-Einstellungen konnten nicht gespeichert werden, bitte erneut versuchen.",
+  "cloud.token.saved": "Cloudflare-Zugangsdaten gespeichert."
 }
