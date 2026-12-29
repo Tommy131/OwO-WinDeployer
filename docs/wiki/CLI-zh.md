@@ -29,7 +29,7 @@
 | `inventory [--format csv\|json\|html] [--out f]` | 导出本机软件清单 |
 | `download-only [--out d]` | 只下载安装包（离线部署） |
 | `migrate --export d \| --import d` | 迁移包导出和还原 |
-| `hash [--all] [--write]` | 计算便携包的 SHA-256 |
+| `hash [--all] [--write]` | 计算便携包的 SHA-256，`--write` 写回清单 |
 
 ## 选项
 
