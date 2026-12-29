@@ -4,7 +4,7 @@
 >
 > **已同意（2026-12-29）**：主片分镜照做；配乐用推荐的那首，可以下载；配音用微软在线语音，中文云希（zh-CN-YunxiNeural），英文 Ava（en-US-AvaMultilingualNeural）；键鼠共享和桌宠搬家两期尽量一次做出来。
 >
-> **还没动工。** 两期的分镜是后补的，用户还没看过。
+> **进度（2026-12-29）**：主片的 YouTube 中文版已做好，等用户看；其余 17 个没做。两期的分镜是后补的，用户还没确认。程序、成品和交接说明在 `D:\OwO-Demo\promo`，先读那里的 `HANDOFF.md`。
 
 ## 只讲一句话
 
@@ -30,7 +30,7 @@
 | 2–7 | 鼓点进来：安装窗口一个个砸下来，盖满屏幕，光标追着点“下一步” | 找官网，点下一步，再点下一步。 | Find the site. Click Next. Click Next again. |
 | 7–9 | 停半拍，窗口全部定住 | 等一下。 | Hold on. |
 | 9–12 | 窗口收成一叠，变成产品标志 | 大字：OwO! Win Deployer | 同左 |
-| 12–19 | 安装中心，光标连勾 6 个软件，按“安装 6 项” | 要的软件勾上，按一次就好。 | Tick what you want. Press once. |
+| 12–19 | 安装中心，光标连勾 6 个软件，按“安装 6 项” | 要的软件勾上，按安装就好。（按下后还有一个确认框，所以不说“按一次”） | Tick what you want. Press install. |
 | 19–25 | 运行进度：一项项变成“成功” | 它自己下载，自己装，你去泡杯咖啡。 | It downloads and installs. You get coffee. |
 | 25–34 | 备份与恢复：编辑器、终端、Git 打成一包，在新电脑上展开 | 用惯的设置，也打个包带走。 | Your settings come along, too. |
 | 34–42 | 恢复前的对照：哪些是新的、哪些会改 | 覆盖之前，先给你看改了什么。 | See every change before it is made. |
