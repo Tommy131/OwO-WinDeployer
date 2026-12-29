@@ -215,13 +215,6 @@ public class SkinTests
         foreach (var file in Directory.EnumerateFiles(Path.Combine(AppDir, "Views"), "*.xaml", SearchOption.AllDirectories))
         {
             var matches = Regex.Matches(File.ReadAllText(file), @"<Hyperlink\b[^<>]*>");
-            if (Path.GetFileName(file) == "MyDevicesView.xaml")
-            {
-                // Owned by another batch; keep verifying its colour until that batch removes it.
-                foreach (Match link in matches)
-                    Assert.True(link.Value.Contains(@"Foreground=""{DynamicResource Accent}"""), $"{Path.GetFileName(file)}: {link.Value}");
-                continue;
-            }
             Assert.True(matches.Count == 0, $"{Path.GetFileName(file)} should not contain bare Hyperlink: {string.Join(", ", matches.Select(m => m.Value))}");
         }
 

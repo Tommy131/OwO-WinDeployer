@@ -261,18 +261,18 @@ public static class MarkdownRenderer
     {
         var style = new Style(typeof(Hyperlink));
         style.Setters.Add(new Setter(FrameworkContentElement.CursorProperty, System.Windows.Input.Cursors.Hand));
-        style.Setters.Add(new Setter(Inline.TextDecorationsProperty, null));
+        style.Setters.Add(new Setter(System.Windows.Documents.Inline.TextDecorationsProperty, null));
         style.Triggers.Add(new Trigger
         {
             Property = ContentElement.IsMouseOverProperty,
             Value = true,
-            Setters = { new Setter(Inline.TextDecorationsProperty, TextDecorations.Underline) },
+            Setters = { new Setter(System.Windows.Documents.Inline.TextDecorationsProperty, TextDecorations.Underline) },
         });
         style.Triggers.Add(new Trigger
         {
             Property = ContentElement.IsKeyboardFocusedProperty,
             Value = true,
-            Setters = { new Setter(Inline.TextDecorationsProperty, TextDecorations.Underline) },
+            Setters = { new Setter(System.Windows.Documents.Inline.TextDecorationsProperty, TextDecorations.Underline) },
         });
         return style;
     }

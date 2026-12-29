@@ -46,7 +46,7 @@ GNOME 服务端目前不支持硬盘和 USB 重定向；要把 USB 设备交给�
 管理 DNS 记录，公网 IP 变化时自动更新 A 记录。API Token 用 DPAPI 加密保存。
 
 ## 服务配置 / WSL / 高级工具
-管理 nginx / Apache / Tomcat 配置与虚拟主机；WSL 发行版的安装、启停和备份；环境体检、清单校验、DSC 导出、离线部署包。
+管理 nginx / Apache / Tomcat 配置与虚拟主机；WSL 发行版的安装、启停、备份和卸载，也能卸载 WSL 本身；环境体检、清单校验、DSC 导出、离线部署包。
 
 ## 工具箱（任何场景都能用 Ctrl+K 打开）
 | 工具 | 说明 |

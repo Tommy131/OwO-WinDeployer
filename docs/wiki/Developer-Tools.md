@@ -46,7 +46,7 @@ The GNOME server does not support drive or USB redirection yet; to hand a USB de
 Manage DNS records and update an A record when the public IP changes. The API token is stored with DPAPI encryption.
 
 ## Service config / WSL / Advanced tools
-nginx / Apache / Tomcat configuration and virtual hosts; install, start, stop and back up WSL distributions; environment health check, catalog validation, DSC export, offline kit.
+nginx / Apache / Tomcat configuration and virtual hosts; install, start, stop, back up and uninstall WSL distributions, or WSL itself; environment health check, catalog validation, DSC export, offline kit.
 
 ## Toolbox (reachable with Ctrl+K at any level)
 | Tool | Notes |

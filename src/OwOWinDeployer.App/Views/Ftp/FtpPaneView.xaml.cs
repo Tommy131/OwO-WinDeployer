@@ -50,9 +50,9 @@ public partial class FtpPaneView : UserControl
             if (hub?.FileTransfers is not { } service || DeviceFiles.AllowedPeer(hub) is not { } peer) return;
             var paths = DeviceSendPaths(row, Files.SelectedItems.OfType<FtpRowVm>());
             var error = await FileTransfersViewModel.QueueAsync(service, peer.Fingerprint, paths);
-            side.Workspace.Show(Localizer.T(error ?? "deviceFiles.queued"), error != null);
+            Bubble.Tell(error == null, Localizer.T(error ?? "deviceFiles.queued"), "deviceFiles.send");
         }
-        catch (Exception) { side.Workspace.Show(Localizer.T("deviceFiles.failed"), true); }
+        catch (Exception) { Bubble.Failed(Localizer.T("deviceFiles.failed"), "deviceFiles.send"); }
     }
 
     internal static string[] DeviceSendPaths(FtpRowVm clicked, IEnumerable<FtpRowVm> selection)

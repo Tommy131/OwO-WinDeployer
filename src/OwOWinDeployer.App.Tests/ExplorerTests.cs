@@ -73,7 +73,7 @@ public sealed class ExplorerTests : IDisposable
         var started = new List<string>();
         var reports = new List<(string, bool)>();
         var pane = new FtpLocalPaneViewModel { StartExplorer = started.Add };
-        pane.Reported += (text, failed) => reports.Add((text, failed));
+        pane.Reported += (text, failed, _) => reports.Add((text, failed));
         return (pane, started, reports);
     }
 }

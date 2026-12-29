@@ -27,6 +27,7 @@
   "install.filter": "Filter",
   "install.filterTip": "Show only installed or not installed software, or only some groups",
   "install.filterReset": "Reset",
+  "install.goToCategory": "Go to this category",
   "install.filterClearTip": "Untick all, then tick the groups you want to see",
   "install.updateMenuN": "Updates {0}",
   "install.updateMenuTip": "Update installed software",

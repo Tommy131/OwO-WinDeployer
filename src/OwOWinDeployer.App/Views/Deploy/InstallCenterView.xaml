@@ -69,6 +69,8 @@
               <ToggleButton.Style>
                 <Style TargetType="ToggleButton" BasedOn="{StaticResource MiniToggle}">
                   <Style.Triggers>
+                    <!-- The click that closes the popup must not open it again. -->
+                    <DataTrigger Binding="{Binding IsOpen, ElementName=FilterPopup}" Value="True"><Setter Property="IsHitTestVisible" Value="False" /></DataTrigger>
                     <!-- Only while closed: open, the look colours the button itself -->
                     <MultiDataTrigger>
                       <MultiDataTrigger.Conditions>
@@ -83,7 +85,7 @@
                 </Style>
               </ToggleButton.Style>
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{DynamicResource S.install.filter}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding FilterLabel}" VerticalAlignment="Center" />
                 <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
               </StackPanel>
             </ToggleButton>
@@ -92,7 +94,7 @@
               <Border Style="{StaticResource PopupCard}" Padding="14,12" MinWidth="250" KeyboardNavigation.TabNavigation="Cycle">
                 <StackPanel>
                   <DockPanel Margin="0,0,0,8">
-                    <Button Grid.Column="1" Content="{DynamicResource S.install.filterReset}" Style="{StaticResource MiniButton}" Command="{Binding ResetFilterCommand}" Margin="12,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterReset}" Style="{StaticResource MiniButton}" Command="{Binding ResetFilterCommand}" Margin="12,0,0,0" />
                     <TextBlock Text="{DynamicResource S.install.filterState}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                   </DockPanel>
                   <Border Style="{DynamicResource SegmentTrack}">
@@ -103,7 +105,7 @@
                     </StackPanel>
                   </Border>
                   <DockPanel Margin="0,14,0,6">
-                    <Button Grid.Column="1" Content="{DynamicResource S.install.filterClear}" Style="{StaticResource MiniButton}" Command="{Binding HideAllGroupsCommand}" Margin="12,0,0,0" ToolTip="{DynamicResource S.install.filterClearTip}" />
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.install.filterClear}" Style="{StaticResource MiniButton}" Command="{Binding HideAllGroupsCommand}" Margin="12,0,0,0" ToolTip="{DynamicResource S.install.filterClearTip}" />
                     <TextBlock Text="{DynamicResource S.install.filterTitle}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                   </DockPanel>
                   <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -113,8 +115,8 @@
                           <DockPanel Margin="2,2">
                             <CheckBox DockPanel.Dock="Left" AutomationProperties.Name="{Binding Title}"
                                       IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <Button Content="{Binding Title}" Style="{StaticResource MiniButton}" Padding="8,2"
-                                    HorizontalContentAlignment="Left" Click="Category_Click" />
+                            <Button Content="{Binding Title}" Style="{StaticResource MiniButton}" Padding="8,3" FontSize="13" Background="Transparent" BorderBrush="Transparent"
+                                    HorizontalAlignment="Left" ToolTip="{DynamicResource S.install.goToCategory}" Click="Category_Click" />
                           </DockPanel>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

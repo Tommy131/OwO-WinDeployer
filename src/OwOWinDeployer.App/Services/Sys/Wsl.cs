@@ -76,30 +76,18 @@ public static class Wsl
         return r.StdOut;
     }
 
-    /// <summary>Parses `wsl --list --verbose` output. Non-zero exit or a missing NAME header means no
-    /// distributions are installed (wsl prints localized instructions with a non-zero exit code).</summary>
+    /// <summary>Reads `wsl --list --verbose`. With nothing installed, wsl prints instructions there instead and fails; only
+    /// a row that ends in a version number is a distribution, whatever language the heading is in.</summary>
     public static List<WslDistro> ParseList(string? output, int exitCode = 0)
     {
         var list = new List<WslDistro>();
-        if (exitCode != 0 || string.IsNullOrWhiteSpace(output)) return list;
-        var started = false;
+        if (exitCode != 0 || output == null) return list;
         foreach (var raw in output.Split('\n'))
         {
-            var line = raw.TrimEnd('\r').Replace("\0", "");
-            if (string.IsNullOrWhiteSpace(line)) continue;
-            var isDefault = line.TrimStart().StartsWith('*');
-            var body = line.Replace('*', ' ').Trim();
-            if (!started)
-            {
-                if (Regex.IsMatch(body, @"^NAME\s+\S", RegexOptions.IgnoreCase)) started = true;
-                continue;
-            }
-            var parts = Regex.Split(body, @"\s{2,}|\t+").Where(p => p.Length > 0).ToArray();
-            if (parts.Length == 0) continue;
-            var name = parts[0].Trim();
-            var state = parts.Length > 1 ? parts[1].Trim() : "";
-            var ver = parts.Length > 2 && int.TryParse(parts[2].Trim(), out var v) ? v : 0;
-            if (name.Length > 0) list.Add(new WslDistro(name, state, ver, isDefault));
+            var line = raw.Replace("\0", "").Trim();
+            var parts = Regex.Split(line.TrimStart('*').Trim(), @"\s{2,}|\t+");
+            if (parts.Length < 3 || !int.TryParse(parts[2], out var version)) continue;
+            list.Add(new WslDistro(parts[0], parts[1], version, line.StartsWith('*')));
         }
         return list;
     }

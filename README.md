@@ -165,7 +165,7 @@ All milestones are complete:
 ### WSL (M5 · Development & operations)
 
 - Distribution list · online install · set default · start / stop
-- Export backup (TAR) · unregister
+- Export backup (TAR) · uninstall a distribution · uninstall WSL
 
 ### System Tweaks (M5 · System maintenance)
 

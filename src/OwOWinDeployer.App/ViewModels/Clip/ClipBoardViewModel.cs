@@ -103,7 +103,7 @@ public sealed class ClipBoardViewModel : LocalizedObject
     public string EmptyHint => EmptyState.Hint is { } hint ? Localizer.T(hint) : "";
 
     internal static (string Title, string? Hint, bool CanEnable) BoardEmptyState(bool running, bool allowed)
-        => running ? ("clip.board.empty.title", "clip.board.empty", false)
+        => running ? ("clip.board.empty.title", (string?)"clip.board.empty", false)
             : allowed ? ("devices.clipWaiting", null, false)
             : ("clip.board.disabled", null, true);
 

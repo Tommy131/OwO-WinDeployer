@@ -80,7 +80,7 @@
                                 IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{DynamicResource S.ftp.user.enabled}" Click="UserSwitchClick" />
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource RowTitle}" Text="{Binding Name}" TextWrapping="Wrap" />
-                        <TextBlock Style="{StaticResource RowHint}" Text="{Binding Group}" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource EditNote}" Text="{Binding Group}" />
                         <b:PathTextBlock Path="{Binding Home}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource TextSecondary}" />
                       </StackPanel>
                     </DockPanel>

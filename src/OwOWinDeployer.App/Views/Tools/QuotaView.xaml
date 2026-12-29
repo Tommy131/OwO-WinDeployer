@@ -8,8 +8,21 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Style="{StaticResource PageRefresh}" Command="{Binding RefreshCommand}" />
-          <ToggleButton x:Name="RemindersButton" Style="{StaticResource MiniToggle}" Margin="8,0,0,0"
-                        Content="{Binding ReminderLabel}" Visibility="{Binding HasAccounts, Converter={StaticResource BoolToVis}}" />
+          <ToggleButton x:Name="RemindersButton" Margin="8,0,0,0" AutomationProperties.Name="{Binding ReminderLabel}"
+                        Visibility="{Binding HasAccounts, Converter={StaticResource BoolToVis}}">
+            <ToggleButton.Style>
+              <Style TargetType="ToggleButton" BasedOn="{StaticResource MiniToggle}">
+                <Style.Triggers>
+                  <!-- The click that closes the popup must not open it again. -->
+                  <DataTrigger Binding="{Binding IsOpen, ElementName=RemindersPopup}" Value="True"><Setter Property="IsHitTestVisible" Value="False" /></DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ToggleButton.Style>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding ReminderLabel}" VerticalAlignment="Center" />
+              <TextBlock Text="&#xE70D;" FontFamily="{DynamicResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
+            </StackPanel>
+          </ToggleButton>
           <Popup x:Name="RemindersPopup" PlacementTarget="{Binding ElementName=RemindersButton}" Placement="Bottom"
                  StaysOpen="False" AllowsTransparency="True" IsOpen="{Binding IsChecked, ElementName=RemindersButton, Mode=TwoWay}"
                  Opened="RemindersPopup_Opened" PreviewKeyDown="RemindersPopup_PreviewKeyDown">

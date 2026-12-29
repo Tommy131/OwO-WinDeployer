@@ -49,7 +49,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         _connectFor = Right;
         var local = new FtpLocalPaneViewModel();
         local.Reported += Show;
-        Places.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(Sessions)); OnPropertyChanged(nameof(Note)); }
+        Places.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(Sessions)); OnPropertyChanged(nameof(Note)); };
         Places.Add(local);
         Left.Pane = local;
         _ = local.NavigateAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
