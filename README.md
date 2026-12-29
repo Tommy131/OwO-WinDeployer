@@ -8,7 +8,7 @@ OwO! Win Deployer sets up a Windows PC from scratch: tick the programs you want 
 
 ![Install Center: programs are ticked, and the button at the top right says how many will be installed](assets/images/en/install-center.webp)
 
-The **Community edition** is free for personal study and research, see [Author and license](#author-and-license). **Current version: v2.1.0**, for 64-bit Windows 10 (1809) or later, in English, Chinese and German.
+The **Community edition** is free for personal study and research, see [Author and license](#author-and-license). **Current version: v2.2.0**, for 64-bit Windows 10 (1809) or later, in English, Chinese and German.
 
 [Install](#install) · [Get started in five minutes](#get-started-in-five-minutes) · [User guide](https://github.com/Tommy131/OwO-WinDeployer/wiki) · [Software list](https://github.com/Tommy131/OwO-WinDeployer/wiki/Software-List) · [Demo video](https://service.owoserver.com/products/deployer)
 

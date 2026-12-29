@@ -8,7 +8,7 @@ OwO! Win Deployer 帮你把一台 Windows 电脑从头装好：勾上要的软�
 
 ![软件安装中心：勾好软件，右上角写着要装几项](assets/images/zh/install-center.webp)
 
-**社区版**免费，仅限个人学习与研究使用，见[作者和许可](#作者和许可)。**当前版本：v2.1.0**，支持 64 位 Windows 10（1809）及以上，界面有中文、英文和德文。
+**社区版**免费，仅限个人学习与研究使用，见[作者和许可](#作者和许可)。**当前版本：v2.2.0**，支持 64 位 Windows 10（1809）及以上，界面有中文、英文和德文。
 
 [安装](#安装) · [五分钟上手](#五分钟上手) · [使用手册](https://github.com/Tommy131/OwO-WinDeployer/wiki) · [软件清单](https://github.com/Tommy131/OwO-WinDeployer/wiki/Software-List-zh) · [演示视频](https://service.owoserver.com/products/deployer)
 
