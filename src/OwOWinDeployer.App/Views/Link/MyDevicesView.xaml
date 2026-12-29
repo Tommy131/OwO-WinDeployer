@@ -124,6 +124,7 @@
               <TextBlock Text="{DynamicResource S.devices.localAddresses}" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,0" />
               <TextBox Text="{Binding LocalAddresses, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                        Style="{StaticResource ToolField}" FontFamily="{DynamicResource MonoFont}"
+                       Height="NaN" MinHeight="32" Padding="8,6" VerticalContentAlignment="Center"
                        AutomationProperties.Name="{DynamicResource S.devices.localAddresses}" />
             </StackPanel>
           </Border>

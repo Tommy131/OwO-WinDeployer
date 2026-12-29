@@ -101,6 +101,290 @@ public sealed class DeviceFilesTests(ITestOutputHelper output) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ClipboardFilesRequireBothSwitchesAndUseTheExistingReverseConnection()
+    {
+        await AllowAsync();
+        await AllowAsync("clipboard");
+        var file = Source("clipboard/hello.txt", "hello");
+        var folder = Path.Combine(_root, "clipboard");
+        Directory.CreateDirectory(Path.Combine(folder, "empty"));
+        var separate = Source("extra.txt", "extra");
+
+        _a.EnableClipboardFiles(true);
+        await Until(() => _b.Devices.Single().RemoteAllowed.Contains(LinkFeatures.ClipboardFiles));
+        Assert.DoesNotContain(LinkFeatures.ClipboardFiles, _a.Devices.Single().Active);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => A.EnqueueAsync(_b.Fingerprint, [file], clipboard: true));
+        await A.EnqueueAsync(_b.Fingerprint, [file]);
+        await WaitDone();
+
+        _b.EnableClipboardFiles(true);
+        await Until(() => _a.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles)
+            && _b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+        var received = new TaskCompletionSource<FileJob>(TaskCreationOptions.RunContinuationsAsynchronously);
+        B.ClipboardReceived += job => received.TrySetResult(job);
+        _a.FileRoute = Dead;
+        await A.EnqueueAsync(_b.Fingerprint, [folder, separate], clipboard: true);
+        var job = await received.Task.WaitAsync(_deadline.Token);
+        await WaitDone(sent: 2, received: 2);
+        Assert.Equal("hello", File.ReadAllText(Path.Combine(job.Folder!, "clipboard", "hello.txt")));
+        Assert.True(Directory.Exists(Path.Combine(job.Folder!, "clipboard", "empty")));
+        Assert.Equal("extra", File.ReadAllText(Path.Combine(job.Folder!, "extra.txt")));
+        Assert.Equal("hello", File.ReadAllText(Path.Combine(ReceivedB, "hello.txt")));
+
+        _b.EnableClipboardFiles(false);
+        await Until(() => !_a.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+        Assert.Contains(DeviceFiles.Feature, _a.Devices.Single().Active);
+    }
+
+    [Fact]
+    public async Task ClipboardManifestCanBePulledInRangesAndSurvivesAReconnect()
+    {
+        await AllowAsync();
+        await AllowAsync("clipboard");
+        _a.EnableClipboardFiles(true);
+        _b.EnableClipboardFiles(true);
+        await Until(() => _a.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles)
+            && _b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+
+        var path = Source("clipboard/sub/file.txt", "abcdefghij");
+        var folder = Path.Combine(_root, "clipboard");
+        Directory.CreateDirectory(Path.Combine(folder, "empty"));
+        var offered = new TaskCompletionSource<ClipboardManifest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        B.ClipboardOffered += (manifest, _) =>
+        {
+            offered.TrySetResult(manifest);
+            return Task.CompletedTask;
+        };
+        Source(Path.Combine("long", new string('a', 130), new string('b', 130) + ".txt"), "long");
+        Assert.False(await A.OfferClipboardAsync(_b.Fingerprint, [Path.Combine(_root, "long")]));
+        Assert.False(offered.Task.IsCompleted);
+        _a.FileRoute = Dead;
+        Assert.True(await A.OfferClipboardAsync(_b.Fingerprint, [folder]));
+        var manifest = await offered.Task.WaitAsync(_deadline.Token);
+        Assert.Contains(new ClipboardFile("clipboard/empty", 0, true), manifest.Entries);
+        Assert.Contains(new ClipboardFile("clipboard/sub", 0, true), manifest.Entries);
+        var index = Array.IndexOf(manifest.Entries, new ClipboardFile("clipboard/sub/file.txt", 10, false));
+        Assert.True(index >= 0);
+        Assert.Empty(A.Jobs);
+        Assert.Empty(B.Jobs);
+
+        _a.FileRoute = peer => peer;
+        _b.FileRoute = Dead;
+        var bytes = new byte[10];
+        using var paste = B.OpenClipboard(manifest);
+        await paste.ReadAsync(index, 0, bytes.AsMemory(0, 3), _deadline.Token);
+        Assert.Equal("abc", Encoding.ASCII.GetString(bytes, 0, 3));
+        var port = _a.Port;
+        _a.Stop();
+        await Until(() => !_b.Devices.Single().Online);
+        var resume = paste.ReadAsync(index, 3, bytes.AsMemory(3), _deadline.Token);
+        Assert.False(resume.IsCompleted);
+        _a.Start(port, IPAddress.Loopback);
+        await resume;
+        Assert.Equal("abcdefghij", Encoding.ASCII.GetString(bytes));
+
+        async Task Reject(DeviceFiles.ClipboardReader reader, int item, FileResult expected)
+        {
+            var failure = await Assert.ThrowsAsync<FileTransferException>(
+                () => reader.ReadAsync(item, 0, bytes, _deadline.Token));
+            Assert.Equal(expected, failure.Result);
+        }
+
+        var originalTime = File.GetLastWriteTimeUtc(path);
+        File.WriteAllText(path, "0123456789");
+        File.SetLastWriteTimeUtc(path, originalTime);
+        await Reject(paste, index, FileResult.Changed);
+        File.Delete(path);
+        await Reject(paste, index, FileResult.Changed);
+
+        using var unknown = B.OpenClipboard(manifest with { Id = Guid.NewGuid() });
+        await Reject(unknown, index, FileResult.Missing);
+        await Reject(paste, manifest.Entries.Length, FileResult.Unsafe);
+
+        _a.EnableClipboardFiles(false);
+        await Until(() => !_b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+        await Reject(paste, index, FileResult.Cancelled);
+        _a.EnableClipboardFiles(true);
+        await Until(() => _b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+        await Reject(paste, index, FileResult.Cancelled);
+    }
+
+    [Fact]
+    public async Task ClipboardPasteHistoryRecordsEachAttemptOnBothDevices()
+    {
+        await AllowAsync();
+        await AllowAsync("clipboard");
+        _a.EnableClipboardFiles(true);
+        _b.EnableClipboardFiles(true);
+        await Until(() => _a.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles)
+            && _b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+
+        var offers = new Queue<ClipboardManifest>();
+        B.ClipboardOffered += (manifest, _) =>
+        {
+            offers.Enqueue(manifest);
+            return Task.CompletedTask;
+        };
+        var source = Source("paste/file.txt", "abcdefghij");
+        Source("paste/empty.txt", "");
+        var folder = Path.GetDirectoryName(source)!;
+        Assert.True(await A.OfferClipboardAsync(_b.Fingerprint, [folder]));
+        var selection = offers.Dequeue();
+        Assert.Empty(A.Jobs);
+        Assert.Empty(B.Jobs);
+        var file = Array.FindIndex(selection.Entries, entry => entry.Path == "paste/file.txt");
+        var empty = Array.FindIndex(selection.Entries, entry => entry.Path == "paste/empty.txt");
+
+        await PasteAsync(FileResult.Complete, TransferState.Done, FileResult.Ok, 10, async paste =>
+        {
+            // A read-ahead request transfers all bytes, but only the bytes read by the Shell count.
+            await paste.ReadAsync(file, 0, new byte[10], _deadline.Token);
+            paste.Delivered(file, 5, 5);
+            paste.Delivered(file, 5, 5);
+            paste.Delivered(file, 2, 5);
+            paste.Delivered(file, 0, 3);
+            await paste.ReadAsync(empty, 0, Memory<byte>.Empty, _deadline.Token);
+            paste.Delivered(empty, 0, 0);
+        });
+        foreach (var outcome in new[] { FileResult.Cancelled, FileResult.Complete })
+        {
+            await PasteAsync(outcome, TransferState.Cancelled, FileResult.Ok, 3, async paste =>
+            {
+                await paste.ReadAsync(file, 0, new byte[10], _deadline.Token);
+                paste.Delivered(file, 0, 3);
+            });
+        }
+        File.AppendAllText(source, "changed");
+        var failed = await PasteAsync(FileResult.Cancelled, TransferState.Failed, FileResult.Changed, 0, async paste =>
+        {
+            var error = await Assert.ThrowsAsync<FileTransferException>(
+                () => paste.ReadAsync(file, 0, new byte[10], _deadline.Token));
+            Assert.Equal(FileResult.Changed, error.Result);
+        });
+
+        var directory = Directory.CreateDirectory(Path.Combine(_root, "folders-only"));
+        directory.CreateSubdirectory("empty-folder");
+        Assert.True(await A.OfferClipboardAsync(_b.Fingerprint, [directory.FullName]));
+        selection = offers.Dequeue();
+        await PasteAsync(FileResult.Complete, TransferState.Done, FileResult.Ok, 0, _ => Task.CompletedTask);
+        Assert.Equal(5, A.Jobs.Length);
+        Assert.Equal(5, B.Jobs.Length);
+
+        var originalState = A.Jobs.Single(job => job.Id == failed);
+        A.Act(originalState, TransferState.Waiting);
+        B.Act(B.Jobs.Single(job => job.Id == failed), TransferState.Waiting);
+        Assert.Equal(originalState, A.Jobs.Single(job => job.Id == failed));
+        Assert.Equal(TransferState.Failed, B.Jobs.Single(job => job.Id == failed).State);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "a", "device-files"), "*.plan"));
+        var stored = Path.Combine(_root, "b", "device-files", $"in-{failed:N}.job");
+        var reopened = System.Text.Json.JsonSerializer.Deserialize<FileJob>(await File.ReadAllTextAsync(stored, _deadline.Token));
+        Assert.Equal(B.Jobs.Single(job => job.Id == failed), reopened);
+
+        async Task<Guid> PasteAsync(FileResult outcome, TransferState state, FileResult reason, long bytes,
+            Func<DeviceFiles.ClipboardPaste, Task> read)
+        {
+            var known = B.Jobs.Select(job => job.Id).ToHashSet();
+            var paste = B.OpenPaste(selection, _deadline.Token, shellAsync: true);
+            await paste.StartAsync();
+            var receiving = Assert.Single(B.Jobs, job => !known.Contains(job.Id));
+            var sending = Assert.Single(A.Jobs, job => job.Id == receiving.Id);
+            Assert.True(receiving.Incoming);
+            Assert.False(sending.Incoming);
+            Assert.Null(receiving.Folder);
+            Assert.NotNull(sending.Folder);
+            Assert.Equal(receiving.Name, sending.Name);
+            Assert.Equal(receiving.FileCount, sending.FileCount);
+            Assert.Equal(selection.Entries.Sum(entry => entry.Size), sending.Total);
+            Assert.Equal(sending.Total, receiving.Total);
+            Assert.Equal(TransferState.Running, sending.State);
+            A.Act(sending, TransferState.Paused);
+            Assert.Equal(TransferState.Running, A.Jobs.Single(job => job.Id == sending.Id).State);
+            if (sending.Total != 0)
+            {
+                await _b.SendFilesAsync(_a.Fingerprint, async (stream, token) =>
+                {
+                    using var channel = new FileChannel(stream, token);
+                    await channel.WriteAsync(new FileOffer(selection.Id, "", 0, 0, 0, Version: 2, Clipboard: true,
+                        Paste: new(receiving.Id, sending.Total, FileResult.Complete)));
+                    Assert.Equal(FileResult.Unsafe, (await channel.ReadAsync<FileReply>()).Result);
+                }, _deadline.Token, clipboard: true);
+                Assert.Equal(TransferState.Running, A.Jobs.Single(job => job.Id == sending.Id).State);
+            }
+            await read(paste);
+            await paste.EndAsync(outcome);
+            foreach (var job in new[] { A.Jobs.Single(job => job.Id == receiving.Id), B.Jobs.Single(job => job.Id == receiving.Id) })
+            {
+                Assert.Equal(state, job.State);
+                Assert.Equal(reason, job.Reason);
+                Assert.Equal(bytes, job.Bytes);
+                Assert.NotNull(job.Finished);
+            }
+            return receiving.Id;
+        }
+    }
+
+    [Fact]
+    public async Task ClipboardPasteReusesOneReverseConnectionForThirtyTwoMiB()
+    {
+        await AllowAsync();
+        await AllowAsync("clipboard");
+        _a.EnableClipboardFiles(true);
+        _b.EnableClipboardFiles(true);
+        await Until(() => _a.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles)
+            && _b.Devices.Single().Active.Contains(LinkFeatures.ClipboardFiles));
+
+        var expected = new byte[32 * MiB];
+        new Random(31).NextBytes(expected);
+        var path = Path.Combine(_root, "large.bin");
+        await File.WriteAllBytesAsync(path, expected, _deadline.Token);
+        var offered = new TaskCompletionSource<ClipboardManifest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        B.ClipboardOffered += (manifest, _) =>
+        {
+            offered.TrySetResult(manifest);
+            return Task.CompletedTask;
+        };
+        Assert.True(await A.OfferClipboardAsync(_b.Fingerprint, [path]));
+        var manifest = await offered.Task.WaitAsync(_deadline.Token);
+
+        // TCP connects but TLS never answers, so the first range has to wait for the direct dial timeout.
+        using var silent = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        var directDials = 0;
+        var reverseDials = 0;
+        _b.FileRoute = peer =>
+        {
+            Interlocked.Increment(ref directDials);
+            return peer with { Port = ((IPEndPoint)silent.LocalEndpoint).Port };
+        };
+        _a.FileRoute = peer =>
+        {
+            Interlocked.Increment(ref reverseDials);
+            return peer;
+        };
+
+        var buffer = new byte[DeviceFiles.ClipboardReadSize];
+        using var paste = B.OpenClipboard(manifest);
+        for (var offset = 0; offset < expected.Length; offset += buffer.Length)
+        {
+            await paste.ReadAsync(0, offset, buffer, _deadline.Token);
+            Assert.True(expected.AsSpan(offset, buffer.Length).SequenceEqual(buffer));
+            Assert.Equal(1, Volatile.Read(ref directDials));
+            Assert.Equal(1, Volatile.Read(ref reverseDials));
+        }
+
+        var stalledRoute = _b.FileRoute;
+        _b.FileRoute = peer => peer;
+        await B.EnqueueAsync(_a.Fingerprint, [Source("ordinary.txt", "ordinary transfer")]);
+        await Until(() => A.Jobs.Any(j => j.Incoming && j.State == TransferState.Done));
+        Assert.Equal("ordinary transfer", File.ReadAllText(Path.Combine(ReceivedA, "ordinary.txt")));
+        _b.FileRoute = stalledRoute;
+        await paste.ReadAsync(0, 0, buffer, _deadline.Token);
+        Assert.True(expected.AsSpan(0, buffer.Length).SequenceEqual(buffer));
+        Assert.Equal(1, Volatile.Read(ref directDials));
+        Assert.Equal(1, Volatile.Read(ref reverseDials));
+    }
+
+    [Fact]
     public async Task WhenNeitherWayConnects_TheJobSaysSo_AndKeepsWaiting()
     {
         await AllowAsync();

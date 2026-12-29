@@ -116,7 +116,7 @@ public sealed partial class DeviceHub
                     };
                     if ((trust.Allowed & ClipboardBit) != 0 && trust.ClipboardOffer == Guid.Empty)
                         SavePermissions(trust, trust.Allowed, Guid.NewGuid(), default);
-                    session.Permissions(trust.Allowed, trust.ClipboardOffer);
+                    session.Permissions(SessionAllowed(trust), trust.ClipboardOffer);
                     _sessions.Add(trust.Fingerprint, session);
                     return session;
                 }
@@ -142,6 +142,7 @@ public sealed partial class DeviceHub
 
     private void Refresh(LinkSession session, int open)
     {
+        if ((open & ClipboardFilesPrerequisites) != ClipboardFilesPrerequisites) open &= ~ClipboardFilesBit;
         var changed = open ^ session.Open;
         if ((changed & session.Open & LinkFeatures.Bit(TypingMessage.Feature)) != 0 && Current(session)) session.EndTyping();
         session.Open = open;
@@ -184,7 +185,7 @@ public sealed partial class DeviceHub
 
     private bool Allow(string fingerprint, string feature, bool allowed, bool confirmed, Guid? pairing = null)
     {
-        var bit = LinkFeatures.Bit(feature);
+        var bit = LinkFeatures.Bit(feature) & LinkFeatures.All;
         lock (_gate)
         {
             if (bit == 0 || !_trust.TryGetValue(fingerprint, out var peer)
@@ -202,12 +203,13 @@ public sealed partial class DeviceHub
             }
             catch
             {
-                if (!allowed && session != null) Refresh(session, peer.Allowed & session.RemoteAllowed);
+                if (!allowed && session != null) Refresh(session, SessionAllowed(peer) & session.RemoteAllowed);
                 throw;
             }
+            if (!allowed && (bit & ClipboardFilesPrerequisites) != 0) _clipboardFilesEpoch++;
             if (session != null)
             {
-                if (session.Permissions(permissions, offer)) Refresh(session, permissions & session.RemoteAllowed);
+                if (session.Permissions(SessionAllowed(peer), offer)) Refresh(session, SessionAllowed(peer) & session.RemoteAllowed);
                 else { Detach(session, retry: true); session.Close(); }
             }
             NotifyChanged();
@@ -216,7 +218,32 @@ public sealed partial class DeviceHub
     }
 
     private static readonly int ClipboardBit = LinkFeatures.Bit("clipboard");
+    private static readonly int ClipboardFilesBit = LinkFeatures.Bit(LinkFeatures.ClipboardFiles);
+    private static readonly int ClipboardFilesPrerequisites = ClipboardBit | LinkFeatures.Bit(Files.DeviceFiles.Feature);
+    private bool _clipboardFilesEnabled;
+
+    private int SessionAllowed(LinkTrust trust)
+        => _clipboardFilesEnabled && (trust.Allowed & ClipboardFilesPrerequisites) == ClipboardFilesPrerequisites
+            ? trust.Allowed | ClipboardFilesBit : trust.Allowed;
+
+    internal void EnableClipboardFiles(bool enabled)
+    {
+        lock (_gate)
+        {
+            if (_clipboardFilesEnabled == enabled) return;
+            _clipboardFilesEnabled = enabled;
+            if (!enabled) _clipboardFilesEpoch++;
+            foreach (var session in _sessions.Values.ToArray())
+            {
+                var allowed = SessionAllowed(session.Trust);
+                if (session.Permissions(allowed, session.Trust.ClipboardOffer)) Refresh(session, allowed & session.RemoteAllowed);
+                else { Detach(session, retry: true); session.Close(); }
+            }
+            NotifyChanged();
+        }
+    }
     private static readonly int InputIndex = Array.IndexOf(LinkFeatures.Names, InputShare.Feature);
+    private static readonly int ProfileIndex = Array.IndexOf(LinkFeatures.Names, ProfileSync.Feature);
     private static readonly int InputBit = LinkFeatures.Bit(InputShare.Feature);
 
     internal bool TrySendInput(string fingerprint, byte[] bytes, CancellationToken? expected = null)
@@ -303,6 +330,7 @@ public sealed partial class DeviceHub
         if (!_trust.ContainsKey(fingerprint)) return false;
         LinkState.Save(_stateFile, Fingerprint, _trust.Values.Where(p => p.Fingerprint != fingerprint));
         _trust.Remove(fingerprint);
+        _clipboardFilesEpoch++;
         FileTransfers?.RevokePeer(fingerprint);
         _lastWorking.Remove(fingerprint);
         _run?.Retries.Remove(fingerprint);
@@ -415,6 +443,10 @@ public sealed partial class DeviceHub
                                     Guid.TryParseExact(feature.AsSpan(1), "N", out offer);
                             }
                             if ((remote & ClipboardBit) == 0) offer = Guid.Empty;
+                            if ((remote & (ClipboardFilesBit | ClipboardFilesPrerequisites))
+                                != (ClipboardFilesBit | ClipboardFilesPrerequisites)
+                                || session.Trust.ClipboardRemoteOffer != Guid.Empty && session.Trust.ClipboardRemoteOffer != offer)
+                                _clipboardFilesEpoch++;
                             if (remote != session.RemoteAllowed || offer != session.RemoteOffer)
                             {
                                 var trust = session.Trust;
@@ -423,7 +455,7 @@ public sealed partial class DeviceHub
                                 SavePermissions(trust, trust.Allowed, trust.ClipboardOffer, offer);
                                 session.RemoteOffer = offer;
                                 session.RemoteAllowed = remote;
-                                Refresh(session, trust.Allowed & remote);
+                                Refresh(session, SessionAllowed(trust) & remote);
                             }
                             else if (session.Trust.ClipboardRemoteOffer != offer)
                             {
@@ -554,7 +586,8 @@ public sealed partial class DeviceHub
         lock (_gate)
             if (index >= 0 && index != InputIndex && LinkFeatures.Names[index] != Files.DeviceFiles.Feature
                 && Current(session) && (session.Open & (1 << index)) != 0
-                && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize))
+                && (LinkFeatures.Names[index] != "music" || length <= MusicTitle.MaxSize)
+                && (index != ProfileIndex || length is > 0 and <= ProfileStore.MaxMessageBytes))
                 epoch = session.Epochs[index];
 
         if (index >= 0 && LinkFeatures.Names[index] == Typing.TypingMessage.Feature

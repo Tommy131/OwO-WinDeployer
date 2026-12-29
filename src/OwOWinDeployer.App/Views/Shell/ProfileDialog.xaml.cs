@@ -1,23 +1,35 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Views.Shell;
 
-/// <summary>Changes the nickname and the picture. Both stay on this computer.</summary>
+/// <summary>Edits the nickname and picture shown in the sidebar.</summary>
 public partial class ProfileDialog : Window
 {
-    private ImageSource? _picture = UserProfile.Picture;
+    private BitmapSource? _picture;
+    private string _shownName = "";
+    private bool _pictureEdited;
 
     public ProfileDialog()
     {
         InitializeComponent();
         Account.Text = $"{UserProfile.WindowsUser} · {UserProfile.Computer}";
-        NameBox.Text = UserProfile.Nickname ?? "";
-        Preview();
+        UserProfile.Changed += RefreshProfile;
+        Closed += (_, _) => UserProfile.Changed -= RefreshProfile;
+        RefreshProfile();
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         ContentRendered += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
+    }
+
+    private void RefreshProfile()
+    {
+        var (name, picture) = UserProfile.Store.Profile;
+        if (!_pictureEdited) _picture = picture;
+        if (NameBox.Text == _shownName) NameBox.Text = name ?? "";
+        _shownName = name ?? "";
+        Preview();
     }
 
     private void Preview()
@@ -36,6 +48,7 @@ public partial class ProfileDialog : Window
         try
         {
             _picture = UserProfile.Load(picker.FileName);
+            _pictureEdited = true;
             Problem.Visibility = Visibility.Collapsed;
             Preview();
         }
@@ -45,11 +58,23 @@ public partial class ProfileDialog : Window
         }
     }
 
-    private void Clear_Click(object sender, RoutedEventArgs e) { _picture = null; Preview(); ChooseButton.Focus(); }
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        _picture = null;
+        _pictureEdited = true;
+        Preview();
+        ChooseButton.Focus();
+    }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        try { UserProfile.Save(NameBox.Text, _picture); DialogResult = true; }
+        var editName = NameBox.Text != _shownName;
+        if (editName && !ProfileStore.IsValidName(UserProfile.Clean(NameBox.Text)))
+        {
+            Say(Localizer.T("profile.invalidName"));
+            return;
+        }
+        try { UserProfile.Save(NameBox.Text, _picture, editName, _pictureEdited); DialogResult = true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say(Localizer.Format("profile.saveFailed", ex.Message)); }
     }
 

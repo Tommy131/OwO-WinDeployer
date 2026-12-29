@@ -29,6 +29,8 @@ internal sealed record FileJob(Guid Id, string Peer, string Name, bool Incoming,
     public bool RemoteFailure { get; init; }
     public bool UserRetry { get; init; }
     public bool Hidden { get; init; }
+    public bool Clipboard { get; init; }
+    public Guid? ClipboardPaste { get; init; }
     public int HiddenFiles { get; init; }
     public bool Unmarked { get; init; }
     public bool JournalMarker { get; init; }
@@ -64,6 +66,8 @@ internal sealed partial class DeviceFiles : IDisposable
     private long _lastReceipt;
 
     public event Action<FileJob>? Received;
+    internal event Action<FileJob>? ClipboardReceiving;
+    internal event Action<FileJob>? ClipboardReceived;
     internal Action<string, string>? WriteMark { get; set; }
     internal Func<FileStream, ReadOnlyMemory<byte>, CancellationToken, ValueTask>? WritePart { get; set; }
     public string Folder => _folder;
@@ -98,11 +102,18 @@ internal sealed partial class DeviceFiles : IDisposable
                 try
                 {
                     if (Load<FileJob>(path, 512 * 1024) is not { } job || JobPath(job) != path) continue;
-                    if (job.State == TransferState.Running) job = job with { State = TransferState.Waiting, Speed = 0 };
+                    if (job.ClipboardPaste != null && job.Finished == null)
+                    {
+                        job = EndPasteJob(job, FileResult.Unreachable, job.Bytes);
+                        _jobs[(job.Id, job.Incoming)] = job;
+                        Save(job);
+                    }
+                    else if (job.State == TransferState.Running) job = job with { State = TransferState.Waiting, Speed = 0 };
                     _jobs[(job.Id, job.Incoming)] = job;
                 }
                 catch (Exception ex) when (StorageError(ex)) { }
             }
+            TrimHistory();
         }
         catch (Exception ex) when (StorageError(ex)) { }
         _hub.Changed += Wake;
@@ -133,17 +144,24 @@ internal sealed partial class DeviceFiles : IDisposable
     internal static LinkDevice? AllowedPeer(DeviceHub? hub) =>
         hub?.Devices.FirstOrDefault(peer => peer.Active.Contains(Feature));
 
-    public async Task EnqueueAsync(string fingerprint, IReadOnlyList<string> paths)
+    public async Task EnqueueAsync(string fingerprint, IReadOnlyList<string> paths, bool clipboard = false)
     {
         if (AllowedPeer(_hub)?.Fingerprint != fingerprint) throw new FileTransferException(FileResult.Paused);
+        var permission = clipboard ? _hub.ClipboardFilesPermission(fingerprint) : default;
+        permission.ThrowIfCancellationRequested();
         var plan = await Task.Run(() => FilePaths.Scan(paths)).ConfigureAwait(false);
         if (plan.Entries.Length == 0) throw new FileTransferException(FileResult.Read);
         var job = new FileJob(Guid.NewGuid(), fingerprint,
             paths.Count == 1 ? plan.Entries[0].Name.Split('/')[0] : plan.Entries[^1].Name.Split('/')[0],
-            false, DateTime.UtcNow) { Skipped = plan.Skipped, HiddenFiles = plan.Hidden, Folder = Path.GetDirectoryName(plan.Entries[0].Path) };
+            false, DateTime.UtcNow)
+        {
+            Skipped = plan.Skipped, HiddenFiles = plan.Hidden, Folder = Path.GetDirectoryName(plan.Entries[0].Path),
+            Clipboard = clipboard,
+        };
         lock (_gate)
         {
             _stop.Token.ThrowIfCancellationRequested();
+            permission.ThrowIfCancellationRequested();
             if (_revoked.ContainsKey(fingerprint)) throw new FileTransferException(FileResult.Cancelled);
             if (_jobs.Values.Count(j => !j.Incoming && j.Finished == null) >= ActiveLimit
                 || _jobs.Count >= 2 * ActiveLimit + HistoryLimit)
@@ -196,7 +214,7 @@ internal sealed partial class DeviceFiles : IDisposable
         lock (_gate)
         {
             var key = (job.Id, job.Incoming);
-            if (!_jobs.TryGetValue(key, out job!) || job.Finished != null) return;
+            if (!_jobs.TryGetValue(key, out job!) || job.Finished != null || job.ClipboardPaste != null) return;
             if (action == TransferState.Waiting && job.State is not (TransferState.Paused or TransferState.Failed)
                 && !(job.State == TransferState.Waiting && job.Reason == FileResult.Write)) return;
             if (action == TransferState.Waiting && !notifyPeer && !job.RemoteFailure) return;
@@ -228,14 +246,19 @@ internal sealed partial class DeviceFiles : IDisposable
     {
         try
         {
-            if (job.Incoming) DeletePart(job);
-            else
+            if (job.ClipboardPaste == null && job.Incoming) DeletePart(job);
+            else if (job.ClipboardPaste == null)
             {
                 File.Delete(PlanPath(job));
                 File.Delete(PlanPath(job) + ".snapshot");
             }
         }
         catch (Exception ex) when (StorageError(ex)) { }
+        TrimHistory();
+    }
+
+    private void TrimHistory()
+    {
         foreach (var old in _jobs.Values.Where(j => j.Finished != null && !j.CancelPending)
             .OrderByDescending(j => j.Finished).Skip(HistoryLimit).ToArray())
         {
@@ -263,8 +286,9 @@ internal sealed partial class DeviceFiles : IDisposable
                 var peer = AllowedPeer(_hub);
                 var now = Stopwatch.GetTimestamp();
                 (FileJob Job, (int Attempts, long Due) Retry)[] candidates = peer == null || _revoked.ContainsKey(peer.Fingerprint)
-                    ? [] : _jobs.Values.Where(j => j.Peer == peer.Fingerprint
-                    && (j.CancelPending || j.RetryPending || !j.Incoming && j.State == TransferState.Waiting))
+                    ? [] : _jobs.Values.Where(j => j.Peer == peer.Fingerprint && j.ClipboardPaste == null
+                    && (j.CancelPending || j.RetryPending || !j.Incoming && j.State == TransferState.Waiting
+                        && (!j.Clipboard || peer.Active.Contains(LinkFeatures.ClipboardFiles))))
                     .Select(j => (Job: j, Retry: _retry.GetValueOrDefault(j.Id)))
                     .OrderBy(j => j.Retry.Due).ThenBy(j => j.Job.Created).ToArray();
                 if (candidates.Length == 0) { await _wake.WaitAsync(_stop.Token); continue; }
@@ -299,7 +323,9 @@ internal sealed partial class DeviceFiles : IDisposable
                 {
                     try
                     {
-                        if (job.Finished == null) Act(job, TransferState.Cancelled, notifyPeer: false);
+                        if (job.ClipboardPaste != null && job.Finished == null)
+                            FinishPaste(job, FileResult.Revoked);
+                        else if (job.Finished == null) Act(job, TransferState.Cancelled, notifyPeer: false);
                         else if (job.CancelPending || job.RetryPending)
                             Update(job, current => current with { CancelPending = false, RetryPending = false });
                     }
@@ -324,7 +350,7 @@ internal sealed partial class DeviceFiles : IDisposable
 
     private void ResetBackoff(LinkDevice peer, string feature)
     {
-        if (feature != Feature) return;
+        if (feature != Feature && feature != LinkFeatures.ClipboardFiles) return;
         _retry.Clear();
         Wake();
     }

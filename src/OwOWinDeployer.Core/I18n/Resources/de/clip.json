@@ -1,4 +1,9 @@
 {
+  "clip.settings.shareFiles": "Kopierte Dateien teilen",
+  "clip.settings.shareFilesHint": "Aktiviere diesen Schalter auf beiden PCs und erlaube Zwischenablage und Dateien.",
+  "clip.settings.sendFilesOnPaste": "Beim Einfügen senden: Die Übertragung startet beim Einfügen, wenn beide PCs online sind.",
+  "clip.settings.sendFilesOnCopy": "Beim Kopieren senden: Die Übertragung startet sofort, danach kannst du ohne Wartezeit einfügen.",
+  "clip.log.fileShareFailed": "Die kopierten Dateien konnten nicht geteilt werden.",
   "nav.clip": "Zwischenablage-Sync",
   "clip.page.title": "Zwischenablage-Sync",
   "clip.page.subtitle": "Zwischenablage zwischen PCs im selben Netzwerk teilen.",

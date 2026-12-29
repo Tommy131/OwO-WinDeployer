@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace OwOWinDeployer.App.Services.Link.Files;
 
-internal enum FileResult { Ok, Complete, Paused, Cancelled, Full, Unsafe, Hash, Read, Write, Limit, Missing, Changed, Busy, StateWrite, KeepAlive, Unreachable }
+internal enum FileResult { Ok, Complete, Paused, Cancelled, Full, Unsafe, Hash, Read, Write, Limit, Missing, Changed, Busy, StateWrite, KeepAlive, Unreachable, Revoked }
 internal sealed class FileTransferException(FileResult result, bool fromPeer = false) : IOException
 {
     public FileResult Result { get; } = result;
@@ -13,7 +13,15 @@ internal sealed class FileTransferException(FileResult result, bool fromPeer = f
 internal sealed class FileNetworkException(Exception inner) : IOException("File connection interrupted", inner) { }
 
 internal sealed record FileOffer(Guid Id, string Name, int Count, long Total, int Skipped, bool Cancel = false,
-    int Version = 1, bool Retry = false, bool FromReceiver = false, bool Flow = false, bool UserRetry = false);
+    int Version = 1, bool Retry = false, bool FromReceiver = false, bool Flow = false, bool UserRetry = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Clipboard = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    ClipboardRange? Range = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    ClipboardPasteRequest? Paste = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool PasteHistory = false);
 internal sealed record FileEntry(string Path, long Size, long Stamp, bool Directory = false);
 internal sealed record FileReply(FileResult Result, long Offset = 0, string? Prefix = null, long Committed = 0);
 internal sealed record FileCursor(int Index, long? Total = null);

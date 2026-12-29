@@ -26,20 +26,25 @@ Each switch works only when it is turned on at **both** computers:
 
 | Switch | What it does |
 |---|---|
-| Clipboard | Shares copied text and pictures |
+| Clipboard | Shares copied text and pictures and can optionally share files |
+| Picture and nickname | Syncs your sidebar picture and nickname. Off by default. |
 | Pet follows you | Moves one desktop pet to whichever computer you use and keeps both pet houses the same |
 | Listen together | Makes the pet on one computer dance to music on the other and tells you what is playing |
 | File sharing | Sends files and folders straight to the other computer |
 | Show typing on each other’s screens | Shows what you type on one computer live on the other |
 | Allow keyboard and mouse sharing | Lets one keyboard and mouse control both computers |
 
+Turn **Picture and nickname** on at both PCs to sync offline changes after reconnecting, including removing the picture or clearing the nickname. When both PCs have edits, the newer edit wins.
+
 ## Clipboard
 
-- Shares text and pictures.
-- Only items copied after both sides turned **Clipboard** on are shared.
-- Items copied while the other computer is offline arrive once it reconnects.
+- After both sides turn **Clipboard** on, copied text and pictures are shared. Text and pictures copied while the other PC is offline arrive once it reconnects.
 - Clearing the list on this computer does not clear the other one.
 - History is saved to disk only if you turn that option on.
+- On both PCs, allow **Clipboard** and **Files** and enable **Share copied files** under **Clipboard Sync → Settings** (off by default). The copying PC chooses when to send.
+- **Send on paste (default).** Copy in File Explorer and press Ctrl+V on the other PC while both are online. File Explorer handles progress, cancellation, and name conflicts.
+  When both PCs support paste history, each paste appears in **My Devices → Files** on both PCs.
+- **Send on copy.** Copy to start sending to a `Clipboard-…` folder under the receive folder, check progress in **My Devices → Files**, and paste once the transfer finishes. Batches with relative paths longer than 259 characters use this mode automatically.
 - **Note**: there is no filter for passwords. Turn **Clipboard** off before copying passwords or secrets.
 
 ## Pet follows you

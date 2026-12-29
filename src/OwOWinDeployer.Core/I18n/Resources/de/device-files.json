@@ -1,4 +1,9 @@
 {
+  "deviceFiles.pasteFailed": "Fehlgeschlagen · {0}",
+  "deviceFiles.pasteChanged": "Die Quelldatei wurde geändert.",
+  "deviceFiles.pasteUnreachable": "Der andere PC ist nicht erreichbar.",
+  "deviceFiles.pasteRevoked": "Die Freigabe wurde widerrufen.",
+  "deviceFiles.pasteWrite": "Einfügen konnte nicht gespeichert werden.",
   "deviceFiles.pairFirst": "Kopple einen Computer, um Dateien zu senden.",
   "deviceFiles.changedFile": "{0} wurde nach dem Senden geändert. Die empfangene Kopie bleibt erhalten.",
   "deviceFiles.hidden": "{0} versteckte Dateien oder Systemdateien sind enthalten.",

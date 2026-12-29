@@ -33,6 +33,12 @@ public readonly record struct FtpLogEntry(DateTime Time, int ConnId, string Text
 /// to an <see cref="FtpSession"/>. Per-connection state and a rolling log are exposed for the monitor page.</summary>
 public sealed class FtpServer : IDisposable
 {
+    private readonly bool _useEphemeralPassivePorts;
+
+    public FtpServer() { }
+
+    internal FtpServer(bool useEphemeralPassivePorts) => _useEphemeralPassivePorts = useEphemeralPassivePorts;
+
     private TcpListener? _control;
     private TcpListener? _implicit;
     private CancellationTokenSource? _cts;
@@ -66,6 +72,7 @@ public sealed class FtpServer : IDisposable
 
     public IReadOnlyList<FtpConnectionInfo> Connections => _sessions.Values.OrderBy(c => c.Id).ToList();
     public int ConnectionCount => _sessions.Count;
+    internal int BoundControlPort => ((IPEndPoint)_control!.LocalEndpoint).Port;
 
     /// <summary>Bind the listeners and begin accepting. Throws on bind failure (port in use / invalid cert).</summary>
     public void Start(FtpServerConfig cfg)
@@ -264,6 +271,14 @@ public sealed class FtpServer : IDisposable
     /// <summary>Bind a passive-data listener on the next free port in the configured range.</summary>
     internal TcpListener CreatePassiveListener(IPAddress bindIp, out int port)
     {
+        if (_useEphemeralPassivePorts)
+        {
+            var listener = new TcpListener(bindIp, 0);
+            listener.Start();
+            port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            return listener;
+        }
+
         lock (_passiveLock)
         {
             var min = Math.Max(1, Config.PassiveMin);

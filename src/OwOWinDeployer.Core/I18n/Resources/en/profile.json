@@ -3,7 +3,8 @@
   "profile.choose": "Choose picture",
   "profile.clear": "Remove picture",
   "profile.name": "Nickname",
-  "profile.hint": "Leave empty to use your Windows name. Stays on this computer.",
+  "profile.hint": "Syncs when both PCs enable it in My Devices.",
+  "profile.invalidName": "Use a shorter nickname without control characters.",
   "profile.filter": "Pictures",
   "profile.noPicture": "This file cannot be opened. Try another picture.",
   "profile.saveFailed": "Not saved: {0}"

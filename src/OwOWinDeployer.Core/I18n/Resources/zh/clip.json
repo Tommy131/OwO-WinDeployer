@@ -1,4 +1,9 @@
 {
+  "clip.settings.shareFiles": "共享复制的文件",
+  "clip.settings.shareFilesHint": "两台电脑都需开启并授权「剪贴板」和「文件」。",
+  "clip.settings.sendFilesOnPaste": "粘贴时传：粘贴时才传，两台都要在线。",
+  "clip.settings.sendFilesOnCopy": "复制时传：复制后立刻传，传完再粘贴就不用等。",
+  "clip.log.fileShareFailed": "无法共享复制的文件。",
   "nav.clip": "剪贴板同步",
   "clip.page.title": "剪贴板同步",
   "clip.page.subtitle": "在同一局域网的电脑之间共享剪贴板。",

@@ -147,15 +147,24 @@ public sealed class FileTransferRow : ObservableObject
     public string Name => _job.Name;
     public string Direction => Localizer.T(_job.Incoming ? "deviceFiles.incoming" : "deviceFiles.outgoing")
         + (_job.FileCount > 1 ? " · " + Localizer.Format("deviceFiles.items", _job.FileCount) : "");
-    public bool CanPause => _job.State is TransferState.Running or TransferState.Waiting;
-    public bool CanCancel => _job.Finished == null;
-    public bool CanRetry => _job.State is TransferState.Paused or TransferState.Failed
-        || _job.State == TransferState.Waiting && _job.Reason == FileResult.Write;
-    public bool CanOpen => _job.State == TransferState.Done;
+    public bool CanPause => _job.ClipboardPaste == null && (_job.State is TransferState.Running or TransferState.Waiting);
+    public bool CanCancel => _job.ClipboardPaste == null && _job.Finished == null;
+    public bool CanRetry => _job.ClipboardPaste == null && (_job.State is TransferState.Paused or TransferState.Failed
+        || _job.State == TransferState.Waiting && _job.Reason == FileResult.Write);
+    public bool CanOpen => _job.State == TransferState.Done && (_job.ClipboardPaste == null || !_job.Incoming && _job.Folder != null);
     public bool CanRemove => _job.Finished != null;
     public double Progress => _job.State == TransferState.Done ? 100 : _job.Total == 0 ? 0
         : Math.Clamp(100d * _job.Bytes / _job.Total, 0, 100);
-    public string Status => Localizer.T(_job.Reason != FileResult.Ok ? FileTransfersViewModel.Reason(_job.Reason)
+    public string Status => _job.ClipboardPaste != null && _job.State == TransferState.Failed
+        ? Localizer.Format("deviceFiles.pasteFailed", Localizer.T(_job.Reason switch
+        {
+            FileResult.Changed => "deviceFiles.pasteChanged",
+            FileResult.Unreachable => "deviceFiles.pasteUnreachable",
+            FileResult.Revoked => "deviceFiles.pasteRevoked",
+            FileResult.Write or FileResult.StateWrite => "deviceFiles.pasteWrite",
+            _ => FileTransfersViewModel.Reason(_job.Reason),
+        }))
+        : Localizer.T(_job.Reason != FileResult.Ok ? FileTransfersViewModel.Reason(_job.Reason)
         : "deviceFiles." + (_job.State switch
         {
             TransferState.Running => "running", TransferState.Paused => "paused", TransferState.Done => "done",

@@ -54,7 +54,7 @@ internal sealed partial class DeviceFiles
             {
                 using var channel = new FileChannel(stream, token);
                 await SendAsync(channel, job, prepared);
-            }, stop.Token);
+            }, stop.Token, clipboard: job.Clipboard);
             state = TransferState.Done;
         }
         catch (FileTransferException ex)
@@ -102,7 +102,8 @@ internal sealed partial class DeviceFiles
             else total += entry.Size;
         }
         Update(job, j => j with { Total = total, Skipped = skipped }, durable: false);
-        return new(plan, new(job.Id, job.Name, entries.Length, total, skipped, Flow: true, UserRetry: job.UserRetry), entries);
+        return new(plan, new(job.Id, job.Name, entries.Length, total, skipped, Flow: true, UserRetry: job.UserRetry,
+            Clipboard: job.Clipboard), entries);
     }
 
     private async Task SendAsync(FileChannel channel, FileJob job, PreparedFiles prepared)
@@ -218,11 +219,10 @@ internal sealed partial class DeviceFiles
 
     public async Task AcceptAsync(LinkWire wire, CancellationToken permission)
     {
-        if (!_receiver.Wait(0)) return;
+        if (!_fileConnections.Wait(0)) return;
         // Leave the hub lock before reading from the socket or touching the disk.
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
-        try { await ReceiveConnectionAsync(wire, permission); }
-        finally { _receiver.Release(); }
+        await ReceiveConnectionAsync(wire, permission);
     }
 
     private async Task ReceiveConnectionAsync(LinkWire wire, CancellationToken permission)
@@ -231,15 +231,32 @@ internal sealed partial class DeviceFiles
         using var first = new FileChannel(wire.FileStream, lifetime.Token);
         FileJob? job = null;
         FileChannel? channel = null;
+        CancellationTokenSource? clipboardLifetime = null;
+        var admitting = true;
+        var receiving = false;
         var state = TransferState.Waiting;
         var reason = FileResult.Ok;
         try
         {
             var offer = await first.ReadAsync<FileOffer>();
+            if (offer is { Version: 2, Clipboard: true })
+            {
+                if (offer.Range != null || offer.Paste != null)
+                {
+                    if (!_clipboardConnections.Wait(0)) throw new FileTransferException(FileResult.Busy);
+                    _fileConnections.Release();
+                    admitting = false;
+                }
+                await HandleClipboardOfferAsync(wire, first, offer);
+                return;
+            }
+            if (!_receiver.Wait(0)) throw new FileTransferException(FileResult.Busy);
+            receiving = true;
             var control = offer.Cancel || offer.Retry;
-            if (offer.Id == Guid.Empty || offer.Version != 1 || offer.Count is < 0 or > FilePaths.EntryLimit
+            if (offer.Id == Guid.Empty || offer.Version != 1 || offer.Range != null || offer.Paste != null || offer.PasteHistory
+                || offer.Count is < 0 or > FilePaths.EntryLimit
                 || offer.Total < 0 || offer.Skipped is < 0 or > FilePaths.EntryLimit
-                || (control ? offer is not { Name: "", Count: 0, Total: 0, Skipped: 0 }
+                || (control ? offer is not { Name: "", Count: 0, Total: 0, Skipped: 0, Clipboard: false }
                     || offer.Retry && (!offer.FromReceiver || offer.Cancel)
                     : offer.Count == 0 || offer.FromReceiver || !FilePaths.ValidName(offer.Name)))
                 throw new FileTransferException(FileResult.Unsafe);
@@ -254,12 +271,20 @@ internal sealed partial class DeviceFiles
                 return;
             }
 
-            lifetime.Token.ThrowIfCancellationRequested();
+            if (offer.Clipboard)
+            {
+                var clipboardPermission = _hub.ClipboardFilesPermission(wire.PeerFingerprint);
+                if (clipboardPermission.IsCancellationRequested) throw new FileTransferException(FileResult.Paused);
+                clipboardLifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, clipboardPermission);
+            }
+            var transferPermission = clipboardLifetime?.Token ?? lifetime.Token;
+            transferPermission.ThrowIfCancellationRequested();
             lock (_gate)
             {
                 if (_revoked.ContainsKey(wire.PeerFingerprint)) throw new FileTransferException(FileResult.Cancelled);
                 var old = _jobs.GetValueOrDefault((offer.Id, true));
-                if (old != null && old.Peer != wire.PeerFingerprint) throw new FileTransferException(FileResult.Unsafe);
+                if (old != null && (old.Peer != wire.PeerFingerprint || old.Clipboard != offer.Clipboard || old.ClipboardPaste != null))
+                    throw new FileTransferException(FileResult.Unsafe);
                 if (old?.State == TransferState.Done) job = old;
                 else
                 {
@@ -272,7 +297,11 @@ internal sealed partial class DeviceFiles
                         throw new FileTransferException(FileResult.Busy);
                     var name = FilePaths.CleanIncoming(offer.Name);
                     if (!FilePaths.ValidName(name)) throw new FileTransferException(FileResult.Unsafe);
-                    var next = old ?? new FileJob(offer.Id, wire.PeerFingerprint, name, true, DateTime.UtcNow) { Folder = _folder };
+                    var next = old ?? new FileJob(offer.Id, wire.PeerFingerprint, name, true, DateTime.UtcNow)
+                    {
+                        Clipboard = offer.Clipboard,
+                        Folder = offer.Clipboard ? Path.Combine(_folder, $"Clipboard-{Guid.NewGuid():N}") : _folder,
+                    };
                     next = next with { State = TransferState.Waiting, Reason = FileResult.Ok };
                     Save(next);
                     job = next;
@@ -286,16 +315,21 @@ internal sealed partial class DeviceFiles
                 return;
             }
 
-            var token = Begin(job, lifetime.Token);
+            var token = Begin(job, transferPermission);
             if (token == null) { job = null; throw new FileTransferException(FileResult.Paused); }
+            if (job.Clipboard)
+                try { ClipboardReceiving?.Invoke(job); } catch (Exception) { }
             channel = new FileChannel(wire.FileStream, token.Token);
             await ReceiveAsync(channel, job, offer);
+            if (job.Clipboard) channel.Lifetime.ThrowIfCancellationRequested();
             state = TransferState.Done;
             Finish(job, state);
             FileJob finished;
             lock (_gate) finished = _jobs[(job.Id, true)];
             job = null;
             if (finished.State != TransferState.Done) throw new FileTransferException(FileResult.Write);
+            if (finished.Clipboard)
+                try { ClipboardReceived?.Invoke(finished); } catch (Exception) { }
             if (_lastReceipt == 0 || Stopwatch.GetElapsedTime(_lastReceipt) >= TimeSpan.FromSeconds(10))
             {
                 _lastReceipt = Stopwatch.GetTimestamp();
@@ -330,7 +364,11 @@ internal sealed partial class DeviceFiles
         finally
         {
             channel?.Dispose();
+            clipboardLifetime?.Dispose();
             if (job != null) Finish(job, state, reason);
+            if (receiving) _receiver.Release();
+            if (admitting) _fileConnections.Release();
+            else _clipboardConnections.Release();
         }
     }
 

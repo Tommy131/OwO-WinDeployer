@@ -1,4 +1,9 @@
 {
+  "clip.settings.shareFiles": "Share copied files",
+  "clip.settings.shareFilesHint": "Enable this switch and allow Clipboard and Files on both PCs.",
+  "clip.settings.sendFilesOnPaste": "Send on paste: Transfers when you paste, with both PCs online.",
+  "clip.settings.sendFilesOnCopy": "Send on copy: Starts right away so you can paste once the transfer finishes.",
+  "clip.log.fileShareFailed": "Could not share the copied files.",
   "nav.clip": "Clipboard Sync",
   "clip.page.title": "Clipboard Sync",
   "clip.page.subtitle": "Share the clipboard between PCs on the same network.",

@@ -12,6 +12,7 @@ public sealed record LinkDevice(string Fingerprint, string Name, bool Online,
     internal bool TypingPaused { get; init; }
     internal Guid ClipboardGrant { get; init; }
     internal CancellationToken InputPermission { get; init; }
+    internal CancellationToken ProfilePermission { get; init; }
 }
 
 /// <summary>Device trust and transport. Events run on worker threads and are ordered within each peer feature.</summary>
@@ -96,6 +97,7 @@ public sealed partial class DeviceHub : IDisposable
             TypingConsent = peer.TypingConsent,
             TypingPaused = peer.TypingPaused,
             InputPermission = link?.PermissionIfOpen(InputIndex) ?? default,
+            ProfilePermission = link?.PermissionIfOpen(ProfileIndex) ?? default,
         };
     }
 

@@ -3,7 +3,8 @@
   "profile.choose": "选择图片",
   "profile.clear": "去掉图片",
   "profile.name": "昵称",
-  "profile.hint": "留空就用 Windows 的用户名。只存在这台电脑上。",
+  "profile.hint": "在「我的设备」中两台电脑都开启后同步。",
+  "profile.invalidName": "请缩短昵称或移除控制字符。",
   "profile.filter": "图片",
   "profile.noPicture": "这个文件打不开，换一张图片试试。",
   "profile.saveFailed": "没保存成功：{0}"
