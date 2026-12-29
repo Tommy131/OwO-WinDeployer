@@ -84,7 +84,7 @@ internal sealed class BubbleLayer : Adorner
 
     private FrameworkElement Card(BubbleItem item)
     {
-        var mark = new TextBlock { Text = item.Failed ? "\uE783" : "\uE73E", FontSize = 14, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+        var mark = new TextBlock { Text = item.Failed ? "\uE783" : "\uE73E", FontSize = 14, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         mark.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
         mark.SetResourceReference(TextBlock.ForegroundProperty, item.Failed ? "FailFg" : "OkFg");
         var text = new TextBlock { Text = item.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, MaxHeight = 160, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -123,7 +123,7 @@ internal sealed class BubbleLayer : Adorner
 
     private static Button Button(string style, string? name)
     {
-        var button = new Button { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+        var button = new Button { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         button.SetResourceReference(StyleProperty, style);
         if (name != null) button.SetResourceReference(AutomationProperties.NameProperty, name);
         return button;

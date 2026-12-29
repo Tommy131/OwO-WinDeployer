@@ -14,8 +14,8 @@ internal sealed class FtpMountsEditor(
     private readonly Grid _heading = Mapping(showArrow: false);
     private readonly StackPanel _list = new();
     private readonly StackPanel _inherited = new();
-    private readonly Dictionary<StackPanel, FtpMount> _saved = new();
-    private readonly Dictionary<StackPanel, Func<bool>> _pending = new();
+    private readonly Dictionary<Border, FtpMount> _saved = new();
+    private readonly Dictionary<Border, Func<bool>> _pending = new();
     private IReadOnlyList<FtpMount> _groupMounts = [];
     private int _nextOrder;
 
@@ -25,6 +25,7 @@ internal sealed class FtpMountsEditor(
         panel.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.mount.title")));
         Place(_heading, Caption("ftp.mount.aliasColumn"), 0);
         Place(_heading, Caption("ftp.mount.pathColumn"), 2);
+        _heading.Margin = new Thickness(13, 0, 13, 0);   // in line with what stands in the cards
         panel.Children.Add(_heading);
         panel.Children.Add(_list);
         panel.Children.Add(_inherited);
@@ -63,7 +64,7 @@ internal sealed class FtpMountsEditor(
         foreach (var mount in mounts.DistinctBy(m => FtpServerConfig.NormalizeMountAlias(m.Alias), StringComparer.OrdinalIgnoreCase)
                      .Where(m => !Taken(m.Alias)))
         {
-            var row = new StackPanel { Margin = new Thickness(0, 4, 0, 6) };
+            var row = new StackPanel();
             var map = Mapping();
             Place(map, PathLabel($"/{mount.Alias}"), 0);
             Place(map, PathLabel(mount.Path), 2);
@@ -72,7 +73,7 @@ internal sealed class FtpMountsEditor(
             labels.Children.Add(Caption("ftp.mount.fromGroup"));
             if (mount.ReadOnly) labels.Children.Add(Caption("ftp.mount.readOnlyShort"));
             row.Children.Add(labels);
-            _inherited.Children.Add(row);
+            _inherited.Children.Add(Group(row));
         }
         UpdateHeading();
     }
@@ -81,7 +82,9 @@ internal sealed class FtpMountsEditor(
     {
         var order = _nextOrder++;
         var key = $"ftp.mount.{order}";
-        var row = new StackPanel { Tag = order, Margin = new Thickness(0, 4, 0, 6) };
+        var parts = new StackPanel();
+        var row = Group(parts);
+        row.Tag = order;
         var map = Mapping();
         var nameBox = new DockPanel();
         nameBox.Children.Add(new TextBlock { Text = "/", Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -108,7 +111,7 @@ internal sealed class FtpMountsEditor(
         var controls = new StackPanel
         {
             Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
         };
         var readOnly = new CheckBox { IsChecked = original.ReadOnly, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         readOnly.SetResourceReference(FrameworkElement.StyleProperty, "SettingSwitch");
@@ -121,9 +124,9 @@ internal sealed class FtpMountsEditor(
         status.Margin = new Thickness(0, 4, 0, 0);
         status.Visibility = Visibility.Collapsed;
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-        row.Children.Add(map);
-        row.Children.Add(status);
-        row.Children.Add(controls);
+        parts.Children.Add(map);
+        parts.Children.Add(status);
+        parts.Children.Add(controls);
         _list.Children.Add(row);
         UpdateHeading();
         if (saved) _saved.Add(row, original);
@@ -203,7 +206,7 @@ internal sealed class FtpMountsEditor(
                 {
                     _pending[row] = Apply;
                 }
-                var index = _list.Children.Cast<StackPanel>().Count(item => RowOrder(item) < order);
+                var index = _list.Children.Cast<Border>().Count(item => RowOrder(item) < order);
                 _list.Children.Insert(index, row);
                 UpdateHeading();
                 Report(AliasError(alias.Text.Trim()) ?? FolderError(path));
@@ -215,6 +218,14 @@ internal sealed class FtpMountsEditor(
 
         if (saved) Report(FolderError(path));
         else Apply();
+    }
+
+    /// <summary>One folder and what belongs to it, set apart from the next.</summary>
+    private static Border Group(UIElement content)
+    {
+        var card = new Border { Child = content, Padding = new Thickness(12), Margin = new Thickness(0, 4, 0, 4) };
+        card.SetResourceReference(FrameworkElement.StyleProperty, "Card");
+        return card;
     }
 
     private static Grid Mapping(bool showArrow = true)
@@ -267,9 +278,9 @@ internal sealed class FtpMountsEditor(
         return label;
     }
 
-    private static int RowOrder(StackPanel row) => (int)row.Tag;
+    private static int RowOrder(Border row) => (int)row.Tag;
 
-    private bool Save(StackPanel row, FtpMount? mount)
+    private bool Save(Border row, FtpMount? mount)
     {
         var updated = _saved.Where(pair => pair.Key != row);
         if (mount != null) updated = updated.Append(new(row, mount));
@@ -280,7 +291,7 @@ internal sealed class FtpMountsEditor(
         return true;
     }
 
-    private bool Taken(string alias, StackPanel? except = null) =>
+    private bool Taken(string alias, Border? except = null) =>
         _saved.Any(pair => pair.Key != except && SameAlias(pair.Value.Alias, alias));
 
     private static bool SameAlias(string left, string right) => string.Equals(

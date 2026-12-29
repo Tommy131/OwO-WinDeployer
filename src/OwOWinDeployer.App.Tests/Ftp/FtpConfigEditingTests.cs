@@ -83,8 +83,8 @@ public sealed class FtpConfigEditingTests
         });
         var panel = (StackPanel)editor.Build();
         var rows = (StackPanel)panel.Children[2];
-        var middle = (StackPanel)rows.Children[1];
-        var delete = (Button)((StackPanel)middle.Children[2]).Children[1];
+        var middle = (Border)rows.Children[1];
+        var delete = (Button)((StackPanel)((StackPanel)middle.Child).Children[2]).Children[1];
         var bubbles = new List<BubbleItem>();
         Bubble.Shown = bubbles.Add;
         try
@@ -92,7 +92,7 @@ public sealed class FtpConfigEditingTests
             delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Same(middle, rows.Children[1]);
             Assert.Contains("middle", persisted.Select(m => m.Alias));
-            Assert.NotEmpty(((TextBlock)middle.Children[1]).Text);
+            Assert.NotEmpty(((TextBlock)((StackPanel)middle.Child).Children[1]).Text);
             Assert.Empty(bubbles);
 
             allowWrite = true;
