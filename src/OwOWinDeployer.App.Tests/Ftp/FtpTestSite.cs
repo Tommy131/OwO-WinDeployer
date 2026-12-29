@@ -7,7 +7,7 @@ namespace OwOWinDeployer.App.Tests.Ftp;
 /// <summary>A loopback server with one user over temp folders: an (initially empty) home and one empty mounted folder.</summary>
 internal sealed class FtpTestSite : IDisposable
 {
-    public FtpServer Server { get; } = new();
+    public FtpServer Server { get; } = new(useEphemeralPassivePorts: true);
     public string Root { get; } = Path.Combine(Path.GetTempPath(), "OwOFtpTests", Guid.NewGuid().ToString("N"));
     public string Home { get; }
     public string Extra { get; }
@@ -18,29 +18,21 @@ internal sealed class FtpTestSite : IDisposable
         Home = Directory.CreateDirectory(Path.Combine(Root, "home")).FullName;
         Extra = Directory.CreateDirectory(mountPath ?? Path.Combine(Root, "extra")).FullName;
         var (hash, salt) = FtpPassword.Create("secret");
-        for (var attempt = 0; ; attempt++)
+        // Let the OS assign ports to the actual listeners so there is no probe/bind race.
+        Server.Start(new FtpServerConfig
         {
-            Port = FreePort();
-            var passive = Random.Shared.Next(40000, 60000);
-            try
+            ListenAddress = "127.0.0.1", Port = 0, TlsMode = tls,
+            Users =
             {
-                Server.Start(new FtpServerConfig
+                new FtpUser
                 {
-                    ListenAddress = "127.0.0.1", Port = Port, TlsMode = tls, PassiveMin = passive, PassiveMax = passive + 40,
-                    Users =
-                    {
-                        new FtpUser
-                        {
-                            Name = "tester", PasswordHash = hash, PasswordSalt = salt, Home = Home,
-                            UseGroupPermissions = false, Permissions = FtpPerm.Full,
-                            Mounts = { new FtpMount { Alias = "extra", Path = Extra } },
-                        },
-                    },
-                });
-                return;
-            }
-            catch (InvalidOperationException) when (attempt < 5) { }
-        }
+                    Name = "tester", PasswordHash = hash, PasswordSalt = salt, Home = Home,
+                    UseGroupPermissions = false, Permissions = FtpPerm.Full,
+                    Mounts = { new FtpMount { Alias = "extra", Path = Extra } },
+                },
+            },
+        });
+        Port = Server.Config.Port = Server.BoundControlPort; // A fixture that restarts the server keeps its endpoint.
     }
 
     public FtpConnectionSnapshot Connection => new("127.0.0.1", Port, Server.Config.TlsMode, "tester", "secret", "test");
@@ -50,15 +42,6 @@ internal sealed class FtpTestSite : IDisposable
         var client = new FtpClient();
         await client.ConnectAsync(Connection, CancellationToken.None);
         return client;
-    }
-
-    private static int FreePort()
-    {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
     }
 
     public void Dispose()
