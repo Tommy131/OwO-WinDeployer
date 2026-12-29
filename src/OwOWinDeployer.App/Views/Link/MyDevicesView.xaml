@@ -89,6 +89,26 @@
         <TextBlock Text="{DynamicResource S.devices.emptyTitle}" Style="{StaticResource GroupTitle}" TextWrapping="Wrap"
                    Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}" />
         <common:FillGrid MinTile="290" Gap="12">
+          <common:FillGrid.Style>
+            <Style TargetType="common:FillGrid">
+              <Style.Triggers>
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding HasPair}" Value="True" />
+                    <Condition Binding="{Binding NeedsFirewall}" Value="True" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter Property="Margin" Value="0,12,0,0" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding HasPair}" Value="True" />
+                    <Condition Binding="{Binding CanPair}" Value="True" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter Property="Margin" Value="0,12,0,0" />
+                </MultiDataTrigger>
+              </Style.Triggers>
+            </Style>
+          </common:FillGrid.Style>
           <Border Style="{StaticResource Card}" Padding="16" Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}">
             <StackPanel>
               <TextBlock Text="{DynamicResource S.devices.showCodeTitle}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
@@ -159,7 +179,15 @@
           </Border>
         </common:FillGrid>
         <TextBlock Text="{DynamicResource S.devices.pairing}" Margin="0,6,0,0" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Message}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
         <StackPanel Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding StartMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" />
           <Button Content="{DynamicResource S.devices.retry}" Style="{StaticResource MiniButton}" HorizontalAlignment="Left"
@@ -177,9 +205,10 @@
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <StackPanel>
-            <TextBlock Text="{DynamicResource S.devices.sharingTitle}" Style="{StaticResource GroupTitle}" />
             <Border Style="{StaticResource Card}">
               <StackPanel>
+                <TextBlock Text="{DynamicResource S.devices.sharingTitle}" FontSize="15" FontWeight="SemiBold"
+                           TextWrapping="Wrap" Margin="16,16,16,0" />
                 <Border Style="{StaticResource RowFirst}">
                   <DockPanel DataContext="{Binding InputSharing}">
                     <CheckBox DockPanel.Dock="Right" Style="{DynamicResource SettingSwitch}" IsChecked="{Binding Allowed}"
@@ -198,13 +227,15 @@
                           <CheckBox DockPanel.Dock="Right" Style="{DynamicResource SettingSwitch}" IsChecked="{Binding Allowed}"
                                     VerticalAlignment="Center" Margin="8,0,0,0" AutomationProperties.Name="{Binding Label}"
                                     AutomationProperties.HelpText="{Binding RemoteConsent}" />
+                          <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0"
+                                  VerticalAlignment="Center" Margin="8,0,0,0"
+                                  Visibility="{Binding IsClipboard, Converter={StaticResource BoolToVis}}"
+                                  Command="{Binding DataContext.OpenClipboardCommand, RelativeSource={RelativeSource AncestorType={x:Type link:MyDevicesView}}}"
+                                  ToolTip="{DynamicResource S.devices.openClipboard}" AutomationProperties.Name="{DynamicResource S.devices.openClipboard}">
+                            <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" />
+                          </Button>
                           <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Label}" Style="{StaticResource RowTitle}"
-                                     Visibility="{Binding IsClipboard, Converter={StaticResource InverseBoolToVis}}" />
-                          <TextBlock Style="{StaticResource RowTitle}" Visibility="{Binding IsClipboard, Converter={StaticResource BoolToVis}}">
-                            <Hyperlink Command="{Binding DataContext.OpenClipboardCommand, RelativeSource={RelativeSource AncestorType={x:Type link:MyDevicesView}}}"
-                                       Foreground="{DynamicResource Accent}"><Run Text="{Binding Label, Mode=OneWay}" /></Hyperlink>
-                          </TextBlock>
+                            <TextBlock Text="{Binding Label}" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="{DynamicResource S.devices.musicSharesTitle}" Style="{StaticResource RowHint}"
                                        Visibility="{Binding IsMusic, Converter={StaticResource BoolToVis}}" />
                             <TextBlock Text="{Binding RemoteConsent}" Style="{StaticResource RowHint}"

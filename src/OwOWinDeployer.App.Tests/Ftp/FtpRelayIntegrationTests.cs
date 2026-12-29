@@ -152,7 +152,7 @@ public sealed class FtpRelayIntegrationTests
             {
                 (workspace.Host, workspace.Port, workspace.UserName, workspace.Password) = ("127.0.0.1", site.Connection.Port, "tester", "secret");
                 workspace.Mode = FtpModes.Plain;
-                Assert.True(await workspace.ConnectAsync(), workspace.Note);
+                Assert.True(await workspace.ConnectAsync(), workspace.FormNote);
             }
             var sessions = workspace.Sessions.ToList();
             Assert.Equal(2, sessions.Count);

@@ -18,9 +18,9 @@ public abstract class FtpPaneViewModel : LocalizedObject
     public abstract string Title { get; }
     public abstract string Details { get; }
 
-    /// <summary>One-line outcome or error, shown at the bottom of the page.</summary>
-    public event Action<string, bool>? Reported;
-    protected void Report(string text, bool failed = false) => Reported?.Invoke(text, failed);
+    /// <summary>Publishes an operation result with a key scoped to this pane.</summary>
+    public event Action<string, bool, string>? Reported;
+    protected void Report(string text, string operation, bool failed = false) => Reported?.Invoke(text, failed, $"ftp.client.{operation}.{Id}");
 
     public ObservableCollection<FtpRowVm> Entries { get; } = new();
     public ObservableCollection<FtpCrumb> Crumbs { get; } = new();
@@ -74,7 +74,7 @@ public abstract class FtpPaneViewModel : LocalizedObject
         catch (Exception ex)
         {
             PathText = Directory;
-            Report(Localizer.Format("ftp.client.listFailed", ex.Message), failed: true);
+            Report(Localizer.Format("ftp.client.listFailed", ex.Message), "connection", failed: true);
         }
         finally { Busy = false; }
     }
@@ -110,9 +110,9 @@ public abstract class FtpPaneViewModel : LocalizedObject
         {
             foreach (var row in rows) { await DeleteAsync(row); done++; }
             AuditLog.Action($"FTP 页面删除 {done} 项 · {Title}");
-            Report(Localizer.Format("ftp.client.deleted", done));
+            Report(Localizer.Format("ftp.client.deleted", done), "delete");
         }
-        catch (Exception ex) { Report(Localizer.Format("ftp.client.deleteFailed", done, ex.Message), failed: true); }
+        catch (Exception ex) { Report(Localizer.Format("ftp.client.deleteFailed", done, ex.Message), "delete", failed: true); }
         finally { Busy = false; }
         await RefreshAsync();
     }
@@ -121,8 +121,8 @@ public abstract class FtpPaneViewModel : LocalizedObject
     {
         if (Busy) return;
         Busy = true;
-        try { await change(); Report(done); }
-        catch (Exception ex) { Report(Localizer.Format(failedKey, ex.Message), failed: true); }
+        try { await change(); Report(done, failedKey); }
+        catch (Exception ex) { Report(Localizer.Format(failedKey, ex.Message), failedKey, failed: true); }
         finally { Busy = false; }
         await RefreshAsync();
     }
@@ -159,11 +159,11 @@ public sealed class FtpLocalPaneViewModel : FtpPaneViewModel
         var select = row != null && (!row.IsDir || Selection.Count > 1);
         if (path.Length > 0 && !System.IO.Directory.Exists(path) && !File.Exists(path))
         {
-            Report(Localizer.Format("ftp.client.showMissing", path), failed: true);
+            Report(Localizer.Format("ftp.client.showMissing", path), "show", failed: true);
             return;
         }
         try { StartExplorer(ShellOps.ExplorerArguments(path, select)); }
-        catch (Exception ex) { Report(Localizer.Format("ftp.client.showFailed", ex.Message), failed: true); }
+        catch (Exception ex) { Report(Localizer.Format("ftp.client.showFailed", ex.Message), "show", failed: true); }
     }
 
     protected override async Task<(string, IReadOnlyList<FtpRowVm>)> ListAsync(string? path)
@@ -267,8 +267,8 @@ public sealed class FtpSessionViewModel : FtpPaneViewModel
         }
         catch { Close(client); if (!_cts.IsCancellationRequested) IsLost = true; throw; }
         ConnectedAt = DateTime.Now;
-        // Otherwise the failure that was reported when the server went away stays on the page.
-        if (IsLost) Report(Localizer.Format("ftp.client.connectedNote", Title));
+        // Replace the failure shown when the server went away.
+        if (IsLost) Report(Localizer.Format("ftp.client.connectedNote", Title), "connection");
         IsLost = false;
         return _client = client;
     }

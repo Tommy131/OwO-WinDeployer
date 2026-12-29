@@ -1,3 +1,4 @@
+using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.Services.Ftp;
 using Xunit;
 
@@ -88,8 +89,8 @@ public sealed class FtpResumeTests
     }
 }
 
-[Collection("Language")]
-public sealed class FtpStatusLineTests
+[Collection("Operation feedback")]
+public sealed class FtpTransferFeedbackTests
 {
     [Fact]
     public async Task SaysWhatCameOfATransferAndMarksAFailure()
@@ -98,21 +99,26 @@ public sealed class FtpStatusLineTests
         var local = Directory.CreateDirectory(Path.Combine(site.Root, "local")).FullName;
         File.WriteAllText(Path.Combine(local, "a.txt"), "a");
         var workspace = new OwOWinDeployer.App.ViewModels.Ftp.FtpClientViewModel();
+        var bubbles = new List<BubbleItem>();
+        Bubble.Shown = bubbles.Add;
         try
         {
             (workspace.Host, workspace.Port, workspace.UserName, workspace.Password) = ("127.0.0.1", site.Port, "tester", "secret");
             workspace.Mode = FtpModes.Plain;
-            Assert.True(await workspace.ConnectAsync(), workspace.Note);
+            Assert.True(await workspace.ConnectAsync(), workspace.FormNote);
             var server = workspace.Sessions.Single();
             var files = OwOWinDeployer.App.ViewModels.Ftp.FtpDrag.FromFiles([Path.Combine(local, "a.txt")]);
 
             await workspace.DropAsync(files, server, "/");
-            Assert.False(workspace.NoteFailed);
-            Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.Format("ftp.transfer.batchDone", 1, server.Title), workspace.Note);
+            var done = Assert.Single(bubbles, b => b.Key == $"ftp.transfer.batch.{server.Id}");
+            Assert.False(done.Failed);
+            Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.Format("ftp.transfer.batchDone", 1, server.Title), done.Text);
+            Assert.Empty(workspace.Note);
 
             await workspace.DropAsync(files, server, "/missing/..\u0020");
-            Assert.True(workspace.NoteFailed, workspace.Note);
+            Assert.Contains(bubbles, b => b.Failed && b.Key.StartsWith("ftp.transfer.", StringComparison.Ordinal));
+            Assert.Empty(workspace.Note);
         }
-        finally { workspace.Shutdown(); }
+        finally { Bubble.Shown = null; workspace.Shutdown(); }
     }
 }

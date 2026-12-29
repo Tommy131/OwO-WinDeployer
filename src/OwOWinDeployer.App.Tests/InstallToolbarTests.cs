@@ -133,6 +133,22 @@ public class InstallToolbarTests
     }
 
     [Fact]
+    public void CategoryJump_ShowsAndExpandsTheTargetEvenWhenSearchHidesIt()
+    {
+        using var vm = SamplePage(new AppSettings());
+        var category = vm.CategoryFilters.Single(f => f.Key == "office");
+        vm.VisibleCategories.Single(g => g.Key == category.Key).IsExpanded = false;
+        category.IsChecked = false;
+        vm.SearchText = "scanner";
+
+        var group = Assert.IsType<CategoryGroupViewModel>(vm.RevealCategory(category));
+        Assert.True(category.IsChecked);
+        Assert.True(group.IsExpanded);
+        Assert.Contains(group, vm.Rows);
+        Assert.Empty(vm.SearchText);
+    }
+
+    [Fact]
     public void EmptySearch_RevealsTheCountedMatchesAndClearsTheFilters()
     {
         using var vm = SamplePage(new AppSettings());

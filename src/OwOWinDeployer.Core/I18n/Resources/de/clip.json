@@ -113,5 +113,8 @@
   "clip.a11y.preview": "Inhalt des ausgewählten Eintrags",
   "clip.a11y.peerPort": "Port des anderen Computers",
   "clip.a11y.peerIp": "IP-Adresse des anderen Computers",
-  "clip.goDevices": "Verbindung und Kopplung"
+  "clip.goDevices": "Verbindung und Kopplung",
+  "clip.board.deleted": "Eintrag aus der Zwischenablage gelöscht.",
+  "clip.board.cleared": "Zwischenablageverlauf geleert.",
+  "clip.board.clearFailed": "Der gespeicherte Zwischenablageverlauf konnte nicht gelöscht werden."
 }

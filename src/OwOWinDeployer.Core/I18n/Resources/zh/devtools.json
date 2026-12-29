@@ -41,7 +41,6 @@
   "svc.action.stop": "停止",
   "svc.cert.create.prompt": "为该域名 / 主机生成自签名证书与私钥（PEM，有效期 5 年）：",
   "svc.cert.create.title": "生成自签名证书",
-  "svc.cert.createDialogTitle": "生成证书",
   "svc.cert.delete.confirm": "确定删除证书文件？\n{0}",
   "svc.cert.delete.title": "删除证书",
   "svc.cert.import.filter": "证书与私钥 (*.crt;*.cer;*.pem;*.key;*.pfx)|*.crt;*.cer;*.pem;*.key;*.pfx|所有文件 (*.*)|*.*",
@@ -226,5 +225,6 @@
   "advtools.running": "正在运行“{0}”…",
   "advtools.failed": "操作失败：{0}",
   "advtools.hosts.opened": "已打开 {0}",
-  "advtools.migrateImport.confirm": "要从“{0}”复制配置到本机的“{1}”。同名文件会被覆盖，无法撤销。这一步只还原配置，软件需要另行安装。"
+  "advtools.migrateImport.confirm": "要从“{0}”复制配置到本机的“{1}”。同名文件会被覆盖，无法撤销。这一步只还原配置，软件需要另行安装。",
+  "svc.cert.importPartial": "已导入 {0}/{1} 个证书，其余导入失败。"
 }

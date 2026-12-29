@@ -5,7 +5,7 @@ using OwOWinDeployer.App.Services.Infra;
 namespace OwOWinDeployer.App.Services.Launch;
 
 /// <summary>Persists the 快速启动 list to &lt;data&gt;/launcher.json. Best-effort: a read error yields an empty
-/// list, a write error is swallowed (the in-memory list stays authoritative for the session).</summary>
+/// list, and a write error is reported to the caller.</summary>
 public static class LaunchStore
 {
     private static readonly string DirPath = AppPaths.DataRoot;
@@ -23,8 +23,5 @@ public static class LaunchStore
         return DataFile.Read<LaunchConfig>(ConfigPath, Opt) ?? new();
     }
 
-    public static void Save(LaunchConfig cfg)
-    {
-        DataFile.Write(ConfigPath, cfg, Opt);
-    }
+    public static bool Save(LaunchConfig cfg) => DataFile.Write(ConfigPath, cfg, Opt);
 }

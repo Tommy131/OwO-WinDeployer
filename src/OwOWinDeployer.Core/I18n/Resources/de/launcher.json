@@ -12,7 +12,6 @@
   "launcher.kind.app": "App / Datei",
   "launcher.kind.url": "Website",
   "launcher.kind.command": "Befehl",
-  "launcher.dup.title": "Doppelter Eintrag",
   "launcher.dup.body": "„{0}“ ist schon in der Liste (gleicher Typ, gleiches Ziel).",
   "launcher.widget.open": "Desktop-Widget öffnen",
   "launcher.widget.opened": "Desktop-Widget geöffnet",
@@ -52,5 +51,9 @@
   "launcher.edit.pick": "Installiertes Programm wählen (optional)",
   "launcher.edit.pick.none": "Für {0} wurde keine Startdatei gefunden; wählen Sie sie über „Durchsuchen“.",
   "launcher.edit.target.folder": "Ziel (Ordnerpfad)",
-  "launcher.edit.hint.folder": "Öffnet diesen Ordner im Explorer."
+  "launcher.edit.hint.folder": "Öffnet diesen Ordner im Explorer.",
+  "launcher.saved": "„{0}“ gespeichert.",
+  "launcher.deleted": "„{0}“ gelöscht.",
+  "launcher.cleared": "{0} erledigte Einträge entfernt.",
+  "launcher.saveFailed": "Die Schnellstartliste konnte nicht gespeichert werden."
 }

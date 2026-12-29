@@ -90,7 +90,7 @@
   "nettools.metric.received": "已接收",
   "nettools.metric.sentPackets": "发送包数",
   "nettools.metric.receivedPackets": "接收包数",
-  "nettools.site.done": "实际访问地址：{0}",
+  "nettools.site.done": "最终网址：{0}",
   "nettools.site.security": "安全响应头",
   "nettools.site.all": "全部响应头",
   "nettools.site.missing": "缺失",
@@ -101,5 +101,6 @@
   "nettools.empty.title": "还没有结果",
   "nettools.empty.ping": "输入地址开始测试，看连接是否通畅、延迟多少。",
   "nettools.empty.port": "输入地址开始扫描，看哪些端口是开放的。",
-  "nettools.empty.site": "输入网址开始检查，看证书和安全设置是否正常。"
+  "nettools.empty.site": "输入网址开始检查，看证书和安全设置是否正常。",
+  "nettools.site.checked": "网站检查完成。"
 }

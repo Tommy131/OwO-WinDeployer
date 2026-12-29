@@ -433,19 +433,11 @@ public sealed class FtpConfigViewModel : LocalizedObject
         for (var i = 0; i < users.Count; i++) Users[i].Replace(users[i]);
     }
 
-    private string? _noteKey;
-    private string? _noteName;
-    public string Note => _noteKey == null ? "" : _noteName == null
-        ? Localizer.T(_noteKey) : Localizer.Format("ftp.config.savedNote", Localizer.Format(_noteKey, _noteName));
-    public bool HasSaveError => _noteKey == "ftp.config.errSave";
-
     private bool Persist(Action<FtpServerConfig> change, string key, string name, string auditAction)
     {
         var saved = Commit(change);
-        _noteKey = saved ? key : "ftp.config.errSave";
-        _noteName = saved ? name : null;
-        OnPropertyChanged(nameof(Note));
-        OnPropertyChanged(nameof(HasSaveError));
+        Bubble.Tell(saved, saved ? Localizer.Format("ftp.config.savedNote", Localizer.Format(key, name))
+            : Localizer.T("ftp.config.errSave"), $"{key}.{name}");
         if (saved) AuditLog.Action($"FTP：{auditAction} {name}");
         return saved;
     }

@@ -90,7 +90,7 @@
   "nettools.metric.received": "Received",
   "nettools.metric.sentPackets": "Packets sent",
   "nettools.metric.receivedPackets": "Packets received",
-  "nettools.site.done": "Answered by {0}",
+  "nettools.site.done": "Final URL: {0}",
   "nettools.site.security": "Security headers",
   "nettools.site.all": "All response headers",
   "nettools.site.missing": "Missing",
@@ -101,5 +101,6 @@
   "nettools.empty.title": "No results yet",
   "nettools.empty.ping": "Enter an address to check the connection and its delay.",
   "nettools.empty.port": "Enter an address to see which ports are open.",
-  "nettools.empty.site": "Enter a website to check its certificate and security settings."
+  "nettools.empty.site": "Enter a website to check its certificate and security settings.",
+  "nettools.site.checked": "Website check complete."
 }

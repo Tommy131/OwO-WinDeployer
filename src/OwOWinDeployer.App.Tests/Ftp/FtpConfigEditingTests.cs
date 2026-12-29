@@ -1,3 +1,6 @@
+using System.Windows;
+using System.Windows.Controls;
+using OwOWinDeployer.App.Services.Infra;
 using OwOWinDeployer.App.Services.Ftp;
 using OwOWinDeployer.App.ViewModels.Ftp;
 using OwOWinDeployer.App.Views.Ftp;
@@ -5,6 +8,10 @@ using Xunit;
 
 namespace OwOWinDeployer.App.Tests.Ftp;
 
+[CollectionDefinition("Operation feedback", DisableParallelization = true)]
+public sealed class OperationFeedbackCollection { }
+
+[Collection("Operation feedback")]
 public sealed class FtpConfigEditingTests
 {
     [Theory]
@@ -60,6 +67,49 @@ public sealed class FtpConfigEditingTests
         Assert.True(vm.Users[0].Enabled);
         Assert.True(vm.Snapshot().Users[0].Enabled);
     }
+
+    [Fact]
+    public void DeleteFailureKeepsTheRowAndUndoRestoresTheSavedOrder() => Sta.Run(() =>
+    {
+        var existing = new[] { "first", "middle", "last" }
+            .Select(name => new FtpMount { Alias = name, Path = Path.GetTempPath() }).ToArray();
+        var allowWrite = false;
+        IReadOnlyList<FtpMount> persisted = existing;
+        var editor = new FtpMountsEditor(existing, () => "", mounts =>
+        {
+            if (!allowWrite) return false;
+            persisted = mounts;
+            return true;
+        });
+        var panel = (StackPanel)editor.Build();
+        var rows = (StackPanel)panel.Children[2];
+        var middle = (StackPanel)rows.Children[1];
+        var delete = (Button)((StackPanel)middle.Children[2]).Children[1];
+        var bubbles = new List<BubbleItem>();
+        Bubble.Shown = bubbles.Add;
+        try
+        {
+            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Same(middle, rows.Children[1]);
+            Assert.Contains("middle", persisted.Select(m => m.Alias));
+            Assert.NotEmpty(((TextBlock)middle.Children[1]).Text);
+            Assert.Empty(bubbles);
+
+            allowWrite = true;
+            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(new[] { "first", "last" }, persisted.Select(m => m.Alias));
+            Assert.Equal(2, rows.Children.Count);
+            var undo = Assert.Single(bubbles);
+            Assert.Equal(TimeSpan.FromSeconds(8), undo.Left);
+            Assert.NotNull(undo.Run);
+            undo.Run!();
+
+            Assert.Same(middle, rows.Children[1]);
+            Assert.Equal(new[] { "first", "middle", "last" }, persisted.Select(m => m.Alias));
+            Assert.Equal(persisted, editor.Get());
+        }
+        finally { Bubble.Shown = null; }
+    });
 
     [Theory]
     [InlineData("")]

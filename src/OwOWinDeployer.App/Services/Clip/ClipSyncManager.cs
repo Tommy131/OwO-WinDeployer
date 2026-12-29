@@ -172,7 +172,7 @@ public sealed class ClipSyncManager : IDisposable
             OnLocalCaptured(new ClipEntry { Kind = ClipKind.Text, Text = text, CreatedAtUnix = ClipEntry.NowUnix() });
     }
 
-    public void Delete(string entryId)
+    public bool Delete(string entryId)
     {
         bool removed;
         lock (_gate)
@@ -185,6 +185,7 @@ public sealed class ClipSyncManager : IDisposable
             if (shared) Broadcast(new ClipWire { Kind = ClipWireKind.Delete, EntryId = entryId }, readyOnly: true);
         }
         if (removed) BoardChanged?.Invoke();
+        return removed;
     }
 
     public void ClearLocal()
@@ -198,7 +199,8 @@ public sealed class ClipSyncManager : IDisposable
         BoardChanged?.Invoke();
     }
 
-    public void CopyToLocal(ClipEntry entry) => ApplyToLocalClipboard(entry);
+    public void CopyToLocal(ClipEntry entry, Action<bool>? completed = null)
+        => ApplyToLocalClipboard(entry, completed: completed);
 
     private bool Current(Channel channel) => _channels.GetValueOrDefault(channel.Fingerprint) == channel && ActiveGrant == channel.Grant;
 
@@ -234,23 +236,33 @@ public sealed class ClipSyncManager : IDisposable
 
     private void ReportOversize() => Log?.Invoke(Localizer.T("devices.clipTooLarge"));
 
-    private void ApplyToLocalClipboard(ClipEntry entry, Channel? from = null)
+    private void ApplyToLocalClipboard(ClipEntry entry, Channel? from = null, Action<bool>? completed = null)
     {
         var ui = Application.Current?.Dispatcher;
-        if (ui == null) return;
+        if (ui == null) { completed?.Invoke(false); return; }
         void Apply()
         {
             if (from != null)
                 lock (_gate)
                     if (!Current(from) || !_config.AutoApplyToLocal || !_board.Contains(entry)
                         || _hub?.Devices.Any(d => d.Fingerprint == from.Fingerprint && d.Active.Contains(Feature)) != true) return;
+            var copied = false;
             try
             {
                 _monitor.Suppress();
-                if (entry.Kind == ClipKind.Text && entry.Text != null) System.Windows.Clipboard.SetText(entry.Text);
-                else if (entry.Kind == ClipKind.Image && entry.Image != null) System.Windows.Clipboard.SetImage(DecodeImage(entry.Image));
+                if (entry.Kind == ClipKind.Text && entry.Text != null)
+                {
+                    System.Windows.Clipboard.SetText(entry.Text);
+                    copied = true;
+                }
+                else if (entry.Kind == ClipKind.Image && entry.Image != null)
+                {
+                    System.Windows.Clipboard.SetImage(DecodeImage(entry.Image));
+                    copied = true;
+                }
             }
             catch (Exception ex) { Log?.Invoke(Localizer.Format("clip.log.applyFailed", ex.Message)); }
+            completed?.Invoke(copied);
         }
         if (ui.CheckAccess()) Apply();
         else ui.InvokeAsync(Apply);

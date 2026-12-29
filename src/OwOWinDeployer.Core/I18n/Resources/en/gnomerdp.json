@@ -43,7 +43,7 @@
   "gnomerdp.usb.enable.confirm": "Allow every user on this computer to redirect selected USB devices to a remote desktop? This writes a system policy and needs administrator approval.",
   "gnomerdp.usb.enable.title": "Allow USB redirection",
   "gnomerdp.usb.enable.working": "Updating the USB redirection policy…",
-  "gnomerdp.usb.enable.ok": "USB redirection is allowed. It applies the next time you open a desktop.",
+  "gnomerdp.usb.enable.ok": "USB redirection is now allowed.",
   "gnomerdp.usb.enable.fail": "The USB redirection policy was not changed.",
   "gnomerdp.usb.kind.storage": "Storage",
   "gnomerdp.usb.kind.hid": "Input",
@@ -112,5 +112,7 @@
   "gnomerdp.chosen.none": "None selected",
   "gnomerdp.usb.input": "A keyboard or mouse is on it; while shared, this PC cannot use it.",
   "gnomerdp.usbip.needed": "Needs usbipd-win",
-  "gnomerdp.usbip.sharing": "{0} shared"
+  "gnomerdp.usbip.sharing": "{0} shared",
+  "gnomerdp.saveFailed": "Could not save the remote desktop connections.",
+  "gnomerdp.usb.enable.next": "USB redirection takes effect the next time you connect to a remote desktop."
 }

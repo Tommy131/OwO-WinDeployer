@@ -53,7 +53,6 @@
   "hosts.confirm.deleteEntry": "删除 {0} 的映射？写入后才会从 hosts 文件里去掉。",
   "hosts.confirm.deleteGroup": "删除分组“{0}”及其 {1} 条映射？",
   "hosts.confirm.reload": "放弃还没写入的更改，重新读取 hosts 文件？",
-  "hosts.status.written": "已写入系统 hosts，并保留了备份。",
   "hosts.status.writtenFlushed": "已写入系统 hosts（保留了备份），并刷新了 DNS 缓存。",
   "hosts.status.writtenFlushFailed": "已写入系统 hosts（保留了备份），但没能刷新 DNS 缓存，重启浏览器或电脑后生效。",
   "hosts.status.unchanged": "系统 hosts 已是最新，没有改动。",
@@ -74,5 +73,6 @@
   "hosts.writeTip": "写入系统 hosts 文件，要管理员权限",
   "hosts.groupMenu": "分组操作",
   "hosts.banner.outdated": "旧版本写入的备注可能让映射失效。重新写入一次就好，备注会留在本应用里。",
-  "hosts.banner.repair": "立即修复"
+  "hosts.banner.repair": "立即修复",
+  "hosts.flush.restart": "请重启浏览器或电脑以清除 DNS 缓存。"
 }

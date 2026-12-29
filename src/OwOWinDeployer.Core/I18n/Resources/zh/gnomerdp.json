@@ -43,7 +43,7 @@
   "gnomerdp.usb.enable.confirm": "允许本机所有用户把选定的 USB 设备重定向到远程桌面？这会写入系统策略，需要管理员确认。",
   "gnomerdp.usb.enable.title": "允许 USB 重定向",
   "gnomerdp.usb.enable.working": "正在更新 USB 重定向策略…",
-  "gnomerdp.usb.enable.ok": "已允许 USB 设备重定向。下次打开桌面时生效。",
+  "gnomerdp.usb.enable.ok": "已允许 USB 重定向。",
   "gnomerdp.usb.enable.fail": "未更改 USB 重定向策略。",
   "gnomerdp.usb.kind.storage": "存储",
   "gnomerdp.usb.kind.hid": "输入设备",
@@ -112,5 +112,7 @@
   "gnomerdp.chosen.none": "没选",
   "gnomerdp.usb.input": "接着键盘或鼠标，共享后本机用不了它。",
   "gnomerdp.usbip.needed": "要先安装 usbipd-win",
-  "gnomerdp.usbip.sharing": "正在共享 {0} 个"
+  "gnomerdp.usbip.sharing": "正在共享 {0} 个",
+  "gnomerdp.saveFailed": "无法保存远程桌面连接。",
+  "gnomerdp.usb.enable.next": "USB 重定向将在下次连接远程桌面时生效。"
 }

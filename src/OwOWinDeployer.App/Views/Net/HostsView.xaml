@@ -140,6 +140,8 @@
       </Border>
       <TextBlock Text="{DynamicResource S.hosts.fileMissing}" FontSize="12" Foreground="{DynamicResource TextTertiary}"
                  Margin="2,0,0,8" Visibility="{Binding FileMissing, Converter={StaticResource BoolToVis}}" />
+      <TextBlock Text="{DynamicResource S.hosts.flush.restart}" FontSize="12" Foreground="{DynamicResource WarnFg}"
+                 Margin="2,0,0,8" TextWrapping="Wrap" Visibility="{Binding DnsRestartAdvised, Converter={StaticResource BoolToVis}}" />
       <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="2,0,0,8" TextWrapping="Wrap">
         <TextBlock.Style>
           <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">

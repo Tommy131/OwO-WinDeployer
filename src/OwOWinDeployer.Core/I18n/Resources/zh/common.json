@@ -55,5 +55,6 @@
   "path.notSet": "没有把安装路径设为 {0}：{1}",
   "common.key.enter": "Enter",
   "common.key.delete": "Del",
-  "common.key.ctrlD": "Ctrl+D"
+  "common.key.ctrlD": "Ctrl+D",
+  "common.copyFailed": "复制失败，请重试。"
 }

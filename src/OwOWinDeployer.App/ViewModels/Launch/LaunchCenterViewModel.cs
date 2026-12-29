@@ -100,9 +100,8 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         var dlg = new LaunchEditDialog(null, Programs());
         if (ModalWindow.Show(dlg) != true || dlg.Result is not { } item) return;
         if (IsDuplicate(item)) { WarnDuplicate(item); return; }
-        _config.Items.Add(item);
+        if (!SaveItems(_config.Items.Append(item), "launcher.save", Localizer.Format("launcher.saved", item.Title))) return;
         Items.Add(Wrap(item));
-        Save();
         AuditLog.Action($"快速启动：新增「{item.Title}」→ {item.Target}");
         AppEvents.Report(AppEvent.QuickEntryAdded);
     }
@@ -112,9 +111,12 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         var dlg = new LaunchEditDialog(row.Model, Programs());
         if (ModalWindow.Show(dlg) != true || dlg.Result is not { } edited) return;
         if (IsDuplicate(edited, exceptId: row.Model.Id)) { WarnDuplicate(edited); return; }
-        row.Model.CopyEditableFrom(edited);   // commit the working copy onto the live model
+        if (!SaveItems(_config.Items.Select(item => item == row.Model ? edited : item), "launcher.save",
+            Localizer.Format("launcher.saved", edited.Title))) return;
+        var index = _config.Items.IndexOf(edited);
+        row.Model.CopyEditableFrom(edited);
+        _config.Items[index] = row.Model;
         row.Refresh();
-        Save();
         AuditLog.Action($"快速启动：编辑「{row.Model.Title}」");
     }
 
@@ -126,15 +128,15 @@ public sealed class LaunchCenterViewModel : LocalizedObject
     }
 
     private static void WarnDuplicate(LaunchItem item)
-        => Dialogs.Show(Localizer.Format("launcher.dup.body", string.IsNullOrWhiteSpace(item.Title) ? item.Target : item.Title),
-            Localizer.T("launcher.dup.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        => Bubble.Failed(Localizer.Format("launcher.dup.body", string.IsNullOrWhiteSpace(item.Title) ? item.Target : item.Title),
+            "launcher.save");
 
     private void Delete(LaunchItemViewModel row)
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("launcher.delete.confirm", row.Title), Localizer.T("launcher.delete.title"), Localizer.T("common.delete"))) return;
-        _config.Items.Remove(row.Model);
+        if (!SaveItems(_config.Items.Where(item => item != row.Model), "launcher.delete",
+            Localizer.Format("launcher.deleted", row.Title))) return;
         Items.Remove(row);
-        Save();
         AuditLog.Action($"快速启动：删除「{row.Title}」");
     }
 
@@ -144,13 +146,20 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         if (ok)
         {
             AuditLog.Action($"快速启动：打开「{row.Title}」→ {row.Model.Target}");
-            ToastService.TryShow(Localizer.T("launcher.title"), Localizer.Format("launcher.launch.ok", row.Title));
+            var message = Localizer.Format("launcher.launch.ok", row.Title);
+            if (Application.Current?.MainWindow is { IsVisible: true, WindowState: not WindowState.Minimized })
+                Bubble.Done(message, "launcher.open");
+            else
+                ToastService.TryShow(Localizer.T("launcher.title"), message);
         }
         else
         {
             AuditLog.Action($"快速启动：打开「{row.Title}」失败 — {detail}");
-            Dialogs.Show(Localizer.Format("launcher.launch.fail", row.Title, detail),
-                Localizer.T("launcher.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            var message = Localizer.Format("launcher.launch.fail", row.Title, detail);
+            if (Application.Current?.MainWindow is { IsVisible: true, WindowState: not WindowState.Minimized })
+                Bubble.Failed(message, "launcher.open");
+            else
+                ToastService.TryShow(Localizer.T("launcher.title"), message);
         }
     }
 
@@ -170,10 +179,23 @@ public sealed class LaunchCenterViewModel : LocalizedObject
         var done = Items.Where(r => r.Done).ToList();
         if (done.Count == 0) return;
         if (!Dialogs.ConfirmDanger(Localizer.Format("launcher.clearDone.confirm", done.Count), Localizer.T("launcher.clearDone.title"), Localizer.T("launcher.clearDone"))) return;
-        foreach (var r in done) { _config.Items.Remove(r.Model); Items.Remove(r); }
-        Save();
+        if (!SaveItems(_config.Items.Where(item => !item.Done), "launcher.clear",
+            Localizer.Format("launcher.cleared", done.Count))) return;
+        foreach (var r in done) Items.Remove(r);
         AuditLog.Action($"快速启动：清除 {done.Count} 个已完成项");
     }
 
-    private void Save() => LaunchStore.Save(_config);
+    private bool SaveItems(IEnumerable<LaunchItem> items, string key, string success)
+    {
+        var next = new LaunchConfig { Version = _config.Version, Items = items.ToList() };
+        var ok = LaunchStore.Save(next);
+        Bubble.Tell(ok, ok ? success : Localizer.T("launcher.saveFailed"), key);
+        if (ok) _config.Items = next.Items;
+        return ok;
+    }
+
+    private void Save()
+    {
+        if (!LaunchStore.Save(_config)) Bubble.Failed(Localizer.T("launcher.saveFailed"), "launcher.save");
+    }
 }

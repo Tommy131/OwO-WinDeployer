@@ -43,15 +43,12 @@ public static class FtpClientStore
     public static List<FtpClientProfile> Load() => Read<FtpClientProfile>(FilePathValue);
     public static List<FtpClientGroup> LoadGroups() => Read<FtpClientGroup>(GroupsPath);
     public static void SaveGroups(IEnumerable<FtpClientGroup> groups) => Write(GroupsPath, groups);
-    public static void Save(IEnumerable<FtpClientProfile> profiles) => Write(FilePathValue, profiles);
+    public static bool Save(IEnumerable<FtpClientProfile> profiles) => Write(FilePathValue, profiles);
 
     private static List<T> Read<T>(string path)
     {
         return DataFile.Read<List<T>>(path) ?? new();
     }
 
-    private static void Write<T>(string path, IEnumerable<T> items)
-    {
-        DataFile.Write(path, items, Opt);
-    }
+    private static bool Write<T>(string path, IEnumerable<T> items) => DataFile.Write(path, items, Opt);
 }

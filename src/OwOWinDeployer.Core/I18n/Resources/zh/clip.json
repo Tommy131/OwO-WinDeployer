@@ -113,5 +113,8 @@
   "clip.a11y.preview": "所选记录的内容",
   "clip.a11y.peerPort": "对方端口",
   "clip.a11y.peerIp": "对方 IP 地址",
-  "clip.goDevices": "连接和配对"
+  "clip.goDevices": "连接和配对",
+  "clip.board.deleted": "已删除剪贴板条目。",
+  "clip.board.cleared": "已清空剪贴板历史。",
+  "clip.board.clearFailed": "无法清除磁盘上的剪贴板历史。"
 }

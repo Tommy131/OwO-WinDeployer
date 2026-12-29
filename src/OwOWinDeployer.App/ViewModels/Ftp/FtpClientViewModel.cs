@@ -41,7 +41,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         Sites = new FtpSitesViewModel(this);
         Sites.Changed += OnSitesChanged;
         Sites.Picked += site => { if (IsDialogOpen) SelectedProfile = site; };
-        Sites.Reported += (text, failed) => Tell(text, failed);
+        Sites.Reported += Show;
         OpenConnectDialog = () => ModalWindow.Show(new FtpConnectDialog(this));
 
         Left = new FtpSideViewModel(this, isLeft: true);
@@ -49,7 +49,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         _connectFor = Right;
         var local = new FtpLocalPaneViewModel();
         local.Reported += Show;
-        Places.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Sessions));
+        Places.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(Sessions)); OnPropertyChanged(nameof(Note)); }
         Places.Add(local);
         Left.Pane = local;
         _ = local.NavigateAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -82,12 +82,14 @@ public sealed class FtpClientViewModel : LocalizedObject
     /// <summary>Windows blocks drags from a normal Explorer into an elevated window.</summary>
     public bool DragBlocked => AppInfo.IsAdministrator;
 
-    private string? _note;
-    /// <summary>The status line: the outcome of what was done last, or how to begin.</summary>
-    public string Note { get => _note ?? Localizer.T("ftp.client.note"); set { _note = value; NoteFailed = false; OnPropertyChanged(); } }
-    private bool _noteFailed;
-    public bool NoteFailed { get => _noteFailed; private set => Set(ref _noteFailed, value); }
-    internal void Show(string text, bool failed) { Note = text; NoteFailed = failed; }
+    private string _note = "";
+    public string Note
+    {
+        get => _note.Length > 0 ? _note : !Sessions.Any() ? Localizer.T("ftp.client.note") : "";
+        private set => Set(ref _note, value);
+    }
+
+    private static void Show(string text, bool failed, string key) => Bubble.Tell(!failed, text, key);
 
     private string _logText = "";
     public string LogText { get => _logText; private set => Set(ref _logText, value); }
@@ -129,7 +131,6 @@ public sealed class FtpClientViewModel : LocalizedObject
     private bool _formFailed;
     public bool FormFailed { get => _formFailed; private set => Set(ref _formFailed, value); }
     private void SetFormNote(string text, bool failed = false) { FormFailed = failed; FormNote = text; }
-    private void Tell(string text, bool failed = false) { Show(text, failed); SetFormNote(text, failed); }
 
     private string _host = ""; public string Host { get => _host; set => Set(ref _host, value); }
     private int _port = 21; public int Port { get => _port; set => Set(ref _port, value); }
@@ -218,7 +219,7 @@ public sealed class FtpClientViewModel : LocalizedObject
     public async Task<bool> ConnectAsync()
     {
         if (Connecting) return false;
-        if (MissingInput() is { } missing) { Tell(missing, failed: true); return false; }
+        if (MissingInput() is { } missing) { SetFormNote(missing, failed: true); return false; }
         var side = _connectFor;
         var host = Host.Trim();
         var connection = new FtpConnectionSnapshot(host, Port, Mode, IsSftp ? UserName.Trim() : UserName, Password, SessionName(host))
@@ -228,7 +229,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         using var stop = new CancellationTokenSource();
         _connect = stop;
         Connecting = true;
-        Tell(Localizer.T("ftp.client.connectingNote"));
+        SetFormNote(Localizer.T("ftp.client.connectingNote"));
         try
         {
             IFtpRemoteClient? client;
@@ -243,13 +244,14 @@ public sealed class FtpClientViewModel : LocalizedObject
             ClearForm();
             await session.RefreshAsync();
             AuditLog.Action($"FTP 客户端连接 {host}:{connection.Port} · {connection.TlsMode}");
-            Note = Localizer.Format("ftp.client.connectedNote", connection.DisplayName);
+            Bubble.Done(Localizer.Format("ftp.client.connectedNote", connection.DisplayName), "ftp.client.connect");
             return true;
         }
         catch (Exception ex)
         {
-            Tell(Localizer.Format(ex is FtpLoginException ? "ftp.client.connectFailedLogin" : "ftp.client.connectFailed",
-                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message), failed: true);
+            SetFormNote("");
+            Bubble.Failed(Localizer.Format(ex is FtpLoginException ? "ftp.client.connectFailedLogin" : "ftp.client.connectFailed",
+                ex is OperationCanceledException ? Localizer.T("ftp.client.connectFailedCanceled") : ex.Message), "ftp.client.connect");
             return false;
         }
         finally { _connect = null; Connecting = false; }
@@ -325,7 +327,7 @@ public sealed class FtpClientViewModel : LocalizedObject
         // Canceled uploads still delete their partial file, which needs the server's entry in the router.
         try { await Task.WhenAll(running.Select(j => j.Completion)).WaitAsync(TimeSpan.FromSeconds(10)); } catch (TimeoutException) { }
         _router.Remove(session.Id);
-        Note = Localizer.Format("ftp.client.disconnectedFrom", session.Title);
+        Bubble.Done(Localizer.Format("ftp.client.disconnectedFrom", session.Title), $"ftp.client.connection.{session.Id}");
     }
 
     // ── moving files ─────────────────────────────────────────────────────────
@@ -379,17 +381,16 @@ public sealed class FtpClientViewModel : LocalizedObject
             if (existing.Count > 0)
             {
                 stop.Token.ThrowIfCancellationRequested();
-                if (AskConflict(existing) is not { } choices) { Note = Localizer.T("ftp.transfer.notStarted"); return; }
+                if (AskConflict(existing) is not { } choices) { Bubble.Done(Localizer.T("ftp.transfer.notStarted"), "ftp.transfer.plan"); return; }
                 plan = conflicts.Apply(plan, existing, choices);
-                if (plan.Count == 0) { Note = Localizer.T("ftp.transfer.notStarted"); return; }
+                if (plan.Count == 0) { Bubble.Done(Localizer.T("ftp.transfer.notStarted"), "ftp.transfer.plan"); return; }
             }
             stop.Token.ThrowIfCancellationRequested();
             jobs = _queue.Enqueue(plan);
-            Note = Localizer.Format("ftp.transfer.queuedCount", plan.Count);
         }
-        catch (OperationCanceledException) { Note = Localizer.T("ftp.transfer.allCanceled"); return; }
-        catch (Exception ex) { Show(Localizer.Format("ftp.transfer.planFailed", ex.Message), true); return; }
-        finally { _planning.Remove(stop); }
+        catch (OperationCanceledException) { Bubble.Done(Localizer.T("ftp.transfer.allCanceled"), "ftp.transfer.plan"); return; }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("ftp.transfer.planFailed", ex.Message), "ftp.transfer.plan"); return; }
+        finally { _planning.Remove(stop); if (_planning.Count == 0) Note = ""; }
 
         AuditLog.Action($"FTP 加入传输队列 {jobs.Count} 项 → {to.Title} {folder}");
         await RefreshWhenDoneAsync(jobs, to);
@@ -431,16 +432,20 @@ public sealed class FtpClientViewModel : LocalizedObject
         await pane.RefreshAsync();
 
         var failed = jobs.Where(x => x.State == FtpTransferState.Failed).ToList();
+        var key = $"ftp.transfer.batch.{pane.Id}";
         if (failed.Count > 0)
-            Show(Localizer.Format("ftp.transfer.batchFailed", failed.Count, jobs.Count, failed[0].Error ?? Localizer.T("ftp.transfer.failedGeneric")), true);
-        else if (NoteFailed) return;   // the listing just said why it failed
-        else if (jobs.Any(x => x.State == FtpTransferState.Canceled)) Note = Localizer.T("ftp.transfer.batchCanceled");
-        else Note = Localizer.Format("ftp.transfer.batchDone", jobs.Count, pane.Title);
+            Bubble.Failed(Localizer.Format("ftp.transfer.batchFailed", failed.Count, jobs.Count, failed[0].Error ?? Localizer.T("ftp.transfer.failedGeneric")), key);
+        else if (jobs.Any(x => x.State == FtpTransferState.Canceled))
+            Bubble.Done(Localizer.T("ftp.transfer.batchCanceled"), key);
+        else
+            Bubble.Done(Localizer.Format("ftp.transfer.batchDone", jobs.Count, pane.Title), key);
     }
 
     /// <summary>Open a file with its program; one on a server is downloaded to the temp folder first.</summary>
     public async Task OpenFileAsync(FtpPaneViewModel pane, FtpRowVm row)
     {
+        const string key = "ftp.client.open";
+        string? progress = null;
         try
         {
             var path = row.Path;
@@ -449,19 +454,20 @@ public sealed class FtpClientViewModel : LocalizedObject
                 var folder = Path.Combine(Path.GetTempPath(), "OwOWinDeployerFtp");
                 System.IO.Directory.CreateDirectory(folder);
                 path = Path.Combine(folder, Guid.NewGuid().ToString("N") + "-" + FtpTransferPlanner.SafeLocalName(row.Name));
-                Note = Localizer.Format("ftp.client.openingRemote", row.Name);
+                Note = progress = Localizer.Format("ftp.client.openingRemote", row.Name);
                 var job = _queue.Enqueue(new[]
                 {
                     new FtpTransferRequest(FtpTransferDirection.Download, row.Path, path, row.Size, Guid.NewGuid()) { SourceServer = session.Id, Resumable = false },
                 }).Single();
                 await job.Completion;
-                if (job.State == FtpTransferState.Canceled) { Note = Localizer.T("ftp.transfer.canceled"); return; }
+                if (job.State == FtpTransferState.Canceled) { Bubble.Done(Localizer.T("ftp.transfer.canceled"), key); return; }
                 if (job.State != FtpTransferState.Completed) throw new IOException(job.Error ?? Localizer.T("ftp.transfer.failedGeneric"));
-                Note = Localizer.Format("ftp.client.openedRemote", row.Name);
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            Bubble.Done(Localizer.Format("ftp.client.opened", row.Name), key);
         }
-        catch (Exception ex) { Show(Localizer.Format("ftp.client.openFailed", ex.Message), true); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("ftp.client.openFailed", ex.Message), key); }
+        finally { if (_note == progress) Note = ""; }
     }
 
     // ── transfer queue ───────────────────────────────────────────────────────
@@ -486,11 +492,13 @@ public sealed class FtpClientViewModel : LocalizedObject
 
     private static bool IsFinished(FtpTransferRowViewModel row) => row.State is FtpTransferState.Completed or FtpTransferState.Canceled;
 
+    private string? _canceling;
+
     private void CancelAllTransfers()
     {
         foreach (var scan in _planning) scan.Cancel();
         _queue.CancelAll();
-        Note = Localizer.T("ftp.transfer.allCanceling");
+        Note = _canceling = Localizer.T("ftp.transfer.allCanceling");
         RefreshTransferUi();
     }
 
@@ -541,6 +549,11 @@ public sealed class FtpClientViewModel : LocalizedObject
         HasTransfers = _planning.Count > 0 || TransferRows.Count > 0;
         HasActiveTransfers = active > 0 || queued > 0;
         HasFailedTransfers = failed > 0;
+        if (!HasActiveTransfers && _canceling != null)
+        {
+            if (_note == _canceling) Note = "";
+            _canceling = null;
+        }
         TransferSummary = Localizer.Format("ftp.transfer.summary", active, queued)
             + (failed > 0 ? " · " + Localizer.Format("ftp.transfer.failedCount", failed) : "");
         AggregateSpeedText = speed > 0 ? FtpTransferRowViewModel.FormatSpeed(speed) : "—";
@@ -606,7 +619,7 @@ public sealed class FtpClientViewModel : LocalizedObject
     /// <summary>Save the form: changes the selected connection, or adds one when none is selected.</summary>
     private void SaveProfile()
     {
-        if (string.IsNullOrWhiteSpace(Host)) { Tell(Localizer.T("ftp.client.profileNeedHost"), failed: true); return; }
+        if (string.IsNullOrWhiteSpace(Host)) { SetFormNote(Localizer.T("ftp.client.profileNeedHost"), failed: true); return; }
         var name = string.IsNullOrWhiteSpace(ProfileName) ? DefaultName() : ProfileName.Trim();
         var sameName = Profiles.FirstOrDefault(x => !ReferenceEquals(x, SelectedProfile) && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (sameName != null && !ConfirmReplaceProfile(name)) return;
@@ -616,11 +629,15 @@ public sealed class FtpClientViewModel : LocalizedObject
             Name = name, Host = Host.Trim(), Port = Port, TlsMode = Mode, UserName = UserName,
             PasswordEnc = Dpapi.Protect(Password), KeyPath = ShowKey ? KeyPath : "", Group = ProfileGroup,
         };
-        if (sameName != null && SelectedProfile != null) Sites.Remove(sameName);
-        Sites.Save(saved, SelectedProfile ?? sameName);
+        var duplicate = SelectedProfile != null ? sameName : null;
+        if (!Sites.Save(saved, SelectedProfile ?? sameName, duplicate))
+        {
+            Bubble.Failed(Localizer.T("ftp.config.errSave"), "ftp.client.profile.save");
+            return;
+        }
         SelectedProfile = saved;
         AuditLog.Action($"FTP 凭据保存：{name}");
-        Tell(Localizer.Format("ftp.client.profileSaved", name));
+        Bubble.Done(Localizer.Format("ftp.client.profileSaved", name), "ftp.client.profile.save");
     }
 
     /// <summary>Asks before a saved connection is deleted.</summary>
@@ -630,10 +647,14 @@ public sealed class FtpClientViewModel : LocalizedObject
     private void DeleteProfile(FtpClientProfile? p)
     {
         if (p == null || !ConfirmDeleteProfile(p.Name)) return;
+        if (!Sites.Remove(p))
+        {
+            Bubble.Failed(Localizer.T("ftp.config.errSave"), "ftp.client.profile.delete");
+            return;
+        }
         if (ReferenceEquals(p, SelectedProfile)) ClearForm();
-        Sites.Remove(p);
         AuditLog.Action($"FTP 凭据删除：{p.Name}");
-        Tell(Localizer.Format("ftp.client.profileDeleted", p.Name));
+        Bubble.Done(Localizer.Format("ftp.client.profileDeleted", p.Name), "ftp.client.profile.delete");
     }
 
     internal static string ModeText(string mode) => Localizer.T(mode switch

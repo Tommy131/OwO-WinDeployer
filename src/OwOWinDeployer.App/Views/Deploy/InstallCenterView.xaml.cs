@@ -84,12 +84,29 @@ public partial class InstallCenterView : UserControl
         if (DataContext is InstallCenterViewModel vm) vm.ScrollOffset = e.VerticalOffset;
     }
 
+    private void Toolbar_LayoutUpdated(object? sender, EventArgs e)
+    {
+        if (Toolbar.ActualWidth <= 0) return;
+        var wrap = Toolbar.ActualWidth < ToolbarFilters.DesiredSize.Width + ToolbarActions.DesiredSize.Width + 152;
+        if (wrap == (Grid.GetRow(ToolbarActions) == 1)) return;
+
+        Grid.SetRow(ToolbarActions, wrap ? 1 : 0);
+        Grid.SetColumn(ToolbarActions, wrap ? 0 : 1);
+        Grid.SetColumnSpan(ToolbarActions, wrap ? 2 : 1);
+        Grid.SetColumnSpan(ToolbarLeft, wrap ? 2 : 1);
+        ToolbarActions.Margin = new Thickness(0, wrap ? 8 : 0, 0, 0);
+        ToolbarLeft.Margin = new Thickness(0, 0, wrap ? 0 : 8, 0);
+    }
+
     private void Category_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: CategoryGroupViewModel group }) return;
-        group.IsExpanded = true;
-        var index = List.Items.IndexOf(group);
-        if (index >= 0) FocusRow(index, 0, alignTop: true);
+        if (sender is not Button { DataContext: CategoryFilterViewModel category }
+            || DataContext is not InstallCenterViewModel vm) return;
+        FilterButton.IsChecked = false;
+        if (vm.RevealCategory(category) is { } group && List.Items.IndexOf(group) is >= 0 and var index)
+            FocusRow(index, 0, alignTop: true);
+        else
+            FilterButton.Focus();
     }
 
     private void List_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -177,15 +194,14 @@ public partial class InstallCenterView : UserControl
     {
         if (sender is not Button { ContextMenu: { } menu } button) return;
         menu.DataContext = DataContext;
-        if (ReferenceEquals(button, QuickSelect)) FillPresets(menu);
         menu.PlacementTarget = button;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
     }
 
-    private void FillPresets(ContextMenu menu)
+    private void MoreMenu_Opened(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not InstallCenterViewModel vm) return;
+        if (sender is not ContextMenu menu || DataContext is not InstallCenterViewModel vm) return;
         foreach (var old in menu.Items.OfType<MenuItem>().Where(m => m.Tag is string).ToList()) menu.Items.Remove(old);
         var at = menu.Items.IndexOf(PresetsAfter);
         var names = vm.VisibleProfiles.ToArray();
@@ -208,6 +224,8 @@ public partial class InstallCenterView : UserControl
             menu.Items.Insert(++at, entry);
         }
     }
+
+    private void FilterPopup_Opened(object? sender, EventArgs e) => FilterAllButton.Focus();
 
     private void FilterPopup_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {

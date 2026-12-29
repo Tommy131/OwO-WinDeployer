@@ -170,6 +170,9 @@ public sealed class ServerDetailViewModel : LocalizedObject
     private readonly Action _back;
     private DispatcherTimer? _timer;
     private bool _busy;
+    private bool _hasPendingVhosts;
+    public bool HasPendingVhosts { get => _hasPendingVhosts; private set => Set(ref _hasPendingVhosts, value); }
+    public string PendingVhostsText => Localizer.T(Info.CanReload ? "svc.view.pendingReload" : "svc.view.pendingRestart");
 
     public ServerDetailViewModel(ServerInfo info, Action back)
     {
@@ -188,7 +191,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
         RestartCommand = new RelayCommand(_ => Act(SvcAction.Restart));
 
         ShowLogCommand = new RelayCommand(p => { if (p is LogFile l) ModalWindow.Show(new LogViewerDialog(Info.Name, l.Path)); RefreshLogs(); });
-        ClearLogCommand = new RelayCommand(p => { if (p is LogFile l) { var (_, m) = ServerManager.ClearLog(l.Path); Note = Localizer.Format("common.labelled", l.Name, m); RefreshLogs(); } });
+        ClearLogCommand = new RelayCommand(p => { if (p is LogFile l) { var (ok, m) = ServerManager.ClearLog(l.Path); Bubble.Tell(ok, Localizer.Format("common.labelled", l.Name, m), $"svc.log.clear.{l.Path}"); RefreshLogs(); } });
         CollectLogsCommand = new RelayCommand(_ => CollectLogs());
         OpenLogDirCommand = new RelayCommand(_ => OpenPath(Info.LogDir));
         RefreshLogsCommand = new RelayCommand(_ => RefreshLogs());
@@ -354,7 +357,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
             OnPropertyChanged(nameof(CanSave));
             FileOpened?.Invoke(Editor, path);
         }
-        catch (Exception ex) { Note = Localizer.Format("svc.file.readFailed", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("svc.file.readFailed", ex.Message), "svc.file.open"); }
     }
 
     private void Save()
@@ -366,9 +369,9 @@ public sealed class ServerDetailViewModel : LocalizedObject
                 File.Copy(_currentPath, $"{_currentPath}.bak.{DateTime.Now:yyyyMMddHHmmss}", true);
             File.WriteAllText(_currentPath, Editor);
             AuditLog.Action($"服务配置：保存 {_currentPath}");
-            Note = Localizer.Format("svc.file.saved", Path.GetFileName(_currentPath));
+            Bubble.Done(Localizer.Format("svc.file.saved", Path.GetFileName(_currentPath)), "svc.file.save");
         }
-        catch (Exception ex) { Note = Localizer.Format("svc.file.saveFailed", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("svc.file.saveFailed", ex.Message), "svc.file.save"); }
     }
 
     // ── service actions ──────────────────────────────────────────────────────
@@ -384,8 +387,8 @@ public sealed class ServerDetailViewModel : LocalizedObject
             _ => Localizer.T("svc.action.restart"),
         };
         AuditLog.Action($"服务配置：{auditVerb} {Info.Name} — {(ok ? "成功" : "失败")} {msg}".TrimEnd());
-        Note = Localizer.Format("common.labelled", verb, msg);
-        if (!ok) Dialogs.Show(msg, $"{verb} {Info.Name}", MessageBoxButton.OK, MessageBoxImage.Warning);
+        Bubble.Tell(ok, Localizer.Format("common.labelled", verb, msg), $"svc.runtime.{Info.Id}.{action}");
+        if (ok && action != SvcAction.Stop) HasPendingVhosts = false;
         _ = DelayedRuntimeRefresh();
     }
 
@@ -406,7 +409,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
     private void CollectLogs()
     {
         var logs = ServerManager.Logs(Info);
-        if (logs.Count == 0) { Note = Localizer.T("svc.logs.collect.empty"); return; }
+        if (logs.Count == 0) { Bubble.Failed(Localizer.T("svc.logs.collect.empty"), "svc.logs.collect"); return; }
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = Localizer.T("svc.logs.collect.title"),
@@ -424,10 +427,10 @@ public sealed class ServerDetailViewModel : LocalizedObject
                 w.WriteLine();
             }
             AuditLog.Action($"服务配置：采集 {Info.Name} 日志 {logs.Count} 个 → {dlg.FileName}");
-            Note = Localizer.Format("svc.logs.collected", logs.Count, dlg.FileName);
+            Bubble.Done(Localizer.Format("svc.logs.collected", logs.Count, dlg.FileName), "svc.logs.collect");
             OpenPath(dlg.FileName);
         }
-        catch (Exception ex) { Note = Localizer.Format("svc.logs.collect.failed", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("svc.logs.collect.failed", ex.Message), "svc.logs.collect"); }
     }
 
     // ── SSL ──────────────────────────────────────────────────────────────────
@@ -442,8 +445,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
         var dlg = new InputDialog(Localizer.T("svc.cert.create.title"), Localizer.T("svc.cert.create.prompt"), "example.local", okKey: "ftp.vhost.create");
         if (ModalWindow.Show(dlg) != true) return;
         var (ok, msg) = ServerManager.CreateSelfSigned(Info, dlg.Value);
-        Note = msg;
-        if (!ok) Dialogs.Show(msg, Localizer.T("svc.cert.createDialogTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        Bubble.Tell(ok, msg, "svc.cert.create");
         RefreshCerts();
     }
 
@@ -458,7 +460,10 @@ public sealed class ServerDetailViewModel : LocalizedObject
         if (ModalWindow.Show(dlg) != true) return;
         var n = 0;
         foreach (var f in dlg.FileNames) { var (ok, _) = ServerManager.ImportCert(Info, f); if (ok) n++; }
-        Note = Localizer.Format("svc.cert.imported", n);
+        if (n == dlg.FileNames.Length)
+            Bubble.Done(Localizer.Format("svc.cert.imported", n), "svc.cert.import");
+        else
+            Bubble.Failed(Localizer.Format("svc.cert.importPartial", n, dlg.FileNames.Length), "svc.cert.import");
         RefreshCerts();
     }
 
@@ -466,7 +471,7 @@ public sealed class ServerDetailViewModel : LocalizedObject
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("svc.cert.delete.confirm", c.Name), Localizer.T("svc.cert.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteCert(c.Path);
-        Note = Localizer.Format("common.labelled", c.Name, msg);
+        Bubble.Tell(ok, Localizer.Format("common.labelled", c.Name, msg), $"svc.cert.delete.{c.Path}");
         if (ok) RefreshCerts();
     }
 
@@ -482,8 +487,8 @@ public sealed class ServerDetailViewModel : LocalizedObject
         var dlg = new VhostDialog(Info);
         if (ModalWindow.Show(dlg) != true || dlg.Result == null) return;
         var (ok, msg) = ServerManager.CreateVhost(Info, dlg.Result);
-        Note = msg;
-        if (!ok) Dialogs.Show(msg, Localizer.T("svc.vhost.create.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        Bubble.Tell(ok, msg, "svc.vhost.create");
+        if (ok) HasPendingVhosts = true;
         RefreshVhosts();
     }
 
@@ -491,8 +496,12 @@ public sealed class ServerDetailViewModel : LocalizedObject
     {
         if (!Dialogs.ConfirmDanger(Localizer.Format("svc.vhost.delete.confirm", f.Name), Localizer.T("svc.vhost.delete.title"), Localizer.T("common.delete"))) return;
         var (ok, msg) = ServerManager.DeleteVhost(f.Path);
-        Note = Localizer.Format("common.labelled", f.Name, msg);
-        if (ok) RefreshVhosts();
+        Bubble.Tell(ok, Localizer.Format("common.labelled", f.Name, msg), $"svc.vhost.delete.{f.Path}");
+        if (ok)
+        {
+            HasPendingVhosts = true;
+            RefreshVhosts();
+        }
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
@@ -503,8 +512,8 @@ public sealed class ServerDetailViewModel : LocalizedObject
         {
             if (Directory.Exists(path) || File.Exists(path))
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
-            else Note = Localizer.Format("svc.open.notFound", path);
+            else Bubble.Failed(Localizer.Format("svc.open.notFound", path), "svc.open");
         }
-        catch (Exception ex) { Note = Localizer.Format("svc.open.failed", ex.Message); }
+        catch (Exception ex) { Bubble.Failed(Localizer.Format("svc.open.failed", ex.Message), "svc.open"); }
     }
 }

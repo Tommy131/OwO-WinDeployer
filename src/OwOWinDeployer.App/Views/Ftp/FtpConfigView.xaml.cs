@@ -93,7 +93,9 @@ public partial class FtpConfigView : UserControl
     private void UserSwitchClick(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { DataContext: FtpUserRow row } box) return;
-        UserSwitchError.Text = Config.SetUserEnabled(row, box.IsChecked == true) ? "" : Localizer.T("ftp.config.errSave");
+        var saved = Config.SetUserEnabled(row, box.IsChecked == true);
+        Bubble.Tell(saved, saved ? Localizer.Format("ftp.config.savedNote", Localizer.Format("ftp.config.userEdited", row.Name))
+            : Localizer.T("ftp.config.errSave"), $"ftp.user.enabled.{row.Name}");
         box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
     }
 

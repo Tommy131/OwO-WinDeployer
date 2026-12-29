@@ -115,10 +115,6 @@ public sealed class PowerViewModel : LocalizedObject
     private string _activePlanName = "";
     public string ActivePlanName { get => _activePlanName; private set => Set(ref _activePlanName, value); }
 
-    private string _note = "";
-    public string Note { get => _note; set { if (Set(ref _note, value)) OnPropertyChanged(nameof(HasNote)); } }
-    public bool HasNote => !string.IsNullOrEmpty(_note);
-
     private List<PowerPlan> _all = new();
     public bool HasPlans => Plans.Count > 0;
 
@@ -181,7 +177,7 @@ public sealed class PowerViewModel : LocalizedObject
         if (!applied) { Warn(msg); return; }
         var name = Localizer.T($"power.preset.{preset.Key}.title");
         AuditLog.Action($"能效管理：切换电源计划 → {name}（{guid}）");
-        Note = Localizer.Format("power.note.applied", name);
+        Bubble.Done(Localizer.Format("power.note.applied", name), "power.apply");
         Reload();
     }
 
@@ -190,12 +186,12 @@ public sealed class PowerViewModel : LocalizedObject
         var (ok, msg) = PowerPlans.SetActive(row.Guid);
         if (!ok) { Warn(msg); return; }
         AuditLog.Action($"能效管理：切换电源计划 → {row.Name}（{row.Guid}）");
-        Note = Localizer.Format("power.note.applied", row.Name);
+        Bubble.Done(Localizer.Format("power.note.applied", row.Name), "power.apply");
         Reload();
     }
 
     private void Warn(string msg)
-        => Dialogs.Show(msg, Localizer.T("power.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        => Bubble.Failed(msg, "power.apply");
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

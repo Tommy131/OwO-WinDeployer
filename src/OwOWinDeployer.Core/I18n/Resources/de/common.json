@@ -55,5 +55,6 @@
   "path.notSet": "Der Installationspfad wurde nicht auf {0} gesetzt: {1}",
   "common.key.enter": "Enter",
   "common.key.delete": "Entf",
-  "common.key.ctrlD": "Strg+D"
+  "common.key.ctrlD": "Strg+D",
+  "common.copyFailed": "Kopieren fehlgeschlagen, bitte erneut versuchen."
 }

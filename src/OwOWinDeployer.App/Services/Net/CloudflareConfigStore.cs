@@ -71,19 +71,19 @@ public static class CloudflareConfigStore
         => Mutate(c => c.TokenProtected = string.IsNullOrWhiteSpace(plain) ? null : Dpapi.Protect(plain.Trim()));
 
     /// <summary>Persist the credential and (optional) Global-API-Key email together.</summary>
-    public static void SaveCredential(string? token, string? email) => Mutate(c =>
+    public static bool SaveCredential(string? token, string? email) => Mutate(c =>
     {
         c.TokenProtected = string.IsNullOrWhiteSpace(token) ? null : Dpapi.Protect(token.Trim());
         c.Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
     });
 
-    public static void AddBinding(DdnsBinding b) => Mutate(c =>
+    public static bool AddBinding(DdnsBinding b) => Mutate(c =>
     {
         c.Bindings.RemoveAll(x => x.RecordId == b.RecordId);
         c.Bindings.Add(b);
     });
 
-    public static void RemoveBinding(string recordId) => Mutate(c => c.Bindings.RemoveAll(x => x.RecordId == recordId));
+    public static bool RemoveBinding(string recordId) => Mutate(c => c.Bindings.RemoveAll(x => x.RecordId == recordId));
 
     public static void SetBindingEnabled(string recordId, bool enabled) => Mutate(c =>
     {
@@ -108,13 +108,13 @@ public static class CloudflareConfigStore
         }
     });
 
-    private static void Mutate(Action<CloudflareConfig> change)
+    private static bool Mutate(Action<CloudflareConfig> change)
     {
         lock (Gate)
         {
             var cfg = LoadNoLock();
             change(cfg);
-            DataFile.Write(FilePathValue, cfg, Opt);
+            return DataFile.Write(FilePathValue, cfg, Opt);
         }
     }
 
