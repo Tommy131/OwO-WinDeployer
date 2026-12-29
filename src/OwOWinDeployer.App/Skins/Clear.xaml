@@ -760,8 +760,8 @@
   </ControlTemplate>
   <!-- The name and the button that folds the side bar -->
   <ControlTemplate x:Key="T.RailHead" TargetType="ContentControl">
-    <DockPanel Height="56" Margin="4,0,6,0">
-      <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+    <DockPanel x:Name="Head" Height="56" Margin="4,0,6,0">
+      <Grid x:Name="Fold" DockPanel.Dock="Right" VerticalAlignment="Center">
         <Button Tag="&#xE700;" Command="{Binding Rail.ToggleCommand}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
@@ -780,6 +780,14 @@
         </TextBlock.Style>
       </TextBlock>
     </DockPanel>
+    <ControlTemplate.Triggers>
+      <!-- Folded, the button takes the 40px column of the icons below it. -->
+      <DataTrigger Binding="{Binding Rail.IsCollapsed}" Value="True">
+        <Setter TargetName="Head" Property="Margin" Value="0" />
+        <Setter TargetName="Fold" Property="DockPanel.Dock" Value="Left" />
+        <Setter TargetName="Fold" Property="Width" Value="40" />
+      </DataTrigger>
+    </ControlTemplate.Triggers>
   </ControlTemplate>
 
   <ControlTemplate x:Key="T.NavHeader" TargetType="Button">

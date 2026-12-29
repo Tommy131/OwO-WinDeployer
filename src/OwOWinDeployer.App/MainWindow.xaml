@@ -51,10 +51,12 @@
     <Style x:Key="RailHidden" TargetType="Button" BasedOn="{StaticResource MiniButton}">
       <Setter Property="Padding" Value="9,5" />
       <Setter Property="MaxHeight" Value="80" />
+      <Setter Property="Margin" Value="0,8,10,0" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
           <Setter Property="Width" Value="40" />
           <Setter Property="Height" Value="32" />
+          <Setter Property="Margin" Value="0,8,0,0" />
           <Setter Property="Padding" Value="0" />
           <Setter Property="HorizontalAlignment" Value="Left" />
         </DataTrigger>
@@ -147,11 +149,12 @@
         <ContentControl DockPanel.Dock="Top" Template="{DynamicResource T.RailHead}" Focusable="False" />
 
         <!-- Who uses the app. A click changes picture and name. -->
-        <Button DockPanel.Dock="Top" Margin="0,0,10,8" DataContext="{Binding Profile}" Command="{Binding EditCommand}" Cursor="Hand" ToolTip="{Binding Summary}"
+        <Button DockPanel.Dock="Top" DataContext="{Binding Profile}" Command="{Binding EditCommand}" Cursor="Hand" ToolTip="{Binding Summary}"
                 AutomationProperties.Name="{DynamicResource S.profile.title}" AutomationProperties.HelpText="{Binding Summary}">
           <Button.Style>
             <Style TargetType="Button">
               <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusCapsule}" />
+              <Setter Property="Margin" Value="0,0,10,8" />
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="Button">
@@ -177,12 +180,16 @@
                   </ControlTemplate>
                 </Setter.Value>
               </Setter>
+              <Style.Triggers>
+                <!-- Folded, the column has no room for the right margin: it would cut the picture. -->
+                <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="0,0,0,8" /></DataTrigger>
+              </Style.Triggers>
             </Style>
           </Button.Style>
         </Button>
 
         <!-- How much the usage level leaves out; opens the same dialog as 设置 → 使用场景. -->
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource RailHidden}" Margin="0,8,10,0"
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource RailHidden}"
                 Command="{Binding ShowHiddenCommand}"
                 Visibility="{Binding HasHidden, Converter={StaticResource BoolToVis}}"
                 ToolTip="{Binding HiddenText}" AutomationProperties.Name="{Binding HiddenText}">

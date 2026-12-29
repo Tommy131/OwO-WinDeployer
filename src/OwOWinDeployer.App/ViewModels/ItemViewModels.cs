@@ -43,7 +43,9 @@ public sealed class NavItemViewModel : LocalizedObject
 
     private string _tagKey = "";
     /// <summary>Why a page above the current level is listed (in use, or shown this once); empty otherwise.</summary>
-    public string Tag => _tagKey.Length == 0 ? "" : Localizer.T(_tagKey);
+    public string Tag => _tagKey.Length == 0 ? FixedTag : Localizer.T(_tagKey);
+    /// <summary>Shown beside the label when there is no such reason: the version beside "About".</summary>
+    public string FixedTag { get; init; } = "";
     public void SetTag(string key)
     {
         if (_tagKey == key) return;

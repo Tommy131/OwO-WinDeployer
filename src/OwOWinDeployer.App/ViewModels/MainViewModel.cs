@@ -621,7 +621,7 @@ public sealed class MainViewModel : LocalizedObject
         // At the foot of the rail. The log has no entry of its own: it is opened from "About" and found by the search.
         var misc = new NavGroupViewModel("nav.group.misc");
         misc.Items.Add(new("", "nav.logs", Logs, pageKey: "nav.logs") { IsUnlisted = true });
-        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about") { IsPinned = true });
+        misc.Items.Add(new("\uE946", "nav.about", About, pageKey: "nav.about") { IsPinned = true, FixedTag = "v" + AppInfo.Version });
         misc.Items.Add(new("", "nav.settings", Settings, pageKey: "nav.settings") { IsPinned = true });
 
         foreach (var g in new[] { software, system, upkeep, devices, dev, network, tools, misc })
