@@ -25,9 +25,16 @@
             </StackPanel>
             <TextBlock Text="{DynamicResource S.about.disclaimer.body}" FontSize="13" Foreground="{DynamicResource TextPrimary}"
                        TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="19" />
-            <TextBlock FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0">
-              <Run Text="{DynamicResource S.about.disclaimer.commercial}" Foreground="{DynamicResource TextPrimary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding MailUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding Email, Mode=OneWay}" /></Hyperlink>
-            </TextBlock>
+            <DockPanel Margin="0,8,0,0">
+              <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="8,0,0,0" VerticalAlignment="Center"
+                      Command="{Binding OpenLinkCommand}" CommandParameter="{Binding MailUrl}"
+                      ToolTip="{Binding Email}" AutomationProperties.Name="{DynamicResource S.about.open.email}">
+                <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+              </Button>
+              <TextBlock FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center">
+                <Run Text="{DynamicResource S.about.disclaimer.commercial}" Foreground="{DynamicResource TextPrimary}" /><Run Text="{Binding Email, Mode=OneWay}" Foreground="{DynamicResource TextPrimary}" />
+              </TextBlock>
+            </DockPanel>
           </StackPanel>
         </Border>
 
@@ -86,33 +93,68 @@
         <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Text="{DynamicResource S.settings.aboutDev.title}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <StackPanel Orientation="Horizontal">
-              <Ellipse Width="68" Height="68" VerticalAlignment="Top">
+            <DockPanel>
+              <Ellipse DockPanel.Dock="Left" Width="68" Height="68" VerticalAlignment="Top">
                 <Ellipse.Fill>
                   <ImageBrush ImageSource="{Binding AuthorAvatar}" Stretch="UniformToFill" />
                 </Ellipse.Fill>
               </Ellipse>
-              <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+              <StackPanel Margin="16,0,0,0" VerticalAlignment="Center" Grid.IsSharedSizeScope="True">
                 <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6">
                   <Run Text="{Binding AuthorName, Mode=OneWay}" /><Run Text="  ·  GitHub: " FontWeight="Normal" Foreground="{DynamicResource TextSecondary}" FontSize="12" /><Run Text="{Binding AuthorGitHub, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource TextSecondary}" FontSize="12" />
                 </TextBlock>
-                <TextBlock FontSize="12" Margin="0,2,0,0">
-                  <Run Text="{DynamicResource S.settings.aboutDev.github}" Foreground="{DynamicResource TextSecondary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding GitHubUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding GitHubUrl, Mode=OneWay}" /></Hyperlink>
-                </TextBlock>
-                <TextBlock FontSize="12" Margin="0,2,0,0">
-                  <Run Text="{DynamicResource S.settings.aboutDev.email}" Foreground="{DynamicResource TextSecondary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding MailUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding Email, Mode=OneWay}" /></Hyperlink>
-                </TextBlock>
-                <TextBlock FontSize="12" Margin="0,2,0,0">
-                  <Run Text="{DynamicResource S.settings.aboutDev.donation}" Foreground="{DynamicResource TextSecondary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding DonationUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding DonationUrl, Mode=OneWay}" /></Hyperlink>
-                </TextBlock>
-                <TextBlock FontSize="12" Margin="0,2,0,0">
-                  <Run Text="{DynamicResource S.settings.aboutDev.service}" Foreground="{DynamicResource TextSecondary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding ServiceUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding ServiceUrl, Mode=OneWay}" /></Hyperlink>
-                </TextBlock>
-                <TextBlock FontSize="12" Margin="0,2,0,0">
-                  <Run Text="{DynamicResource S.settings.aboutDev.blog}" Foreground="{DynamicResource TextSecondary}" /><Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="{Binding BlogUrl}" Foreground="{DynamicResource Accent}"><Run Text="{Binding BlogUrl, Mode=OneWay}" /></Hyperlink>
-                </TextBlock>
+                <Grid Margin="0,2,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="DevLabel" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.aboutDev.email}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding Email, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Email}" />
+                  <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding OpenLinkCommand}" CommandParameter="{Binding MailUrl}"
+                          ToolTip="{Binding Email}" AutomationProperties.Name="{DynamicResource S.about.open.email}">
+                    <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                  </Button>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="DevLabel" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.aboutDev.github}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding GitHubUrl, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding GitHubUrl}" />
+                  <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding OpenLinkCommand}" CommandParameter="{Binding GitHubUrl}"
+                          ToolTip="{Binding GitHubUrl}" AutomationProperties.Name="{DynamicResource S.about.open.github}">
+                    <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                  </Button>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="DevLabel" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.aboutDev.donation}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding DonationUrl, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DonationUrl}" />
+                  <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding OpenLinkCommand}" CommandParameter="{Binding DonationUrl}"
+                          ToolTip="{Binding DonationUrl}" AutomationProperties.Name="{DynamicResource S.about.open.donation}">
+                    <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                  </Button>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="DevLabel" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.aboutDev.service}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding ServiceUrl, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServiceUrl}" />
+                  <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding OpenLinkCommand}" CommandParameter="{Binding ServiceUrl}"
+                          ToolTip="{Binding ServiceUrl}" AutomationProperties.Name="{DynamicResource S.about.open.service}">
+                    <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                  </Button>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="DevLabel" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{DynamicResource S.settings.aboutDev.blog}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding BlogUrl, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding BlogUrl}" />
+                  <Button Grid.Column="2" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="10,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding OpenLinkCommand}" CommandParameter="{Binding BlogUrl}"
+                          ToolTip="{Binding BlogUrl}" AutomationProperties.Name="{DynamicResource S.about.open.blog}">
+                    <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                  </Button>
+                </Grid>
               </StackPanel>
-            </StackPanel>
+            </DockPanel>
           </StackPanel>
         </Border>
 
@@ -126,20 +168,23 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1" Padding="0,8">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Version}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                        <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.8}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding License}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
-                        </Border>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="28" Height="28" Padding="0" Margin="12,0,0,0" VerticalAlignment="Center"
+                              Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding Url}" ToolTip="{Binding Url}" AutomationProperties.Name="{Binding OpenLabel}">
+                        <TextBlock Text="&#xE8A7;" FontFamily="{DynamicResource IconFont}" FontSize="12" />
+                      </Button>
+                      <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Version}" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                          <Border Background="{DynamicResource PageBg}" b:Capsule.UpTo="{DynamicResource R.8}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding License}" FontSize="{DynamicResource Fs.11}" Foreground="{DynamicResource TextSecondary}" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Desc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
                       </StackPanel>
-                      <TextBlock Text="{Binding Desc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                      <TextBlock FontSize="12" Margin="0,2,0,0">
-                        <Hyperlink Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                   CommandParameter="{Binding Url}" Foreground="{DynamicResource Accent}"><Run Text="{Binding Url, Mode=OneWay}" /></Hyperlink>
-                      </TextBlock>
-                    </StackPanel>
+                    </DockPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

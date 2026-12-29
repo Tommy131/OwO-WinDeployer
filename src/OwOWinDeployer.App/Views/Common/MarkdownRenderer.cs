@@ -251,10 +251,30 @@ public static class MarkdownRenderer
 
     private static Inline Link(string text, string url)
     {
-        var link = new Hyperlink(new Run(text)) { Foreground = B("Accent") };
+        var link = new Hyperlink(new Run(text)) { Foreground = B("Accent"), Style = BuildLinkStyle() };
         try { link.NavigateUri = new Uri(url); } catch { return new Run(text); }
         link.RequestNavigate += OnNavigate;
         return link;
+    }
+
+    private static Style BuildLinkStyle()
+    {
+        var style = new Style(typeof(Hyperlink));
+        style.Setters.Add(new Setter(FrameworkContentElement.CursorProperty, System.Windows.Input.Cursors.Hand));
+        style.Setters.Add(new Setter(Inline.TextDecorationsProperty, null));
+        style.Triggers.Add(new Trigger
+        {
+            Property = ContentElement.IsMouseOverProperty,
+            Value = true,
+            Setters = { new Setter(Inline.TextDecorationsProperty, TextDecorations.Underline) },
+        });
+        style.Triggers.Add(new Trigger
+        {
+            Property = ContentElement.IsKeyboardFocusedProperty,
+            Value = true,
+            Setters = { new Setter(Inline.TextDecorationsProperty, TextDecorations.Underline) },
+        });
+        return style;
     }
 
     private static void OnNavigate(object sender, RequestNavigateEventArgs e)

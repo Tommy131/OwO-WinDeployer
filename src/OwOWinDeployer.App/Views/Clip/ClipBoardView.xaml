@@ -112,7 +112,7 @@
 
           <!-- text preview -->
           <TextBox AutomationProperties.Name="{DynamicResource S.clip.a11y.preview}" Text="{Binding Selected.PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                   BorderThickness="0" Background="Transparent" FontSize="13"
+                   BorderThickness="0" Padding="0" Background="Transparent" FontSize="13"
                    VerticalScrollBarVisibility="Auto"
                    Visibility="{Binding Selected.IsText, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}" />
 

@@ -3,6 +3,7 @@
   "detail.back": "← Zurück",
   "detail.copyLink": "Link kopieren",
   "detail.openLink": "Link öffnen",
+  "detail.openHomepage": "Website öffnen",
   "detail.downgrade": "Herabstufen",
   "detail.downgrade.tip": "Die ausgewählte niedrigere Version installieren (nur winget)",
   "detail.envVars": "Umgebungsvariablen festlegen …",

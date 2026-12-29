@@ -114,7 +114,7 @@
               <TextBlock Style="{StaticResource RowTitle}" Text="{DynamicResource S.advtools.a11y.output}" />
             </DockPanel>
             <TextBox AutomationProperties.Name="{DynamicResource S.advtools.a11y.output}" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True"
-              BorderThickness="0" Background="Transparent" Margin="8,0,8,8" MaxHeight="320" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="{DynamicResource MonoFont}" />
+              BorderThickness="0" Padding="0" Background="Transparent" Margin="8,0,8,8" MaxHeight="320" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="{DynamicResource MonoFont}" />
           </StackPanel>
         </Border>
       </StackPanel>

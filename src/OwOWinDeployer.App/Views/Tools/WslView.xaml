@@ -13,6 +13,19 @@
 
     <DockPanel Grid.Row="0">
       <Button DockPanel.Dock="Right" Style="{StaticResource PageRefresh}" Margin="8,0,0,0" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Width="32" Height="32" Padding="0" Margin="8,0,0,0" VerticalAlignment="Top"
+              b:MenuButton.IsOn="True" Tag="{Binding}" ToolTip="{DynamicResource S.common.more}" AutomationProperties.Name="{DynamicResource S.common.more}"
+              Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}">
+        <Button.ContextMenu>
+          <ContextMenu Style="{StaticResource ThemedContextMenu}">
+            <MenuItem Header="{DynamicResource S.wsl.uninstall}" Style="{StaticResource ThemedMenuItem}"
+                      Command="{Binding PlacementTarget.Tag.UninstallWslCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+              <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource FailFg}" /></MenuItem.Icon>
+            </MenuItem>
+          </ContextMenu>
+        </Button.ContextMenu>
+        <TextBlock Text="&#xE712;" FontFamily="{DynamicResource IconFont}" FontSize="14" />
+      </Button>
       <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.shutdownAll}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="16,0,0,0" VerticalAlignment="Top" Command="{Binding ShutdownCommand}"
               Visibility="{Binding FeatureEnabled, Converter={StaticResource BoolToVis}}" />
       <StackPanel>
@@ -35,7 +48,22 @@
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="{DynamicResource S.wsl.btn.install}" Style="{StaticResource PrimaryButton}" Height="32" Padding="18,0" Margin="10,0,0,0" Command="{Binding InstallCommand}" />
         <TextBlock Text="{DynamicResource S.wsl.install.label}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
-        <ComboBox AutomationProperties.Name="{DynamicResource S.wsl.install.label}" Height="32" ItemsSource="{Binding Online}" SelectedItem="{Binding SelectedOnline}" DisplayMemberPath="Friendly" />
+        <Grid>
+          <ComboBox AutomationProperties.Name="{DynamicResource S.wsl.install.label}" Height="32" ItemsSource="{Binding Online}" SelectedItem="{Binding SelectedOnline}" DisplayMemberPath="Friendly" />
+          <TextBlock Text="{DynamicResource S.wsl.install.placeholder}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,28,0"
+                     FontSize="13" Foreground="{DynamicResource TextTertiary}" TextTrimming="CharacterEllipsis">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SelectedOnline}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
       </DockPanel>
     </Border>
 
@@ -63,6 +91,9 @@
               <Button Content="{DynamicResource S.wsl.btn.openFeatures}" Style="{StaticResource MiniButton}" Height="32" Padding="14,0" Margin="8,0,0,0" Command="{Binding OpenFeaturesCommand}" />
             </StackPanel>
           </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Padding="16" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+          <common:EmptyState Glyph="&#xE756;" Title="{DynamicResource S.wsl.empty.title}" Hint="{DynamicResource S.wsl.empty.hint}" />
         </Border>
         <ItemsControl ItemsSource="{Binding Distros}">
           <ItemsControl.ItemTemplate>

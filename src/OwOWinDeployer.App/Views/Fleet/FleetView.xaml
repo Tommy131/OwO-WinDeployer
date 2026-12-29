@@ -222,7 +222,7 @@
             <Grid Margin="0,12,0,0">
               <common:EmptyState Glyph="{Binding StateGlyph}" Title="{Binding StateText}" Hint="{Binding HintText}"
                                  Visibility="{Binding NoItems, Converter={StaticResource BoolToVis}}">
-                <Button Content="{DynamicResource S.fleet.pair.open}" Style="{StaticResource MiniButton}" Padding="18,8"
+                <Button Content="{DynamicResource S.fleet.pair.open}" Style="{StaticResource MiniButton}" MaxHeight="36" Padding="18,8"
                         Command="{Binding DataContext.PairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                         Visibility="{Binding CanPair, Converter={StaticResource BoolToVis}}" />
               </common:EmptyState>
@@ -236,7 +236,7 @@
                             Command="{Binding DataContext.ProgramsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                     <TextBlock Text="{DynamicResource S.fleet.programs}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                   </DockPanel>
-                  <TextBox Text="{Binding Programs, Mode=OneWay}" IsReadOnly="True" Padding="8,6" FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                  <TextBox Text="{Binding Programs, Mode=OneWay}" IsReadOnly="True" Padding="8,6" VerticalContentAlignment="Top" FontFamily="{DynamicResource MonoFont}" FontSize="12"
                            VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource S.fleet.programs}" />
                 </DockPanel>
               </Border>
@@ -363,8 +363,11 @@
                   <TextBlock Text="{DynamicResource S.fleet.where.root}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                   <DockPanel Margin="0,6,0,0">
                     <Button DockPanel.Dock="Right" Content="{DynamicResource S.fleet.where.browse}" Command="{Binding BrowseRootCommand}" Style="{StaticResource MiniButton}" Margin="8,0,0,0" />
-                    <TextBox Text="{Binding InstallRoot, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.fleet.where.root}" />
+                    <TextBox x:Name="InstallRootBox" Text="{Binding InstallRoot, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.fleet.where.root}" />
                   </DockPanel>
+                  <TextBlock x:Name="LocationErrorText" Text="{Binding LocationError}" FontSize="12" Foreground="{DynamicResource FailFg}"
+                             TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Assertive"
+                             Visibility="{Binding HasLocationError, Converter={StaticResource BoolToVis}}" />
                   <TextBlock Text="{DynamicResource S.fleet.where.hint}" Style="{StaticResource Muted}" Margin="0,6,0,14" />
                   <RadioButton IsChecked="{Binding AdminOnly}" GroupName="fleetAcl">
                     <TextBlock Text="{DynamicResource S.fleet.root.locked}" TextWrapping="Wrap" />
@@ -380,7 +383,7 @@
                     </DockPanel>
                   </Border>
                 </StackPanel>
-                <Button Content="{DynamicResource S.fleet.done}" Command="{Binding ClosePanelCommand}" Style="{StaticResource PrimaryButton}" MinWidth="84" HorizontalAlignment="Right" Margin="0,18,0,0" />
+                <Button Content="{DynamicResource S.fleet.done}" Command="{Binding ConfirmLocationCommand}" Style="{StaticResource PrimaryButton}" MinWidth="84" HorizontalAlignment="Right" Margin="0,18,0,0" />
               </StackPanel>
             </ScrollViewer>
 
@@ -391,7 +394,7 @@
               <Grid HorizontalAlignment="Center" Margin="0,16">
                 <ItemsControl ItemsSource="{Binding CodeCells}" ItemTemplate="{StaticResource CodeCell}" ItemsPanel="{StaticResource CodeCells}" Focusable="False" />
                 <!-- the real field lies over the boxes: typing, pasting and screen readers see one input -->
-                <TextBox x:Name="CodeInput" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Foreground="Transparent"
+                <TextBox x:Name="CodeInput" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Padding="0" Foreground="Transparent"
                          CaretBrush="Transparent" SelectionBrush="Transparent" FocusVisualStyle="{x:Null}" InputMethod.IsInputMethodEnabled="False" Cursor="IBeam"
                          IsReadOnly="{Binding DataContext.IsPairing, RelativeSource={RelativeSource AncestorType=UserControl}}"
                          AutomationProperties.Name="{DynamicResource S.fleet.code.label}" />

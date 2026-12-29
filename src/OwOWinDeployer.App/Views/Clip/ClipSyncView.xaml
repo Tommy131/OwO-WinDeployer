@@ -10,10 +10,9 @@
 
     <StackPanel>
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13">
-          <Hyperlink Command="{Binding OpenDevicesCommand}" Foreground="{DynamicResource Accent}"><Run Text="{DynamicResource S.clip.goDevices}" /></Hyperlink>
-        </TextBlock>
-        <StackPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource MiniButton}" Content="{DynamicResource S.clip.goDevices}"
+                Command="{Binding OpenDevicesCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <StackPanel VerticalAlignment="Center">
           <TextBlock Style="{DynamicResource PageTitle}" Text="{DynamicResource S.clip.page.title}" />
           <TextBlock Text="{Binding SharingStatus}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
         </StackPanel>

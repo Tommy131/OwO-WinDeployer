@@ -3,6 +3,7 @@
   "detail.back": "← Back",
   "detail.copyLink": "Copy link",
   "detail.openLink": "Open link",
+  "detail.openHomepage": "Open website",
   "detail.downgrade": "Downgrade",
   "detail.downgrade.tip": "Install the selected lower version (winget only)",
   "detail.envVars": "Set environment variables …",

@@ -117,9 +117,12 @@
         </Grid>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96" SharedSizeGroup="Field" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.homepage}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
-          <TextBlock Grid.Column="1" FontSize="13" TextTrimming="CharacterEllipsis">
-            <TextBlock.ContextMenu>
+          <TextBlock Grid.Column="0" Text="{DynamicResource S.detail.field.homepage}" Margin="0,0,12,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="{DynamicResource S.detail.openHomepage}" Style="{StaticResource MiniButton}"
+                  Command="{Binding OpenHomepageCommand}" ToolTip="{Binding Homepage}"
+                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Visibility="{Binding HasHomepage, Converter={StaticResource BoolToVis}}">
+            <Button.ContextMenu>
               <ContextMenu Style="{StaticResource ThemedContextMenu}">
                 <MenuItem Header="{DynamicResource S.detail.copyLink}" Style="{StaticResource ThemedMenuItem}"
                           Command="{Binding PlacementTarget.DataContext.CopyHomepageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
@@ -130,9 +133,10 @@
                   <MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="{DynamicResource IconFont}" FontSize="14" Foreground="{DynamicResource TextSecondary}" /></MenuItem.Icon>
                 </MenuItem>
               </ContextMenu>
-            </TextBlock.ContextMenu>
-            <Hyperlink Command="{Binding OpenHomepageCommand}" Foreground="{DynamicResource Accent}"><Run Text="{Binding Homepage, Mode=OneWay}" /></Hyperlink>
-          </TextBlock>
+            </Button.ContextMenu>
+          </Button>
+          <TextBlock Grid.Column="1" Text="{Binding Homepage, Mode=OneWay}" FontSize="13" VerticalAlignment="Center"
+                     Visibility="{Binding HasHomepage, Converter={StaticResource InverseBoolToVis}}" />
         </Grid>
        </StackPanel>
       </Border>

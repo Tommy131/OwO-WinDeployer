@@ -98,6 +98,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="14,7" />
+        <Setter Property="MaxHeight" Value="32" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template" Value="{DynamicResource T.PrimaryButton}" />
@@ -115,6 +116,7 @@
         <Setter Property="Background" Value="{DynamicResource MiniBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MiniEdge}" />
         <Setter Property="Padding" Value="11,5" />
+        <Setter Property="MaxHeight" Value="32" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template" Value="{DynamicResource T.MiniButton}" />
@@ -233,11 +235,21 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource FieldEdge}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Template" Value="{DynamicResource T.TextBox}" />
+        <Style.Triggers>
+          <Trigger Property="AcceptsReturn" Value="True">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+          </Trigger>
+          <Trigger Property="TextWrapping" Value="Wrap">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+          </Trigger>
+        </Style.Triggers>
       </Style>
 
       <!-- Dropdown (non-editable) -->
@@ -457,8 +469,6 @@
       </Style>
       <Style x:Key="ToolField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="Height" Value="32" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
       </Style>
       <Style x:Key="ToolRun" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
         <Setter Property="Height" Value="32" />

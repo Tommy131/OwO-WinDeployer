@@ -26,6 +26,7 @@ public sealed class WslViewModel : LocalizedObject
     public RelayCommand RefreshCommand { get; }
     public RelayCommand InstallCommand { get; }
     public RelayCommand ShutdownCommand { get; }
+    public RelayCommand UninstallWslCommand { get; }
     public RelayCommand SetDefaultCommand { get; }
     public RelayCommand TerminateCommand { get; }
     public RelayCommand ExportCommand { get; }
@@ -38,9 +39,10 @@ public sealed class WslViewModel : LocalizedObject
     {
         RefreshCommand = new RelayCommand(_ => _ = LoadAsync());
         InstallCommand = new RelayCommand(_ => Install(), _ => FeatureEnabled && SelectedOnline != null);
-        ShutdownCommand = new RelayCommand(_ => _ = ActAsync(Wsl.ShutdownAsync(), Localizer.T("wsl.msg.shutdownAll")));
-        SetDefaultCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = ActAsync(Wsl.SetDefaultAsync(r.Name), Localizer.Format("wsl.msg.setDefault", r.Name)); });
-        TerminateCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = ActAsync(Wsl.TerminateAsync(r.Name), Localizer.Format("wsl.msg.terminated", r.Name)); });
+        ShutdownCommand = new RelayCommand(_ => _ = ActAsync(Wsl.ShutdownAsync(), Localizer.T("wsl.msg.shutdownAll"), "wsl.shutdown"));
+        UninstallWslCommand = new RelayCommand(_ => UninstallWsl(), _ => FeatureEnabled);
+        SetDefaultCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = ActAsync(Wsl.SetDefaultAsync(r.Name), Localizer.Format("wsl.msg.setDefault", r.Name), "wsl.default." + r.Name); });
+        TerminateCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = ActAsync(Wsl.TerminateAsync(r.Name), Localizer.Format("wsl.msg.terminated", r.Name), "wsl.stop." + r.Name); });
         ExportCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = ExportAsync(r); });
         UnregisterCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) _ = UnregisterAsync(r); });
         LaunchCommand = new RelayCommand(p => { if (p is WslDistroRowViewModel r) Wsl.LaunchDistroShell(r.Name); });
@@ -58,18 +60,41 @@ public sealed class WslViewModel : LocalizedObject
 
     /// <summary>True only when the WSL optional feature is actually enabled (not just wsl.exe present).</summary>
     private bool _featureEnabled = true;
+    private bool _loading;
     public bool FeatureEnabled
     {
         get => _featureEnabled;
-        set { if (Set(ref _featureEnabled, value)) { OnPropertyChanged(nameof(FeatureDisabled)); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
+        set
+        {
+            if (Set(ref _featureEnabled, value))
+            {
+                OnPropertyChanged(nameof(FeatureDisabled));
+                OnPropertyChanged(nameof(IsEmpty));
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            }
+        }
     }
     public bool FeatureDisabled => !_featureEnabled;
+    public bool HasDistros => Distros.Count > 0;
+    public bool IsEmpty => _featureEnabled && !_loading && Distros.Count == 0;
 
     private string _note = "";
     public string Note { get => _note; set => Set(ref _note, value); }
 
     private WslOnline? _selectedOnline;
     public WslOnline? SelectedOnline { get => _selectedOnline; set { if (Set(ref _selectedOnline, value)) System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
+
+    private void RefreshNote()
+    {
+        if (!FeatureEnabled) { Note = ""; return; }
+        if (Distros.Count == 0)
+        {
+            Note = Wsl.IsVmPlatformEnabled() ? "" : Localizer.T("wsl.msg.noVmPlatformOnly");
+            return;
+        }
+        var wsl2 = Wsl.IsVmPlatformEnabled() ? "" : Localizer.T("wsl.msg.noVmPlatform");
+        Note = Localizer.Format("wsl.msg.installed", Distros.Count, wsl2);
+    }
 
     private async Task LoadAsync()
     {
@@ -78,10 +103,15 @@ public sealed class WslViewModel : LocalizedObject
         {
             Distros.Clear();
             Online.Clear();
+            _loading = false;
+            OnPropertyChanged(nameof(HasDistros));
+            OnPropertyChanged(nameof(IsEmpty));
             Note = "";   // the page itself says what to do
             return;
         }
 
+        _loading = true;
+        OnPropertyChanged(nameof(IsEmpty));
         Note = Localizer.T("wsl.msg.loading");
         var distros = await Wsl.ListAsync();
         Distros.Clear();
@@ -91,8 +121,10 @@ public sealed class WslViewModel : LocalizedObject
         {
             try { foreach (var o in await Wsl.ListOnlineAsync()) Online.Add(o); } catch { /* offline */ }
         }
-        var wsl2 = Wsl.IsVmPlatformEnabled() ? "" : Localizer.T("wsl.msg.noVmPlatform");
-        Note = Localizer.Format("wsl.msg.installed", Distros.Count, wsl2);
+        _loading = false;
+        OnPropertyChanged(nameof(HasDistros));
+        OnPropertyChanged(nameof(IsEmpty));
+        RefreshNote();
     }
 
     private void Install()
@@ -103,10 +135,21 @@ public sealed class WslViewModel : LocalizedObject
         Note = ok ? Localizer.Format("wsl.msg.installing", name) : msg;
     }
 
-    private async Task ActAsync(Task<(bool Ok, string Msg)> op, string okMsg)
+    private void UninstallWsl()
+    {
+        var body = Distros.Count == 0
+            ? Localizer.T("wsl.uninstall.confirm")
+            : Localizer.Format("wsl.uninstall.confirmWithDistros", string.Join(Localizer.T("common.nameSep"), Distros.Select(d => d.Name)));
+        if (!Dialogs.ConfirmDanger(body, Localizer.T("wsl.uninstall.title"), Localizer.T("wsl.uninstall.action"))) return;
+        var (ok, msg) = Wsl.UninstallVisible();
+        if (ok) AuditLog.Action("WSL 卸载程序包");
+        Bubble.Tell(ok, ok ? Localizer.T("wsl.msg.uninstalling") : msg, "wsl.uninstall");
+    }
+
+    private async Task ActAsync(Task<(bool Ok, string Msg)> op, string okMsg, string key)
     {
         var (ok, msg) = await op;
-        Note = ok ? okMsg : msg;
+        Bubble.Tell(ok, ok ? okMsg : msg, key);
         await LoadAsync();
     }
 
@@ -119,16 +162,17 @@ public sealed class WslViewModel : LocalizedObject
         if (dlg.ShowDialog() != true) return;
         Note = Localizer.Format("wsl.msg.exporting", r.Name);
         var (ok, msg) = await Wsl.ExportAsync(r.Name, dlg.FileName);
-        Note = msg;
+        RefreshNote();
+        Bubble.Tell(ok, msg, "wsl.export." + r.Name);
         if (ok) AuditLog.Action($"WSL 导出：{r.Name} → {dlg.FileName}");
     }
 
     private async Task UnregisterAsync(WslDistroRowViewModel r)
     {
-        if (!Dialogs.ConfirmDanger(Localizer.Format("wsl.unregister.confirm", r.Name), Localizer.T("wsl.unregister.title"), Localizer.T("common.delete"))) return;
+        if (!Dialogs.ConfirmDanger(Localizer.Format("wsl.unregister.confirm", r.Name), Localizer.T("wsl.unregister.title"), Localizer.T("wsl.uninstall.action"))) return;
         var (ok, msg) = await Wsl.UnregisterAsync(r.Name);
-        Note = ok ? Localizer.Format("wsl.msg.unregistered", r.Name) : msg;
-        if (ok) AuditLog.Action($"WSL 注销：{r.Name}");
+        Bubble.Tell(ok, ok ? Localizer.Format("wsl.msg.unregistered", r.Name) : msg, "wsl.unregister." + r.Name);
+        if (ok) AuditLog.Action($"WSL 卸载发行版：{r.Name}");
         await LoadAsync();
     }
 }

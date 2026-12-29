@@ -76,17 +76,24 @@ public static class Wsl
         return r.StdOut;
     }
 
-    public static async Task<List<WslDistro>> ListAsync(CancellationToken ct = default)
+    /// <summary>Parses `wsl --list --verbose` output. Non-zero exit or a missing NAME header means no
+    /// distributions are installed (wsl prints localized instructions with a non-zero exit code).</summary>
+    public static List<WslDistro> ParseList(string? output, int exitCode = 0)
     {
         var list = new List<WslDistro>();
-        var outp = await CaptureAsync(new[] { "--list", "--verbose" }, ct);
-        foreach (var raw in outp.Split('\n'))
+        if (exitCode != 0 || string.IsNullOrWhiteSpace(output)) return list;
+        var started = false;
+        foreach (var raw in output.Split('\n'))
         {
-            var line = raw.TrimEnd('\r');
+            var line = raw.TrimEnd('\r').Replace("\0", "");
             if (string.IsNullOrWhiteSpace(line)) continue;
             var isDefault = line.TrimStart().StartsWith('*');
             var body = line.Replace('*', ' ').Trim();
-            if (body.StartsWith("NAME", StringComparison.OrdinalIgnoreCase)) continue;   // header
+            if (!started)
+            {
+                if (Regex.IsMatch(body, @"^NAME\s+\S", RegexOptions.IgnoreCase)) started = true;
+                continue;
+            }
             var parts = Regex.Split(body, @"\s{2,}|\t+").Where(p => p.Length > 0).ToArray();
             if (parts.Length == 0) continue;
             var name = parts[0].Trim();
@@ -95,6 +102,12 @@ public static class Wsl
             if (name.Length > 0) list.Add(new WslDistro(name, state, ver, isDefault));
         }
         return list;
+    }
+
+    public static async Task<List<WslDistro>> ListAsync(CancellationToken ct = default)
+    {
+        var r = await Proc.RunAsync("wsl", new[] { "--list", "--verbose" }, ct: ct, env: Utf8Env);
+        return ParseList(r.StdOut, r.ExitCode);
     }
 
     public static async Task<List<WslOnline>> ListOnlineAsync(CancellationToken ct = default)
@@ -160,6 +173,10 @@ public static class Wsl
         => ValidName(name)
             ? LaunchVisible($"-d \"{name}\"")
             : (false, Localizer.T("wsl.msg.invalidName"));
+
+    /// <summary>Uninstall the WSL package in a visible elevated window without turning off Windows features.</summary>
+    public static (bool Ok, string Msg) UninstallVisible()
+        => LaunchVisible("--uninstall", elevate: true);
 
     /// <summary>Open a distro's shell in a new console window.</summary>
     public static (bool Ok, string Msg) LaunchVisible(string args, bool elevate = false)

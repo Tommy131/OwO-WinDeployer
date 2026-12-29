@@ -132,6 +132,7 @@ public sealed class PetCalendarDialog : Window
             var btn = new Button
             {
                 Height = 36,
+                MaxHeight = 36,
                 Margin = new Thickness(1),
                 Padding = new Thickness(0),
                 IsEnabled = hasMark,

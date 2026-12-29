@@ -23,6 +23,10 @@ public sealed class FleetViewModel : LocalizedObject
     private string _installRoot = "";
     private bool _customLocation;
     private bool _usersMayWrite;
+    private bool _savedCustomLocation;
+    private string _savedInstallRoot = "";
+    private bool _savedUsersMayWrite;
+    private string _locationError = "";
     private Action? _openInstallCenter;
     private string _message = "";
     private bool _busy;
@@ -43,7 +47,8 @@ public sealed class FleetViewModel : LocalizedObject
             Filter = asked == Filter ? FleetFilter.All : asked;
         });
         OpenPanelCommand = new RelayCommand(o => Open(Enum.Parse<FleetPanel>((string)o!)));
-        ClosePanelCommand = new RelayCommand(_ => Open(FleetPanel.None));
+        ClosePanelCommand = new RelayCommand(_ => CancelPanel());
+        ConfirmLocationCommand = new RelayCommand(_ => ConfirmLocation());
         UnpairCommand = new RelayCommand(async o => await Unpair((FleetDeviceRow)o!));
         ProgramsCommand = new RelayCommand(async o => await ShowPrograms((FleetDeviceRow)o!));
         PreviewCommand = new RelayCommand(async _ => await Preview());
@@ -61,6 +66,8 @@ public sealed class FleetViewModel : LocalizedObject
     public RelayCommand FilterCommand { get; }
     public RelayCommand OpenPanelCommand { get; }
     public RelayCommand ClosePanelCommand { get; }
+    public RelayCommand ConfirmLocationCommand { get; }
+    public event Action? FocusInstallRootRequested;
     public RelayCommand UnpairCommand { get; }
     public RelayCommand ProgramsCommand { get; }
     public RelayCommand PreviewCommand { get; }
@@ -141,9 +148,55 @@ public sealed class FleetViewModel : LocalizedObject
     {
         if (panel == FleetPanel.Pair && _current?.CanPair != true) return;
         if (panel == FleetPanel.Pair) { _current!.Code = ""; _current.Notice = ""; }
+        if (panel == FleetPanel.Location)
+        {
+            var valid = _customLocation && FleetPolicy.CheckInstallRootName(_installRoot) == null;
+            _savedCustomLocation = valid;
+            _savedInstallRoot = valid ? _installRoot.Trim() : "";
+            _savedUsersMayWrite = valid && _usersMayWrite;
+            _locationError = "";
+        }
         _panel = panel;
         if (panel == FleetPanel.Software) OpenList(); else CloseList();
         OnPropertyChanged(string.Empty);
+    }
+
+    private void CancelPanel()
+    {
+        if (_panel == FleetPanel.Location)
+        {
+            var valid = _savedCustomLocation && FleetPolicy.CheckInstallRootName(_savedInstallRoot) == null;
+            _customLocation = valid;
+            _installRoot = valid ? _savedInstallRoot : "";
+            _usersMayWrite = valid && _savedUsersMayWrite;
+            _locationError = "";
+        }
+        Open(FleetPanel.None);
+    }
+
+    private void ConfirmLocation()
+    {
+        if (_customLocation)
+        {
+            if (FleetPolicy.CheckInstallRootName(_installRoot) is { } why)
+            {
+                LocationError = Localizer.T(why);
+                FocusInstallRootRequested?.Invoke();
+                return;
+            }
+            _installRoot = _installRoot.Trim();
+            _savedCustomLocation = true;
+            _savedInstallRoot = _installRoot;
+            _savedUsersMayWrite = _usersMayWrite;
+        }
+        else
+        {
+            _savedCustomLocation = false;
+            _savedInstallRoot = "";
+            _savedUsersMayWrite = false;
+        }
+        _locationError = "";
+        Open(FleetPanel.None);
     }
 
     public void Initialize(Catalog catalog, InstallCenterViewModel install, Action? openInstallCenter = null)
@@ -167,9 +220,11 @@ public sealed class FleetViewModel : LocalizedObject
         .Where(ip => ip != "127.0.0.1")
         .Select(ip => _controller!.Port == FleetWire.DefaultPort ? ip : $"{ip}:{_controller.Port}"));
 
-    public string InstallRoot { get => _installRoot; set { if (Set(ref _installRoot, value)) RaiseDeploy(); } }
-    public bool CustomLocation { get => _customLocation; set { if (Set(ref _customLocation, value)) { OnPropertyChanged(nameof(DefaultLocation)); RaiseDeploy(); } } }
+    public string InstallRoot { get => _installRoot; set { if (Set(ref _installRoot, value)) { LocationError = ""; RaiseDeploy(); } } }
+    public bool CustomLocation { get => _customLocation; set { if (Set(ref _customLocation, value)) { LocationError = ""; OnPropertyChanged(nameof(DefaultLocation)); RaiseDeploy(); } } }
     public bool DefaultLocation { get => !_customLocation; set { if (value) CustomLocation = false; } }
+    public string LocationError { get => _locationError; private set { if (Set(ref _locationError, value)) OnPropertyChanged(nameof(HasLocationError)); } }
+    public bool HasLocationError => _locationError.Length > 0;
 
     /// <summary>Off (only administrators may change the installed programs) unless confirmed.</summary>
     public bool UsersMayWrite
@@ -247,17 +302,12 @@ public sealed class FleetViewModel : LocalizedObject
         if (dialog.ShowDialog() == true) InstallRoot = dialog.FolderName;
     }
 
-    /// <summary>A network folder or a whole drive is refused by every managed computer, so say it here already.</summary>
-    private static bool LooksUnusable(string root)
-        => root.StartsWith(@"\\") || string.Equals(Path.GetPathRoot(root)?.TrimEnd('\\'), root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-
     private int TargetCount => Devices.Count(r => r.Selected && r.Ready);
     public string DeployText => TargetCount > 0 ? Localizer.Format("fleet.deploy.n", TargetCount) : Localizer.T("fleet.deploy");
     /// <summary>Why deploying isn't possible yet, so that a disabled button explains itself.</summary>
     public string BlockedReason => TargetCount == 0 ? Localizer.T("fleet.need.targets")
         : !HasSelection ? Localizer.T("fleet.need.software")
-        : CustomLocation && Root == null ? Localizer.T("fleet.need.root")
-        : Root is { } root && LooksUnusable(root) ? Localizer.T("fleet.root.path") : "";
+        : CustomLocation && FleetPolicy.CheckInstallRootName(InstallRoot) is { } why ? Localizer.T(why) : "";
     public bool HasBlockedReason => BlockedReason.Length > 0;
     public bool CanDeploy => !_busy && BlockedReason.Length == 0;
     public bool CanPreview => CanDeploy;

@@ -487,6 +487,76 @@ public sealed class FleetTests : IDisposable
         Assert.Null(Check(full, full));   // prepared by us before
     }
 
+    [Fact]
+    public void InstallRootNameChecksWithoutLocalDisk()
+    {
+        Assert.Equal("fleet.need.root", FleetPolicy.CheckInstallRootName(""));
+        Assert.Equal("fleet.need.root", FleetPolicy.CheckInstallRootName("   "));
+        foreach (var bad in new[] { @"\\server\share\apps", @"C:\", @"D:", "apps", "D:/apps", @"D:\a\..\b", @"C:\Windows.", @"D:\%TEMP%" })
+            Assert.Equal("fleet.root.path", FleetPolicy.CheckInstallRootName(bad));
+        Assert.Equal("fleet.root.system", FleetPolicy.CheckInstallRootName(@"C:\Windows"));
+        Assert.Equal("fleet.root.system", FleetPolicy.CheckInstallRootName(@"C:\Windows\Apps"));
+        Assert.Equal("fleet.root.system", FleetPolicy.CheckInstallRootName(@"C:\Program Files"));
+        // A drive or folder that does not exist on the controller is still allowed for managed computers.
+        Assert.Null(FleetPolicy.CheckInstallRootName(@"Z:\ManagedApps"));
+        Assert.Null(FleetPolicy.CheckInstallRootName(@"  Z:\ManagedApps  "));
+    }
+
+    [Fact]
+    public void LocationPanel_ValidatesOnDone_AndRevertsOnCancel()
+    {
+        var vm = new FleetViewModel();
+        var focusCount = 0;
+        vm.FocusInstallRootRequested += () => focusCount++;
+
+        // Open, choose custom, leave empty -> Done keeps panel open, shows error, requests focus.
+        vm.OpenPanelCommand.Execute("Location");
+        Assert.True(vm.IsLocationPanel);
+        vm.CustomLocation = true;
+        vm.InstallRoot = "";
+        vm.ConfirmLocationCommand.Execute(null);
+        Assert.True(vm.IsLocationPanel);
+        Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.T("fleet.need.root"), vm.LocationError);
+        Assert.Equal(1, focusCount);
+
+        // Editing clears the error immediately.
+        vm.InstallRoot = @"\\server\share\apps";
+        Assert.Equal("", vm.LocationError);
+
+        // Invalid path keeps panel open with fleet.root.path.
+        vm.ConfirmLocationCommand.Execute(null);
+        Assert.True(vm.IsLocationPanel);
+        Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.T("fleet.root.path"), vm.LocationError);
+        Assert.Equal(2, focusCount);
+
+        // Closing via X / Esc / outside reverts to default (since no prior valid location existed).
+        vm.ClosePanelCommand.Execute(null);
+        Assert.False(vm.IsPanelOpen);
+        Assert.False(vm.CustomLocation);
+        Assert.Equal("", vm.InstallRoot);
+        Assert.Equal("", vm.LocationError);
+
+        // Commit a valid custom location (even on a drive that may not exist locally).
+        vm.OpenPanelCommand.Execute("Location");
+        vm.CustomLocation = true;
+        vm.InstallRoot = @"  Z:\TeamApps  ";
+        vm.ConfirmLocationCommand.Execute(null);
+        Assert.False(vm.IsPanelOpen);
+        Assert.True(vm.CustomLocation);
+        Assert.Equal(@"Z:\TeamApps", vm.InstallRoot);
+
+        // Reopen, enter an invalid system folder, then cancel -> reverts to the last valid location.
+        vm.OpenPanelCommand.Execute("Location");
+        vm.InstallRoot = @"C:\Windows\Temp";
+        vm.ConfirmLocationCommand.Execute(null);
+        Assert.True(vm.IsLocationPanel);
+        Assert.Equal(OwOWinDeployer.Core.I18n.Localizer.T("fleet.root.system"), vm.LocationError);
+        vm.ClosePanelCommand.Execute(null);
+        Assert.False(vm.IsPanelOpen);
+        Assert.True(vm.CustomLocation);
+        Assert.Equal(@"Z:\TeamApps", vm.InstallRoot);
+    }
+
     [Theory]
     [InlineData(true, FileSystemRights.Write, false)]
     [InlineData(false, FileSystemRights.Write, true)]

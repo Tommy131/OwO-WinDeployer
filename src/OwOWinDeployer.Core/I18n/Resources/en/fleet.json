@@ -93,7 +93,7 @@
   "fleet.where.default": "Default",
   "fleet.where.custom": "Folder",
   "fleet.where.root": "Install root",
-  "fleet.where.hint": "This path is used on every managed computer. Some software ignores it.",
+  "fleet.where.hint": "This path is used on every managed computer and created if missing. Some software ignores it.",
   "fleet.root.openNote": "Ordinary programs can replace installed files and gain administrator rights.",
   "fleet.deploy.n": "Deploy to {0} computers",
   "fleet.need.targets": "Tick a paired computer that is online",

@@ -15,6 +15,8 @@ public sealed record DependencyInfo(string Name, string Version, string Url, str
 {
     /// <summary>Localized one-line description (resolved from <see cref="DescKey"/> in the current language).</summary>
     public string Desc => Localizer.T(DescKey);
+    /// <summary>Accessible name for the button that opens this dependency's homepage.</summary>
+    public string OpenLabel => Localizer.Format("about.open.dep", Name);
 }
 
 /// <summary>Backs the About page: app identity + edition, the author's authorship/contact (pulled from

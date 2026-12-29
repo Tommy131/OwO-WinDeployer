@@ -208,13 +208,37 @@ public class SkinTests
         }
     }
 
-    /// <summary>The blue that WPF gives a link is too dark to read on a dark page.</summary>
+    /// <summary>Views use buttons instead of bare hyperlinks; release notes keep links, themed and underlined only on hover or focus.</summary>
     [Fact]
     public void Links_TakeTheirColourFromTheLook()
     {
         foreach (var file in Directory.EnumerateFiles(Path.Combine(AppDir, "Views"), "*.xaml", SearchOption.AllDirectories))
-            foreach (Match link in Regex.Matches(File.ReadAllText(file), @"<Hyperlink\b[^<>]*>"))
-                Assert.True(link.Value.Contains(@"Foreground=""{DynamicResource Accent}"""), $"{Path.GetFileName(file)}: {link.Value}");
+        {
+            var matches = Regex.Matches(File.ReadAllText(file), @"<Hyperlink\b[^<>]*>");
+            if (Path.GetFileName(file) == "MyDevicesView.xaml")
+            {
+                // Owned by another batch; keep verifying its colour until that batch removes it.
+                foreach (Match link in matches)
+                    Assert.True(link.Value.Contains(@"Foreground=""{DynamicResource Accent}"""), $"{Path.GetFileName(file)}: {link.Value}");
+                continue;
+            }
+            Assert.True(matches.Count == 0, $"{Path.GetFileName(file)} should not contain bare Hyperlink: {string.Join(", ", matches.Select(m => m.Value))}");
+        }
+
+        Sta.Run(() =>
+        {
+            var doc = Views.Common.MarkdownRenderer.ToFlowDocument("[OwO](https://example.com)");
+            var para = Assert.IsType<System.Windows.Documents.Paragraph>(doc.Blocks.FirstBlock);
+            var link = Assert.IsType<System.Windows.Documents.Hyperlink>(para.Inlines.FirstInline);
+            Assert.NotNull(link.Style);
+            Assert.Contains(link.Style.Setters.OfType<System.Windows.Setter>(),
+                s => s.Property == System.Windows.Documents.Inline.TextDecorationsProperty && s.Value == null);
+            var triggers = link.Style.Triggers.OfType<System.Windows.Trigger>().ToList();
+            Assert.Contains(triggers, t => t.Property == System.Windows.ContentElement.IsMouseOverProperty && Equals(t.Value, true)
+                && t.Setters.OfType<System.Windows.Setter>().Any(s => s.Property == System.Windows.Documents.Inline.TextDecorationsProperty && Equals(s.Value, System.Windows.TextDecorations.Underline)));
+            Assert.Contains(triggers, t => t.Property == System.Windows.ContentElement.IsKeyboardFocusedProperty && Equals(t.Value, true)
+                && t.Setters.OfType<System.Windows.Setter>().Any(s => s.Property == System.Windows.Documents.Inline.TextDecorationsProperty && Equals(s.Value, System.Windows.TextDecorations.Underline)));
+        });
     }
 
     /// <summary>Without the selector a ComboBox with a DisplayMemberPath shows its items as "[key, value]".</summary>

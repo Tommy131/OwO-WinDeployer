@@ -41,24 +41,24 @@
         <ComboBox AutomationProperties.Name="{DynamicResource S.term.picker.tip}" x:Name="SessionPicker" MinWidth="200" MaxWidth="300" Height="32" VerticalAlignment="Center"
                   ItemsSource="{Binding Sessions}" SelectedItem="{Binding ActiveSession, Mode=TwoWay}"
                   ItemTemplate="{StaticResource SessionItemTemplate}" ToolTip="{DynamicResource S.term.picker.tip}" />
-        <Button AutomationProperties.Name="{DynamicResource S.term.new.tip}" x:Name="NewBtn" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+        <Button AutomationProperties.Name="{DynamicResource S.term.new.tip}" x:Name="NewBtn" Style="{StaticResource PrimaryButton}" Height="32" Padding="14,0" Margin="8,0,0,0"
                 Click="OnNewSessionClick" ToolTip="{DynamicResource S.term.new.tip}" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="&#xE710;" FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource Fs.11}" VerticalAlignment="Center"
                        Margin="0,0,7,0" Foreground="{DynamicResource PrimaryFg}" />
             <TextBlock Text="{DynamicResource S.common.new}" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryFg}" />
           </StackPanel>
         </Button>
-        <Button Content="{DynamicResource S.term.session.edit}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" VerticalAlignment="Center"
+        <Button Content="{DynamicResource S.term.session.edit}" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Center"
                 Command="{Binding EditSessionCommand}" CommandParameter="{Binding ActiveSession}"
                 ToolTip="{DynamicResource S.term.session.editTip}" />
-        <Button Content="{DynamicResource S.term.session.close}" Style="{StaticResource MiniButton}" Margin="6,0,0,0" VerticalAlignment="Center"
+        <Button Content="{DynamicResource S.term.session.close}" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Center"
                 Command="{Binding CloseSessionCommand}" CommandParameter="{Binding ActiveSession}" />
       </StackPanel>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" DataContext="{Binding ActiveSession}">
-        <Button Content="{DynamicResource S.term.session.clear}" Style="{StaticResource MiniButton}" Command="{Binding ClearCommand}" Margin="8,0,0,0" />
-        <Button Content="{DynamicResource S.term.session.restart}" Style="{StaticResource MiniButton}" Command="{Binding RestartCommand}" Margin="6,0,0,0"
+        <Button Content="{DynamicResource S.term.session.clear}" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" VerticalAlignment="Center" Command="{Binding ClearCommand}" Margin="8,0,0,0" />
+        <Button Content="{DynamicResource S.term.session.restart}" Style="{StaticResource MiniButton}" Height="32" Padding="12,0" VerticalAlignment="Center" Command="{Binding RestartCommand}" Margin="8,0,0,0"
                 ToolTip="{DynamicResource S.term.session.restartTip}" />
       </StackPanel>
     </Grid>
@@ -81,7 +81,7 @@
           <TextBox AutomationProperties.Name="{DynamicResource S.term.a11y.input}" x:Name="Ime" Width="1" Height="1" IsHitTestVisible="False"
                    FontFamily="{DynamicResource MonoFont}" FontSize="13"
                    Opacity="0" Background="Transparent" Foreground="Transparent" CaretBrush="Transparent"
-                   BorderThickness="0" Padding="0" AcceptsReturn="False" AcceptsTab="False"
+                   BorderThickness="0" Padding="0" VerticalContentAlignment="Top" AcceptsReturn="False" AcceptsTab="False"
                    IsUndoEnabled="False" AutoWordSelection="False" />
         </Canvas>
         <Rectangle x:Name="Scanlines" IsHitTestVisible="False">

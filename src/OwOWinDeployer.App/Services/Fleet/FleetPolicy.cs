@@ -57,15 +57,23 @@ public static class FleetPolicy
         return (allowed, blocked);
     }
 
-    /// <summary>Why <paramref name="root"/> can't be the install root here (a localization key), or null.</summary>
-    /// <param name="ownDirs">Folders the root may neither lie in nor contain (the agent's own).</param>
-    /// <param name="usedRoots">Roots this agent has prepared before; those may already hold programs.</param>
-    public static string? CheckInstallRoot(string root, IEnumerable<string> ownDirs, IReadOnlyCollection<string> usedRoots,
-        Func<string, bool>? isFixedDrive = null)
+    /// <summary>Checks the written form of an install root without looking at this computer's disks (managed
+    /// computers may have different drives and folders). Returns a localization key, or null.</summary>
+    public static string? CheckInstallRootName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "fleet.need.root";
+        var root = raw.Trim();
+        if (CheckInstallRootSyntax(root) is { } why) return why;
+        var full = Path.GetFullPath(root).TrimEnd('\\');
+        return IsSystemRoot(full) ? "fleet.root.system" : null;
+    }
+
+    private static string? CheckInstallRootSyntax(string root)
     {
         // Only a plain "X:\folder" path: no UNC, no device path, and nothing the path resolver would expand.
         if (root.Length < 4 || !char.IsAsciiLetter(root[0]) || root[1] != ':' || root[2] != '\\'
-            || root.IndexOfAny(['$', '%', '"', '<', '>', '|', '?', '*', '/']) >= 0 || root.IndexOf(':', 2) >= 0)
+            || root.IndexOfAny(['$', '%', '"', '<', '>', '|', '?', '*', '/']) >= 0 || root.IndexOf(':', 2) >= 0
+            || root.Any(c => c < 32))
             return "fleet.root.path";
         string full;
         try { full = Path.GetFullPath(root).TrimEnd('\\'); }
@@ -73,11 +81,38 @@ public static class FleetPolicy
         // GetFullPath also drops trailing dots and spaces, which would let "C:\Windows." name the real folder.
         if (!string.Equals(full, root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) || full.Length < 4)
             return "fleet.root.path";
+        return null;
+    }
+
+    private static bool IsSystemRoot(string full)
+    {
+        if (Within(full, Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return true;
+        foreach (var folder in new[]
+                 {
+                     Environment.SpecialFolder.ProgramFiles,
+                     Environment.SpecialFolder.ProgramFilesX86,
+                     Environment.SpecialFolder.CommonApplicationData,
+                 })
+        {
+            var dir = Environment.GetFolderPath(folder);
+            if (!string.IsNullOrEmpty(dir) && string.Equals(full, dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Why <paramref name="root"/> can't be the install root here (a localization key), or null.</summary>
+    /// <param name="ownDirs">Folders the root may neither lie in nor contain (the agent's own).</param>
+    /// <param name="usedRoots">Roots this agent has prepared before; those may already hold programs.</param>
+    public static string? CheckInstallRoot(string root, IEnumerable<string> ownDirs, IReadOnlyCollection<string> usedRoots,
+        Func<string, bool>? isFixedDrive = null)
+    {
+        if (CheckInstallRootSyntax(root) is { } why) return why;
+        var full = Path.GetFullPath(root).TrimEnd('\\');
 
         if (!(isFixedDrive ?? IsFixed)(full[..3])) return "fleet.root.drive";
 
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        if (Within(full, windows) || ownDirs.Any(d => Within(full, d) || Within(d, full))) return "fleet.root.system";
+        if (IsSystemRoot(full) || ownDirs.Any(d => Within(full, d) || Within(d, full))) return "fleet.root.system";
 
         for (var dir = new DirectoryInfo(full); dir != null; dir = dir.Parent)
             if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0) return "fleet.root.link";

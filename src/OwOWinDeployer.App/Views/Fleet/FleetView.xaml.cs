@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -38,16 +39,35 @@ public partial class FleetView : UserControl
         Loaded += (_, _) =>
         {
             _model = DataContext as FleetViewModel;
-            if (_model != null) { _model.PropertyChanged += OnModelChanged; _model.Refresh(); }
+            if (_model != null)
+            {
+                _model.PropertyChanged += OnModelChanged;
+                _model.FocusInstallRootRequested += OnFocusInstallRoot;
+                _model.Refresh();
+            }
             _window = Window.GetWindow(this);
             if (_window != null) _window.Deactivated += Away;
         };
         Unloaded += (_, _) =>
         {
             ListPopup.IsOpen = false;
-            if (_model != null) _model.PropertyChanged -= OnModelChanged;
+            if (_model != null)
+            {
+                _model.PropertyChanged -= OnModelChanged;
+                _model.FocusInstallRootRequested -= OnFocusInstallRoot;
+            }
             if (_window != null) _window.Deactivated -= Away;
         };
+    }
+
+    private void OnFocusInstallRoot()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            InstallRootBox.Focus();
+            InstallRootBox.SelectAll();
+            UIElementAutomationPeer.CreatePeerForElement(LocationErrorText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        });
     }
 
     /// <summary>A panel takes the focus when it opens and hands it back when it closes.</summary>

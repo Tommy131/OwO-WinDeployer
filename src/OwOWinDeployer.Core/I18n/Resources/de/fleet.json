@@ -93,7 +93,7 @@
   "fleet.where.default": "Standard",
   "fleet.where.custom": "Ordner",
   "fleet.where.root": "Installationsordner",
-  "fleet.where.hint": "Dieser Pfad gilt auf jedem verwalteten Rechner. Manche Software ignoriert ihn.",
+  "fleet.where.hint": "Dieser Pfad gilt auf jedem verwalteten Rechner; fehlt der Ordner, wird er erstellt. Manche Software ignoriert ihn.",
   "fleet.root.openNote": "Normale Programme können installierte Dateien ersetzen und Administratorrechte erlangen.",
   "fleet.deploy.n": "Auf {0} Rechner verteilen",
   "fleet.need.targets": "Zuerst einen gekoppelten Rechner anhaken, der online ist",

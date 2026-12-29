@@ -29,8 +29,28 @@
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Padding" Value="0" /></DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- Overlay scrollbar for the side rail: takes no width and fades in/out via QuietScroll. -->
+    <ControlTemplate x:Key="RailScrollTemplate" TargetType="ScrollViewer">
+      <Grid Background="Transparent">
+        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                CanContentScroll="{TemplateBinding CanContentScroll}"
+                                Margin="{TemplateBinding Padding}" />
+        <ScrollBar x:Name="PART_VerticalScrollBar"
+                   Orientation="Vertical"
+                   HorizontalAlignment="Right"
+                   Opacity="0"
+                   Minimum="0"
+                   Maximum="{TemplateBinding ScrollableHeight}"
+                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                   ViewportSize="{TemplateBinding ViewportHeight}"
+                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+      </Grid>
+    </ControlTemplate>
     <Style x:Key="RailHidden" TargetType="Button" BasedOn="{StaticResource MiniButton}">
       <Setter Property="Padding" Value="9,5" />
+      <Setter Property="MaxHeight" Value="80" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding DataContext.Rail.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
           <Setter Property="Width" Value="40" />
@@ -119,7 +139,7 @@
     </Grid.ColumnDefinitions>
 
     <!-- Left nav rail: collapsible grouped sections -->
-    <Border Grid.Column="0" Grid.Row="{DynamicResource Shell.RailRow}" Grid.RowSpan="{DynamicResource Shell.RailRows}" Width="{Binding Rail.Width}" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource RailEdge}"
+    <Border x:Name="RailBorder" Grid.Column="0" Grid.Row="{DynamicResource Shell.RailRow}" Grid.RowSpan="{DynamicResource Shell.RailRows}" Width="{Binding Rail.Width}" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource RailEdge}"
             BorderThickness="{DynamicResource Shell.RailLine}">
       <!-- No right margin: lets the nav ScrollViewer span to the rail's outer edge so its scrollbar sits
            flush against the right border (nav tabs keep their gap via the ScrollViewer's right Padding). -->
@@ -178,7 +198,9 @@
           <ItemsControl ItemsSource="{Binding PinnedNav}" ItemTemplate="{StaticResource NavEntry}" />
         </ScrollViewer>
 
-        <ScrollViewer x:Name="RailScroll" b:FadeEnd.IsOn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
+        <ScrollViewer x:Name="RailScroll" b:FadeEnd.IsOn="True" b:QuietScroll.Scope="{Binding ElementName=RailBorder}"
+                      Template="{StaticResource RailScrollTemplate}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource RailScroll}">
           <ItemsControl x:Name="NavGroupsList" ItemsSource="{Binding NavGroups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>

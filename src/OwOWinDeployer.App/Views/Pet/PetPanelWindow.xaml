@@ -163,7 +163,7 @@
                     Command="{Binding ChooseHomeCommand}" Visibility="{Binding CanChooseHome, Converter={StaticResource BoolToVis}}" />
             <Button Style="{StaticResource MiniButton}" Content="{DynamicResource S.pets.follow.recover}"
                     Command="{Binding RecoverPetCommand}" Visibility="{Binding CanRecoverPet, Converter={StaticResource BoolToVis}}" />
-            <Button Style="{StaticResource MiniButton}" Command="{Binding MovePetCommand}"
+            <Button Style="{StaticResource MiniButton}" MaxHeight="80" Command="{Binding MovePetCommand}"
                     IsEnabled="{Binding CanMovePet}" Visibility="{Binding HasPetMove, Converter={StaticResource BoolToVis}}"
                     AutomationProperties.Name="{Binding MovePetText}" AutomationProperties.HelpText="{Binding MovePetTip}"
                     ToolTip="{Binding MovePetTip}" ToolTipService.ShowOnDisabled="True">

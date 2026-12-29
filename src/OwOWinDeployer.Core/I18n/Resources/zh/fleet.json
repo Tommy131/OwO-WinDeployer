@@ -93,7 +93,7 @@
   "fleet.where.default": "默认位置",
   "fleet.where.custom": "指定目录",
   "fleet.where.root": "安装根目录",
-  "fleet.where.hint": "这个路径用在每台受管电脑上。部分软件不支持指定位置。",
+  "fleet.where.hint": "这个路径用在每台受管电脑上，没有这个文件夹会自动新建。部分软件不支持指定位置。",
   "fleet.root.openNote": "普通权限的程序能替换装好的文件，借机拿到管理员权限。",
   "fleet.deploy.n": "部署到 {0} 台电脑",
   "fleet.need.targets": "先勾选已配对且在线的电脑",
