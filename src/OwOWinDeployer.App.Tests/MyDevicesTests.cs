@@ -190,6 +190,25 @@ public sealed class MyDevicesTests : IDisposable
         await Until(() => b.Devices.Count == 0);
     }
 
+    /// <summary>Unpaired while the other computer is off: it learns that when it comes back, and can be paired again.</summary>
+    [Fact]
+    public async Task UnpairedWhileTheOtherWasOffline_IsToldOnItsReturn()
+    {
+        using var a = Start(A, "First");
+        using var b = Start(B, "Second");
+        Assert.Equal(PairResult.Done, await b.PairAddressAsync(IPAddress.Loopback, a.Port, a.OpenPairing(), _deadline.Token));
+        await Until(() => a.Devices.Single().Online && b.Devices.Single().Online);
+        b.Stop();
+        await Until(() => !a.Devices.Single().Online);
+        Assert.True(a.Unpair(b.Fingerprint));
+        Assert.Single(b.Devices);
+        b.Start(0, IPAddress.Loopback);
+        await Until(() => b.Devices.Count == 0);
+
+        Assert.Equal(PairResult.Done, await b.PairAddressAsync(IPAddress.Loopback, a.Port, a.OpenPairing(), _deadline.Token));
+        await Until(() => a.Devices.Single().Online && b.Devices.Single().Online);
+    }
+
     [Fact]
     public async Task TypedAddressReconnectsAfterBothHubsRestartWithoutDiscovery()
     {

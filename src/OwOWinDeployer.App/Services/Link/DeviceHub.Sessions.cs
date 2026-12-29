@@ -272,6 +272,7 @@ public sealed partial class DeviceHub
         lock (_gate)
         {
             if (!Forget(fingerprint)) return false;
+            _unpaired.Add(fingerprint);
             if (_sessions.TryGetValue(fingerprint, out var session))
             {
                 Detach(session, retry: false);
@@ -280,6 +281,15 @@ public sealed partial class DeviceHub
             NotifyChanged();
             return true;
         }
+    }
+
+    /// <summary>Unpaired on this computer since the start. The notice can get lost when the other one is offline or has not
+    /// taken the new connection yet, so it is told again when it next asks to connect.</summary>
+    private readonly HashSet<string> _unpaired = new(StringComparer.Ordinal);
+
+    private bool WasUnpaired(Run run, string fingerprint)
+    {
+        lock (_gate) return _run == run && !_trust.ContainsKey(fingerprint) && _unpaired.Contains(fingerprint);
     }
 
     private bool Forget(string fingerprint)

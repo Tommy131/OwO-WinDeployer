@@ -108,6 +108,7 @@ public sealed partial class DeviceHub
             if (_run is not { } run) return Task.FromResult(PairResult.Disabled);
             if (_attempt != null) return Task.FromResult(PairResult.Busy);
             if (!CanPair(peer.Fingerprint)) return Task.FromResult(PairResult.Capacity);
+            _unpaired.Clear();   // the fingerprint of a typed address is not known yet
             var attempt = _attempt = CancellationTokenSource.CreateLinkedTokenSource(run.Token, ct);
             attempt.CancelAfter(LinkWire.HandshakeTimeout);
             LinkPeer[] candidates = peer.Fingerprint.Length == 0 ? [peer] : Candidates(peer.Fingerprint, peer);
@@ -178,6 +179,7 @@ public sealed partial class DeviceHub
                 ? LinkEdition.PairAddressInterval - _clock.GetElapsedTime(previous) : TimeSpan.Zero;
             window = _answering = open;
             open.Attempts++;
+            _unpaired.Remove(wire.PeerFingerprint);   // it may connect before this side has finished
             var left = LinkEdition.PairLifetime - _clock.GetElapsedTime(open.Opened);
             var limit = left < LinkEdition.PairExchangeTimeout ? left : LinkEdition.PairExchangeTimeout;
             attempt = _attempt = Deadline(ct, limit > TimeSpan.Zero ? limit : TimeSpan.Zero);

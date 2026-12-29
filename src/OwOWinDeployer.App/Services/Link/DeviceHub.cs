@@ -191,6 +191,8 @@ public sealed partial class DeviceHub : IDisposable
                 session = await AttachAsync(run, wire, trusted, hello, deadline.Token);
                 if (session != null) await wire.WriteHelloAsync(new(LinkKind.Ready, Credits: hello.Credits, Port: Port), deadline.Token);
             }
+            else if (hello.Kind == LinkKind.Connect && WasUnpaired(run, wire.PeerFingerprint))
+                await wire.WriteHelloAsync(new(LinkKind.Unpair), deadline.Token);
         }
         catch (Exception ex) when (LinkWire.IsLinkError(ex))
         {
@@ -345,7 +347,15 @@ public sealed partial class DeviceHub : IDisposable
                     using var deadline = Deadline(run.Token, LinkWire.HandshakeTimeout);
                     wire = await DialCandidateAsync(peer, deadline.Token);
                     await wire.WriteHelloAsync(new(LinkKind.Connect, Credits: true, Port: Port), deadline.Token);
-                    var ready = await wire.ExpectAsync(LinkKind.Ready, deadline.Token);
+                    var ready = await wire.ReadHelloAsync(deadline.Token);
+                    if (ready.Kind == LinkKind.Unpair)
+                    {
+                        // The other computer, proven by its certificate, was told to unpair while this one could not hear it.
+                        lock (_gate)
+                            if (ReferenceEquals(Trusted(run, peer.Fingerprint), trust) && Forget(trust.Fingerprint)) NotifyChanged();
+                        return;
+                    }
+                    if (ready.Kind != LinkKind.Ready) throw new IOException("Unexpected device handshake message");
                     session = await AttachAsync(run, wire, trust, ready, deadline.Token);
                     if (session == null) continue;
                     lock (_gate) MarkConnected(run, session, peer);
