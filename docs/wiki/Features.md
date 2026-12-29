@@ -66,6 +66,7 @@ What every page can do. How to use them is on their own pages.
 ## My Devices
 
 - Pair two PCs on the LAN with a six-digit code. Pick the other PC from discovery or enter its IP address manually. Paired PCs reconnect automatically over TLS. Each feature needs both PCs to enable it.
+- **Copy and paste files**: copy files or folders on one PC and press Ctrl+V on the other.
 - **Clipboard Sync** shares text and images on a two-way board. Preview or copy an entry, add text manually, and delete individual shared entries on both PCs. Clearing the view affects only your PC. Automatic mirroring to the Windows clipboard and saving history to disk are off by default.
 - **Pet follows you** keeps one pet on both PCs: it goes to the PC you type on, by its own way of flying, digging, or climbing. Send it from its menu or drag it across the screen edge. The chosen pet, names, diary, and habits stay the same on both. Progress made while disconnected is merged.
 - **Listen Together** lets your pet dance to the music on the paired PC and tells you which song is playing. Beat, tempo, mood, energy, title, and artist are sent, never sound.
@@ -183,7 +184,7 @@ What every page can do. How to use them is on their own pages.
 ## Settings & Appearance
 
 - Two looks: Classic (default, after Windows 11) and Clear (after macOS), one click to switch, no restart
-- Your picture and nickname at the top of the sidebar, kept on this computer
+- Your picture and nickname at the top of the sidebar, which can sync between two PCs
 - Light / dark theme, live toggle
 - Path variable configuration (`${DevRoot}` / `${ToolsDir}`)
 - Repository URL and mirror source

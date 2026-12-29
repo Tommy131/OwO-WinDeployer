@@ -36,7 +36,7 @@ A level only controls what is shown, not what your account may do. Pages above y
 
 ## Picture and nickname
 
-The top of the sidebar shows your picture and nickname, with the Windows user and the name of the computer below. Click it to choose a picture or a nickname; without a picture, the first letter of the name stands in. Both stay on this computer.
+The top of the sidebar shows your picture and nickname, with the Windows user and the name of the computer below. Click it to choose a picture or a nickname; without a picture, the first letter of the name stands in. Both stay on this computer unless **Picture and nickname** is on at both PCs in [My Devices](My-Devices).
 
 ## Looks
 

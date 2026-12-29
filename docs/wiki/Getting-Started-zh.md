@@ -36,7 +36,7 @@ irm https://raw.githubusercontent.com/Tommy131/OwO-WinDeployer/main/bootstrap/bo
 
 ## 头像和昵称
 
-侧栏顶部显示你的头像和昵称，下面是 Windows 用户名和电脑名。点一下可以换图片、改昵称；没有图片时用名字的第一个字。图片和昵称只存在这台电脑上。
+侧栏顶部显示你的头像和昵称，下面是 Windows 用户名和电脑名。点一下可以换图片、改昵称；没有图片时用名字的第一个字。图片和昵称默认只存在这台电脑上；在[我的设备](My-Devices-zh)里两台都打开「头像和昵称」后会同步。
 
 ## 界面风格
 
