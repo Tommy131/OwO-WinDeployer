@@ -32,19 +32,19 @@
 
 ## 界面预览 Screenshots
 
-> ▶ [观看演示视频](https://service.owoserver.com/products/deployer)（中文，6 分 48 秒；录制于 v1.8.0，使用清透界面）。下面的截图是 v1.7.0 的清透界面（默认仍是经典界面，在「设置 → 外观」里切换）。截图与视频均使用演示数据。
+> ▶ [观看演示视频](https://service.owoserver.com/products/deployer)（中文，6 分 48 秒；录制于 v1.8.0，使用清透界面）。下面的截图是 v2.1.0 的清透界面（默认仍是经典界面，在「设置 → 外观」里切换）。截图与视频均使用演示数据。
 
 | 软件安装中心（分类卡片 · 搜索 · 勾选安装） | 运行进度（实时下载 / 安装日志） |
 | :---: | :---: |
 | ![软件安装中心](assets/images/zh/install-center.webp) | ![运行进度](assets/images/zh/progress.webp) |
-| **配置同步（套用前自动备份 · SSH 每台独立生成）** | **内置终端与命令行（先看计划再执行）** |
-| ![配置同步](assets/images/zh/config-sync.webp) | ![内置终端与命令行](assets/images/zh/terminal.webp) |
+| **备份与恢复（选好要带走的设置，在另一台电脑还原）** | **内置终端与命令行（先看计划再执行）** |
+| ![备份与恢复](assets/images/zh/backup.webp) | ![内置终端与命令行](assets/images/zh/terminal.webp) |
 | **FTP 客户端（双栏 · 实时速度与剩余时间）** | **网络工具（Ping · 性能 · 站点 · 端口扫描）** |
 | ![FTP 客户端](assets/images/zh/ftp.webp) | ![网络工具](assets/images/zh/network-tools.webp) |
 | **磁盘清理（先扫描、再勾选、确认后删除）** | **桌面宠物与打字测速** |
 | ![磁盘清理](assets/images/zh/disk-cleanup.webp) | ![桌面宠物与打字测速](assets/images/zh/desktop-pet.webp) |
-| **宠物小窝（状态 · 日记 · 零食仓库）** | **SFTP / FTP 连接（分组 · 私钥登录）** |
-| ![宠物小窝](assets/images/zh/pet-house.webp) | ![SFTP 与 FTP 连接](assets/images/zh/sftp.webp) |
+| **宠物小窝（每只都有自己的家 · 日记 · 零食仓库）** | **SFTP / FTPS 连接（保存的分组 · 可选私钥登录）** |
+| ![宠物小窝](assets/images/zh/pet-house.webp) | ![SFTP 与 FTPS 连接](assets/images/zh/sftp.webp) |
 
 ---
 

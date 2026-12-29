@@ -34,19 +34,19 @@ User guide: [Wiki](https://github.com/Tommy131/OwO-WinDeployer/wiki) · design: 
 
 ## Screenshots
 
-> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (5:51; choose EN at the top of the page; recorded with v1.8.0 in the Clear look). The screenshots below show the Clear look of v1.7.0 (Classic is still the default; switch under Settings → Appearance). Screenshots and video use demo data.
+> ▶ [Watch the demo video](https://service.owoserver.com/products/deployer) (5:51; choose EN at the top of the page; recorded with v1.8.0 in the Clear look). The screenshots below show the Clear look of v2.1.0 (Classic is still the default; switch under Settings → Appearance). Screenshots and video use demo data.
 
 | Install Center (cards by category · search · tick to install) | Progress (live download / install log) |
 | :---: | :---: |
 | ![Install Center](assets/images/en/install-center.webp) | ![Progress](assets/images/en/progress.webp) |
-| **Config Sync (backs up first · a new SSH key per machine)** | **Terminal and CLI (see the plan before applying)** |
-| ![Config Sync](assets/images/en/config-sync.webp) | ![Terminal and CLI](assets/images/en/terminal.webp) |
+| **Backup & Restore (choose which settings to take with you and restore them on another PC)** | **Terminal and CLI (see the plan before applying)** |
+| ![Backup & Restore](assets/images/en/backup.webp) | ![Terminal and CLI](assets/images/en/terminal.webp) |
 | **FTP client (two panes · live speed and time left)** | **Network tools (ping · performance · site check · port scan)** |
 | ![FTP client](assets/images/en/ftp.webp) | ![Network tools](assets/images/en/network-tools.webp) |
 | **Disk cleanup (scan, tick, confirm, then delete)** | **Desktop pets and the typing test** |
 | ![Disk cleanup](assets/images/en/disk-cleanup.webp) | ![Desktop pets and the typing test](assets/images/en/desktop-pet.webp) |
-| **Pet House (status · diary · pantry)** | **SFTP / FTP connections (groups · private key login)** |
-| ![Pet House](assets/images/en/pet-house.webp) | ![SFTP and FTP connections](assets/images/en/sftp.webp) |
+| **Pet House (a home for every pet · diary · pantry)** | **SFTP / FTPS connections (saved groups · private key option)** |
+| ![Pet House](assets/images/en/pet-house.webp) | ![SFTP and FTPS connections](assets/images/en/sftp.webp) |
 
 ---
 
