@@ -4,7 +4,7 @@
 >
 > **已同意（2026-12-29）**：主片分镜照做；配乐用推荐的那首，可以下载；配音用微软在线语音，中文云希（zh-CN-YunxiNeural），英文 Ava（en-US-AvaMultilingualNeural）；键鼠共享和桌宠搬家两期尽量一次做出来。
 >
-> **进度（2026-12-29）**：主片的 YouTube 中文版已做好，等用户看；其余 17 个没做。两期的分镜是后补的，用户还没确认。程序、成品和交接说明在 `D:\OwO-Demo\promo`，先读那里的 `HANDOFF.md`。
+> **已做完（2026-12-29）**：三部各 6 版，18 个成片连同封面、字幕、标题和正文都在 `D:\OwO-Demo\promo`，怎么重做见那里的 `HANDOFF.md`。用户看过并同意的是主片的 YouTube 中文版；还没有上传到任何平台。
 
 ## 只讲一句话
 
@@ -52,7 +52,7 @@
 | 10–18 | “我的设备”：一台显示六位码，另一台输入，变成已连接 | 输一次六位码，之后自动连。 | Type six digits once. That's it. |
 | 18–25 | 拖动屏幕位置，摆成桌上的样子 | 把屏幕摆成你桌上的样子。 | Arrange the screens like your desk. |
 | 25–33 | 光标推过屏幕边，出现在另一台，继续打字 | 推过屏幕边，就到了另一台。 | Push past the edge. You're there. |
-| 33–43 | 音乐安静：这边截图复制，那边粘贴；一个文件拖过去，进度走完 | 这边复制，那边粘贴。文件也能直接拖过去。 | Copy here, paste there. Drop files, too. |
+| 33–43 | 音乐安静：这边截图复制，那边粘贴；一个文件拖过去，进度走完 | 这边复制，那边粘贴。文件拖进窗口，也能传过去。（文件是拖进程序窗口，不是拖过屏幕边） | Copy here, paste there. Drop in a file, and it goes too. |
 | 43–48 | 按三次 Esc，光标回到本机 | 想回来？连按三次 Esc。 | To come back, press Esc three times. |
 | 48–54 | 再次爆发：剪贴板、文件、桌宠、一起听歌，一小节一个 | 没有配音，只有大字 | 同左 |
 | 54–60 | 桌上只剩一套键鼠，两块屏幕；标志和名字 | 桌上两台电脑，一套就够。 | Two PCs. One set is enough. |
