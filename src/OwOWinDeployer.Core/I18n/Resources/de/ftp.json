@@ -366,7 +366,7 @@
   "ftp.group.dropOrder": "Reihenfolge der Gruppen ändern",
   "ftp.mount.title": "Zusätzliche eingehängte Ordner (unter /, z. B. /movies)",
   "ftp.mount.pickTitle": "Ordner zum Einhängen auswählen",
-  "ftp.mount.readOnlyShort": "Schreibgeschützt",
+  "ftp.mount.readOnlyShort": "Nur lesen",
   "ftp.mount.badAlias": "Gib einen Ordnernamen ohne ungültige Zeichen ein.",
   "ftp.mount.dupAlias": "Einhängepunkt /{0} ist bereits vorhanden.",
   "ftp.mount.missingDir": "Der Ordner „{0}“ fehlt oder lässt sich nicht öffnen.",

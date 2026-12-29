@@ -25,7 +25,7 @@ internal sealed class FtpMountsEditor(
         panel.Children.Add(FtpUserDialog.Label(Localizer.T("ftp.mount.title")));
         Place(_heading, Caption("ftp.mount.aliasColumn"), 0);
         Place(_heading, Caption("ftp.mount.pathColumn"), 2);
-        _heading.Margin = new Thickness(13, 0, 13, 0);   // in line with what stands in the cards
+        _heading.Margin = new Thickness(13, 0, 9, 0);   // in line with what stands in the cards
         panel.Children.Add(_heading);
         panel.Children.Add(_list);
         panel.Children.Add(_inherited);
@@ -103,30 +103,29 @@ internal sealed class FtpMountsEditor(
         retry.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(retry, Dock.Right);
         var folder = PathLabel(original.Path);
-        var pathBox = new DockPanel();
-        pathBox.Children.Add(retry);
-        pathBox.Children.Add(folder);
-        Place(map, pathBox, 2);
-
-        var controls = new StackPanel
-        {
-            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 8, 0, 0),
-        };
-        var readOnly = new CheckBox { IsChecked = original.ReadOnly, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        var readOnly = new CheckBox { IsChecked = original.ReadOnly, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         readOnly.SetResourceReference(FrameworkElement.StyleProperty, "SettingSwitch");
         readOnly.SetResourceReference(ContentControl.ContentProperty, "S.ftp.mount.readOnlyShort");
+        DockPanel.SetDock(readOnly, Dock.Right);
         var delete = FtpUserDialog.Button("common.delete", "DangerButton");
-        delete.Height = 28;
-        controls.Children.Add(readOnly);
-        controls.Children.Add(delete);
+        delete.Content = Glyph("\uE74D");
+        delete.SetResourceReference(AutomationProperties.NameProperty, "S.common.delete");
+        delete.SetResourceReference(FrameworkElement.ToolTipProperty, "S.common.delete");
+        delete.Height = delete.Width = 28;
+        delete.Padding = new Thickness(0);
+        delete.VerticalAlignment = VerticalAlignment.Center;
+        delete.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(delete, Dock.Right);
+        var pathBox = new DockPanel();
+        foreach (var part in new UIElement[] { delete, readOnly, retry, folder }) pathBox.Children.Add(part);
+        Place(map, pathBox, 2);
+
         var status = FtpUserDialog.Label("");
         status.Margin = new Thickness(0, 4, 0, 0);
         status.Visibility = Visibility.Collapsed;
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         parts.Children.Add(map);
         parts.Children.Add(status);
-        parts.Children.Add(controls);
         _list.Children.Add(row);
         UpdateHeading();
         if (saved) _saved.Add(row, original);
@@ -223,7 +222,7 @@ internal sealed class FtpMountsEditor(
     /// <summary>One folder and what belongs to it, set apart from the next.</summary>
     private static Border Group(UIElement content)
     {
-        var card = new Border { Child = content, Padding = new Thickness(12), Margin = new Thickness(0, 4, 0, 4) };
+        var card = new Border { Child = content, Padding = new Thickness(12, 7, 8, 7), Margin = new Thickness(0, 3, 0, 3) };
         card.SetResourceReference(FrameworkElement.StyleProperty, "Card");
         return card;
     }
@@ -231,8 +230,8 @@ internal sealed class FtpMountsEditor(
     private static Grid Mapping(bool showArrow = true)
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (showArrow)
         {

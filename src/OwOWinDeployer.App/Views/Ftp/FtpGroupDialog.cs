@@ -23,7 +23,7 @@ public sealed class FtpGroupDialog : Window
     {
         _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         Title = existing == null ? Localizer.T("ftp.group.addTitle") : Localizer.Format("ftp.group.editTitle", existing.Name);
-        Width = 500;
+        Width = 560;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;

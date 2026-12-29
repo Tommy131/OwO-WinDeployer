@@ -31,7 +31,7 @@ public sealed class FtpUserDialog : Window
         _existing = existing;
         _otherNames = new HashSet<string>(otherNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         Title = existing == null ? Localizer.T("ftp.user.addTitle") : Localizer.Format("ftp.user.editTitle", existing.Name);
-        Width = 520;
+        Width = 560;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;

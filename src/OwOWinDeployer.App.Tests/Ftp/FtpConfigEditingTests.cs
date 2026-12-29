@@ -84,7 +84,7 @@ public sealed class FtpConfigEditingTests
         var panel = (StackPanel)editor.Build();
         var rows = (StackPanel)panel.Children[2];
         var middle = (Border)rows.Children[1];
-        var delete = (Button)((StackPanel)((StackPanel)middle.Child).Children[2]).Children[1];
+        var delete = (Button)((Grid)((StackPanel)middle.Child).Children[0]).Children.OfType<DockPanel>().Last().Children[0];
         var bubbles = new List<BubbleItem>();
         Bubble.Shown = bubbles.Add;
         try
