@@ -40,6 +40,9 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
     private long _heard, _sent, _escapeStarted, _began;
     private TimeSpan _slowest;
     private Point _home, _position, _park;
+    /// <summary>Where the pointer really rests while parked. Windows may put it a pixel beside <see cref="_park"/>; measured
+    /// from there, every event would carry that pixel along and the other pointer would creep away.</summary>
+    private Point _rest;
     private InputScreen _parkScreen;
     private bool _parked;
     private long _jitterAt;
@@ -72,11 +75,18 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         }
     }
 
-    public void Parked(bool success) => _parked = Role == InputRole.Sending && success;
+    /// <param name="cursor">Where the pointer is now.</param>
+    public void Parked(bool success, Point cursor)
+    {
+        _parked = Role == InputRole.Sending && success;
+        _rest = cursor;
+    }
+
     public void RefuseCarry() { if (_carrying || _localCarry) Stop(why: "宠物不能过去"); }
     public void CheckParking(Point cursor)
     {
-        if (!_parked || Role != InputRole.Sending || (cursor - _park).LengthSquared <= 1) return;
+        if (!_parked || Role != InputRole.Sending) return;
+        if ((cursor - _park).LengthSquared <= 1) { _rest = cursor; return; }
         _parked = false;
         if (Desktop.Nearest(_park) != _park) Stop(why: "屏幕布局变了");
         else Effect(InputEffect.Park, _park);
@@ -134,8 +144,8 @@ internal sealed class InputState(TimeProvider clock, Action<InputAction> emit)
         if (Role == InputRole.Sending)
         {
             if (!_parked) return true;
-            var dx = Fixed((point.X - _park.X) / _parkScreen.ScaleX);
-            var dy = Fixed((point.Y - _park.Y) / _parkScreen.ScaleY);
+            var dx = Fixed((point.X - _rest.X) / _parkScreen.ScaleX);
+            var dy = Fixed((point.Y - _rest.Y) / _parkScreen.ScaleY);
             if (dx != 0 || dy != 0) Send(InputKind.Move, dx, dy);
             return true;
         }

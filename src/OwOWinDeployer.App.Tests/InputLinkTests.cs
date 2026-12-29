@@ -44,7 +44,9 @@ public sealed class InputLinkTests
         public bool StartMoveTimer(Action tick) { MoveTimer = true; return true; }
         public void StopMoveTimer() => MoveTimer = false;
         public void Stop() => Running = false;
-        public bool Park(Point point) { Parks++; Parking = point; Cursor = point; return true; }
+        /// <summary>How far beside the wanted pixel Windows leaves the pointer.</summary>
+        public Vector ParkError { get; set; }
+        public bool Park(Point point) { Parks++; Parking = point; Cursor = point + ParkError; return true; }
         public bool Place(Point point) { Places.Add(point); Cursor = point; return true; }
         public bool Inject(InputPacket packet, bool receiving)
         {
@@ -69,6 +71,7 @@ public sealed class InputLinkTests
         public readonly InputController Local;
         public InputController Remote { get; private set; }
         public readonly ConcurrentQueue<InputPacket> Received = new();
+        private int _replies;
 
         private string FirstRoot => Path.Combine(_root, "a");
         private string SecondRoot => Path.Combine(_root, "b");
@@ -81,6 +84,11 @@ public sealed class InputLinkTests
             B.Received += (_, feature, bytes) =>
             {
                 if (feature == "input" && InputPacket.TryDecode(bytes, out uint _, out var packet)) Received.Enqueue(packet);
+            };
+            A.Received += (_, feature, bytes) =>
+            {
+                if (feature == "input" && InputPacket.TryDecode(bytes, out uint _, out var packet) && packet.Kind == InputKind.Reply)
+                    Interlocked.Increment(ref _replies);
             };
         }
 
@@ -123,8 +131,12 @@ public sealed class InputLinkTests
         {
             SetRight();
             await Until(() => Remote.Preferences is { Edge: InputEdge.Left, PeerAuthored: true });
+            var replies = Volatile.Read(ref _replies);
             Assert.True(Local.MouseMove(new(799, 300)));
-            await Until(() => Local.Status.Role == InputRole.Sending && Remote.Status.Role == InputRole.Receiving);
+            // Also wait for the answer to the crossing: arriving later, it would restart the time without an answer.
+            await Until(() => Local.Status.Role == InputRole.Sending && Remote.Status.Role == InputRole.Receiving
+                && Volatile.Read(ref _replies) > replies);
+            First.Pump();
         }
 
         public void ReloadRemote()
@@ -160,6 +172,29 @@ public sealed class InputLinkTests
         await pair.Until(() => pair.Received.Any(p => p.Kind == InputKind.Move));
         Assert.True(pair.B.Allow(pair.A.Fingerprint, "input", false));
         await pair.Until(() => !pair.First.MoveTimer);
+    }
+
+    /// <summary>Windows may leave the parked pointer a pixel beside the wanted place. That pixel must not be sent with every event.</summary>
+    [Theory]
+    [InlineData(0, -1)]
+    [InlineData(1, 0)]
+    public async Task APointerParkedAPixelOff_DoesNotCreepOnTheOtherComputer(int x, int y)
+    {
+        using var pair = new Pair();
+        await pair.Connect();
+        await pair.Enable();
+        pair.First.ParkError = new(x, y);
+        await pair.Cross();
+        var rest = pair.First.Cursor;
+        Assert.Equal(new Vector(x, y), rest - pair.First.Parking);
+        for (var i = 0; i < 20; i++) { pair.Clock.Advance(4); Assert.True(pair.Local.MouseMove(rest)); }
+        pair.Clock.Advance(4);
+        Assert.True(pair.Local.MouseMove(rest + new Vector(3, 0)));
+        pair.Clock.Advance(4);
+        await pair.Until(() => pair.Received.Any(p => p.Kind == InputKind.Move));
+        var moves = pair.Received.Where(p => p.Kind == InputKind.Move).ToArray();
+        Assert.Equal(3 * 16, moves.Sum(p => p.A));
+        Assert.Equal(0, moves.Sum(p => p.B));
     }
 
     [Fact]

@@ -471,8 +471,10 @@ internal sealed class InputController : IDisposable
                     if (!_failed && (!injectionFailed || packet.Kind != InputKind.Enter)) Send(packet);
                     break;
                 case InputEffect.Park:
-                    var parked = _platform.Park(action.Point) && (_platform.Cursor - action.Point).LengthSquared <= 1;
-                    _state.Parked(parked);
+                    var parked = _platform.Park(action.Point);
+                    var rest = _platform.Cursor;
+                    parked &= (rest - action.Point).LengthSquared <= 1;
+                    _state.Parked(parked, rest);
                     injectionFailed |= !parked;
                     break;
                 case InputEffect.Place:
