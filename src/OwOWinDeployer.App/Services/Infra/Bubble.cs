@@ -6,12 +6,19 @@ using OwOWinDeployer.App.Views.Common;
 namespace OwOWinDeployer.App.Services.Infra;
 
 /// <summary>One message in the corner of the window.</summary>
-/// <param name="Key">What it is about. A newer message about the same thing takes its place.</param>
-/// <param name="ActionText">The name of the one thing that can be done about it, such as "Undo".</param>
-public sealed record BubbleItem(string Key, string Text, bool Failed = false, string? ActionText = null, Action? Run = null)
+/// <param name="key">What it is about. A newer message about the same thing takes its place.</param>
+/// <param name="actionText">The name of the one thing that can be done about it, such as "Undo".</param>
+/// <remarks>Not a record: <see cref="Left"/> changes, and what is drawn is looked up by the item.</remarks>
+public sealed class BubbleItem(string key, string text, bool failed = false, string? actionText = null, Action? run = null)
 {
+    public string Key { get; } = key;
+    public string Text { get; } = text;
+    public bool Failed { get; } = failed;
+    public string? ActionText { get; } = actionText;
+    public Action? Run { get; } = run;
+
     /// <summary>How long it still stays. What failed stays until it is closed.</summary>
-    internal TimeSpan Left { get; set; } = ActionText == null ? TimeSpan.FromSeconds(4) : TimeSpan.FromSeconds(8);
+    internal TimeSpan Left { get; set; } = actionText == null ? TimeSpan.FromSeconds(4) : TimeSpan.FromSeconds(8);
 }
 
 /// <summary>The messages of one window, without anything that is drawn.</summary>
