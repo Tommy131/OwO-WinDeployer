@@ -29,6 +29,7 @@
   "devices.offline": "离线",
   "devices.capacity": "社区版最多支持 {0} 台电脑（含本机）。要换一台，请先解除配对。",
   "devices.feature.clipboard": "剪贴板",
+  "devices.feature.profile": "头像和昵称",
   "devices.feature.pets": "桌宠跟着走",
   "devices.musicPetUnavailable": "这台电脑上的宠物暂时无法跳舞。",
   "devices.feature.music": "一起听歌",

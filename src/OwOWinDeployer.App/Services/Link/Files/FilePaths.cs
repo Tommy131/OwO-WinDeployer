@@ -50,7 +50,7 @@ internal static class FilePaths
         return stem[..length] + suffix + ext;
     }
 
-    public static FilePlan Scan(IReadOnlyList<string> paths)
+    public static FilePlan Scan(IReadOnlyList<string> paths, CancellationToken token = default)
     {
         if (paths.Count > EntryLimit) throw new FileTransferException(FileResult.Limit);
         var entries = new List<FileSource>();
@@ -60,6 +60,7 @@ internal static class FilePaths
         var pending = new Stack<(string Path, string Name)>();
         foreach (var raw in paths)
         {
+            token.ThrowIfCancellationRequested();
             try
             {
                 var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(raw));
@@ -82,6 +83,7 @@ internal static class FilePaths
         var directories = 0;
         while (pending.TryPop(out var item))
         {
+            token.ThrowIfCancellationRequested();
             if (entries.Count + skipped >= EntryLimit) throw new FileTransferException(FileResult.Limit);
             try
             {
@@ -136,6 +138,26 @@ internal static class FilePaths
     {
         return Identity(Info(file.SafeFileHandle));
     }
+
+    internal static (long Size, long Written, long Changed, string Identity) Snapshot(FileStream file)
+    {
+        var handle = file.SafeFileHandle;
+        var info = Info(handle);
+        if (!GetFileInformationByHandleEx(handle, 0, out var basic, Marshal.SizeOf<BasicInfo>()))
+            throw new IOException("Cannot inspect source metadata", Marshal.GetHRForLastWin32Error());
+        return (file.Length, basic.Written, basic.Changed, Identity(info));
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BasicInfo
+    {
+        public long Created, Accessed, Written, Changed;
+        public uint Attributes;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle file, int infoClass,
+        out BasicInfo info, int size);
 
     private static string Identity(HandleInfo info)
     {

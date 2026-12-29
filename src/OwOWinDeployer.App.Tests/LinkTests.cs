@@ -715,7 +715,7 @@ public sealed partial class LinkTests : IDisposable
         var a = TrustRaw("a", identity);
         using var wire = await RawConnect(a, identity);
         await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
-        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length - 1); // all but clipboard-files, off by default
         var clipboard = a.SendAsync(identity.Fingerprint, "clipboard", new byte[60 * 1024 * 1024]);
         byte[]? packet;
         do { packet = await wire.ReadPacketAsync(_stop.Token); }
@@ -752,7 +752,7 @@ public sealed partial class LinkTests : IDisposable
         var a = TrustRaw("a", identity);
         using var wire = await RawConnect(a, identity);
         await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
-        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length - 1); // all but clipboard-files, off by default
         var transfer = a.SendAsync(identity.Fingerprint, "clipboard", new byte[LinkEdition.MaxMessage]);
         byte[]? packet;
         do { packet = await wire.ReadPacketAsync(_stop.Token); }
@@ -792,7 +792,7 @@ public sealed partial class LinkTests : IDisposable
         var a = Hub("a", clock);
         using var wire = await RawConnect(a, identity);
         await wire.WritePermissionsAsync(LinkFeatures.All, _stop.Token);
-        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length);
+        await Until(() => a.Devices.Single().Active.Count == LinkFeatures.Names.Length - 1); // all but clipboard-files, off by default
         await wire.BeginDataAsync("clipboard", 3, _stop.Token, 1);
         var notifications = new SemaphoreSlim(0);
         a.Received += (_, _, _) => notifications.Release();

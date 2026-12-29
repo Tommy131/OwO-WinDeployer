@@ -15,6 +15,16 @@
           <TextBlock Text="{DynamicResource S.clip.settings.sectionBehavior}" FontSize="15" FontWeight="SemiBold" />
           <CheckBox Style="{DynamicResource SettingSwitch}" IsChecked="{Binding AutoApply}" Content="{DynamicResource S.clip.settings.autoApply}" FontSize="13" Margin="0,14,0,0" />
           <TextBlock Text="{DynamicResource S.clip.settings.autoApplyHint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,60,0" TextWrapping="Wrap" />
+          <CheckBox Style="{DynamicResource SettingSwitch}" IsChecked="{Binding ShareFiles}" Content="{DynamicResource S.clip.settings.shareFiles}" FontSize="13" Margin="0,16,0,0" />
+          <TextBlock Text="{DynamicResource S.clip.settings.shareFilesHint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,60,0" TextWrapping="Wrap" />
+          <StackPanel IsEnabled="{Binding ShareFiles}" Margin="0,8,0,0">
+            <RadioButton GroupName="ClipboardFileMode" IsChecked="{Binding SendFilesOnPaste}">
+              <TextBlock Text="{DynamicResource S.clip.settings.sendFilesOnPaste}" TextWrapping="Wrap" />
+            </RadioButton>
+            <RadioButton GroupName="ClipboardFileMode" IsChecked="{Binding SendFilesOnCopy}" Margin="0,4,0,0">
+              <TextBlock Text="{DynamicResource S.clip.settings.sendFilesOnCopy}" TextWrapping="Wrap" />
+            </RadioButton>
+          </StackPanel>
           <CheckBox Style="{DynamicResource SettingSwitch}" IsChecked="{Binding PersistHistory}" Content="{DynamicResource S.clip.settings.persist}" FontSize="13" Margin="0,16,0,0" />
           <TextBlock Text="{DynamicResource S.clip.settings.persistHint}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,60,0" TextWrapping="Wrap" />
         </StackPanel>

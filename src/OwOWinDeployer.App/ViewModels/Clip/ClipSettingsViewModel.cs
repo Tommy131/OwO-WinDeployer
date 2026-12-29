@@ -21,6 +21,28 @@ public sealed class ClipSettingsViewModel : LocalizedObject
     private bool _autoApply;
     public bool AutoApply { get => _autoApply; set => Set(ref _autoApply, value); }
 
+    private bool _shareFiles;
+    public bool ShareFiles { get => _shareFiles; set => Set(ref _shareFiles, value); }
+
+    private bool _sendFilesOnCopy;
+    public bool SendFilesOnCopy
+    {
+        get => _sendFilesOnCopy;
+        set { if (value) SetFileMode(true); }
+    }
+
+    public bool SendFilesOnPaste
+    {
+        get => !_sendFilesOnCopy;
+        set { if (value) SetFileMode(false); }
+    }
+
+    private void SetFileMode(bool onCopy)
+    {
+        if (Set(ref _sendFilesOnCopy, onCopy, nameof(SendFilesOnCopy)))
+            OnPropertyChanged(nameof(SendFilesOnPaste));
+    }
+
     private bool _persistHistory;
     public bool PersistHistory { get => _persistHistory; set => Set(ref _persistHistory, value); }
 
@@ -38,6 +60,8 @@ public sealed class ClipSettingsViewModel : LocalizedObject
     {
         DeviceName = c.DeviceName;
         AutoApply = c.AutoApplyToLocal;
+        ShareFiles = c.ShareFiles;
+        SetFileMode(c.SendFilesOnCopy);
         PersistHistory = c.PersistHistory;
         HistoryLimitText = c.HistoryLimit.ToString();
         MaxImageMbText = Math.Max(1, c.MaxImageBytes / (1024 * 1024)).ToString();
@@ -53,6 +77,8 @@ public sealed class ClipSettingsViewModel : LocalizedObject
         var cfg = _manager.Config.Clone();
         cfg.DeviceName = name;
         cfg.AutoApplyToLocal = AutoApply;
+        cfg.ShareFiles = ShareFiles;
+        cfg.SendFilesOnCopy = SendFilesOnCopy;
         cfg.PersistHistory = PersistHistory;
         cfg.HistoryLimit = Math.Clamp(limit <= 0 ? 100 : limit, 1, 5000);
         cfg.MaxImageBytes = Math.Clamp(mb <= 0 ? 4 : mb, 1, 16) * 1024 * 1024;

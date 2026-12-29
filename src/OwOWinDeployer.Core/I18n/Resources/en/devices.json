@@ -29,6 +29,7 @@
   "devices.offline": "Offline",
   "devices.capacity": "Community edition supports {0} computers including this one. Unpair to add a different computer.",
   "devices.feature.clipboard": "Clipboard",
+  "devices.feature.profile": "Picture and nickname",
   "devices.feature.pets": "Pet follows you",
   "devices.musicPetUnavailable": "The pet on this computer isn’t available to dance right now.",
   "devices.feature.music": "Listen together",

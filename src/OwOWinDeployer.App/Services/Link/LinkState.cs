@@ -123,8 +123,9 @@ internal static class LinkState
 
 internal static class LinkFeatures
 {
-    public static readonly string[] Names = ["clipboard", "pets", "music", Files.DeviceFiles.Feature, Input.InputShare.Feature, Typing.TypingMessage.Feature];
-    public static int All => (1 << Names.Length) - 1;
+    internal const string ClipboardFiles = "clipboard-files";
+    public static readonly string[] Names = ["clipboard", "pets", "music", Files.DeviceFiles.Feature, Input.InputShare.Feature, Typing.TypingMessage.Feature, ClipboardFiles, ProfileSync.Feature];
+    public static int All => ((1 << Names.Length) - 1) & ~Bit(ClipboardFiles); // clipboard-files is negotiated at runtime.
     public static int Bit(string feature)
     {
         var index = Array.IndexOf(Names, feature);

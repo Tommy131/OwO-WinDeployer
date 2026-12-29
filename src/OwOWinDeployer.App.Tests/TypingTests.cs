@@ -555,7 +555,7 @@ public sealed class TypingTests
             var second = new string('C', 64);
             var bit = LinkFeatures.Bit(TypingMessage.Feature);
             Assert.NotEqual(0, bit);
-            Assert.Equal((1 << LinkFeatures.Names.Length) - 1, LinkFeatures.All);
+            Assert.Equal(0x3f | LinkFeatures.Bit(ProfileSync.Feature), LinkFeatures.All); // Runtime capabilities stay out of the saved trust mask.
             LinkState.Save(path, owner, [new(first, "one", bit) { TypingConsent = true, TypingPaused = true }]);
             var row = LinkState.Load(path, owner)[first];
             Assert.True(row.TypingConsent);

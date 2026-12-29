@@ -1,44 +1,40 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace OwOWinDeployer.App.Services.Infra;
 
-/// <summary>Who uses the app: a nickname and a picture, both optional and only on this computer (profile.json). Without a
+/// <summary>Who uses the app: an optional nickname and picture stored in profile.json. Without a
 /// nickname the name of the Windows account stands in, without a picture its first letter.</summary>
 public static class UserProfile
 {
     public const int LongestName = 24;
-    private const int Side = 256;
-    private sealed class Stored { public string? Name { get; set; } public string? Picture { get; set; } }
+    private static readonly Lazy<ProfileStore> SharedStore = new(() =>
+    {
+        var store = new ProfileStore(Path.Combine(AppPaths.DataRoot, "profile.json"));
+        store.Changed += () =>
+        {
+            if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+                dispatcher.BeginInvoke(new Action(() => Changed?.Invoke()));
+            else Changed?.Invoke();
+        };
+        return store;
+    });
 
-    private static readonly string FilePath = Path.Combine(AppPaths.DataRoot, "profile.json");
+    internal static ProfileStore Store => SharedStore.Value;
 
     public static string WindowsUser => Environment.UserName;
     public static string Computer => Environment.MachineName;
 
     /// <summary>What the user calls themself here; null when not set.</summary>
-    public static string? Nickname { get; private set; }
-    public static ImageSource? Picture { get; private set; }
+    public static string? Nickname => Store.Profile.Name;
+    public static ImageSource? Picture => Store.Profile.Picture;
     public static string DisplayName => Nickname ?? WindowsUser;
     /// <summary>The account and the computer, without repeating the name above it.</summary>
     public static string Detail => Nickname == null ? Computer : $"{WindowsUser} · {Computer}";
 
     public static event Action? Changed;
-
-    static UserProfile()
-    {
-        try
-        {
-            if (!File.Exists(FilePath)) return;
-            var stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(FilePath));
-            Nickname = Clean(stored?.Name);
-            if (stored?.Picture is { Length: > 0 } picture) Picture = Decode(new MemoryStream(Convert.FromBase64String(picture)));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or FormatException or NotSupportedException or ArgumentException) { }   // as if nothing were set
-    }
 
     internal static string? Clean(string? name)
     {
@@ -66,30 +62,15 @@ public static class UserProfile
     {
         var side = Math.Min(source.PixelWidth, source.PixelHeight);
         var cut = new CroppedBitmap(source, new Int32Rect((source.PixelWidth - side) / 2, (source.PixelHeight - side) / 2, side, side));
+        const int Side = ProfileStore.PictureSide;
         BitmapSource result = side <= Side ? cut : new TransformedBitmap(cut, new ScaleTransform((double)Side / side, (double)Side / side));
         result.Freeze();
         return result;
     }
 
     /// <summary>Throws when the file cannot be written; then nothing has changed.</summary>
-    public static void Save(string? nickname, ImageSource? picture)
-    {
-        var stored = new Stored { Name = Clean(nickname) };
-        if (picture is BitmapSource bitmap)
-        {
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
-            using var bytes = new MemoryStream();
-            encoder.Save(bytes);
-            stored.Picture = Convert.ToBase64String(bytes.ToArray());
-        }
-        Directory.CreateDirectory(AppPaths.DataRoot);
-        var draft = FilePath + ".tmp";
-        File.WriteAllText(draft, JsonSerializer.Serialize(stored));
-        File.Move(draft, FilePath, overwrite: true);
-        (Nickname, Picture) = (stored.Name, picture);
-        Changed?.Invoke();
-    }
+    internal static void Save(string? nickname, BitmapSource? picture, bool editName, bool editPicture)
+        => Store.Save(nickname, picture, editName, editPicture);
 
     /// <summary>The first character, as a person would see it: 陈, É, or a whole emoji.</summary>
     internal static string Initial(string name)

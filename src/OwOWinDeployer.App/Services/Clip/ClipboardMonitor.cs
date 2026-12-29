@@ -1,4 +1,5 @@
 using System.IO;
+using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -16,18 +17,25 @@ namespace OwOWinDeployer.App.Services.Clip;
 public sealed class ClipboardMonitor : IDisposable
 {
     internal const string LocalOnlyFormat = "ExcludeClipboardContentFromMonitorProcessing";
+    internal const string DropEffectFormat = "Preferred DropEffect";
     private const int WM_CLIPBOARDUPDATE = 0x031D;
     private static readonly IntPtr HWND_MESSAGE = new(-3);
 
     [DllImport("user32.dll", SetLastError = true)] private static extern bool AddClipboardFormatListener(IntPtr hwnd);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+    [DllImport("user32.dll")] internal static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint RegisterClipboardFormat(string format);
+    [DllImport("user32.dll")] private static extern bool IsClipboardFormatAvailable(uint format);
+    private static readonly uint LocalOnlyId = RegisterClipboardFormat(LocalOnlyFormat);
 
     private HwndSource? _source;
     private DateTime _suppressUntil = DateTime.MinValue;   // ignore clipboard echoes of our own writes until this time
     private string? _lastHash;                             // dedupe identical consecutive copies
+    private uint? _lastFileSequence;
 
     /// <summary>Raised on the UI thread with a freshly captured local clipboard entry (origin unset).</summary>
     public event Action<ClipEntry>? Captured;
+    internal event Action<string[]>? FilesCaptured;
     public event Action<string>? Log;
 
     public int MaxImageBytes { get; set; } = 4 * 1024 * 1024;
@@ -74,8 +82,6 @@ public sealed class ClipboardMonitor : IDisposable
 
     private void OnClipboardUpdate()
     {
-        if (DateTime.Now <= _suppressUntil) return;   // echo of our own write (auto-apply) — ignore the whole window
-
         var entry = Capture();
         if (entry == null) return;
 
@@ -93,7 +99,24 @@ public sealed class ClipboardMonitor : IDisposable
         {
             try
             {
-                if (Clipboard.ContainsData(LocalOnlyFormat)) return null;
+                if (IsClipboardFormatAvailable(LocalOnlyId)) return null;
+                if (FilesCaptured != null && Clipboard.ContainsFileDropList())
+                {
+                    var sequence = GetClipboardSequenceNumber();
+                    if (sequence == _lastFileSequence) return null;
+                    var effect = Clipboard.GetData(DropEffectFormat);
+                    if (effect == null || IsCopy(effect))
+                    {
+                        var paths = Clipboard.GetFileDropList().Cast<string>().ToArray();
+                        if (paths.Length > 0 && sequence == GetClipboardSequenceNumber())
+                        {
+                            _lastFileSequence = sequence;
+                            FilesCaptured?.Invoke(paths);
+                        }
+                    }
+                    return null;
+                }
+                if (DateTime.Now <= _suppressUntil) return null;   // suppress echoes of text and image mirroring
                 if (Clipboard.ContainsText())
                 {
                     var text = Clipboard.GetText();
@@ -116,12 +139,23 @@ public sealed class ClipboardMonitor : IDisposable
                         ImageW = img.PixelWidth, ImageH = img.PixelHeight, CreatedAtUnix = ClipEntry.NowUnix(),
                     };
                 }
-                return null;   // not text/image (files, etc.) — out of scope for v1
+                return null;
             }
             catch (COMException) { System.Threading.Thread.Sleep(30); }   // clipboard busy — retry
             catch { return null; }
         }
         return null;
+    }
+
+    private static bool IsCopy(object value)
+    {
+        var bytes = value switch
+        {
+            MemoryStream stream => stream.ToArray(),
+            byte[] data => data,
+            _ => [],
+        };
+        return bytes.Length >= sizeof(uint) && (BinaryPrimitives.ReadUInt32LittleEndian(bytes) & 3) == 1;
     }
 
     /// <summary>Clipboard images (CF_DIB) frequently arrive with a zero/garbage alpha channel, so the shared

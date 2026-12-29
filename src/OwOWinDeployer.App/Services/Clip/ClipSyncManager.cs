@@ -4,7 +4,7 @@ using OwOWinDeployer.Core.I18n;
 
 namespace OwOWinDeployer.App.Services.Clip;
 
-public sealed class ClipSyncManager : IDisposable
+public sealed partial class ClipSyncManager : IDisposable
 {
     internal const string Feature = "clipboard";
     private sealed class Channel(string fingerprint, Guid grant)
@@ -49,6 +49,7 @@ public sealed class ClipSyncManager : IDisposable
         _board.RecoveredHistory += () => Log?.Invoke(Localizer.T("devices.clipHistoryRecovered"));
         HistoryCleanupFailed = !_board.Load(_config, settings.CleanupAllowed, settings.Writable);
         _monitor.Captured += OnLocalCaptured;
+        if (_config.ShareFiles) _monitor.FilesCaptured += OnFilesCaptured;
         _monitor.Log += message => Log?.Invoke(message);
         if (hub != null) Attach(hub);
     }
@@ -62,6 +63,13 @@ public sealed class ClipSyncManager : IDisposable
         hub.Opened += OnOpened;
         hub.Closed += OnClosed;
         hub.Received += OnReceived;
+        if (hub.FileTransfers is { } files)
+        {
+            files.ClipboardReceiving += OnFilesReceiving;
+            files.ClipboardReceived += OnFilesReceived;
+            files.ClipboardOffered += OnClipboardOffered;
+            hub.EnableClipboardFiles(_config.ShareFiles);
+        }
         OnHubChanged();
     }
 
@@ -283,16 +291,28 @@ public sealed class ClipSyncManager : IDisposable
 
     public void UpdateConfig(ClipSyncConfig edited, out bool historyRemoved)
     {
+        bool shareFilesChanged;
         lock (_gate)
         {
             edited.InstanceId = _config.InstanceId;
             var policyChanged = edited.PersistHistory != _config.PersistHistory;
+            shareFilesChanged = edited.ShareFiles != _config.ShareFiles;
             _config = edited;
             _historyPolicyKnown |= policyChanged;
             if (_canSaveSettings || policyChanged)
                 _canSaveSettings = ClipConfigStore.Save(_root, _config, !_historyPolicyKnown);
             historyRemoved = _board.UpdateConfig(_config, policyChanged, _canSaveSettings);
             HistoryCleanupFailed = !historyRemoved;
+        }
+        if (shareFilesChanged)
+        {
+            if (edited.ShareFiles) _monitor.FilesCaptured += OnFilesCaptured;
+            else
+            {
+                _monitor.FilesCaptured -= OnFilesCaptured;
+                lock (_gate) _clipboardSequences.Clear();
+            }
+            if (_hub?.FileTransfers != null) _hub.EnableClipboardFiles(edited.ShareFiles);
         }
         ReportHistoryCleanup();
         _monitor.MaxImageBytes = _config.MaxImageBytes;
@@ -308,17 +328,28 @@ public sealed class ClipSyncManager : IDisposable
     {
         if (_hub != null)
         {
+            if (_hub.FileTransfers is { } files)
+            {
+                _hub.EnableClipboardFiles(false);
+                files.ClipboardReceiving -= OnFilesReceiving;
+                files.ClipboardReceived -= OnFilesReceived;
+                files.ClipboardOffered -= OnClipboardOffered;
+            }
             _hub.Opened -= OnOpened;
             _hub.Closed -= OnClosed;
             _hub.Received -= OnReceived;
             _hub.Changed -= OnHubChanged;
         }
+        VirtualClipboard? clipboard;
         lock (_gate)
         {
             _disposed = true;
+            clipboard = _virtualClipboard;
+            _virtualClipboard = null;
             _channels.Clear();
             _board.Stop();
         }
+        clipboard?.Dispose();
         _monitor.Dispose();
     }
 }

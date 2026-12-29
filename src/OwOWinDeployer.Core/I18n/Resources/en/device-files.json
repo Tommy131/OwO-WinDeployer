@@ -1,4 +1,9 @@
 {
+  "deviceFiles.pasteFailed": "Failed · {0}",
+  "deviceFiles.pasteChanged": "The source changed.",
+  "deviceFiles.pasteUnreachable": "Cannot reach the other PC.",
+  "deviceFiles.pasteRevoked": "Sharing permission was revoked.",
+  "deviceFiles.pasteWrite": "Could not save the paste.",
   "deviceFiles.pairFirst": "Pair a computer to send files.",
   "deviceFiles.changedFile": "{0} changed after sending. The received copy was kept.",
   "deviceFiles.hidden": "{0} hidden or system files included.",

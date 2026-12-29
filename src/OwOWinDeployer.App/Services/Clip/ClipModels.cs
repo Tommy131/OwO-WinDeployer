@@ -82,6 +82,9 @@ public sealed class ClipSyncConfig
     /// (true "sync"); when false, it only enters the shared board for preview/manual copy. Default off.</summary>
     public bool AutoApplyToLocal { get; set; } = false;
 
+    public bool ShareFiles { get; set; }
+    public bool SendFilesOnCopy { get; set; }
+
     /// <summary>When true, the shared board is persisted to disk and survives a restart; when false it lives
     /// only in memory (safer for sensitive clipboard content). Default off.</summary>
     public bool PersistHistory { get; set; } = false;

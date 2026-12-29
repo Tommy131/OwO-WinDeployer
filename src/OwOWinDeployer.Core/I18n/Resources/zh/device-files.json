@@ -1,4 +1,9 @@
 {
+  "deviceFiles.pasteFailed": "失败 · {0}",
+  "deviceFiles.pasteChanged": "源文件已更改。",
+  "deviceFiles.pasteUnreachable": "无法连接另一台电脑。",
+  "deviceFiles.pasteRevoked": "共享授权已收回。",
+  "deviceFiles.pasteWrite": "无法保存粘贴内容。",
   "deviceFiles.pairFirst": "配对一台电脑后即可发送文件。",
   "deviceFiles.changedFile": "{0} 在发送后发生了变化，接收的副本已保留。",
   "deviceFiles.hidden": "包含 {0} 个隐藏或系统文件。",

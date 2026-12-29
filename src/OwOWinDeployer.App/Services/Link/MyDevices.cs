@@ -19,13 +19,15 @@ public sealed class MyDevices : IDisposable
         ListenTogether.Attach(hub);
         var files = hub.EnableFileTransfers(Files.FilePaths.DefaultFolder());
         files.Received += Files.FileTransferActions.NotifyReceipt;
-    }, windowsInput: true, watchNetwork: true));
+    }, windowsInput: true, watchNetwork: true, profile: () => UserProfile.Store));
     private sealed record SavedAddress(string Fingerprint, string Address, int Port);
     private readonly string _root, _addressFile;
     private readonly ILinkDiscovery? _discovery;
     private readonly Action<DeviceHub>? _onCreate;
+    private readonly Func<ProfileStore>? _profile;
     private readonly bool _windowsInput;
     private InputBadge? _inputBadge;
+    private ProfileSync? _profileSync;
     private readonly bool _watchNetwork;
     public static MyDevices Shared => Instance.Value;
     public DeviceHub? Hub { get; private set; }
@@ -39,12 +41,14 @@ public sealed class MyDevices : IDisposable
     internal event Action? TypingPauseChanged;
     internal void NotifyTypingPause() => TypingPauseChanged?.Invoke();
 
-    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false, bool watchNetwork = false)
+    internal MyDevices(string root, ILinkDiscovery? discovery = null, Action<DeviceHub>? onCreate = null, bool windowsInput = false,
+        bool watchNetwork = false, Func<ProfileStore>? profile = null)
     {
         _root = root;
         _watchNetwork = watchNetwork;
         _discovery = discovery;
         _onCreate = onCreate;
+        _profile = profile;
         _windowsInput = windowsInput;
         _addressFile = Path.Combine(root, "devices-address.json");
     }
@@ -76,6 +80,7 @@ public sealed class MyDevices : IDisposable
                 Input.StatusChanged += InputShare.Publish;
                 Input.StatusChanged += _inputBadge.Update;
             }
+            if (_profile != null) _profileSync = new(hub, _profile());
         }
         catch { hub.Dispose(); throw; }
         Hub = hub;
@@ -154,6 +159,8 @@ public sealed class MyDevices : IDisposable
         }
         _inputBadge?.Dispose();
         _inputBadge = null;
+        _profileSync?.Dispose();
+        _profileSync = null;
         Hub?.Dispose();
     }
 

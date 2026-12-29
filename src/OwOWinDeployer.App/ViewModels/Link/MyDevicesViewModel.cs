@@ -30,12 +30,16 @@ public sealed class MyDevicesViewModel : LocalizedObject
     private string _input = "", _address = "", _port = LinkEdition.TcpPort.ToString();
     private LinkPeer? _selected;
 
+    /// <summary>Features with a switch of their own on this page; each needs a devices.feature.* text.</summary>
+    internal static readonly string[] SwitchFeatures = LinkFeatures.Names
+        .Where(f => f != TypingMessage.Feature && f is not ("input" or "files" or LinkFeatures.ClipboardFiles)).ToArray();
+
     public MyDevicesViewModel(MyDevices devices)
     {
         _devices = devices;
         FileTransfers = new(devices);
         Typing = new(devices, () => _peer, AllowTyping);
-        Features = LinkFeatures.Names.Where(f => f != TypingMessage.Feature && f is not ("input" or "files")).Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
+        Features = SwitchFeatures.Select(feature => new DeviceFeatureViewModel(this, feature)).ToArray();
         FileTransfers.Switch = new(this, "files");
         InputSharing = new(this, devices);
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

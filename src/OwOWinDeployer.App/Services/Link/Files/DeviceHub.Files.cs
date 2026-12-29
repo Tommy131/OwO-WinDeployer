@@ -33,15 +33,65 @@ public sealed partial class DeviceHub
         }
     }
 
+    internal CancellationToken ClipboardFilesPermission(string fingerprint)
+    {
+        lock (_gate)
+        {
+            var session = _sessions.GetValueOrDefault(fingerprint);
+            return session != null && (session.Open & ClipboardFilesBit) != 0
+                ? session.Permission(Array.IndexOf(LinkFeatures.Names, LinkFeatures.ClipboardFiles))
+                : new CancellationToken(canceled: true);
+        }
+    }
+
+    private long _clipboardFilesEpoch;
+
+    internal long ClipboardFilesEpoch(string fingerprint)
+    {
+        lock (_gate)
+        {
+            ClipboardFilesPermission(fingerprint).ThrowIfCancellationRequested();
+            return _clipboardFilesEpoch;
+        }
+    }
+
+    // A socket outage can be retried under the same authorization. A policy change cannot.
+    internal bool ClipboardFilesAvailable(string fingerprint, long epoch)
+    {
+        lock (_gate)
+        {
+            if (epoch != _clipboardFilesEpoch || !_clipboardFilesEnabled || !_trust.TryGetValue(fingerprint, out var peer)
+                || (peer.Allowed & ClipboardFilesPrerequisites) != ClipboardFilesPrerequisites)
+                throw new Files.FileTransferException(Files.FileResult.Cancelled);
+            return !ClipboardFilesPermission(fingerprint).IsCancellationRequested;
+        }
+    }
+
     internal async Task SendFilesAsync(string fingerprint, Func<Stream, CancellationToken, Task> send,
-        CancellationToken stop)
+        CancellationToken stop, bool clipboard = false, TimeSpan? dialTimeout = null)
+    {
+        using var connection = await OpenFilesAsync(fingerprint, stop, clipboard, dialTimeout);
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(connection.Permission, stop);
+        await send(connection.Stream, lifetime.Token);
+    }
+
+    internal sealed class FileConnection(Stream stream, CancellationToken permission, Action close) : IDisposable
+    {
+        private Action? _close = close;
+        public Stream Stream { get; } = stream;
+        public CancellationToken Permission { get; } = permission;
+        public void Dispose() => Interlocked.Exchange(ref _close, null)?.Invoke();
+    }
+
+    internal async Task<FileConnection> OpenFilesAsync(string fingerprint, CancellationToken stop, bool clipboard,
+        TimeSpan? dialTimeout)
     {
         LinkPeer peer;
         LinkSession current;
         CancellationToken permission;
         lock (_gate)
         {
-            var index = Array.IndexOf(LinkFeatures.Names, Files.DeviceFiles.Feature);
+            var index = Array.IndexOf(LinkFeatures.Names, clipboard ? LinkFeatures.ClipboardFiles : Files.DeviceFiles.Feature);
             var session = _sessions.GetValueOrDefault(fingerprint);
             if (session == null || (session.Open & (1 << index)) == 0 || session.RemotePort == 0)
                 throw new OperationCanceledException();
@@ -51,12 +101,9 @@ public sealed partial class DeviceHub
         }
 
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(permission, stop);
-        using var direct = await DialFilesAsync(FileRoute(peer), null, lifetime.Token);
+        var direct = await DialFilesAsync(FileRoute(peer), null, lifetime.Token, dialTimeout);
         if (direct != null)
-        {
-            await send(direct.FileStream, lifetime.Token);
-            return;
-        }
+            return new(direct.FileStream, permission, direct.Dispose);
 
         // The address the peer connected from, or was reached at, does not lead back to it (a VPN or a
         // firewall in between). The session does work, so the peer opens the connection over the other way.
@@ -76,19 +123,23 @@ public sealed partial class DeviceHub
             {
                 throw new Files.FileTransferException(Files.FileResult.Unreachable);
             }
-            await send(back.FileStream, lifetime.Token);
+            return new(back.FileStream, permission, () => callback.Finished.TrySetResult());
+        }
+        catch
+        {
+            callback.Finished.TrySetResult();
+            throw;
         }
         finally
         {
             _callbacks.TryRemove(token, out _);
-            callback.Finished.TrySetResult();
         }
     }
 
     /// <summary>Null when the peer cannot be reached there.</summary>
-    private async Task<LinkWire?> DialFilesAsync(LinkPeer peer, byte[]? token, CancellationToken ct)
+    private async Task<LinkWire?> DialFilesAsync(LinkPeer peer, byte[]? token, CancellationToken ct, TimeSpan? timeout = null)
     {
-        using var hello = Deadline(ct, LinkWire.HandshakeTimeout);
+        using var hello = Deadline(ct, timeout ?? LinkWire.HandshakeTimeout);
         LinkWire? wire = null;
         try
         {
@@ -131,12 +182,18 @@ public sealed partial class DeviceHub
             Interlocked.Decrement(ref _connectingBack);
             return;
         }
+        LinkWire? back;
         try
         {
-            using var wire = await DialFilesAsync(FileRoute(peer), token.ToByteArray(), permission);
+            back = await DialFilesAsync(FileRoute(peer), token.ToByteArray(), permission);
+        }
+        catch (Exception ex) when (LinkWire.IsLinkError(ex)) { return; }
+        finally { Interlocked.Decrement(ref _connectingBack); }
+        using var wire = back;
+        try
+        {
             if (wire != null) await AcceptFilesAsync(wire);
         }
         catch (Exception ex) when (LinkWire.IsLinkError(ex)) { }
-        finally { Interlocked.Decrement(ref _connectingBack); }
     }
 }
